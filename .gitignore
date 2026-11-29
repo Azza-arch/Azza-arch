@@ -22,3 +22,6 @@ demos/sora-brew/images/.audit-temp/
 node_modules/
 __pycache__/
 *.pyc
+
+# Local scratch worktrees and leftovers. Never deploy or track.
+/storage/
