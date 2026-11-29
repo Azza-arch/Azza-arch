@@ -58,7 +58,7 @@ export async function render(route) {
     return { title: `Latihan ${sub.id}`, nav: 'bab', surface: 'read', preview: c.preview, html: `<div class="wrap wrap-read"><div class="read">${top}<div style="margin-top:24px">${emptyState({ ico: 'pencil', title: 'Latihan automatik belum tersedia', text: 'Subtopik ini belum mempunyai soalan yang boleh disemak secara automatik.', actions: `<a class="btn btn-primary" href="#/nota/${id}/${sub.id}">Kembali ke nota</a>` })}</div></div></div>` };
   }
 
-  const html = `<div class="wrap wrap-read"><div class="read">${top}<p class="small muted" id="ex-resume" role="status" hidden></p><div id="ex-host" aria-live="polite"></div>
+  const html = `<div class="wrap wrap-read"><div class="read">${top}<p class="small muted ex-bank-note">Set: ${Math.min(5, pool.length)} soalan · Bank: ${pool.length} soalan</p><p class="small muted" id="ex-resume" role="status" hidden></p><div id="ex-host" aria-live="polite"></div>
     <p class="source-line">Soalan asal daripada bank soalan nota Add Math (bukan soalan SPM sebenar). Setiap soalan ada dua cubaan. Selepas kesilapan pertama anda boleh minta petunjuk; jawapan dan penyelesaian penuh ditunjuk selepas jawapan betul atau cubaan kedua.</p></div></div>`;
 
   const mount = (view) => {
@@ -92,7 +92,7 @@ export async function render(route) {
       const r = ui.resolved; // { ok, first }
       const fb = qq.type === 'mcq' && ui.pick !== null ? qq.options[ui.pick].feedback : ui.check?.html;
       const title = r.ok ? (r.first ? 'Betul!' : r.hint ? 'Betul pada cubaan kedua, dengan petunjuk' : 'Betul pada cubaan kedua') : 'Belum tepat';
-      return `<div class="feedback ${r.ok ? 'is-right' : 'is-wrong'}" role="status">
+      return `<div class="feedback ${r.ok ? 'is-right' : 'is-wrong'}" role="status" tabindex="-1">
           <p class="feedback-title">${icon(r.ok ? 'check' : 'x')}${title}</p>
           ${fb && !(r.ok && qq.type !== 'mcq' && fb === 'Betul.') ? `<div class="prose small">${renderMath(fb)}</div>` : ''}
           ${r.ok ? '' : `<p class="correct-line"><b>Jawapan betul:</b> ${answerHtml(qq)}</p>`}
@@ -104,7 +104,7 @@ export async function render(route) {
       const max = hintsAllowed(qq), shown = Math.min(set.cur.hints || 0, max);
       const steps = shown ? `<div class="hint-box"><p class="hint-title">${icon('bulb')}Petunjuk: ${shown === 1 ? 'langkah pertama' : `${shown} langkah pertama`} penyelesaian</p><ol class="prose small">${qq.solution.slice(0, shown).map((x) => `<li>${renderMath(x)}</li>`).join('')}</ol></div>` : '';
       const btn = shown < max ? `<button type="button" class="btn btn-quiet btn-sm" data-act="hint">${icon('bulb')}${shown ? 'Petunjuk seterusnya' : 'Tunjuk petunjuk'}</button>` : '';
-      return `<div class="feedback is-retry" role="status"><p class="feedback-title">${icon('refresh')}Cuba sekali lagi</p><div class="prose small">${renderMath(ui.retry)}</div>${steps}
+      return `<div class="feedback is-retry" role="status" tabindex="-1"><p class="feedback-title">${icon('refresh')}Cuba sekali lagi</p><div class="prose small">${renderMath(ui.retry)}</div>${steps}
         <p class="small muted">${max ? `${btn ? '' : 'Semua petunjuk telah ditunjuk. '}Petunjuk tidak pernah menunjukkan jawapan akhir. ` : 'Tiada petunjuk berlangkah untuk soalan ini. '}Jawapan penuh ditunjuk selepas cubaan kedua.</p>${btn ? `<div>${btn}</div>` : ''}</div>`;
     }
 
@@ -129,7 +129,7 @@ export async function render(route) {
       const ready = qq.type === 'mcq' ? ui.pick !== null : ui.text.trim() !== '';
       const status = done ? '' : tryNo === 2 ? 'Cubaan kedua' : ready ? 'Sedia untuk disemak' : qq.type === 'mcq' ? 'Pilih satu jawapan' : 'Tulis jawapan anda';
       host.innerHTML = `
-        <div class="ex-top"><span class="ex-count">Soalan ${n + 1} daripada ${total}</span>${dots()}</div>
+        <div class="ex-top"><span class="ex-count">Soalan ${n + 1} daripada ${total} dalam set</span>${dots()}</div>
         <article class="qcard" aria-labelledby="q-prompt">
           <div class="qcard-body">
             <div class="qmeta">${tag(TYPE[qq.type])}${qq.difficulty ? tag(LEVEL[qq.difficulty] || qq.difficulty, qq.difficulty === 'mencabar' ? 'progress' : 'ready') : ''}${tryNo === 2 && !done ? tag('Cubaan 2 daripada 2', 'progress') : ''}</div>
@@ -197,7 +197,7 @@ export async function render(route) {
         save();
         ui.retry = fb; ui.pick = null; ui.text = qq.type === 'mcq' ? '' : ui.text;
         view1();
-        (host.querySelector('[data-opt]:not([disabled])') || host.querySelector('#ans'))?.focus({ preventScroll: true });
+        (host.querySelector('.feedback') || host.querySelector('[data-opt]:not([disabled])') || host.querySelector('#ans'))?.focus({ preventScroll: false });
         return;
       }
       const hinted = (set.cur.hints || 0) > 0;
@@ -207,7 +207,7 @@ export async function render(route) {
       set.cur = { try: 1, wrong: [], text: '', hints: 0 };
       save();
       view1();
-      host.querySelector('[data-act="next"]')?.focus({ preventScroll: true });
+      host.querySelector('.feedback')?.focus({ preventScroll: false });
     }
 
     function advance() {
@@ -223,6 +223,7 @@ export async function render(route) {
       const total = set.qids.length, right = set.results.filter((r) => r.ok).length, first = set.results.filter((r) => r.first).length;
       store.append(setDone({ ch: id, sub: sub.id, set: set.id, total, first, right }));
       const finished = set; store.clearActive(KEY);
+      view.querySelector('#ex-resume').hidden = true;
       const ev = evidence(outcomes(attemptsHere()), poolOf(pool)), lv = ev.level;
       const pct = Math.round((right / total) * 100);
       const msg = first === total ? 'Cemerlang! Semua betul pada cubaan pertama.' : pct >= 60 ? 'Bagus. Semak penyelesaian soalan yang tersilap, kemudian teruskan.' : 'Baca semula nota dan cuba set baharu. Penyelesaian penuh ada untuk setiap soalan.';

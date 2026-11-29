@@ -35,7 +35,7 @@ async function selection(route) {
       <span class="path-dot" aria-hidden="true">${sum.state === 'done' ? icon('check') : c.number}</span>
       <div class="path-body">
         <a class="path-link" href="#/bab/${c.id}"><span class="path-kicker">Bab ${c.number}</span><span class="path-title">${esc(c.title)}</span></a>
-        <p class="path-meta">${sum.state === 'done' ? tag('Dikuasai', 'done', 'check') : cur ? tag('Anda di sini', 'progress') : ''}${statusTag(c)}${PKG(c)}${c.hasGame ? tag('Misi game', 'game', 'gamepad') : ''}<span>${esc(line)}</span></p>
+        <p class="path-meta">${sum.state === 'done' ? tag('Dikuasai', 'done', 'check') : cur ? tag('Anda di sini', 'progress') : sum.state === 'progress' ? tag('Sedang belajar', 'progress') : c.available ? tag('Belum mula', 'soon') : ''}${statusTag(c)}${PKG(c)}${c.hasGame ? tag('Misi game', 'game', 'gamepad') : ''}<span>${esc(line)}</span></p>
         ${cur ? `<a class="btn btn-primary" href="${actionHref(nextOf)}">${l.last ? 'Sambung belajar' : 'Mula belajar'} ${icon('arrow')}</a>` : ''}
       </div>
     </li>`;
@@ -57,9 +57,34 @@ async function selection(route) {
       <p class="small muted">${ready.length} daripada ${list.length} bab boleh dipelajari</p>
     </div>
     ${note}
-    <ol class="path" aria-label="Laluan bab Tingkatan ${form}">${list.map(node).join('')}</ol>
+      <div class="chapter-search">
+        <label for="chapter-search">Cari bab</label>
+        <input id="chapter-search" type="search" placeholder="Contoh: Fungsi, Vektor" autocomplete="off">
+        <p class="small muted" id="chapter-search-count" aria-live="polite">${list.length} bab</p>
+      </div>
+      <ol class="path" aria-label="Laluan bab Tingkatan ${form}">${list.map(node).join('')}</ol>
+      <p class="empty-search" id="chapter-search-empty" hidden>Tiada bab sepadan. Cuba istilah lain.</p>
   </div>`;
-  return { title: `Belajar · Tingkatan ${form}`, nav: 'bab', surface: 'read', html };
+  return {
+    title: `Belajar · Tingkatan ${form}`, nav: 'bab', surface: 'read', html,
+    mount(root) {
+      const input = root.querySelector('#chapter-search');
+      const nodes = [...root.querySelectorAll('.path > .path-node')];
+      const count = root.querySelector('#chapter-search-count');
+      const empty = root.querySelector('#chapter-search-empty');
+      input.addEventListener('input', () => {
+        const query = input.value.trim().toLocaleLowerCase('ms');
+        let visible = 0;
+        nodes.forEach((item) => {
+          const match = item.textContent.toLocaleLowerCase('ms').includes(query);
+          item.hidden = !match;
+          if (match) visible++;
+        });
+        count.textContent = query ? `${visible} daripada ${nodes.length} bab` : `${nodes.length} bab`;
+        empty.hidden = visible > 0;
+      });
+    },
+  };
 }
 
 // ------------------------------------------------------------------ chapter not available

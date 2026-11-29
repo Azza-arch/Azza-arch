@@ -17,3 +17,8 @@ demos/sora-brew/images/.audit-temp/
 
 # DENAI trailer: local CapCut/render working files (videos, audio). Not used by the site, game or deploy.
 /app/addmath/denai/design/trailer/
+
+# Dependencies and caches in any subfolder
+node_modules/
+__pycache__/
+*.pyc

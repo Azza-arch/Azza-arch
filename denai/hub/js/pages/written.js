@@ -81,8 +81,9 @@ export function written({ c, sub, id, top, wq }) {
             input.select(); return;
           }
           input.readOnly = true; btn.disabled = true; input.classList.add(right ? 'is-right' : 'is-wrong');
-          out.innerHTML = `<div class="feedback ${right ? 'is-right' : 'is-wrong'}" role="status"><p class="feedback-title">${icon(right ? 'check' : 'x')}${right ? (tries === 1 ? 'Betul!' : 'Betul pada cubaan kedua') : 'Belum tepat'}</p>${right ? '' : `<p class="correct-line"><b>Jawapan betul:</b> ${answerHtml(p)}</p>`}</div>
+          out.innerHTML = `<div class="feedback ${right ? 'is-right' : 'is-wrong'}" role="status" tabindex="-1"><p class="feedback-title">${icon(right ? 'check' : 'x')}${right ? (tries === 1 ? 'Betul!' : 'Betul pada cubaan kedua') : 'Belum tepat'}</p>${right ? '' : `<p class="correct-line"><b>Jawapan betul:</b> ${answerHtml(p)}</p>`}</div>
             ${p.solution?.length ? `<details class="explain"${right ? '' : ' open'}><summary>${icon('bulb')}Penyelesaian${q.type === 'structured' ? ` (${letter(Number(el.dataset.part))})` : ''}</summary>${solutionList(p.solution)}</details>` : ''}`;
+          out.querySelector('.feedback')?.focus({ preventScroll: false });
         };
         btn.addEventListener('click', check);
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });

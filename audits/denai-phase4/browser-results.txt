@@ -1,0 +1,8 @@
+Representative content: short t5-2/2.3; formulas t4-1/1.1 (3); visuals t4-1/1.1 (5); long t4-1/1.1.
+Practice states: MCQ t4-1/1.1; typed t4-1/1.1; hint t4-9/9.1 (4 solution steps).
+d feedback focus {"focused":"feedback is-wrong","top":208,"bottom":344,"navTop":900,"visible":true,"intersectsVisibleArea":true}
+d console errors 0
+t feedback focus {"focused":"feedback is-wrong","top":324,"bottom":461,"navTop":1115,"visible":true,"intersectsVisibleArea":true}
+t console errors 0
+m feedback focus {"focused":"feedback is-wrong","top":126,"bottom":292,"navTop":779,"visible":true,"intersectsVisibleArea":true}
+m console errors 0

@@ -19,9 +19,11 @@ export async function render(route) {
   const erased = route?.query.get('dipadam') === '1';
   const review = l.reviewList(6);
 
+  const next = l.nextAction();
+  const nextLabel = next.kind === 'note' ? 'Teruskan nota' : next.kind === 'resume' ? 'Sambung latihan' : 'Buat latihan';
   const reviewHtml = review.length
     ? `<ul class="review-rows">${review.map((r) => `<li><a href="${actionHref(r)}"><span><b>${esc(r.sub)} ${esc(subtopicTitle(r.ch, r.sub))}</b><small>Bab ${chapter(r.ch).number} · ${esc(r.why)}</small></span><span class="review-act">${r.kind === 'note' ? 'Habiskan nota' : r.kind === 'resume' ? 'Sambung' : 'Latih semula'}${icon('right')}</span></a></li>`).join('')}</ul>`
-    : emptyState({ ico: 'check', title: l.hasActivity ? 'Tiada yang perlu diulang kaji sekarang' : 'Belum ada aktiviti', text: l.hasActivity ? 'Subtopik yang masih pada tahap Mencuba, latihan yang belum habis dan nota yang belum selesai akan muncul di sini.' : 'Cadangan ulang kaji muncul selepas anda membaca nota dan menjawab latihan.', actions: l.hasActivity ? '' : '<a class="btn btn-primary" href="#/hub">Mula belajar</a>' });
+    : emptyState({ ico: 'check', title: l.hasActivity ? 'Tiada yang perlu diulang kaji sekarang' : 'Belum ada aktiviti', text: l.hasActivity ? 'Subtopik yang masih pada tahap Mencuba, latihan yang belum habis dan nota yang belum selesai akan muncul di sini.' : 'Cadangan ulang kaji muncul selepas anda membaca nota dan menjawab latihan.', actions: l.hasActivity ? `<a class="btn btn-primary" href="${actionHref(next)}">${nextLabel}: ${esc(next.sub)} ${esc(subtopicTitle(next.ch, next.sub))}${icon('right')}</a>` : '<a class="btn btn-primary" href="#/hub">Mula belajar</a>' });
 
   const chapterRow = (c) => {
     if (!c.available) return `<li class="prog-ch is-soon"><div class="prog-ch-head"><span class="num is-soon">${c.number}</span><div><b>Bab ${c.number}: ${esc(c.title)}</b><span class="small muted">${esc(STATUS_LABEL[c.status])}</span></div></div></li>`;
