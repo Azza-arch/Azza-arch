@@ -1,3 +1,4 @@
+import {FONT_SANS} from '../ui/fonts.js';
 import {buildLandscape,buildTree,signText} from '../environment.js';
 import {track,durationBucket} from '../analytics.js';
 import {fixedPrompt} from '../presentation.js';
@@ -76,8 +77,8 @@ export function createTwinScene(Base,{controls,audio,SFX,reducedMotion,BASE_SCAL
     document.body.classList.remove('twin-active','twin-near-machine');$('touch-controls').hidden=true;
    });
   }
-  worldText(text,x,y,size=17){return this.add.text(x,y,text,{fontFamily:'Arial, sans-serif',fontSize:`${size}px`,color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:8,y:5},align:'center'}).setOrigin(.5,1).setDepth(15);}
-  machineText(text,x,y,size=15){return this.add.text(x,y,text,{fontFamily:'Arial, sans-serif',fontSize:`${size}px`,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(15);}
+  worldText(text,x,y,size=17){return this.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:`${size}px`,color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:8,y:5},align:'center'}).setOrigin(.5,1).setDepth(15);}
+  machineText(text,x,y,size=15){return this.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:`${size}px`,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(15);}
   installUI(){
    this.uiAbort=new AbortController();const signal=this.uiAbort.signal;
    const dialog=document.createElement('dialog');dialog.id='twin-dialog';dialog.setAttribute('aria-labelledby','twin-dialog-title');

@@ -3,55 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DENAI: game platform Add Math | haziqbuilds</title>
-  <meta name="description" content="DENAI ialah game platform pixel percuma untuk Matematik Tambahan: 10 level dalam 3 dunia (Fungsi, Fungsi Kuadratik, Sistem Persamaan &amp; Pengaturcaraan Linear), solo atau berdua. Terus main dalam pelayar, tanpa daftar.">
+  <title>DENAI: Pengembaraan Add Math | haziqbuilds</title>
+  <meta name="description" content="DENAI: belajar Matematik Tambahan KSSM Tingkatan 4 dan 5 melalui nota, latihan dan game platform pixel. 10 level dalam 3 dunia, main solo atau berdua. Percuma, terus dalam pelayar, tanpa daftar.">
   <link rel="canonical" href="https://haziqbuilds.com/denai/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="haziqbuilds">
-  <meta property="og:title" content="DENAI: game platform Add Math">
-  <meta property="og:description" content="Bantu Chill Boy merentas 3 dunia dengan matematik. Percuma, terus main, tanpa daftar. Solo atau berdua.">
+  <meta property="og:title" content="DENAI: Pengembaraan Add Math">
+  <meta property="og:description" content="Belajar konsep Add Math, kemudian gunakan untuk buka jalan. Nota, latihan dan game platform. Percuma, tanpa daftar.">
   <meta property="og:url" content="https://haziqbuilds.com/denai/">
   <meta property="og:image" content="https://haziqbuilds.com/denai/img/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#7ff0a5">
+  <meta name="theme-color" content="#FBF6EA">
   <link rel="icon" href="/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
-  <link rel="stylesheet" href="title.css">
-  <script type="module" src="title.js"></script>
+  <link rel="preload" href="/denai/shared/fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/denai/shared/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/denai/shared/tokens.css">
+  <link rel="stylesheet" href="/denai/shared/components.css">
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="home.js"></script>
 </head>
-<body>
-  <main class="title" aria-labelledby="logo">
-    <!-- the scene: the forest of World 1 drifting behind, the ground Chill Boy stands on -->
-    <div class="forest" aria-hidden="true"></div>
-    <div class="ground" aria-hidden="true"></div>
-    <div class="stage" aria-hidden="true">
-      <span class="prop pine"></span><span class="prop bush"></span><span class="prop sign"></span><span class="prop shroom"></span>
-      <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span>
-      <div class="chillboy"></div>
-    </div>
+<body class="dn-has-tabbar">
+  <header class="dn-site" id="dn-site"><div class="dn-site-in"><a class="dn-wordmark" href="/denai/">DENAI</a></div></header>
 
-    <div class="menu">
-      <h1 class="logo" id="logo">DENAI</h1>
-      <p class="tagline">Pengembaraan Add Math</p>
-      <nav class="actions" aria-label="Menu permainan">
-        <a class="btn btn-main" id="play" href="/app/addmath/denai/main.html?mula=1">MAIN</a>
-        <p class="caption" id="play-sub" aria-live="polite">Level 1-1 · Jejak Taman Fungsi</p>
-        <a class="btn btn-wood" id="coop" href="/denai/coop/">MAIN BERDUA</a>
-        <a class="btn btn-wood" id="map" href="/app/addmath/denai/main.html?peta=1">PETA DUNIA</a>
+  <main class="home" aria-labelledby="logo">
+    <!-- the scene: World 1's forest, the grass Chill Boy stands on (the current Solo character), three coins -->
+    <section class="scene" aria-label="Dunia DENAI">
+      <div class="sky-copy">
+        <h1 class="logo" id="logo">DENAI</h1>
+        <p class="tagline">Pengembaraan Add Math</p>
+      </div>
+      <div class="forest dn-px" aria-hidden="true"></div>
+      <div class="ground dn-px" aria-hidden="true"></div>
+      <svg class="trail-line" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 80 52, 120 18, 200 20 S 330 46, 400 34" fill="none" stroke="#B4472F" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="square" vector-effect="non-scaling-stroke"/></svg>
+      <div class="stage" aria-hidden="true">
+        <span class="prop pine"></span><span class="prop bush"></span><span class="prop sign"></span>
+        <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span>
+        <div class="chillboy"></div>
+      </div>
+    </section>
+
+    <section class="menu" aria-label="Pilih apa hendak dibuat">
+      <p class="hello" id="hello">Belajar konsep, kemudian gunakan untuk buka jalan.</p>
+
+      <div class="next" id="next">
+        <a class="dn-btn dn-btn--gold dn-btn--lg choice" id="play" href="/app/addmath/denai/main.html?mula=1">MULA MAIN</a>
+        <p class="next-sub" id="play-sub" aria-live="polite">Level 1-1 · Jejak Taman Fungsi</p>
+      </div>
+
+      <nav class="doors" aria-label="Pengalaman DENAI">
+        <a class="door choice" id="learn" href="/denai/hub/#/hub">
+          <span class="plank plank-learn" aria-hidden="true"></span>
+          <span class="door-text"><b>Belajar</b><small id="learn-sub">Nota &amp; latihan · Tingkatan 4 &amp; 5</small></span>
+          <span class="door-go" aria-hidden="true"></span>
+        </a>
+        <a class="door choice" id="solo" href="/app/addmath/denai/main.html">
+          <span class="plank plank-solo" aria-hidden="true"></span>
+          <span class="door-text"><b>Main solo</b><small id="tally">Pengembaraan pixel</small>
+            <ol class="dn-trail" id="solo-trail" hidden></ol></span>
+          <span class="door-go" aria-hidden="true"></span>
+        </a>
+        <a class="door choice" id="coop" href="/denai/coop/">
+          <span class="plank plank-duo" aria-hidden="true"></span>
+          <span class="door-text"><b>Main berdua <span class="dn-chip dn-chip--beta">BETA</span></b><small id="coop-sub">2 pemain · 2 peranti · perlu internet</small></span>
+          <span class="door-go" aria-hidden="true"></span>
+        </a>
       </nav>
-      <p class="tally" id="tally">3 dunia · 10 level · solo atau berdua</p>
-    </div>
 
-    <footer class="links">
-      <a href="/denai/tentang/">Guru &amp; ibu bapa</a>
-      <a href="/denai/hub/">Learning Hub</a>
-      <a href="/">haziqbuilds</a>
-    </footer>
+      <p class="more"><a id="map" href="/app/addmath/denai/main.html?peta=1">Peta dunia</a><span aria-hidden="true">·</span><a href="/denai/main/">Banding solo &amp; berdua</a><span aria-hidden="true">·</span><a href="/denai/tentang/">Guru &amp; ibu bapa</a></p>
+      <p class="fine">Percuma · terus dalam pelayar · tanpa daftar. Kemajuan disimpan dalam pelayar ini sahaja.</p>
+    </section>
   </main>
+
+  <nav class="dn-tabbar" id="dn-tabbar"></nav>
 </body>
 </html>

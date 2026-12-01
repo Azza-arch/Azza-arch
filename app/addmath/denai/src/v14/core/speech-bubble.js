@@ -1,3 +1,4 @@
+import {FONT_SANS} from '../ui/fonts.js';
 // Short world-space speech bubble near the player — shared by Levels 1-1, 1-2
 // and 1-3 (Fasa F). Placement tries, in order: above the player, below the
 // player; a spot is accepted only if the whole bubble is inside the camera
@@ -7,7 +8,7 @@
 // portrait phones (iPhone SE) never push it off-screen. A toast shown at the
 // same moment is dismissed: the bubble is the more specific message.
 const $ = (id) => document.getElementById(id);
-export const BUBBLE_STYLE = { fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#2b2118', backgroundColor: '#ffffff', padding: { x: 8, y: 5 } };
+export const BUBBLE_STYLE = { fontFamily:FONT_SANS, fontSize: '15px', fontStyle: 'bold', color: '#22262F', backgroundColor: '#FFFDF7', padding: { x: 8, y: 5 } };
 export function makeBubble(s, text) {
   const n = $('notice'); if (n?.classList.contains('show')) { n.classList.remove('show'); document.body.dataset.notice = 'false'; }
   const view = s.cameras.main.worldView;

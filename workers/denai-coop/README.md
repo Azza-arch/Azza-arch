@@ -45,7 +45,7 @@ The printed address must then be set in `denai/coop/common/config.js` (`PRODUCTI
 | `TRANSITION_GRACE_MS` | 60000 | Time allowed to load the next page (hub ↔ level) |
 | `EMPTY_ROOM_TTL_MS` | 600000 | An empty room is deleted after 10 minutes |
 | `POSITION_FLUSH_MS` | 5000 | Player positions are saved at most every 5 s, and only the `seats` key (keeps SQLite rows written low) |
-| `PREVIEW_ENDS_AT` | `2026-12-15T23:59:59+08:00` | **Public preview expiry** (see below) |
+| `PREVIEW_ENDS_AT` | *not set* (Beta, no expiry) | **Optional closing date** (see below) |
 
 **Rate limits** (`ratelimits`, the Workers Rate Limiting binding) apply **per IP, across all rooms**:
 - `/api/new-room`: 20 per 60 s.
@@ -55,15 +55,17 @@ Cloudflare counts them per location, so they are approximate. The limits are gen
 
 `DEBUG_ENDPOINTS` is deliberately absent. The debug routes also refuse any host other than `localhost`/`127.0.0.1`.
 
-## Public preview expiry
+## Beta status and the optional closing date
 
-The Worker enforces the expiry itself, using its own clock. Cloudflare does not expire anything automatically. After `PREVIEW_ENDS_AT`:
+Owner decision (Dec 2026): after the public preview, Co-op stays open as **Beta**, so `PREVIEW_ENDS_AT` is no longer set in `wrangler.jsonc`. **The Worker that is deployed now still has `2026-12-15T23:59:59+08:00`**: run `npx wrangler deploy` from this folder before that moment, or Co-op closes on 15 Dec.
+
+If `PREVIEW_ENDS_AT` is set again, the Worker enforces the expiry itself, using its own clock. Cloudflare does not expire anything automatically. After `PREVIEW_ENDS_AT`:
 - `/api/new-room` and `/ws` answer `410 PREVIEW_ENDED`, and `/api/status` reports `{"open": false}`.
 - Rooms that are still open are closed within about 10 s (code 4009) and their stored state is deleted.
 - The co-op pages show "Pratonton DENAI Co-op telah tamat." The **solo game is not affected**: it never uses this server.
 - Nothing is deleted from the website, Git or the Worker code.
 
-**To extend:** change `PREVIEW_ENDS_AT` in `wrangler.jsonc` and run `npx wrangler deploy` again. If you deploy on a day other than 1 Dec 2026, set it to your deploy date + 14 days first.
+**To close Co-op on a date:** add `"PREVIEW_ENDS_AT": "<ISO date>"` to `vars` in `wrangler.jsonc` and run `npx wrangler deploy`.
 
 ## Take the server offline
 

@@ -1,0 +1,54 @@
+/* Tentang DENAI: informative, calm, on paper. Uses shared page.css + components.css. */
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--dn-card); padding: 10px 14px; border-radius: var(--dn-r); font-weight: 800; }
+.skip:focus { left: 8px; }
+.block { display: grid; gap: var(--dn-s4); }
+.m { font-family: var(--dn-f-mono); font-size: .92em; white-space: nowrap; }
+
+.parts { display: grid; gap: var(--dn-s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.part { display: grid; gap: var(--dn-s3); align-content: start; padding: var(--dn-s4); background: var(--dn-card); border: 1px solid var(--dn-line-strong); border-radius: var(--dn-r-lg); }
+.part h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 800 var(--dn-fs-lg)/1.25 var(--dn-f-body); }
+.part p { font-size: var(--dn-fs-sm); }
+.part-plank { width: 40px; height: 40px; border-radius: var(--dn-r); display: grid; place-items: center; color: var(--dn-parchment); }
+.part-plank .dn-icon { width: 22px; height: 22px; }
+.plank-learn { background: var(--dn-forest); } .plank-solo { background: var(--dn-soil); } .plank-duo { background: var(--dn-ink); }
+.part-link { font-weight: 800; display: inline-flex; align-items: center; min-height: var(--dn-tap); }
+
+.shots { display: grid; gap: var(--dn-s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.shots figure { margin: 0; display: grid; gap: var(--dn-s2); align-content: start; }
+.shots img { border: 2px solid var(--dn-ink); border-radius: var(--dn-r); image-rendering: pixelated; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+.shots figcaption { font-size: var(--dn-fs-sm); color: var(--dn-ink-soft); }
+.shots figcaption b { color: var(--dn-ink); }
+
+/* the function machine demo */
+.demo { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: center; gap: var(--dn-s5); }
+.demo-text { display: grid; gap: var(--dn-s3); }
+.machine { display: grid; gap: var(--dn-s3); padding: var(--dn-s4); background: var(--dn-card); border: 2px solid var(--dn-ink); border-radius: var(--dn-r-lg); box-shadow: var(--dn-lift); }
+.machine-head { font: 700 var(--dn-fs-md)/1 var(--dn-f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--dn-soil); }
+.machine-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--dn-f-mono); }
+.slot { padding: 6px 10px; border: 2px solid var(--dn-ink); border-radius: var(--dn-r); background: var(--dn-paper); white-space: nowrap; }
+.slot-f { background: var(--dn-forest); color: var(--dn-paper); }
+.arrow { color: var(--dn-ink-soft); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices button { width: 48px; height: 48px; border: 2px solid var(--dn-ink); border-radius: var(--dn-r); background: var(--dn-card); font: 700 18px/1 var(--dn-f-mono); cursor: pointer; box-shadow: 0 3px 0 var(--dn-ink); }
+.choices button:hover { background: var(--dn-paper-2); }
+.choices button[aria-pressed="true"] { background: var(--dn-gold); transform: translateY(2px); box-shadow: 0 1px 0 var(--dn-ink); }
+.gap { display: flex; align-items: flex-end; height: 44px; background: linear-gradient(var(--dn-sky), var(--dn-sky)) 0 0 / 100% 70% no-repeat; border-radius: var(--dn-r); overflow: hidden; }
+.cliff { width: 18%; height: 36px; background: url('/app/addmath/denai/assets/kenney-pixel-platformer/Tiles/tile_0022.png') 0 0 / 18px 18px repeat-x, var(--dn-wood); image-rendering: pixelated; }
+.planks { flex: 1; display: flex; gap: 2px; height: 10px; align-self: center; margin-top: 16px; }
+.planks i { flex: 0 0 calc((100% - 12px) / 7); background: var(--dn-wood); border: 1px solid var(--dn-wood-dark); }
+.planks[data-state="long"] i:nth-child(n+8) { background: var(--dn-bad-soft); border-color: var(--dn-bad); }
+.machine-msg { font-size: var(--dn-fs-sm); min-height: 2.8em; }
+.machine-msg .ok { color: var(--dn-ok); }
+
+.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--dn-s6); align-items: start; }
+.controls { display: grid; gap: var(--dn-s3); }
+.ctl-grid { margin: 0; display: grid; gap: 8px; }
+.ctl-grid div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 10px; align-items: center; }
+.ctl-grid dd { margin: 0; }
+kbd { display: inline-block; min-width: 28px; padding: 2px 8px; border: 2px solid var(--dn-ink); border-bottom-width: 4px; border-radius: var(--dn-r); background: var(--dn-card); font: 700 13px/1.4 var(--dn-f-mono); text-align: center; }
+
+.faq { max-width: 44rem; gap: var(--dn-s2); }
+.faq h2 { margin-bottom: var(--dn-s2); }
+.faq details { background: var(--dn-card); border: 1px solid var(--dn-line-strong); border-radius: var(--dn-r-lg); }
+.faq summary { cursor: pointer; min-height: var(--dn-tap); display: flex; align-items: center; padding: 8px 14px; font-weight: 800; }
+.faq details p { padding: 0 14px 14px; font-size: var(--dn-fs-sm); }

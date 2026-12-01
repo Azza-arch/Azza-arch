@@ -74,23 +74,47 @@ export function fitGame(game) {
   return fit;
 }
 
-/** Connection state → coloured dot + reconnect banner. Raw status text stays in #status for tests. */
+/** Connection state → status chip (icon + words + colour, so colour is never the only signal) + reconnect banner.
+ *  The raw status text stays in #status (visually hidden) because the tests read it. */
+const NET_ICONS = {
+  ok: 'M2 2h12v12H2zM4 8h2v2h2V8h2V6h2v2h-2v2H8v2H6v-2H4z',
+  wait: 'M3 1h10v3h-2v2H9v4h2v2h2v3H3v-3h2v-2h2V6H5V4H3z',
+  bad: 'M2 2h4v2h4V2h4v4h-2v4h2v4h-4v-2H6v2H2v-4h2V6H2z',
+  idle: 'M3 3h10v10H3zM5 5v6h6V5z',
+  full: 'M3 2h4v12H3zM9 2h4v12H9z',
+};
+let wasConnected = false;
+export function netState(s) {
+  if (s === 'connected') return { kind: 'ok', icon: 'ok', text: 'Bersambung' };
+  if (/tamat|ditutup|4009/.test(s)) return { kind: 'bad', icon: 'bad', text: 'Co-op ditutup' };
+  if (/4000/.test(s)) return { kind: 'bad', icon: 'full', text: 'Bilik penuh' };
+  if (/4004/.test(s)) return { kind: 'bad', icon: 'bad', text: 'Bilik tiada' };
+  if (/4005|4006|4007/.test(s)) return { kind: 'bad', icon: 'bad', text: 'Muat semula' };
+  if (/lost|disconnected/.test(s)) return { kind: 'wait', icon: 'wait', text: 'Menyambung semula…' };
+  if (s === 'connecting' || s === 'joining') return { kind: 'wait', icon: 'wait', text: wasConnected ? 'Menyambung semula…' : 'Menyambung…' };
+  return { kind: 'idle', icon: 'idle', text: 'Belum masuk' };
+}
 export function showStatus(s) {
-  const dot = $('net-dot'), ban = $('net-banner');
-  const ok = s === 'connected', fatal = /tamat|4000|4004|4005|4006|4007/.test(s);
-  if (dot) { dot.className = `net ${ok ? 'ok' : fatal ? 'bad' : s === 'idle' ? '' : 'wait'}`; dot.title = s; }
+  const st = netState(s); if (st.kind === 'ok') wasConnected = true;
+  const chip = $('net'), ico = $('net-ico'), txt = $('net-text'), ban = $('net-banner');
+  if (chip) { chip.className = `dn-chip dn-chip--${st.kind} net-chip`; chip.title = s; }
+  if (ico) ico.innerHTML = `<svg class="dn-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" fill-rule="evenodd"><path fill="currentColor" d="${NET_ICONS[st.icon]}"/></svg>`;
+  if (txt) txt.textContent = st.text;
   if (!ban) return;
+  const fatal = st.kind === 'bad';
   let text = '';
-  if (/tamat/.test(s)) text = s;
+  if (/tamat|ditutup|4009/.test(s)) text = 'DENAI Co-op ditutup buat sementara. Permainan solo dan Learning Hub masih boleh digunakan.';
   else if (/4000/.test(s)) text = 'Bilik ini sudah penuh (2 pemain).';
-  else if (/4004/.test(s)) text = 'Bilik tidak ditemui atau sudah tamat. Cipta bilik baharu dari hab.';
+  else if (/4004/.test(s)) text = 'Bilik tidak ditemui atau sudah tamat. Cipta bilik baharu dari lobi.';
   else if (/4005/.test(s)) text = 'Versi permainan lama. Muat semula halaman.';
   else if (/lost|disconnected/.test(s)) text = 'Sambungan terputus. Menyambung semula…';
   ban.className = `banner${fatal ? ' bad' : ''}`;
   ban.innerHTML = ''; ban.append(text);
-  if (fatal && !/tamat/.test(s)) { const a = document.createElement('a'); a.href = '/denai/coop/'; a.textContent = ' Ke lobi'; ban.append(' ·', a); }
+  if (fatal && !/tamat|ditutup|4009/.test(s)) { const a = document.createElement('a'); a.href = '/denai/coop/'; a.textContent = ' Ke lobi'; ban.append(' ·', a); }
   ban.style.display = text ? 'block' : 'none';
 }
+
+showStatus('idle'); // the chip starts with its icon and words, before any connection
 
 // Portrait hint (touch only, dismissible, remembered for this tab).
 const rot = $('rotate');

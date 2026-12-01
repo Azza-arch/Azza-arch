@@ -1,3 +1,4 @@
+import {FONT_SANS} from '../ui/fonts.js';
 // Level 1-3 (World 1 V3) · "Pulihkan Pintu Air Lama" — scene side.
 // Story: the old sluice no longer holds the river; the channel below the
 // machine yard is flooded and its stepping stones are under water. A torn
@@ -46,7 +47,7 @@ export function buildSluice(s){
  wheel.add([s.add.rectangle(0,0,58,7,0x394238),s.add.rectangle(0,0,7,58,0x394238),s.add.rectangle(0,-25,9,9,0xd8a35a).setStrokeStyle(2,0x394238),s.add.circle(0,0,8,0xd8a35a).setStrokeStyle(2,0x394238)]);
  v.wheel=wheel.setAngle(state.setting*60);
  const plate=s.add.rectangle(SLUICE.wheelX+56,1500,40,30,0x394238).setDepth(11.5).setStrokeStyle(2,0xf9f2d8);
- v.setLabel=s.add.text(SLUICE.wheelX+56,1478,'TETAPAN',{fontFamily:'Arial',fontSize:'9px',fontStyle:'bold',color:'#f9f2d8'}).setOrigin(.5,1).setDepth(11.6);
+ v.setLabel=s.add.text(SLUICE.wheelX+56,1478,'TETAPAN',{fontFamily:FONT_SANS,fontSize:'9px',fontStyle:'bold',color:'#f9f2d8'}).setOrigin(.5,1).setDepth(11.6);
  v.showSetting=()=>digits(s,v.setDigits,s.run.sluice.setting,SLUICE.wheelX+56,1500,1.4,12);
  v.showSetting();plate.setData('noCull',true);
  // Meter on the pipe: dial, one tick per possible reading, original mark, needle.
@@ -56,15 +57,15 @@ export function buildSluice(s){
  g.lineStyle(2,0x394238,1).lineBetween(DIAL.x,DIAL.y-DIAL.r-4,DIAL.x,1458); // hangs from the pipe
  v.dial=g;
  v.needle=s.add.container(DIAL.x,DIAL.y,[s.add.rectangle(0,0,4,DIAL.r-6,0x8a2b2b).setOrigin(.5,1),s.add.circle(0,0,4,0x394238)]).setDepth(12).setAngle(state.open?angleFor(m,TARGET):-130);
- v.mark=s.add.text(DIAL.x,DIAL.y+DIAL.r+6,`TANDA ASAL ${TARGET}`,{fontFamily:'Arial',fontSize:'10px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,0).setDepth(12);
+ v.mark=s.add.text(DIAL.x,DIAL.y+DIAL.r+6,`TANDA ASAL ${TARGET}`,{fontFamily:FONT_SANS,fontSize:'10px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,0).setDepth(12);
  if(state.open)digits(s,v.readDigits,TARGET,DIAL.x,DIAL.y+DIAL.r+34,1.3,12);
  // Flow lever.
  v.lever=tile(state.open?66:64,SLUICE.leverX-27,SLUICE.feet-54,12);
- s.add.text(SLUICE.leverX,SLUICE.feet-60,'Tuas aliran',{fontFamily:'Arial',fontSize:'11px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
+ s.add.text(SLUICE.leverX,SLUICE.feet-60,'Tuas aliran',{fontFamily:FONT_SANS,fontSize:'11px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
  // Sluice gate in the flooded channel: stone lintel on chains, crate panel.
  const gx=SLUICE.gateX,gw=SLUICE.gateWidth;
  for(let x=gx;x<gx+gw;x+=54)s.add.image(x,1458,x===gx?'l3-stone-left':'l3-stone-right').setOrigin(0).setDisplaySize(54,54).setDepth(5.75); // lintel hides the raised panel
- s.add.text(gx+gw/2,1452,'PINTU AIR',{fontFamily:'Arial',fontSize:'13px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
+ s.add.text(gx+gw/2,1452,'PINTU AIR',{fontFamily:FONT_SANS,fontSize:'13px',fontStyle:'bold',color:'#fff1cf',stroke:'#394238',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
  v.chains=[gx+14,gx+gw-14].map(x=>s.add.rectangle(x,1512,4,108,0x5c4a3a).setOrigin(.5,0).setDepth(5.5));
  v.gate=s.add.container(0,0).setDepth(5.7);
  for(let x=gx;x<gx+gw;x+=54)for(let y=1620;y<1728;y+=54)v.gate.add(tile(29,x,y,5.7).setData('noCull',true));
@@ -72,7 +73,7 @@ export function buildSluice(s){
  v.stones=STONES.map(st=>s.add.image(st.x,st.y,'l3-stone-center').setOrigin(0).setDisplaySize(54,54).setDepth(5.8).setTint(0xcfc6b4));
  // Cave valve on the arch walk: sign with broken meter, 7 plates, lever, chest.
  const c=state.cave;
- s.add.text(CAVE.plateX+189,CAVE.feet-112,`INJAP GUA · meter rosak\nperlu bacaan ${CAVE_TARGET}`,{fontFamily:'Arial',fontSize:'12px',fontStyle:'bold',color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:6,y:3},align:'center'}).setOrigin(.5,1).setDepth(12);
+ s.add.text(CAVE.plateX+189,CAVE.feet-112,`INJAP GUA · meter rosak\nperlu bacaan ${CAVE_TARGET}`,{fontFamily:FONT_SANS,fontSize:'12px',fontStyle:'bold',color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:6,y:3},align:'center'}).setOrigin(.5,1).setDepth(12);
  const cg=s.add.graphics().setDepth(11.8),cx=CAVE.leverX,cy=CAVE.feet-92;
  cg.fillStyle(0x394238,1).fillCircle(cx,cy,18);cg.fillStyle(0xd9d2bf,1).fillCircle(cx,cy,15);cg.lineStyle(2,0x394238,1).lineBetween(cx-10,cy-9,cx+2,cy+1).lineBetween(cx+2,cy+1,cx-3,cy+11).lineBetween(cx+2,cy+1,cx+11,cy-4); // cracked glass
  for(let k=0;k<7;k++){
@@ -108,14 +109,14 @@ function buildCistern(s,v){
  tile(86,C.x+54,C.hatch.y-54,11);signText(s,'Takungan ↓',C.x+81,C.hatch.y-6); // signpost beside the hatch (optional branch)
  // Inscription: the rule and the target come from the run's puzzle session.
  const r=m.rule;
- s.add.text(C.plateX,C.roof+10,`TAKUNGAN LAMA\njeriji dibuka bila f(kod) = ${m.CISTERN_TARGET}\nf(x) = ${r.a}x${r.b?` + ${r.b}`:''}`,{fontFamily:'Arial',fontSize:'11px',fontStyle:'bold',color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:6,y:3},align:'center'}).setOrigin(.5,0).setDepth(12);
+ s.add.text(C.plateX,C.roof+10,`TAKUNGAN LAMA\njeriji dibuka bila f(kod) = ${m.CISTERN_TARGET}\nf(x) = ${r.a}x${r.b?` + ${r.b}`:''}`,{fontFamily:FONT_SANS,fontSize:'11px',fontStyle:'bold',color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:6,y:3},align:'center'}).setOrigin(.5,0).setDepth(12);
  // Code dial: hand wheel + digit plate (same pieces as the sluice valve, smaller).
  const wheel=s.add.container(C.dialX,C.feet-44).setDepth(12);
  [[93,-12,-12],[94,12,-12],[113,-12,12],[114,12,12]].forEach(([f,x,y])=>wheel.add(s.add.image(x,y,ATLAS,f).setScale(1.35)));
  wheel.add([s.add.rectangle(0,0,40,5,0x394238),s.add.rectangle(0,0,5,40,0x394238),s.add.circle(0,0,6,0xd8a35a).setStrokeStyle(2,0x394238)]);
  v.cWheel=wheel.setAngle(st.cistern.setting*60);
  s.add.rectangle(C.dialX,C.feet-96,34,26,0x394238).setDepth(11.5).setStrokeStyle(2,0xf9f2d8);
- s.add.text(C.dialX,C.feet-110,'KOD',{fontFamily:'Arial',fontSize:'9px',fontStyle:'bold',color:'#f9f2d8'}).setOrigin(.5,1).setDepth(11.6);
+ s.add.text(C.dialX,C.feet-110,'KOD',{fontFamily:FONT_SANS,fontSize:'9px',fontStyle:'bold',color:'#f9f2d8'}).setOrigin(.5,1).setDepth(11.6);
  v.cDigits=[];v.showCode=()=>digits(s,v.cDigits,s.run.sluice.cistern.setting,C.dialX,C.feet-96,1.2,12);v.showCode();
  v.cLever=tile(st.cistern.solved?66:64,C.leverX-27,C.feet-54,12);
  // Grille: Kenney lock blocks, solid until the code is right.

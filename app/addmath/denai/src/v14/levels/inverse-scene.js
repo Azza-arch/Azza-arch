@@ -1,3 +1,4 @@
+import {FONT_SANS} from '../ui/fonts.js';
 import {buildLandscape,buildTree,signText} from '../environment.js';
 import {track,durationBucket} from '../analytics.js';
 import {fixedPrompt} from '../presentation.js';
@@ -149,7 +150,7 @@ export function createInverseScene(Base,{controls,audio,SFX,reducedMotion,BASE_S
     const frame=dx===0?48:dx+54>=width?50:49;tile(frame,left+dx,y+row*18,11,54,18);
    }
    pole(left+18,y+36,y+72,11);pole(left+width-18,y+36,y+72,11);
-   this.add.text(x,y+18,text,{fontFamily:'Arial,sans-serif',fontSize:'14px',fontStyle:'bold',color:'#fff0ce',stroke:'#593c2a',strokeThickness:3,align:'center'}).setOrigin(.5,.5).setDepth(12);
+   this.add.text(x,y+18,text,{fontFamily:FONT_SANS,fontSize:'14px',fontStyle:'bold',color:'#fff0ce',stroke:'#593c2a',strokeThickness:3,align:'center'}).setOrigin(.5,.5).setDepth(12);
   }
   // Kenney pipe set (checked against tilemap_packed.png): 115 vertical body,
   // 133 horizontal body, 95/135 vertical end with flange (top/bottom),
@@ -181,8 +182,8 @@ export function createInverseScene(Base,{controls,audio,SFX,reducedMotion,BASE_S
     this.pipeTile(frame,c.x,c.y,depth);
    }
   }
-  worldText(text,x,y,size=16){return this.add.text(x,y,text,{fontFamily:'Arial,sans-serif',fontSize:`${size}px`,color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:8,y:5},align:'center'}).setOrigin(.5,1).setDepth(15);}
-  machineText(text,x,y,size=15){return this.add.text(x,y,text,{fontFamily:'Arial,sans-serif',fontSize:`${size}px`,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(16);}
+  worldText(text,x,y,size=16){return this.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:`${size}px`,color:'#203e36',backgroundColor:'#f9f2d8',padding:{x:8,y:5},align:'center'}).setOrigin(.5,1).setDepth(15);}
+  machineText(text,x,y,size=15){return this.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:`${size}px`,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(16);}
   installUI(){
    this.uiAbort=new AbortController();const signal=this.uiAbort.signal;
    const dialog=document.createElement('dialog');dialog.id='inverse-dialog';dialog.setAttribute('aria-labelledby','inverse-dialog-title');

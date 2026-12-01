@@ -1,0 +1,82 @@
+/* =====================================================================
+   DENAI shared design tokens — "Buku Lapangan" (field notebook).
+   One token set for every DENAI surface: Home, Play, Tentang, Learning Hub,
+   Solo game chrome and Co-op. Each surface keeps its own character on top
+   of these (the Hub stays calm paper, the game keeps wood and ribbon).
+
+   Fonts are self-hosted (SIL OFL, see fonts/OFL-*.txt): the game pages'
+   CSP allows only 'self', and students' browsers make no font request to
+   a third party.
+     Pixelify Sans  short game-style headings and labels (never body text)
+     Nunito         interface, learning content, reading
+     JetBrains Mono numbers, counters, station signs (tabular digits)
+     KaTeX          keeps its own fonts for typeset maths
+   ===================================================================== */
+@font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/denai/shared/fonts/pixelify-sans.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 400 900; font-display: swap; src: url('/denai/shared/fonts/nunito.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/denai/shared/fonts/jetbrains-mono.woff2') format('woff2'); }
+
+:root {
+  /* ground and ink (contrast against --dn-paper in comments) */
+  --dn-paper: #FBF6EA;      /* page ground */
+  --dn-paper-2: #F3EBD7;    /* recessed band, table heads */
+  --dn-card: #FFFDF7;       /* raised surface */
+  --dn-line: #E2D7BE;       /* passive borders */
+  --dn-line-strong: #C9BEA8;
+  --dn-grid: #EFE5CF;       /* survey grid */
+  --dn-ink: #22262F;        /* text 14.1:1 */
+  --dn-ink-soft: #4F5563;   /* secondary text 7.3:1 */
+  --dn-ink-faint: #5B6170;  /* captions 5.8:1 */
+
+  /* brand */
+  --dn-gold: #F4B41B;       /* primary action, reward (ink on it 8.2:1) */
+  --dn-gold-light: #FEE481;
+  --dn-gold-shade: #C98A0E;
+  --dn-gold-ink: #3A2814;
+  --dn-outline: #6F3E43;    /* wordmark + gold button outline */
+  --dn-soil: #B4472F;       /* Garis Denai, Solo door (5.0:1) */
+  --dn-soil-soft: #F6DDD3;
+  --dn-forest: #1E5E49;     /* Learn door, links (7.1:1) */
+  --dn-forest-soft: #DCEFE5;
+  --dn-sky: #BFE9F2;        /* scenes only */
+  --dn-wood: #A3703A; --dn-wood-dark: #6D4B27; --dn-parchment: #FFF1D2;
+
+  /* players (seat colours kept from the existing green / pink) */
+  --dn-p1: #1F7A4A; --dn-p1-soft: #DDF1E4;   /* 4.9:1 */
+  --dn-p2: #B83A5E; --dn-p2-soft: #F8DDE6;   /* 5.1:1 */
+
+  /* states (always paired with an icon and words) */
+  --dn-ok: #1F7A4A; --dn-ok-soft: #DDF1E4;
+  --dn-warn: #8A5A00; --dn-warn-soft: #FFF1CC;
+  --dn-bad: #B4472F; --dn-bad-soft: #F6DDD3;
+  --dn-info: #1D6F8C; --dn-info-soft: #E4F6FC;
+  --dn-focus: #2B62D9;
+
+  /* type */
+  --dn-f-display: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+  --dn-f-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dn-f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --dn-fs-xs: 13px; --dn-fs-sm: 15px; --dn-fs-md: 17px; --dn-fs-lg: 20px; --dn-fs-xl: 26px;
+  --dn-fs-2xl: clamp(28px, 4.2vw, 38px);
+
+  /* space (4-pt) and shape */
+  --dn-s1: 4px; --dn-s2: 8px; --dn-s3: 12px; --dn-s4: 16px; --dn-s5: 24px; --dn-s6: 32px; --dn-s7: 48px;
+  --dn-r: 5px;               /* the only radius: square corners read as pixel */
+  --dn-r-lg: 8px;
+  --dn-lift: 3px 3px 0 var(--dn-ink);   /* marks THE next action on a screen */
+  --dn-tap: 44px;            /* minimum touch target */
+
+  /* breakpoints (for reference; media queries cannot read vars)
+     phone portrait  < 600   ·  phone landscape  (orientation:landscape) and (max-height:540px)
+     tablet         >= 600 / 768  ·  desktop >= 960  ·  large >= 1440 */
+}
+
+/* the survey grid: a quiet ground for web surfaces (never inside the game canvas) */
+.dn-grid-ground {
+  background-color: var(--dn-paper);
+  background-image: linear-gradient(var(--dn-grid) 1px, transparent 1px), linear-gradient(90deg, var(--dn-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.dn-px { image-rendering: pixelated; image-rendering: crisp-edges; }
+.dn-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+[hidden] { display: none !important; }

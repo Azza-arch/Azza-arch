@@ -145,15 +145,15 @@ function cardCanvas({timeMs,coins,totalCoins}){
   const grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#7ff0a5');grad.addColorStop(1,'#2eb082');g.fillStyle=grad;g.fillRect(0,0,W,H);
   g.fillStyle='#fdf3dc';g.strokeStyle='#5b3a1e';g.lineWidth=12;g.beginPath();g.roundRect(60,60,W-120,H-120,18);g.fill();g.stroke();
   g.textAlign='center';g.fillStyle='#2b2118';
-  g.font='900 92px system-ui, sans-serif';g.fillText('DENAI',W/2,170);
-  g.font='700 34px system-ui, sans-serif';g.fillStyle='#8a5a2b';g.fillText('Dunia 1 · Level 1-1 · Jejak Taman Fungsi',W/2,222);
+  g.font='700 92px "Pixelify Sans", system-ui, sans-serif';g.fillText('DENAI',W/2,170);
+  g.font='700 34px Nunito, system-ui, sans-serif';g.fillStyle='#8a5a2b';g.fillText('Dunia 1 · Level 1-1 · Jejak Taman Fungsi',W/2,222);
   const name=consent()==='joined'?savedName():'';
-  if(name){g.font='800 40px system-ui, sans-serif';g.fillStyle='#2b2118';g.fillText(name,W/2,292);}
+  if(name){g.font='800 40px Nunito, system-ui, sans-serif';g.fillStyle='#2b2118';g.fillText(name,W/2,292);}
   const stats=[['MASA',formatTime(timeMs)],['SYILING',`${coins}/${totalCoins}`]];
   if(confirmed&&personalBest()&&confirmed.timeMs===personalBest().timeMs)stats.push(['KEDUDUKAN',`#${confirmed.rank}`]);
   const step=(W-240)/stats.length;
-  stats.forEach(([k,v],i)=>{const x=120+step*(i+.5);g.fillStyle='#2b2118';g.font='900 78px ui-monospace, monospace';g.fillText(v,x,410);g.fillStyle='#8a5a2b';g.font='800 26px system-ui, sans-serif';g.fillText(k,x,450);});
-  g.fillStyle='#5b3a1e';g.font='600 26px system-ui, sans-serif';g.fillText(location.host+location.pathname,W/2,528);
+  stats.forEach(([k,v],i)=>{const x=120+step*(i+.5);g.fillStyle='#2b2118';g.font='700 78px "JetBrains Mono", ui-monospace, monospace';g.fillText(v,x,410);g.fillStyle='#8a5a2b';g.font='800 26px Nunito, system-ui, sans-serif';g.fillText(k,x,450);});
+  g.fillStyle='#5b3a1e';g.font='600 26px Nunito, system-ui, sans-serif';g.fillText(location.host+location.pathname,W/2,528);
   return c;
 }
 let shareUrl=null,shareBlob=null;

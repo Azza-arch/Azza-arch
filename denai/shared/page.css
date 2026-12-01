@@ -1,0 +1,31 @@
+/* DENAI web page frame (Play, Tentang): paper ground, one page width, a reading measure and the type scale.
+   Needs tokens.css. Kept apart from components.css because the games never use it. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body { margin: 0; color: var(--dn-ink); font: 500 var(--dn-fs-md)/1.6 var(--dn-f-body); background-color: var(--dn-paper); }
+a { color: var(--dn-forest); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+a:hover { color: var(--dn-ink); }
+:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+
+.page { max-width: 1160px; margin: 0 auto; display: grid; gap: var(--dn-s6);
+  padding: var(--dn-s6) max(16px, env(safe-area-inset-right)) var(--dn-s7) max(16px, env(safe-area-inset-left)); }
+.page > * { min-width: 0; }
+.page-head { display: grid; gap: var(--dn-s2); max-width: 44rem; }
+.kicker { font: 800 var(--dn-fs-xs)/1 var(--dn-f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--dn-soil); }
+.page-title { font: 700 clamp(32px, 6vw, 52px)/1.05 var(--dn-f-display); letter-spacing: .02em; }
+.lead { font-size: var(--dn-fs-lg); line-height: 1.5; color: var(--dn-ink-soft); }
+.section-title { font: 800 var(--dn-fs-xl)/1.2 var(--dn-f-body); }
+.note { color: var(--dn-ink-soft); font-size: var(--dn-fs-sm); }
+.prose { max-width: 44rem; display: grid; gap: var(--dn-s3); }
+.prose ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
+
+/* a table that scrolls inside its own box on phones */
+.dn-table-wrap { overflow-x: auto; border: 1px solid var(--dn-line); border-radius: var(--dn-r-lg); background: var(--dn-card); }
+.dn-table { border-collapse: collapse; width: 100%; font-size: var(--dn-fs-sm); min-width: 34rem; }
+.dn-table th, .dn-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--dn-line); }
+.dn-table th { font: 800 12px/1.3 var(--dn-f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--dn-ink-faint); background: var(--dn-paper-2); }
+.dn-table tr:last-child td { border-bottom: 0; }
+.dn-table .num { font-family: var(--dn-f-mono); white-space: nowrap; }

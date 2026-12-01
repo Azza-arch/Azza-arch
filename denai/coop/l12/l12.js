@@ -150,10 +150,10 @@ class Jambatan extends Phaser.Scene {
       const p = L.MACHINES[sid][m];
       this.tile(29, p.x - 54, p.feet - 108, 3); this.tile(29, p.x, p.feet - 108, 3); this.tile(29, p.x - 54, p.feet - 54, 3); this.tile(31, p.x, p.feet - 54, 3);
       this.tile(64, p.x + 30, p.feet - 54, 3.5);
-      this.add.text(p.x, p.feet - 116, `Mesin ${m} · ${RULE[m]}\n${L.stationTitle(sid)} · P${L.ROLES[sid][m]}`, { font: 'bold 13px system-ui', color: '#fff1cf', stroke: '#3d493c', strokeThickness: 3, align: 'center' }).setOrigin(0.5, 1).setDepth(12);
+      this.add.text(p.x, p.feet - 116, `Mesin ${m} · ${RULE[m]}\n${L.stationTitle(sid)} · P${L.ROLES[sid][m]}`, { font: 'bold 13px Nunito, system-ui, sans-serif', color: '#fff1cf', stroke: '#3d493c', strokeThickness: 3, align: 'center' }).setOrigin(0.5, 1).setDepth(12);
       this.crateImgs[`${sid}:${m}`] = this.tile(26, p.x - 27, p.feet - 162, 13).setVisible(false);
     }
-    this.crateText = this.add.text(0, 0, '', { font: 'bold 15px system-ui', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(14);
+    this.crateText = this.add.text(0, 0, '', { font: 'bold 15px Nunito, system-ui, sans-serif', color: '#fff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(14);
     this.bridgeImgs = {};
     for (const sid of L.STATION_ORDER) { const b = L.bridgeOf(sid); this.bridgeImgs[sid] = []; for (let i = 0; i < b.width / T; i++) this.bridgeImgs[sid].push(this.tile(i === 0 ? 48 : i === b.width / T - 1 ? 50 : 49, b.x + i * T, b.y, 3).setVisible(false)); }
     this.cpFlags = Object.fromEntries(W.CHECKPOINTS.map((c) => [c.id, this.tile(111, c.x - 27, c.feet - T, 3)]));
@@ -170,7 +170,7 @@ class Jambatan extends Phaser.Scene {
       const c = CHARACTERS[SEAT_CHARACTER[seat]];
       this.anims.create({ key: `walk-${seat}`, frames: c.frames.map((frame) => ({ key: 'chars', frame })), frameRate: 8, repeat: -1 });
       this.sprites[seat] = this.add.sprite(0, 0, 'chars', c.frames[0]).setOrigin(0.5, 1).setScale(SCALE).setDepth(20).setVisible(false);
-      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px system-ui', color: '#111', backgroundColor: seat === 1 ? '#5fc45a' : '#f07aa8', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(21).setVisible(false);
+      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px Nunito, system-ui, sans-serif', color: '#fff', backgroundColor: seat === 1 ? '#1F7A4A' : '#B83A5E', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(21).setVisible(false);
     }
     this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
     this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D', up: 'UP', w: 'W', down: 'DOWN', s: 'S', jump: 'SPACE', e: 'E', r: 'R' });
@@ -277,6 +277,8 @@ class Jambatan extends Phaser.Scene {
   }
 }
 
+// canvas text is drawn once: wait briefly for the self-hosted DENAI face (falls back after 1.2 s)
+await Promise.race([document.fonts?.load('700 15px Nunito'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
 const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, input: { activePointers: 3 }, backgroundColor: '#cfeffc',
   physics: { default: 'arcade', arcade: { gravity: { y: W.WORLD.gravity }, debug: false } }, scene: Jambatan, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
 fitGame(game);

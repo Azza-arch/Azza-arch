@@ -58,6 +58,8 @@ function applyState(s) {
   // waiting state: shown until the server says both players are in (phase.started), and again if the partner seat empties
   const waiting = !!st.seat && (!s.phase?.started || !partner);
   $('waiting').style.display = waiting ? 'block' : 'none'; $('w-code').textContent = net.room || '—'; st.waiting = waiting;
+  const mine = st.seat || 1, other = mine === 2 ? 1 : 2; // seat chips on the waiting card (seat colour + words)
+  $('w-me').textContent = `P${mine} · anda`; $('w-me').className = `dn-chip dn-chip--p${mine}`; $('w-p2').textContent = `P${other} · belum masuk`;
 }
 function partnerUpdate(seat, x, y, seq, vx = 0, snap = false, connected) {
   const p = st.players[seat] ||= { seat, buf: [], pos: { x, y }, seq: 0, connected: true, vx: 0 };
@@ -95,8 +97,8 @@ class HubScene extends Phaser.Scene {
     this.doorTexts = {};
     for (const d of DOORS) {   // wooden door (frames 130 top, 150 bottom) with a padlock block (28) and a label
       tile(130, d.x - T / 2, d.feet - 2 * T); tile(150, d.x - T / 2, d.feet - T); if (d.locked) tile(28, d.x - T / 2, d.feet - 3 * T).setAlpha(0.95);   // padlock only on locked doors
-      this.doorTexts[d.id] = this.add.text(d.x, d.feet - 3 * T - 6, `${doorLabel(d)}\n(${d.locked ? 'terkunci' : 'terbuka · berdua'})`, { font: 'bold 15px system-ui', color: '#1d2330', align: 'center',
-        backgroundColor: '#ffffffd0', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(5);
+      this.doorTexts[d.id] = this.add.text(d.x, d.feet - 3 * T - 6, `${doorLabel(d)}\n(${d.locked ? 'terkunci' : 'terbuka · berdua'})`, { font: 'bold 15px Nunito, system-ui, sans-serif', color: '#22262F', align: 'center',
+        backgroundColor: '#FFFDF7', padding: { x: 6, y: 3 } }).setOrigin(0.5, 1).setDepth(5);
     }
     this.player = this.add.rectangle(WORLD.width / 2, WORLD.floor - M.bodyHeight / 2, M.bodyWidth, M.bodyHeight, 0xffffff, 0);
     this.physics.add.existing(this.player);
@@ -107,7 +109,7 @@ class HubScene extends Phaser.Scene {
       const c = CHARACTERS[SEAT_CHARACTER[seat]];
       this.anims.create({ key: `walk-${seat}`, frames: c.frames.map((frame) => ({ key: 'chars', frame })), frameRate: 8, repeat: -1 });
       this.sprites[seat] = this.add.sprite(0, 0, 'chars', c.frames[0]).setOrigin(0.5, 1).setScale(SCALE).setDepth(10).setVisible(false);
-      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px system-ui', color: '#111', backgroundColor: seat === 1 ? '#5fc45a' : '#f07aa8', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(11).setVisible(false);
+      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px Nunito, system-ui, sans-serif', color: '#fff', backgroundColor: seat === 1 ? '#1F7A4A' : '#B83A5E', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(11).setVisible(false);
     }
     this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
     this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D', up: 'UP', w: 'W', jump: 'SPACE', e: 'E' });
@@ -156,6 +158,8 @@ class HubScene extends Phaser.Scene {
   }
 }
 
+// canvas text is drawn once: wait briefly for the self-hosted DENAI face (falls back after 1.2 s)
+await Promise.race([document.fonts?.load('700 15px Nunito'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
 const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, backgroundColor: '#9fd4f0', input: { activePointers: 3 },
   physics: { default: 'arcade', arcade: { gravity: { y: WORLD.gravity }, debug: false } }, scene: HubScene, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
 fitGame(game);
@@ -169,14 +173,14 @@ $('create').onclick = async () => {
   $('create').disabled = true; $('lobby-err').textContent = 'Mencipta bilik…';
   try {
     const res = await fetch(`${HTTP_BASE}/api/new-room`), r = await res.json();
-    if (!res.ok) { lobby(r.error === 'PREVIEW_ENDED' ? 'Pratonton DENAI Co-op telah tamat.' : r.error === 'RATE_LIMITED' ? 'Terlalu banyak bilik dicipta. Cuba lagi sebentar.' : `Ralat: ${r.error}`); return; }
+    if (!res.ok) { lobby(r.error === 'PREVIEW_ENDED' ? 'DENAI Co-op ditutup buat sementara.' : r.error === 'RATE_LIMITED' ? 'Terlalu banyak bilik dicipta. Cuba lagi sebentar.' : `Ralat: ${r.error}`); return; }
     start(r.room, true);
   } catch { lobby('Tidak dapat menghubungi pelayan co-op. Semak sambungan internet dan cuba lagi.'); }
 };
 // Public preview: if the preview has ended, say so and disable create/join (the server refuses them anyway).
 fetch(`${HTTP_BASE}/api/status`).then((r) => r.json()).then((s) => {
   if (s.open) return;
-  $('status').textContent = 'Pratonton DENAI Co-op telah tamat.'; lobby('Pratonton DENAI Co-op telah tamat.'); for (const id of ['create', 'join', 'room']) $(id).disabled = true;
+  $('status').textContent = 'DENAI Co-op ditutup buat sementara.'; lobby('DENAI Co-op ditutup buat sementara.'); for (const id of ['create', 'join', 'room']) $(id).disabled = true;
 }).catch(() => {});
 $('join-form').onsubmit = (e) => {
   e.preventDefault(); const r = $('room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');

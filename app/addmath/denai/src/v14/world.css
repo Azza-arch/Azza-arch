@@ -17,11 +17,11 @@
 /* V11.1 title screen: a compact game title card; Chill Boy remains animated
    in the live canvas behind it, with its existing reduced-motion behavior. */
 .welcome{width:min(390px,calc(100% - 32px));max-height:calc(100% - 32px);right:50%;top:50%;bottom:auto;transform:translate(50%,-50%);overflow:auto;padding:22px 24px;background:#fff5dc;border:3px solid #493b35;border-radius:5px;box-shadow:7px 7px 0 #493b3570;color:#302d2a}
-.welcome h2{font-family:ui-monospace,Consolas,monospace;font-size:clamp(27px,4vw,38px);line-height:1.02;margin:2px 0 8px;color:#263b3a;text-shadow:2px 2px #d9ad4d}
+.welcome h2{font-family:var(--dn-f-mono);font-size:clamp(27px,4vw,38px);line-height:1.02;margin:2px 0 8px;color:#263b3a;text-shadow:2px 2px #d9ad4d}
 .welcome p{color:#4d5148;line-height:1.45;margin-bottom:10px}
-.welcome .menu-kicker{font:700 10px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#8c5b26;margin:0 0 5px}
+.welcome .menu-kicker{font:700 10px/1.3 var(--dn-f-mono);letter-spacing:.14em;color:#8c5b26;margin:0 0 5px}
 .welcome .control-list{margin:12px 0 14px;gap:8px}
-.welcome .primary{min-height:50px;border:2px solid #263b3a;border-radius:3px;background:#327c69;box-shadow:0 3px 0 #214e46;color:#fff;font:700 16px ui-monospace,Consolas,monospace}
+.welcome .primary{min-height:50px;border:2px solid #263b3a;border-radius:3px;background:#327c69;box-shadow:0 3px 0 #214e46;color:#fff;font:700 16px var(--dn-f-mono)}
 .welcome .primary:hover{background:#286b5a}
 .welcome .secondary{border-radius:3px}
 .welcome .menu-section{display:flex;justify-content:center;gap:8px;margin-top:9px}
@@ -33,7 +33,7 @@
 .menu-active .hud,.menu-active #zone-toast{visibility:hidden}
 #objective{max-width:min(520px,68vw);background:#243c3a;color:#fff;border:2px solid #f2cb74;border-radius:3px}
 #checkpoint-state{background:#f8efd9!important;color:#293b37!important;border-color:#738477!important;border-radius:3px!important}
-#zone-toast{font-family:ui-monospace,Consolas,monospace;border:2px solid #f2cb74;border-radius:3px;transition:opacity .22s,transform .22s}
+#zone-toast{font-family:var(--dn-f-mono);border:2px solid #f2cb74;border-radius:3px;transition:opacity .22s,transform .22s}
 #game:focus-visible{outline:none}
 #mechanism{border-radius:3px;border:3px solid #493b35;box-shadow:4px 4px 0 #263c3d55}
 #mechanism output{color:#176c59}

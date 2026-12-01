@@ -1,0 +1,143 @@
+/* =====================================================================
+   DENAI shared components (needs tokens.css first).
+   Prefix dn- so they never collide with the Hub's or the game's own classes.
+     .dn-btn        gold (primary, one per screen) · wood (game secondary) · line (web secondary) · quiet
+     .dn-site       site header + phone tab bar (Home, Play, Tentang)
+     .dn-chip       status chip: icon + words + colour (Co-op connection, level states)
+     .dn-trail      Garis Denai progress: dotted red-soil line with square markers
+     .dn-touch      touch controls shared by Solo and Co-op
+     .dn-sign       in-world signboard for maths (station equations)
+   States everywhere: hover lifts, :focus-visible gold ring, :active presses,
+   [disabled]/[aria-disabled] dims and keeps a reason, [aria-busy] shows a stepped trail.
+   ===================================================================== */
+.dn-icon { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -0.125em; }
+
+/* ---------------------------------------------------------------- buttons */
+.dn-btn {
+  --b-bg: var(--dn-card); --b-ink: var(--dn-ink); --b-line: var(--dn-ink); --b-drop: var(--dn-ink);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--dn-s2);
+  min-height: var(--dn-tap); min-width: var(--dn-tap); padding: 8px 18px;
+  border: 2px solid var(--b-line); border-radius: var(--dn-r); background: var(--b-bg); color: var(--b-ink);
+  font: 800 var(--dn-fs-md)/1.15 var(--dn-f-body); text-decoration: none; text-align: center; cursor: pointer;
+  box-shadow: 0 3px 0 var(--b-drop); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform .1s steps(2), box-shadow .1s steps(2), background-color .1s;
+}
+.dn-btn .dn-icon { width: 18px; height: 18px; }
+.dn-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--b-drop); color: var(--b-ink); }
+.dn-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--b-drop); }
+.dn-btn:focus-visible { outline: 3px solid var(--dn-gold); outline-offset: 3px; box-shadow: 0 3px 0 var(--b-drop), 0 0 0 6px var(--dn-ink); }
+.dn-btn[disabled], .dn-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.dn-btn[aria-busy="true"] { color: transparent; pointer-events: none; }
+.dn-btn[aria-busy="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 4px; margin-top: -2px;
+  background: linear-gradient(90deg, var(--b-ink) 0 4px, transparent 4px 12px) 0 0 / 12px 4px repeat-x; }
+@media (prefers-reduced-motion: no-preference) {
+  .dn-btn[aria-busy="true"]::after { animation: dn-march .6s steps(3) infinite; }
+}
+@keyframes dn-march { to { background-position: 12px 0; } }
+@media (prefers-reduced-motion: reduce) { .dn-btn, .dn-btn:hover, .dn-btn:active { transform: none; transition: none; } }
+
+.dn-btn--gold { --b-bg: var(--dn-gold); --b-ink: var(--dn-gold-ink); --b-line: var(--dn-outline); --b-drop: var(--dn-outline);
+  font-family: var(--dn-f-display); font-weight: 700; letter-spacing: .06em; border-width: 3px;
+  box-shadow: inset 0 3px 0 var(--dn-gold-light), inset 0 -4px 0 var(--dn-gold-shade), 0 4px 0 var(--b-drop); }
+.dn-btn--gold:hover { --b-bg: #FFC53A; box-shadow: inset 0 3px 0 var(--dn-gold-light), inset 0 -4px 0 var(--dn-gold-shade), 0 6px 0 var(--b-drop); }
+.dn-btn--gold:active { box-shadow: inset 0 3px 0 var(--dn-gold-light), inset 0 -4px 0 var(--dn-gold-shade), 0 0 0 var(--b-drop); }
+.dn-btn--wood { --b-ink: var(--dn-parchment); --b-drop: transparent; color: var(--dn-parchment); text-shadow: 2px 2px 0 #3F2A14;
+  border: 10px solid transparent; border-image: url('/app/addmath/denai/assets/kenney-ui-pixel-adventure/derived/panel-wood.png') 8 fill / 10px stretch;
+  image-rendering: pixelated; background: none; box-shadow: none; font-family: var(--dn-f-display); font-weight: 700; letter-spacing: .06em; padding: 2px 10px; }
+.dn-btn--wood:hover { box-shadow: none; filter: brightness(1.1); }
+.dn-btn--line { --b-bg: var(--dn-card); }
+.dn-btn--line:hover { --b-bg: var(--dn-paper-2); }
+.dn-btn--quiet { --b-bg: transparent; --b-line: transparent; --b-drop: transparent; color: var(--dn-forest); padding-inline: 10px; }
+.dn-btn--quiet:hover { --b-bg: var(--dn-paper-2); box-shadow: none; transform: none; }
+.dn-btn--lg { min-height: 56px; font-size: var(--dn-fs-lg); padding: 10px 24px; }
+.dn-btn--block { width: 100%; }
+
+/* ---------------------------------------------------------------- wordmark */
+.dn-wordmark { font: 700 26px/1 var(--dn-f-display); letter-spacing: .06em; color: var(--dn-gold);
+  -webkit-text-stroke: 1.5px var(--dn-outline); paint-order: stroke fill; text-shadow: 0 2px 0 var(--dn-outline); text-decoration: none; }
+
+/* ---------------------------------------------------------------- site header + tab bar */
+.dn-site { position: sticky; top: 0; z-index: 40; background: var(--dn-paper); border-bottom: 2px solid var(--dn-ink); padding-top: env(safe-area-inset-top); }
+.dn-site-in { display: flex; align-items: center; gap: var(--dn-s3); min-height: 56px; max-width: 1160px; margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.dn-site .dn-wordmark { margin-right: auto; display: inline-flex; align-items: center; min-height: var(--dn-tap); }
+.dn-site-sub { font: 800 var(--dn-fs-xs)/1.2 var(--dn-f-body); color: var(--dn-ink-soft); letter-spacing: .04em; }
+.dn-nav { display: none; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.dn-nav a, .dn-tabbar a { text-decoration: none; color: var(--dn-ink-soft); font: 800 var(--dn-fs-sm)/1 var(--dn-f-body); }
+.dn-nav a { display: inline-flex; align-items: center; gap: 8px; min-height: var(--dn-tap); padding: 0 14px; border-radius: var(--dn-r); }
+.dn-nav a .dn-icon { width: 16px; height: 16px; }
+.dn-nav a:hover { background: var(--dn-paper-2); color: var(--dn-ink); }
+.dn-nav a[aria-current="page"] { background: var(--dn-ink); color: var(--dn-paper); }
+.dn-nav a:focus-visible, .dn-tabbar a:focus-visible, .dn-wordmark:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 2px; }
+.dn-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--dn-paper); border-top: 2px solid var(--dn-ink);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.dn-tabbar ul { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 0; padding: 0; }
+.dn-tabbar a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 56px; font-size: 12px; position: relative; }
+.dn-tabbar a .dn-icon { width: 20px; height: 20px; }
+.dn-tabbar a[aria-current="page"] { color: var(--dn-ink); }
+.dn-tabbar a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 4px; background: var(--dn-soil); }
+.dn-has-tabbar { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) {
+  .dn-nav { display: flex; }
+  .dn-tabbar { display: none; }
+  .dn-has-tabbar { padding-bottom: 0; }
+}
+/* landscape phones: the tab bar would eat a quarter of the screen, so the header carries the links */
+@media (orientation: landscape) and (max-height: 540px) {
+  .dn-nav { display: flex; } .dn-nav a { padding: 0 10px; } .dn-nav a span { font-size: 13px; }
+  .dn-tabbar { display: none; } .dn-has-tabbar { padding-bottom: 0; }
+  .dn-site-sub { display: none; }
+}
+
+/* ---------------------------------------------------------------- status chip */
+.dn-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; border: 2px solid currentColor; border-radius: var(--dn-r);
+  background: var(--dn-card); font: 800 var(--dn-fs-sm)/1.2 var(--dn-f-body); white-space: nowrap; }
+.dn-chip .dn-icon { width: 16px; height: 16px; }
+.dn-chip--ok { color: var(--dn-ok); background: var(--dn-ok-soft); }
+.dn-chip--wait { color: var(--dn-warn); background: var(--dn-warn-soft); }
+.dn-chip--bad { color: var(--dn-bad); background: var(--dn-bad-soft); }
+.dn-chip--idle { color: var(--dn-ink-soft); }
+.dn-chip--beta { color: var(--dn-info); background: var(--dn-info-soft); font-family: var(--dn-f-mono); font-size: 12px; letter-spacing: .06em; min-height: 24px; padding: 2px 6px; }
+.dn-chip--p1 { color: var(--dn-p1); background: var(--dn-p1-soft); }
+.dn-chip--p2 { color: var(--dn-p2); background: var(--dn-p2-soft); }
+
+/* ---------------------------------------------------------------- Garis Denai progress
+   <ol class="dn-trail" aria-label="Dunia 1: 2 daripada 3 level selesai"><li data-state="done">…</li>…</ol>
+   States by shape: done = filled square, current = gold square with outline, open = outline, locked = outline + dashed. */
+.dn-trail { --dot: 14px; display: flex; align-items: center; list-style: none; margin: 0; padding: 0; min-height: 24px; position: relative; }
+.dn-trail::before { content: ""; position: absolute; left: calc(var(--dot) / 2); right: calc(var(--dot) / 2); top: 50%; height: 4px; margin-top: -2px;
+  background: linear-gradient(90deg, var(--dn-soil) 0 3px, transparent 3px 10px) 0 0 / 10px 4px repeat-x; }
+.dn-trail li { position: relative; flex: 1; display: flex; justify-content: center; }
+.dn-trail li:first-child { justify-content: flex-start; } .dn-trail li:last-child { justify-content: flex-end; }
+.dn-trail li::before { content: ""; width: var(--dot); height: var(--dot); box-sizing: border-box; background: var(--dn-card); border: 2px solid var(--dn-ink); }
+.dn-trail li[data-state="done"]::before { background: var(--dn-forest); border-color: var(--dn-forest); }
+.dn-trail li[data-state="current"]::before { background: var(--dn-gold); width: calc(var(--dot) + 4px); height: calc(var(--dot) + 4px); }
+.dn-trail li[data-state="locked"]::before { border-style: dashed; border-color: var(--dn-ink-faint); }
+.dn-trail li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- touch controls (Solo + Co-op)
+   <div class="dn-touch"><div class="dn-touch-pad">←→</div><div class="dn-touch-pad">[act] [jump]</div></div>
+   The game decides when it is shown; this only draws it. */
+.dn-touch { --tb: 56px; position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); pointer-events: none; z-index: 20; }
+.dn-touch-pad { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+.dn-tb { width: var(--tb); height: var(--tb); min-width: var(--dn-tap); min-height: var(--dn-tap); border-radius: 50%; display: grid; place-items: center;
+  border: 3px solid var(--dn-ink); background: rgba(255, 253, 247, .9); color: var(--dn-ink); font: 800 15px/1 var(--dn-f-body);
+  box-shadow: 0 3px 0 var(--dn-ink); -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; padding: 0; cursor: pointer; }
+.dn-tb .dn-icon { width: 24px; height: 24px; }
+.dn-tb.is-on, .dn-tb:active { transform: translateY(3px); box-shadow: 0 0 0 var(--dn-ink); background: var(--dn-gold-light); }
+.dn-tb--jump { width: calc(var(--tb) * 1.25); height: calc(var(--tb) * 1.25); background: var(--dn-gold); border-color: var(--dn-outline); box-shadow: 0 3px 0 var(--dn-outline);
+  color: var(--dn-gold-ink); font: 700 14px/1 var(--dn-f-display); letter-spacing: .04em; }
+.dn-tb--act { width: auto; min-width: var(--tb); padding: 0 14px; border-radius: var(--dn-r-lg); background: var(--dn-forest); color: #fff; border-color: var(--dn-ink); font-size: 14px; }
+.dn-tb:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 2px; }
+@media (orientation: landscape) and (max-height: 420px) { .dn-touch { --tb: 48px; } }
+
+/* ---------------------------------------------------------------- in-world signboard for maths */
+.dn-sign { display: inline-grid; gap: 2px; justify-items: center; padding: 6px 10px; background: var(--dn-forest); color: var(--dn-paper);
+  border: 2px solid var(--dn-ink); border-radius: 3px; font: 500 14px/1.25 var(--dn-f-mono); box-shadow: 2px 2px 0 var(--dn-ink); }
+.dn-sign small { font: 800 11px/1.2 var(--dn-f-body); letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.dn-sign b { color: var(--dn-gold); font-weight: 700; }
+
+/* ---------------------------------------------------------------- toast (Kancil hint card) */
+.dn-toast { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 8px 12px; background: var(--dn-card); color: var(--dn-ink);
+  border: 2px solid var(--dn-ink); border-radius: var(--dn-r); box-shadow: var(--dn-lift); font: 700 var(--dn-fs-sm)/1.35 var(--dn-f-body); }

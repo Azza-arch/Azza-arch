@@ -1,4 +1,4 @@
-.inverse-active #inverse-panel{position:absolute;z-index:24;left:16px;top:64px;box-sizing:border-box;width:min(286px,calc(100% - 32px));padding:9px 11px;background:#f8f2dde8;border:2px solid #3b4a3d;box-shadow:0 6px 16px #25352d55;border-radius:3px;color:#26382f;font:600 12px/1.35 system-ui,sans-serif}
+.inverse-active #inverse-panel{position:absolute;z-index:24;left:16px;top:64px;box-sizing:border-box;width:min(286px,calc(100% - 32px));padding:9px 11px;background:#f8f2dde8;border:2px solid #3b4a3d;box-shadow:0 6px 16px #25352d55;border-radius:3px;color:#26382f;font:600 12px/1.35 var(--dn-f-body)}
 .inverse-active .inverse-heading{font-size:15px;font-weight:800;margin:0 0 5px}
 .inverse-active .inverse-rule,.inverse-active .inverse-order,.inverse-active .inverse-trace{margin:5px 0;color:#455448}
 .inverse-active .inverse-actions{display:flex;gap:8px;align-items:center;margin-top:10px}

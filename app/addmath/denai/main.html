@@ -8,6 +8,8 @@
   <title>DENAI: Jejak Taman Fungsi | haziqbuilds</title>
   <link rel="canonical" href="https://haziqbuilds.com/denai/">
   <link rel="icon" href="data:,">
+  <link rel="preload" href="/denai/shared/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/denai/shared/tokens.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="src/v14/world.css">
   <link rel="stylesheet" href="src/v14/presentation.css">
@@ -27,6 +29,7 @@
   <link rel="stylesheet" href="src/v14/twin.css">
   <link rel="stylesheet" href="src/v14/inverse.css">
   <link rel="stylesheet" href="src/v14/ui/v4.css">
+  <link rel="stylesheet" href="src/v14/ui/skin.css">
 </head>
 <body>
   <main class="shell">
@@ -55,7 +58,7 @@
               <p id="play-main-sub" class="play-main-sub" aria-live="polite"></p>
               <button type="button" id="world-map-btn" class="secondary main-btn menu-btn">PETA DUNIA</button>
               <button type="button" id="settings-main" class="secondary main-btn menu-btn">TETAPAN</button>
-              <a id="hub-return" class="hub-return" href="/denai/hub/#/main">← Learning Hub</a>
+              <a id="hub-return" class="hub-return" href="/denai/">← DENAI</a>
               <!-- Existing start/continue actions stay wired (used by MAIN/SAMBUNG for Level 1-1) but are not shown. -->
               <div class="legacy-actions" hidden><button type="button" id="continue-btn" class="primary main-btn" hidden>SAMBUNG</button><button type="button" id="start" class="primary main-btn">MAIN</button></div>
             </div>
@@ -118,7 +121,7 @@
       <div class="pause-actions"><button type="button" id="restart-checkpoint" class="secondary">Kembali ke Checkpoint</button><button type="button" id="pause-help" class="secondary">Cara Main</button><button type="button" id="pause-collection-btn" class="secondary" hidden>Koleksi</button><button type="button" id="fullscreen" class="secondary">Skrin penuh</button></div>
     </details>
     <details id="mission-notes" hidden><summary>Misi &amp; catatan Chill Boy</summary><p id="mission-summary"></p><p id="mission-current"></p><ul id="mission-history" aria-label="Catatan perjalanan"></ul></details>
-    <a class="dialog-return" href="../">Kembali ke Add Math</a></dialog>
+    <a class="dialog-return" href="/denai/">Keluar ke DENAI</a></dialog>
   <dialog id="help" aria-labelledby="help-title"><button type="button" class="close" id="help-close" aria-label="Tutup cara main">×</button><h2 id="help-title">Cari jalan anda.</h2>
     <dl class="help-controls"><div><dt>A / D · ← / →</dt><dd>Bergerak</dd></div><div><dt>Space</dt><dd>Lompat</dd></div><div><dt>W / S · ↑ / ↓</dt><dd>Naik atau turun tangga</dd></div><div><dt>E</dt><dd>Gunakan mesin atau pintu</dd></div><div><dt>R</dt><dd>Kembali ke checkpoint</dd></div><div><dt>Esc</dt><dd>Jeda atau tutup panel</dd></div></dl>
     <p>Telefon: gunakan butang arah, Lompat dan Guna. Butang tangga muncul apabila berhampiran.</p><p>Tolak kotak ke plet untuk membuka laluan bonus. Mesin mengira output daripada input pilihan anda. Jawapan salah boleh dicuba semula tanpa penalti.</p><p>Laluan atas dan laluan bawah bukit ialah pilihan. Bendera menyimpan checkpoint secara automatik.</p></dialog>

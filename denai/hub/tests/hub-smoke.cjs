@@ -59,7 +59,8 @@ async function shell(page, mobile) {
   ok(JSON.stringify(labels) === JSON.stringify(['Utama→#/hub', 'Belajar→#/bab', 'Game→#/main', 'Kemajuan→#/kemajuan']), `Exactly four tabs: ${labels.join(', ')}`);
   ok(await page.locator('.nav-cta').count() === 0, 'No competing call-to-action in the navigation bar');
   ok(await page.locator('[data-nav][aria-current]').count() === 0, 'Landing: no tab marked current');
-  ok(await page.locator('.brand').getAttribute('href') === '#/', 'Logo leads to the landing page');
+  ok(await page.locator('.brand-sub').getAttribute('href') === '#/', 'Learning Hub label leads to the Hub landing page');
+  ok(await page.locator('.brand-mark').getAttribute('href') === '/denai/', 'DENAI wordmark leads to DENAI Home');
   const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement)[innerWidth < 960 ? 'scrollPaddingBottom' : 'scrollPaddingTop']));
   ok(pad >= 56, `Scroll padding keeps focused content clear of the fixed bar (${pad}px)`);
 }

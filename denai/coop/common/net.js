@@ -32,7 +32,7 @@ export class CoopNet {
     ws.onclose = (e) => {
       if (this.ws !== ws) return; this.seat = null;
       const fatal = [4000, 4004, 4005, 4006, 4007, 4009].includes(e.code);   // room full / not found / version / exists / level / preview ended
-      this.setStatus(e.code === 4009 ? 'Pratonton DENAI Co-op telah tamat.' : `disconnected (${e.code}${e.reason ? ' ' + e.reason : ''})`);
+      this.setStatus(e.code === 4009 ? 'DENAI Co-op ditutup buat sementara.' : `disconnected (${e.code}${e.reason ? ' ' + e.reason : ''})`);
       if (!fatal && !this.closedByUser) this.retry();
     };
   }

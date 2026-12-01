@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO,fontsReady} from '../../ui/fonts.js';
 // World 2 (Lembah Batu Kapur) · Level 2-1 "Jejak Lengkung" — its own page (w2-l1.html), launched from
 // the DENAI World Map and from the end of 1-3.
 // Rabung Masuk → Stesen A (a) → Stesen B (h, k, under a limestone overhang) → Stesen C (k, cable
@@ -23,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touchDevice = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 const BASE_SCALE = .158;
-const FONT = 'ui-monospace,Consolas,"Roboto Mono",monospace';
+const FONT = FONT_MONO;
 const controls = { left: false, right: false, up: false, down: false, jump: false, interact: false, restart: false, resetCrate: false, l1Down: false, l1Up: false, l2Down: false, l2Up: false, lock: false };
 
 const L = buildLevel();
@@ -84,7 +85,7 @@ class Level21 extends Phaser.Scene {
     for (const cp of L.checkpoints.slice(1)) this.cpFlags[cp.id] = this.add.image(wx(cp.x), wy(cp.y), 'kpp_terrain_atlas', 111).setOrigin(.5, 1).setScale(3).setDepth(11);
     exitGate(tile, wx, wy, L.gate); // pillars without caps under a lintel with closed ends (art.js)
     this.goal = this.add.image(wx(L.goal.x), wy(L.goal.y), 'kpp_terrain_atlas', 112).setOrigin(.5, 1).setScale(4).setDepth(11);
-    this.add.text(wx(L.gate.x + .5), wy(L.gate.y + 3.5), 'KE 2-2', { fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, .5).setDepth(12); // a plaque on the lintel's face (the top stays free to stand on)
+    this.add.text(wx(L.gate.x + .5), wy(L.gate.y + 3.5), 'KE 2-2', { fontFamily:FONT_SANS, fontSize: '15px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, .5).setDepth(12); // a plaque on the lintel's face (the top stays free to stand on)
     // ── Coins (Kenney coin frame, same as World 1) ──
     this.coinSprites = {};
     // ── Stations ──
@@ -137,10 +138,10 @@ class Level21 extends Phaser.Scene {
     const leverFeet = wy(L.terrain.find((t) => s.leverX >= t.x0 && s.leverX <= t.x1).top);
     const lever = this.add.image(wx(s.leverX), leverFeet, 'kpp_terrain_atlas', 64).setOrigin(.5, 1).setScale(3).setDepth(12);
     const screen = this.add.text(wx(s.leverX), leverFeet - 70, '', { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#fee481', backgroundColor: '#434a5f', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12);
-    const sign = this.add.text(wx(s.leverX), leverFeet - 104, s.name, { fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12).setVisible(false); // the HUD names the station
+    const sign = this.add.text(wx(s.leverX), leverFeet - 104, s.name, { fontFamily:FONT_SANS, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12).setVisible(false); // the HUD names the station
     // ring labels sit ABOVE the ring (the stone at the ring is below it), small, slightly see-through
     const ringLabels = st.rings.map(([x, y]) => this.add.text(X(x), Y(y) - 22, '', { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#fff', backgroundColor: 'rgba(32,62,54,0.85)', padding: { x: 3, y: 1 } }).setOrigin(.5, 1).setDepth(17));
-    const failTag = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#fff', backgroundColor: '#b3402a', padding: { x: 7, y: 4 }, align: 'center' }).setOrigin(.5, 1).setDepth(30).setVisible(false);
+    const failTag = this.add.text(0, 0, '', { fontFamily:FONT_SANS, fontSize: '15px', fontStyle: 'bold', color: '#fff', backgroundColor: '#b3402a', padding: { x: 7, y: 4 }, align: 'center' }).setOrigin(.5, 1).setDepth(30).setVisible(false);
     return {
       id: st.id, s, st, ox, index, X, Y, lever, screen, sign, ringLabels, failTag, leverFeet,
       c: { a: st.a, h: st.h, k: st.k, ...st.start }, locked: false, solved: false, layer: [], analysis: null,
@@ -200,7 +201,7 @@ class Level21 extends Phaser.Scene {
         if (s.y < roof) { // a low gap: a double arrow from the stone to the rock shows how little room is left
           const ry = st.Y(Math.min(roof, s.y + 2)); mark.lineStyle(2, 0xffffff, 1).lineBetween(gx + 16, gy - 2, gx + 16, ry + 2)
             .fillStyle(0xffffff, 1).fillTriangle(gx + 11, gy - 6, gx + 21, gy - 6, gx + 16, gy).fillTriangle(gx + 11, ry + 6, gx + 21, ry + 6, gx + 16, ry);
-          st.layer.push(this.add.text(gx, gy + 20, 'sempit', { fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#fff', backgroundColor: '#6b5a48', padding: { x: 3, y: 1 } }).setOrigin(.5, 0).setDepth(14));
+          st.layer.push(this.add.text(gx, gy + 20, 'sempit', { fontFamily:FONT_SANS, fontSize: '12px', fontStyle: 'bold', color: '#fff', backgroundColor: '#6b5a48', padding: { x: 3, y: 1 } }).setOrigin(.5, 0).setDepth(14));
         }
         continue;
       }
@@ -370,6 +371,7 @@ class Level21 extends Phaser.Scene {
 async function boot() {
   const response = await fetch('assets/manifest.json');
   const assets = Object.fromEntries(Object.entries(await response.json()).filter(([k]) => /^(idle|run|jump|fall)-/.test(k)));
+  await fontsReady(); // canvas text is drawn once: use the DENAI faces, not a fallback
   const frame = $('w2-frame');
   const size = () => ({ width: Math.max(1, Math.round(frame.clientWidth)), height: Math.max(1, Math.round(frame.clientHeight)) });
   const game = new Phaser.Game({

@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO,fontsReady} from '../../ui/fonts.js';
 // World 2 (Lembah Batu Kapur) · Level 2-1 · Stesen A "Bukaan" — VERTICAL SLICE in a separate test room.
 // Loaded only by lab-w2.html. Reuses the World 1 player body, motion, landscape and
 // assets unchanged; World 1 code, saves and leaderboard are not touched.
@@ -23,7 +24,7 @@ const WATER_TOP = wy(ST.water);
 const SPAWN = { x: wx(-4), feet: wy(ST.perchTop) };
 const LEVER_X = wx(-1.5);
 const GOAL_X = wx(9);
-const FONT = 'ui-monospace,Consolas,"Roboto Mono",monospace';
+const FONT = FONT_MONO;
 
 class LabScene extends Phaser.Scene {
   constructor() { super('w2-lab'); }
@@ -62,8 +63,8 @@ class LabScene extends Phaser.Scene {
     this.ringG = this.add.graphics().setDepth(16);
     this.stoneLayer = [];
     this.ringLabels = ST.rings.map(([x, y]) => this.add.text(wx(x), wy(y) + 24, '', { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#fff', backgroundColor: '#203e36', padding: { x: 5, y: 3 } }).setOrigin(.5, 0).setDepth(17));
-    this.failTag = this.add.text(0, 0, '', { fontFamily: 'Arial, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#fff', backgroundColor: '#b3402a', padding: { x: 7, y: 4 }, align: 'center' }).setOrigin(.5, 1).setDepth(30).setVisible(false);
-    this.prompt = this.add.text(LEVER_X, SPAWN.feet - 120, '', { fontFamily: 'Arial, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 8, y: 5 }, align: 'center' }).setOrigin(.5, 1).setDepth(40).setVisible(false);
+    this.failTag = this.add.text(0, 0, '', { fontFamily:FONT_SANS, fontSize: '17px', fontStyle: 'bold', color: '#fff', backgroundColor: '#b3402a', padding: { x: 7, y: 4 }, align: 'center' }).setOrigin(.5, 1).setDepth(30).setVisible(false);
+    this.prompt = this.add.text(LEVER_X, SPAWN.feet - 120, '', { fontFamily:FONT_SANS, fontSize: '16px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 8, y: 5 }, align: 'center' }).setOrigin(.5, 1).setDepth(40).setVisible(false);
     this.machineScreen = this.add.text(LEVER_X, SPAWN.feet - 70, '', { fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#fee481', backgroundColor: '#434a5f', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12);
     createPlayer(this, { SPAWN, BASE_SCALE, reducedMotion, controls });
     // Latch short taps between frames (same approach as createPlayer for jump/interact).
@@ -223,6 +224,7 @@ class LabScene extends Phaser.Scene {
 async function boot() {
   const response = await fetch('assets/manifest.json');
   const assets = Object.fromEntries(Object.entries(await response.json()).filter(([k]) => /^(idle|run|jump|fall)-/.test(k)));
+  await fontsReady(); // canvas text is drawn once: use the DENAI faces, not a fallback
   const frame = $('lab-frame');
   const size = () => ({ width: Math.max(1, Math.round(frame.clientWidth)), height: Math.max(1, Math.round(frame.clientHeight)) });
   const game = new Phaser.Game({

@@ -1,3 +1,4 @@
+import {FONT_SANS,fontsReady} from './ui/fonts.js';
 import {createTwinScene} from './levels/twin-scene.js';
 import {createInverseScene} from './levels/inverse-scene.js';
 import {createInverseStore} from './core/inverse-campaign.js';
@@ -194,7 +195,7 @@ class Rooftop extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(this.bgColor??'#aee3f5');
     this.cameras.main.centerOn(SPAWN.x, SPAWN.feet - 190);
     this.applyResponsiveZoom();
-    this.prompt = this.add.text(0,0,'',{fontFamily:'Arial, sans-serif',fontSize:'17px',fontStyle:'bold',color:'#fff2ce',backgroundColor:'#203e36',padding:{x:8,y:6}}).setOrigin(.5,1).setDepth(40).setVisible(false);
+    this.prompt = this.add.text(0,0,'',{fontFamily:FONT_SANS,fontSize:'17px',fontStyle:'bold',color:'#fff2ce',backgroundColor:'#203e36',padding:{x:8,y:6}}).setOrigin(.5,1).setDepth(40).setVisible(false);
     // V8 Phase 3 (audits/level-v8/phase3/): a single small soft-circle
     // texture, generated once from a Graphics object — no new asset file,
     // reused (via per-emitter tint) for every dust/sparkle effect below.
@@ -257,7 +258,7 @@ class Rooftop extends Phaser.Scene {
   }
   art(key,x,y,scale=1,depth=4,alpha=1) { return this.add.image(x,y,key).setOrigin(0,1).setScale(scale).setDepth(depth).setAlpha(alpha); }
   label(text,x,y,size=15) {
-    return this.add.text(x,y,text,{fontFamily:'Arial, sans-serif',fontSize:`${size}px`,color:'#fff2ce',backgroundColor:'#203e36',padding:{x:9,y:6}}).setOrigin(.5,1).setDepth(12).setVisible(false);
+    return this.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:`${size}px`,color:'#fff2ce',backgroundColor:'#203e36',padding:{x:9,y:6}}).setOrigin(.5,1).setDepth(12).setVisible(false);
   }
   platform(data, oneWay=true) {
     const body = this.add.rectangle(data.x + data.width/2, data.y+8, data.width, 16, 0, 0);
@@ -1521,6 +1522,7 @@ try {
   const response=await fetch('assets/manifest.json');
   if(!response.ok) throw new Error('Asset manifest missing');
   const assets=Object.fromEntries(Object.entries(await response.json()).filter(([k])=>k.startsWith('kpp_')||/^(idle|run|jump|fall)-/.test(k)));
+  await fontsReady(); // canvas text is drawn once: use the DENAI faces, not a fallback
   const stage=document.querySelector('.game-stage');
   const frame=document.querySelector('.game-frame');
   // CSS aspect-ratio inside a centering flexbox, with a percentage-sized

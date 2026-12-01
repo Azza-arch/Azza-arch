@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Main DENAI: solo atau berdua | haziqbuilds</title>
+  <meta name="description" content="Pilih cara bermain DENAI: pengembaraan solo dengan 10 level dalam 3 dunia, atau Co-op Beta berdua di dua peranti.">
+  <link rel="canonical" href="https://haziqbuilds.com/denai/main/">
+  <meta name="theme-color" content="#FBF6EA">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/denai/shared/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/denai/shared/tokens.css">
+  <link rel="stylesheet" href="/denai/shared/components.css">
+  <link rel="stylesheet" href="/denai/shared/page.css">
+  <link rel="stylesheet" href="play.css">
+  <script type="module" src="play.js"></script>
+</head>
+<body class="dn-has-tabbar dn-grid-ground">
+  <header class="dn-site" id="dn-site"><div class="dn-site-in"><a class="dn-wordmark" href="/denai/">DENAI</a></div></header>
+  <main class="page" id="main">
+    <header class="page-head">
+      <p class="kicker">Main</p>
+      <h1 class="page-title">Solo atau berdua?</h1>
+      <p class="lead">Dua cara memasuki dunia yang sama. Kedua-duanya percuma, terus dalam pelayar dan tanpa daftar.</p>
+    </header>
+
+    <div class="modes">
+      <article class="mode" aria-labelledby="solo-h">
+        <figure class="shot"><img src="/denai/img/main.webp" width="1200" height="675" alt="Gameplay sebenar Level 1-1: Chill Boy melompat di Taman Permulaan sambil mengutip syiling" loading="eager"></figure>
+        <div class="mode-body">
+          <h2 id="solo-h" class="mode-title"><span class="mode-plank plank-solo" aria-hidden="true"></span>Pengembaraan solo</h2>
+          <p>Teroka tiga dunia. Setiap stesen matematik mengubah dunia: membina jambatan, membuka pintu air, menggerakkan rel.</p>
+          <dl class="facts">
+            <div><dt>Pemain</dt><dd>1</dd></div>
+            <div><dt>Kandungan</dt><dd id="solo-content">10 level · 3 dunia</dd></div>
+            <div><dt>Kemajuan</dt><dd>Disimpan automatik dalam pelayar ini</dd></div>
+            <div><dt>Internet</dt><dd>Perlu untuk membuka game</dd></div>
+            <div><dt>Telefon</dt><dd>Boleh · paparan melintang disarankan</dd></div>
+            <div><dt>Status</dt><dd>Dibuka untuk semua</dd></div>
+          </dl>
+          <div class="mode-actions">
+            <a class="dn-btn dn-btn--gold dn-btn--lg" id="solo-go" href="/app/addmath/denai/main.html?mula=1">MULA MAIN</a>
+            <p class="mode-sub" id="solo-sub">Level 1-1 · Jejak Taman Fungsi</p>
+            <a class="dn-btn dn-btn--line" id="solo-menu" href="/app/addmath/denai/main.html">Menu solo &amp; peta dunia</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="mode" aria-labelledby="duo-h">
+        <figure class="shot"><img src="/denai/img/coop.webp" width="1200" height="675" alt="Gameplay sebenar DENAI Co-op: dua pemain di hab bersama, dengan pintu ke Level 1-2 dan 2-2" loading="eager"></figure>
+        <div class="mode-body">
+          <h2 id="duo-h" class="mode-title"><span class="mode-plank plank-duo" aria-hidden="true"></span>Main berdua <span class="dn-chip dn-chip--beta">BETA</span></h2>
+          <p>Seorang mencipta bilik dan berkongsi kod, seorang lagi menyertai. Pintu hanya terbuka apabila kedua-dua pemain sampai.</p>
+          <dl class="facts">
+            <div><dt>Pemain</dt><dd>2, setiap orang di peranti sendiri</dd></div>
+            <div><dt>Kandungan</dt><dd id="duo-content">Level 1-2 · 2-2</dd></div>
+            <div><dt>Kemajuan</dt><dd>Tidak disimpan. Setiap bilik bermula semula.</dd></div>
+            <div><dt>Internet</dt><dd>Perlu sepanjang permainan</dd></div>
+            <div><dt>Telefon</dt><dd>Boleh · paparan melintang disarankan</dd></div>
+            <div><dt>Status</dt><dd>Beta: mungkin berubah atau tidak tersedia sementara</dd></div>
+          </dl>
+          <div class="mode-actions">
+            <a class="dn-btn dn-btn--gold dn-btn--lg" id="duo-go" href="/denai/coop/">MAIN BERDUA</a>
+            <p class="mode-sub">Cipta bilik, atau masukkan kod daripada rakan</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <section class="worlds" aria-labelledby="worlds-h">
+      <h2 id="worlds-h" class="section-title">Dunia dan topik</h2>
+      <ol class="world-list" id="world-list"></ol>
+      <p class="note">Ingin faham konsep dahulu? <a href="/denai/hub/#/bab">Buka Learning Hub</a>. Kemajuan belajar dan rekod game disimpan berasingan.</p>
+    </section>
+  </main>
+  <nav class="dn-tabbar" id="dn-tabbar"></nav>
+</body>
+</html>

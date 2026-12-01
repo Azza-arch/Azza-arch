@@ -1,7 +1,7 @@
 /* "Turn your phone" card (see src/orientation.js). Game palette. */
 .rotate-card { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: rgba(43, 50, 69, .92); }
 .rotate-card[hidden] { display: none; }
-.rotate-box { max-width: 320px; text-align: center; padding: 22px 20px 18px; background: #fff1d2; border: 4px solid #6d4b27; border-radius: 14px; box-shadow: 0 6px 0 #6d4b27; color: #3a2814; font-family: "Trebuchet MS", "Segoe UI", Roboto, system-ui, sans-serif; }
+.rotate-box { max-width: 320px; text-align: center; padding: 22px 20px 18px; background: #fff1d2; border: 4px solid #6d4b27; border-radius: 14px; box-shadow: 0 6px 0 #6d4b27; color: #3a2814; font-family: var(--dn-f-body); }
 .rotate-icon { font-size: 56px; line-height: 1; height: 72px; display: grid; place-items: center; }
 .rotate-icon span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) { .rotate-icon span { animation: rotate-hint 2.2s ease-in-out infinite; } }

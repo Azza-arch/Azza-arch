@@ -1,3 +1,4 @@
+import {FONT_SANS} from '../ui/fonts.js';
 // Level 1-1 (World 1 V3) · "Bekalan untuk Jambatan Kampung".
 // The bridge at the Stesen Kayu is missing 5 planks. The timber storeroom is
 // locked; its key lies at the old hut on top of the root arch (movement, not
@@ -90,7 +91,7 @@ export const HUT={x:1404,feet:1080,keyX:1431};
 export const BRIDGE_EDGE={x:2510,feet:1242};
 const ARCH={x0:1242,x1:1620,top:1080},SHORTCUT={x0:1620,x1:1782,feet:1296};
 const $=id=>document.getElementById(id);
-const TEXT={fontFamily:'Arial, sans-serif',fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'};
+const TEXT={fontFamily:FONT_SANS,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'};
 
 export function buildSupplyQuest(s){
  const tile=s.tile;

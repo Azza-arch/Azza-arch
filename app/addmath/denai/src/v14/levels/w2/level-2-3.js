@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO,fontsReady} from '../../ui/fonts.js';
 // World 2 (Lembah Batu Kapur) · Level 2-3 "Gerbang Parabola" — its own page (w2-l3.html). Last level of World 2.
 // Tebing Sungai → Stesen G: pontoons at the roots hold the chain → pontoon bridge → Stesen H: lower the
 // chain until it touches the water exactly once (b² − 4ac = 0) → the bucket fills → drawbridge →
@@ -24,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touchDevice = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 const BASE_SCALE = .158;
-const FONT = 'ui-monospace,Consolas,"Roboto Mono",monospace';
+const FONT = FONT_MONO;
 const controls = { left: false, right: false, up: false, down: false, jump: false, interact: false, restart: false, resetCrate: false, l1Down: false, l1Up: false, l2Down: false, l2Up: false, lock: false };
 const L = buildLevel();
 const OY = 1400;
@@ -64,7 +65,7 @@ class Level23 extends Phaser.Scene {
     this.cpFlags = {};
     for (const cp of L.checkpoints.slice(1)) this.cpFlags[cp.id] = this.add.image(wx(cp.x), wy(cp.y), 'kpp_terrain_atlas', 111).setOrigin(.5, 1).setScale(3).setDepth(11);
     exitGate(tile, wx, wy, L.gate); // pillars without caps under a lintel with closed ends (art.js)
-    this.add.text(wx(L.gate.x + .5), wy(L.gate.y + 3.5), 'KE DUNIA 3', { fontFamily: 'Arial, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, .5).setDepth(12); // a plaque on the lintel's face (the top stays free to stand on)
+    this.add.text(wx(L.gate.x + .5), wy(L.gate.y + 3.5), 'KE DUNIA 3', { fontFamily:FONT_SANS, fontSize: '15px', fontStyle: 'bold', color: '#fff2ce', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, .5).setDepth(12); // a plaque on the lintel's face (the top stays free to stand on)
     this.goal = this.add.image(wx(L.goal.x), wy(L.goal.y), 'kpp_terrain_atlas', 112).setOrigin(.5, 1).setScale(4).setDepth(11);
     // ── save / run ──
     this.save = store.load().levels[LEVEL_ID];
@@ -126,7 +127,7 @@ class Level23 extends Phaser.Scene {
     const feet = wy(L.terrain.find((t) => s.leverX >= t.x0 && s.leverX <= t.x1).top);
     const lever = this.add.image(wx(s.leverX), feet, 'kpp_terrain_atlas', 64).setOrigin(.5, 1).setScale(3).setDepth(12);
     const screen = this.add.text(wx(s.leverX), feet - 70, '', { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#fee481', backgroundColor: '#434a5f', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12);
-    const sign = this.add.text(wx(s.leverX), feet - 104, s.name, { fontFamily: 'Arial, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12).setVisible(false); // the HUD names the station
+    const sign = this.add.text(wx(s.leverX), feet - 104, s.name, { fontFamily:FONT_SANS, fontSize: '14px', fontStyle: 'bold', color: '#fff', backgroundColor: '#203e36', padding: { x: 6, y: 3 } }).setOrigin(.5, 1).setDepth(12).setVisible(false); // the HUD names the station
     const o = { id: st.id, s, st, ox, oy, X, Y, lever, screen, sign, leverFeet: feet, c: { ...st.start }, solved: false, result: null, g: this.add.graphics().setDepth(14.5), fx: this.add.graphics().setDepth(15) };
     if (st.id === 'G' || st.id === 'H') {
       this.grid(o, 0, 6, -1, st.id === 'G' ? 6 : 8);
@@ -331,6 +332,7 @@ void GATE_MX;
 async function boot() {
   const response = await fetch('assets/manifest.json');
   const assets = Object.fromEntries(Object.entries(await response.json()).filter(([k]) => /^(idle|run|jump|fall)-/.test(k)));
+  await fontsReady(); // canvas text is drawn once: use the DENAI faces, not a fallback
   const frame = $('w2-frame');
   const size = () => ({ width: Math.max(1, Math.round(frame.clientWidth)), height: Math.max(1, Math.round(frame.clientHeight)) });
   const game = new Phaser.Game({

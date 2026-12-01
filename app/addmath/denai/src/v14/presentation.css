@@ -1,5 +1,5 @@
 /* Phase 5: viewport presentation. No world geometry or physics rules. */
-:root{color-scheme:dark;--ink:#fff2ce;--muted:#d6e1ce;--surface:#203e36;--paper:#18352f;--line:#6c896e;--gold:#ffd16b;--focus:#fff2b1;font-family:system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#fff2ce;--muted:#d6e1ce;--surface:#203e36;--paper:#18352f;--line:#6c896e;--gold:#ffd16b;--focus:#fff2b1;font-family:var(--dn-f-body)}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#aee3f5}body{touch-action:manipulation}
 body .shell,:fullscreen .shell{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;position:relative;display:block}
 .game-stage{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden}.game-frame{border:0;border-radius:0;background:#aee3f5}#game,#game canvas{width:100%;height:100%;display:block}#game{touch-action:none}
@@ -46,8 +46,8 @@ body[data-mode="welcome"] #game canvas{visibility:hidden}
    screen itself — the mockup's menu has none of this text visible. */
 #settings #save-status{display:block;margin-top:14px;background:#23483c;color:#fff2ce}
 .settings-menu{margin-top:18px;padding-top:14px;border-top:1px solid #6d8b72}
-.title-copy{position:absolute;top:9%;left:7%;width:min(620px,52%)}.welcome h1{font-family:system-ui,sans-serif;font-size:clamp(54px,6.6vw,96px);font-weight:900;line-height:.97;letter-spacing:-.04em;color:#173e32;text-shadow:0 3px 0 #f9e8ba;margin:0 0 18px}.welcome h1 span{color:#fff0be;text-shadow:0 3px 0 #254e3d,2px 0 #254e3d,-2px 0 #254e3d}
-.welcome p.title-tagline{color:#234b3c;font-weight:650;font-size:20px;line-height:1.5;margin:0 0 30px}.title-actions{max-width:380px;display:grid;gap:10px}.welcome .primary{font:700 18px system-ui,sans-serif;display:block;min-height:56px;width:100%;border-radius:6px;background:#ffd16b;color:#19352e;border-color:#ffd16b;box-shadow:0 5px 12px #09241c30}.welcome .primary:hover{background:#ffe398;color:#19352e}
+.title-copy{position:absolute;top:9%;left:7%;width:min(620px,52%)}.welcome h1{font-family:var(--dn-f-body);font-size:clamp(54px,6.6vw,96px);font-weight:900;line-height:.97;letter-spacing:-.04em;color:#173e32;text-shadow:0 3px 0 #f9e8ba;margin:0 0 18px}.welcome h1 span{color:#fff0be;text-shadow:0 3px 0 #254e3d,2px 0 #254e3d,-2px 0 #254e3d}
+.welcome p.title-tagline{color:#234b3c;font-weight:650;font-size:20px;line-height:1.5;margin:0 0 30px}.title-actions{max-width:380px;display:grid;gap:10px}.welcome .primary{font:700 18px var(--dn-f-body);display:block;min-height:56px;width:100%;border-radius:6px;background:#ffd16b;color:#19352e;border-color:#ffd16b;box-shadow:0 5px 12px #09241c30}.welcome .primary:hover{background:#ffe398;color:#19352e}
 /* V13 main-menu correction: the mockup's one prominent, large, all-caps
    MAIN button — bigger than the old primary button, not just re-skinned.
    #start/#continue-btn are never both visible at once (refreshMenu()'s
@@ -64,7 +64,7 @@ body[data-mode="welcome"] #game canvas{visibility:hidden}
 .welcome .main-btn{min-height:76px;font-size:26px;letter-spacing:.04em;text-transform:uppercase}
 #continue-btn,#new-adventure{margin:0}.welcome .small{font-size:12px;line-height:1.4;color:#fff2ce;background:#234b3c;padding:8px 12px;margin:0;border-radius:4px}
 .title-return{font-size:13px;display:inline-flex;align-items:center}
-#zone-toast,#notice,#tutorial{position:absolute;z-index:21;left:50%;transform:translateX(-50%);max-width:min(520px,calc(100% - 32px));width:max-content;pointer-events:none;text-align:center;font:650 14px/1.5 system-ui,sans-serif;color:#fff2ce;background:#203e36f5;border:1px solid #7a987d;border-radius:6px;padding:9px 16px;opacity:0;transition:opacity .2s}#zone-toast,#notice{top:max(74px,calc(env(safe-area-inset-top) + 60px))}#tutorial{bottom:28px}#zone-toast.show,#notice.show,#tutorial.show{opacity:1;transform:translateX(-50%)}body[data-notice="true"] #zone-toast{opacity:0}.zone-toast:not(.show){visibility:hidden}
+#zone-toast,#notice,#tutorial{position:absolute;z-index:21;left:50%;transform:translateX(-50%);max-width:min(520px,calc(100% - 32px));width:max-content;pointer-events:none;text-align:center;font:650 14px/1.5 var(--dn-f-body);color:#fff2ce;background:#203e36f5;border:1px solid #7a987d;border-radius:6px;padding:9px 16px;opacity:0;transition:opacity .2s}#zone-toast,#notice{top:max(74px,calc(env(safe-area-inset-top) + 60px))}#tutorial{bottom:28px}#zone-toast.show,#notice.show,#tutorial.show{opacity:1;transform:translateX(-50%)}body[data-notice="true"] #zone-toast{opacity:0}.zone-toast:not(.show){visibility:hidden}
 body #mechanism{position:absolute;z-index:35;left:auto;right:max(24px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:min(420px,43vw);max-height:calc(100% - 48px);padding:24px;background:#183a32;color:#fff2ce;border:2px solid #b9a66c;border-radius:10px;box-shadow:0 12px 34px #10291c55;overflow:auto;overscroll-behavior:contain;scrollbar-color:#a2ae85 #183a32;scrollbar-width:thin}
 #mechanism h2{font-size:25px;line-height:1.15;margin:0 0 14px;letter-spacing:-.025em}#mechanism p{font-size:14px;line-height:1.5;margin:10px 0;color:#e3e9d3}#mechanism output{display:block;font-size:24px;line-height:1.35;font-weight:750;color:#ffda81;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:16px 0 10px}.mechanism-actions{display:flex;flex-wrap:wrap;gap:8px}.mechanism-actions button{min-width:44px;min-height:44px;padding:9px 12px;font-size:14px}#token-options{display:grid;grid-template-columns:repeat(5,1fr);margin:16px 0}#pipe-options{margin:16px 0}#token-options button{padding:8px 3px}#mechanism [aria-pressed="true"]{background:#f5d987;color:#173b31;border-color:#f5d987;box-shadow:inset 0 0 0 2px #193e32}#worked-solution{font-size:14px;line-height:1.6;margin-top:16px;padding-top:14px;border-top:1px solid #6d8b72;color:#fff2ce;white-space:pre-line}
 body[data-mode="mechanism"] .touch-controls,body[data-mode="mechanism-transition"] .touch-controls,body[data-mode="paused"] .touch-controls,body[data-mode="complete"] .touch-controls{display:none!important}body[data-mode="mechanism"] #tutorial,body[data-mode="mechanism-transition"] #tutorial,body[data-mode="complete"] .masthead{visibility:hidden}
@@ -86,14 +86,14 @@ body[data-mode="mechanism"] #notice{visibility:hidden}
 .welcome h1 {display:inline-block;background:#845035;border:6px solid #4d322b;
   border-radius:7px;box-shadow:0 9px 0 #452b25, inset 0 4px 0 #bb8550;
   padding:12px 24px 10px;color:#fff2ce;text-shadow:3px 4px 0 #4d322b;
-  font-family:ui-monospace,Consolas,monospace;font-weight:900;line-height:.98;letter-spacing:-.035em;}
+  font-family:var(--dn-f-mono);font-weight:900;line-height:.98;letter-spacing:-.035em;}
 .welcome h1 span{display:block;font-size:.31em;letter-spacing:0;color:#ffe8ac;
  text-shadow:1px 2px 0 #4d322b;line-height:1.5;}
 .welcome .title-tagline {display:inline-block;background:#e8b87a;border:3px solid #70452b;
- border-radius:4px;padding:5px 17px;font-family:ui-monospace,Consolas,monospace;font-weight:900;
+ border-radius:4px;padding:5px 17px;font-family:var(--dn-f-mono);font-weight:900;
  color:#4d322b;margin-top:9px;}
 .welcome .main-btn {border:4px solid #925629;background:#ffda54;color:#573415;
- font-family:ui-monospace,Consolas,monospace;font-weight:900;box-shadow:0 6px 0 #8b5827;
+ font-family:var(--dn-f-mono);font-weight:900;box-shadow:0 6px 0 #8b5827;
  border-radius:9px;max-width:315px;}
 .welcome .main-btn:hover {background:#ffe77b;}
 @media(max-width:700px){.welcome .title-copy{width:65%;top:8%}.welcome h1{padding:7px 11px;border-width:3px;box-shadow:0 4px 0 #452b25}.welcome .title-tagline{font-size:11px;padding:3px 7px;margin-top:4px}.welcome .main-btn{min-height:48px;font-size:17px}}

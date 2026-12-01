@@ -1,3 +1,4 @@
+import {FONT_SANS} from './ui/fonts.js';
 // Function-machine panel for the Level 1 'lift' gate.
 // The active MISSION VARIANT (missions.js, chosen once per run by the run
 // seed) supplies the rule, the reasoning type and all text. Every variant's
@@ -107,7 +108,7 @@ export function createLiftPanelMethods({$,clearControls,audio,SFX,reducedMotion,
    const g=GATES[0],n=g.planks,pw=g.width/n,show=Math.max(0,Math.min(out,n));
    this.previewOutput=out;
    this.plankSurplus?.forEach(a=>a.destroy());this.plankSurplus=[];
-   if(!this.plankMeasure)this.plankMeasure=this.add.text(g.x+g.width/2,g.y-48,'',{fontFamily:'Arial',fontSize:'16px',color:'#fff1cf',stroke:'#394238',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(20);
+   if(!this.plankMeasure)this.plankMeasure=this.add.text(g.x+g.width/2,g.y-48,'',{fontFamily:FONT_SANS,fontSize:'16px',color:'#fff1cf',stroke:'#394238',strokeThickness:3,align:'center'}).setOrigin(.5,1).setDepth(20);
    this.plankMeasure.setVisible(true).setText(out<=0?`${out}: mesin tersekat`:out<TARGET?`${out} papan · kurang ${TARGET-out}`:out>TARGET?`${out} papan · ${out-TARGET} tersimpan di tebing`:'7 papan · tepat sepanjang jurang');
    for(let i=0;i<Math.max(0,out-n);i++)this.plankSurplus.push(this.add.image(g.x-54,g.y-12-i*12,'kpp_terrain_atlas',49).setOrigin(0).setScale(3).setCrop(0,0,18,4).setDepth(13));
    this.tweens.killTweensOf(this.liftPlanks);

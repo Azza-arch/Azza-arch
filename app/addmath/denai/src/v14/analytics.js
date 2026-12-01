@@ -25,6 +25,15 @@ export const SCHEMA=Object.freeze({
   result_shared:{level,method:enumOf(['native','image'])},
   update_opt_in:{source:enumOf(['victory','landing']),channel:enumOf(['release'])},
   purchase_completed:{offer:enumOf(['supporter','teacher-pilot']),currency:enumOf(['MYR']),amount_bucket:enumOf(['<10','10-49','50-199','200+'])},
+  // Prepared for the DENAI product redesign (Phase 6). Defined only: NOT called anywhere yet, and nothing is sent
+  // while analytics.enabled is false. Wiring them needs separate owner approval (see /denai/shared/ANALYTICS.md).
+  // Learning Hub activity is deliberately absent: Hub records never leave the browser.
+  home_viewed:{returning:bool},
+  experience_selected:{exp:enumOf(['hub','solo','coop']),from:enumOf(['home','play','nav'])},
+  coop_room_created:{},
+  coop_room_joined:{result:enumOf(['ok','full','invalid'])},
+  coop_level_started:{level:enumOf(['w1-l2-coop','w2-coop'])},
+  coop_level_completed:{level:enumOf(['w1-l2-coop','w2-coop']),duration_s:int(1,3601)},
 });
 const cfg=()=>CFG.analytics||{};
 const privacySignal=()=>globalThis.navigator?.globalPrivacyControl===true||globalThis.navigator?.doNotTrack==='1';

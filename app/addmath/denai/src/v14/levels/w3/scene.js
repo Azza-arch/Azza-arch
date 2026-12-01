@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO,fontsReady} from '../../ui/fonts.js';
 // World 3 (Kilang & Lombong) — one scene engine for its four level pages (w3-l1 … w3-l4.html).
 // The map, the stations and their mechanisms come from maps.js / systems.js (pure, tested); this file
 // only draws them with the Kenney Industrial pack (plus base-pack levers, coins and flags), runs the
@@ -21,7 +22,7 @@ const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touchDevice = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
 const BASE_SCALE = .158, T = 54, OY = 1400;
-const FONT = 'ui-monospace,Consolas,"Roboto Mono",monospace', SANS = 'Arial, sans-serif';
+const FONT = FONT_MONO, SANS = FONT_SANS;
 const wx = (x) => x * T, wy = (y) => OY - y * T;
 const controls = { left: false, right: false, up: false, down: false, jump: false, interact: false, restart: false, resetCrate: false, l1Down: false, l1Up: false, l2Down: false, l2Up: false, l3Down: false, l3Up: false, lock: false };
 // Kenney Industrial frames (checked pixel by pixel in tilemap_packed.png, 16 × 7 frames):
@@ -497,6 +498,7 @@ export function bootLevel(levelId) {
   async function boot() {
     const response = await fetch('assets/manifest.json');
     const assets = Object.fromEntries(Object.entries(await response.json()).filter(([k]) => /^(idle|run|jump|fall)-/.test(k)));
+    await fontsReady(); // canvas text is drawn once: use the DENAI faces, not a fallback
     const frame = $('w2-frame');
     const size = () => ({ width: Math.max(1, Math.round(frame.clientWidth)), height: Math.max(1, Math.round(frame.clientHeight)) });
     const game = new Phaser.Game({

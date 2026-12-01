@@ -1,3 +1,4 @@
+import {FONT_MONO} from './ui/fonts.js';
 // V13 Phase 1 — Kenney "UI Pack - Pixel Adventure" (CC0 1.0) foundation.
 // Source: C:\Users\syhaz\Downloads\kenney_ui-pack-pixel-adventure.zip, verified
 // by inspecting actual tile pixels before use (see phase report). Only the
@@ -108,7 +109,7 @@ export function createPixelButton(scene, x, y, label, { width = 160, height = 44
   const mid = scene.add.image(x + segW, y, UI_SHEET, BUTTON_MID).setOrigin(0, 0).setScale(midScaleX, scale).setScrollFactor(0);
   const right = scene.add.image(x + segW + midScaleX * 32, y, UI_SHEET, BUTTON_RIGHT).setOrigin(0, 0).setScale(scale).setScrollFactor(0);
   const text = scene.add.text(x + width / 2, y + height / 2, label, {
-    fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '16px', fontStyle: 'bold', color: '#2b2016',
+    fontFamily: FONT_MONO, fontSize: '16px', fontStyle: 'bold', color: '#2b2016',
   }).setOrigin(0.5).setScrollFactor(0);
   const focusRing = scene.add.rectangle(x + width / 2, y + height / 2, width + 6, height + 6)
     .setStrokeStyle(3, 0xfff2b1, 1).setOrigin(0.5).setVisible(false).setScrollFactor(0);
@@ -149,7 +150,7 @@ export function createPixelButton(scene, x, y, label, { width = 160, height = 44
 export function createHudBadge(scene, x, y, text, scale = 1.5) {
   const icon = scene.add.image(x, y, UI_SHEET, BADGE_FRAME).setOrigin(0, 0).setScale(scale).setScrollFactor(0);
   const label = scene.add.text(x + 32 * scale + 6, y + (32 * scale) / 2, text, {
-    fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '13px', fontStyle: 'bold', color: '#fff2ce',
+    fontFamily: FONT_MONO, fontSize: '13px', fontStyle: 'bold', color: '#fff2ce',
   }).setOrigin(0, 0.5).setScrollFactor(0);
   return { icon, label, setText: (t) => label.setText(t) };
 }
@@ -166,10 +167,10 @@ export function buildPixelUIDemo(scene) {
   const group = scene.add.container(0, 0).setDepth(DEPTH).setScrollFactor(0);
   const panel = createPixelPanel(scene, 760, 90, 300, 170, 2.2);
   const title = scene.add.text(790, 112, 'UI KIT · V13', {
-    fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '15px', fontStyle: 'bold', color: '#4a3419',
+    fontFamily: FONT_MONO, fontSize: '15px', fontStyle: 'bold', color: '#4a3419',
   }).setScrollFactor(0);
   const body = scene.add.text(790, 140, 'Kenney UI Pack\nPixel Adventure (CC0)', {
-    fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '12px', color: '#5a4327', lineSpacing: 4,
+    fontFamily: FONT_MONO, fontSize: '12px', color: '#5a4327', lineSpacing: 4,
   }).setScrollFactor(0);
   const badge = createHudBadge(scene, 790, 190, 'Koleksi 0 / 9');
   group.add([panel, title, body, badge.icon, badge.label]);

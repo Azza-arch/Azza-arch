@@ -22,9 +22,10 @@
     "GRACE_MS": "30000",                               // a dropped player keeps the seat for 30 s
     "TRANSITION_GRACE_MS": "60000",                    // time to load the next page (hub ↔ level)
     "EMPTY_ROOM_TTL_MS": "600000",                     // an empty room is deleted after 10 minutes
-    "POSITION_FLUSH_MS": "5000",                       // positions are saved at most every 5 s (rows written are billed)
-    // Public preview expiry (14 days). After this moment the Worker refuses new rooms/connections and closes open rooms;
-    // the solo game is unaffected. To extend: change the date and run `npx wrangler deploy` again.
-    "PREVIEW_ENDS_AT": "2026-12-15T23:59:59+08:00"
+    "POSITION_FLUSH_MS": "5000"                        // positions are saved at most every 5 s (rows written are billed)
+    // Owner decision (Dec 2026): Co-op stays open as Beta after the public preview, so PREVIEW_ENDS_AT is no longer set
+    // (unset = no expiry, see src/room.js previewEnded). The switch still works: add
+    //   "PREVIEW_ENDS_AT": "<ISO date>"
+    // and run `npx wrangler deploy` to close Co-op at that moment; the solo game is unaffected either way.
   }
 }

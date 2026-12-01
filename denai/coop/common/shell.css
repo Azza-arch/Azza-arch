@@ -1,14 +1,15 @@
 /* DENAI Co-op shell: one full-screen game layout for the hub and both co-op levels.
    Mobile first. Portrait: game on top, station panel and touch controls docked below it (nothing covers the game).
    Landscape phone: game fills the screen, controls sit in the bottom corners, station panel at the top right.
-   Desktop (fine pointer): no touch controls, keyboard hints shown. Colours follow the DENAI landing page. */
+   Desktop (fine pointer): no touch controls, keyboard hints shown. Colours and type come from /denai/shared/tokens.css. */
 :root {
   --sky: #aee3f5; --parchment: #fff1d2; --parchment-shade: #ecd6a6; --card: #fffaf0;
   --wood: #a3703a; --wood-dark: #6d4b27; --gold: #f4b41b; --gold-light: #fee481; --gold-shade: #c98a0e;
-  --ink: #3a2814; --ink-soft: #6d4b27; --slate: #2b3245; --slate-2: #3a4258; --text: #f7f3ea; --muted: #c9cfdc;
+  --ink: #3a2814; --ink-soft: #6d4b27; --slate: var(--dn-ink); --slate-2: #353a46; --text: #f7f3ea; --muted: #c9cfdc;
   --ok: #2b8a4e; --ok-light: #7bd389; --bad: #b5443a; --warn: #f2c14e; --p1: #5fc45a; --p2: #f07aa8;
-  --display: 'Lilita One', 'Trebuchet MS', system-ui, sans-serif;
-  --body: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  --display: var(--dn-f-display);
+  --body: var(--dn-f-body);
+  --mono: var(--dn-f-mono);
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
   --btn: 64px;
@@ -34,10 +35,9 @@ a { color: var(--gold-light); }
 .badge { padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 13px; background: #555; white-space: nowrap; }
 .badge.p1 { background: var(--p1); color: #102010; } .badge.p2 { background: var(--p2); color: #2a0f1a; }
 .badge:empty, .badge.none { display: none; }
-#status { font-size: 0; } /* the raw status text is kept for tests; the dot shows it */
-.net { width: 12px; height: 12px; border-radius: 50%; background: #888; flex: 0 0 auto; box-shadow: 0 0 0 2px #1f2433; }
-.net.ok { background: var(--ok-light); } .net.wait { background: var(--warn); } .net.bad { background: #ff6b5e; }
-.iconbtn { min-width: 40px; height: 38px; border: 0; border-radius: 10px; background: var(--slate-2); font-weight: 800; padding: 0 10px; white-space: nowrap; }
+/* connection: icon + words + colour (the raw #status text stays, visually hidden, for tests) */
+.net-chip { flex: 0 0 auto; min-height: 30px; font-size: 13px; padding: 3px 8px; }
+.iconbtn { min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--slate-2); font-weight: 800; padding: 0 10px; white-space: nowrap; }
 
 /* ── stage ── */
 #stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -57,7 +57,7 @@ html.touch .keys { display: none; }
   box-shadow: 0 6px 0 rgba(0, 0, 0, .25); display: none; }
 .overlay h2 { margin: 0 0 6px; font: 24px/1.1 var(--display); color: var(--wood-dark); letter-spacing: .5px; }
 .overlay p { margin: 6px 0; }
-.overlay big, .code { display: block; font: 40px/1.1 var(--display); letter-spacing: 8px; margin: 6px 0; color: var(--ink); }
+.overlay big, .code { display: block; font: 700 40px/1.1 var(--mono); letter-spacing: 8px; margin: 6px 0; color: var(--ink); }
 .overlay .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 0;
   font: 18px var(--display); letter-spacing: .5px; text-decoration: none; background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 var(--gold-shade); }
@@ -76,7 +76,7 @@ html.touch #notice { bottom: 10px; }
 /* lobby (hub) */
 #lobby label { display: block; font-weight: 800; margin-top: 12px; color: var(--ink-soft); }
 #lobby .join { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
-#room { width: 8.2em; min-height: 48px; font: 24px var(--display); letter-spacing: 4px; text-align: center; text-transform: uppercase; border: 3px solid var(--wood);
+#room { width: 8.2em; min-height: 48px; font: 700 24px var(--mono); letter-spacing: 4px; text-align: center; text-transform: uppercase; border: 3px solid var(--wood);
   border-radius: 12px; background: #fff; color: var(--ink); padding: 0 6px; }
 #lobby .err { color: var(--bad); font-weight: 800; min-height: 1.3em; }
 #lobby .fine { font-size: 13px; color: var(--ink-soft); }
@@ -133,7 +133,7 @@ html.lobby #touch, html.lobby #rotate, html.lobby .keys { display: none !importa
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --btn: 58px; }
   .bar { min-height: 40px; padding-top: calc(2px + var(--sat)); padding-bottom: 2px; }
-  .bar .back, .iconbtn { height: 34px; }
+  .bar .back, .iconbtn { height: 44px; min-width: 44px; }
   .bar .title { font-size: 16px; }
   .bar .title small { display: none; }
   #station { width: 270px; top: 6px; max-height: calc(100% - 12px); padding: 8px 10px; }
@@ -159,3 +159,34 @@ html.lobby #touch, html.lobby #rotate, html.lobby .keys { display: none !importa
   .overlay big, .code { font-size: 32px; letter-spacing: 5px; }
 }
 .chip-ico { width: 14px; height: 14px; image-rendering: pixelated; }
+
+/* ── DENAI shared look (Phase 5) ── */
+.bar .title { color: var(--dn-gold); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.bar .title .dn-chip--beta { font-size: 11px; }
+.bar .back { min-width: 44px; height: 44px; padding: 0 10px; font-size: 15px; white-space: nowrap; }
+.badge { border-radius: var(--dn-r); border: 2px solid currentColor; }
+.badge.p1 { background: var(--dn-p1-soft); color: var(--dn-p1); } .badge.p2 { background: var(--dn-p2-soft); color: var(--dn-p2); }
+.btn { font-weight: 700; border-radius: var(--dn-r); border: 3px solid var(--dn-outline); box-shadow: inset 0 3px 0 var(--dn-gold-light), inset 0 -4px 0 var(--dn-gold-shade), 0 4px 0 var(--dn-outline); color: var(--dn-gold-ink); }
+.btn.ghost { background: var(--dn-card); border-color: var(--dn-ink); box-shadow: 0 3px 0 var(--dn-ink); color: var(--dn-ink); font-family: var(--body); font-weight: 800; }
+.btn:focus-visible, #room:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 3px; }
+.overlay { border: 2px solid var(--dn-ink); border-radius: var(--dn-r-lg); box-shadow: var(--dn-lift); background: var(--dn-card); }
+.overlay h2 { color: var(--dn-ink); font-weight: 700; }
+#room { border: 2px solid var(--dn-ink); border-radius: var(--dn-r); }
+.chars span.p1 { color: var(--dn-p1); } .chars span.p2 { color: var(--dn-p2); }
+.seat-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#station { border: 2px solid var(--dn-ink); border-radius: var(--dn-r-lg); background: var(--dn-card); }
+#station h3 { color: var(--dn-ink); font-weight: 700; }
+#s-formula { font-family: var(--mono); }
+#s-act { font-weight: 700; border-radius: var(--dn-r); border: 3px solid var(--dn-outline); color: var(--dn-gold-ink); }
+.banner { border-radius: var(--dn-r); border: 2px solid var(--dn-ink); background: var(--dn-warn-soft); color: var(--dn-ink); }
+.banner.bad { background: var(--dn-bad-soft); }
+/* touch: the same component as the Solo game (paper discs, ink outline, gold jump, forest action) */
+.tb { border: 3px solid var(--dn-ink); background: rgba(255, 253, 247, .92); color: var(--dn-ink); box-shadow: 0 3px 0 var(--dn-ink); font-family: var(--body); }
+.tb.on { background: var(--dn-gold-light); color: var(--dn-ink); transform: translateY(3px); box-shadow: none; }
+.tb.jump { background: var(--dn-gold); border-color: var(--dn-outline); color: var(--dn-gold-ink); box-shadow: 0 3px 0 var(--dn-outline); font: 700 15px/1 var(--display); letter-spacing: .04em; }
+.tb.jump.on { background: #FFC53A; box-shadow: none; }
+.tb.act { background: var(--dn-forest); color: #fff; border-color: var(--dn-ink); font: 800 16px var(--body); border-radius: var(--dn-r-lg); }
+/* landscape phones: lobby and waiting cards dock to the right so the level stays visible */
+@media (orientation: landscape) and (max-height: 520px) {
+  #lobby, #waiting, #full { left: auto; right: calc(12px + var(--sar)); transform: translateY(-50%); width: min(46%, 380px); }
+}

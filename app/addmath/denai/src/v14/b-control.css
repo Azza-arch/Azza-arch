@@ -1,4 +1,4 @@
-#b-control{position:fixed;z-index:32;top:126px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));box-sizing:border-box;background:#6f3e43;color:#fff2ce;border:2px solid #f4ac66;padding:8px 12px;font:16px/1.35 system-ui,sans-serif;pointer-events:none}
+#b-control{position:fixed;z-index:32;top:126px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));box-sizing:border-box;background:#6f3e43;color:#fff2ce;border:2px solid #f4ac66;padding:8px 12px;font:16px/1.35 var(--dn-f-body);pointer-events:none}
 #b-control[hidden]{display:none}
 #b-control .b-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #b-control p{margin:3px 0}

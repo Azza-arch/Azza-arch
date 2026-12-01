@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO} from './ui/fonts.js';
 import {AB_TERRAIN,SLABS,DECKS,WALLS,LADDERS,CHECKPOINTS,GATES,SECRETS,WORLD,WATER,WATER_Y,GOAL} from './level.js';
 import {buildSawmill} from './levels/sawmill.js';
 import {buildSupplyQuest} from './levels/supply-quest.js';
@@ -199,7 +200,7 @@ export function buildWorld(s){
  pole(2205,1080,1242);pole(2511,1080,1242);
  beam(2160,1062,378);beam(2214,1044,270);tile(47,2322,990,4);
  for(let i=0;i<3;i++){tile(29,2295+i*54,1134,11);tile(i===1?31:29,2295+i*54,1188,11);}
- const screen={fontFamily:'ui-monospace,Consolas,"Roboto Mono",monospace',fontStyle:'bold',color:'#fee481',backgroundColor:'#434a5f',padding:{x:7,y:4}};
+ const screen={fontFamily:FONT_MONO,fontStyle:'bold',color:'#fee481',backgroundColor:'#434a5f',padding:{x:7,y:4}};
  s.machineScreen=s.add.text(2376,1176,'f(x) = 2x + 1',{...screen,fontSize:'15px'}).setOrigin(.5,1).setDepth(12);
  s.machineSub=s.add.text(2376,1218,'x = ?  →  7',{...screen,fontSize:'13px',color:'#fff1d2'}).setOrigin(.5,1).setDepth(12);
  s.lever=s.add.image(2484,1242,'kpp_terrain_atlas',64).setOrigin(.5,1).setScale(3).setDepth(12);
@@ -254,7 +255,7 @@ export function buildWorld(s){
  buildSupplyQuest(s); // World 1 V3: storeroom, hut key, damaged bridge
 }
 export function signText(s,text,x,y){
- return s.add.text(x,y,text,{fontFamily:'Arial, sans-serif',fontSize:'13px',fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
+ return s.add.text(x,y,text,{fontFamily:FONT_SANS,fontSize:'13px',fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3}).setOrigin(.5,1).setDepth(12);
 }
 export function buildSecretMarkers(s){
  s.secretMarkers={};

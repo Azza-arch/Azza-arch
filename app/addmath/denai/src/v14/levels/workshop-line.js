@@ -1,3 +1,4 @@
+import {FONT_SANS,FONT_MONO} from '../ui/fonts.js';
 // Level 1-2 (World 1 V3) · "Aliran Bengkel Dua Mesin".
 // A woodworks needs at least 8 usable components to build the next
 // crossing. It has 5 component units and two machines on one conveyor:
@@ -25,7 +26,7 @@ export {STOCK,NEED,MACHINES,ORDERS,runLine,newWorkshop,sanitizeWorkshop,workshop
 // ── World layout (Level 1-2 final yard: 3456–3888 @1242) ──
 export const LINE={y:1242,beltY:1188,beltX0:3473,beltX1:3837,hopperX:3510,slots:[3640,3780],receiverX:3864,runLeverX:3440,orderLever:{x:3214,feet:1026},guideSignX:3360,ladderX:3024,ladderTop:1080,bridge:{id:'workshop-bridge',x:3888,y:1242,width:324}};
 const $=id=>document.getElementById(id);
-const TXT={fontFamily:'Arial, sans-serif',fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'};
+const TXT={fontFamily:FONT_SANS,fontStyle:'bold',color:'#fff1cf',stroke:'#3d493c',strokeThickness:3,align:'center'};
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function buildWorkshop(s,{audio,SFX}={}){
@@ -44,7 +45,7 @@ export function buildWorkshop(s,{audio,SFX}={}){
   const body=[s.add.image(-54,-108,'kpp_terrain_atlas',id==='A'?31:29),s.add.image(0,-108,'kpp_terrain_atlas',id==='A'?29:31),s.add.image(-54,-54,'kpp_terrain_atlas',29),s.add.image(0,-54,'kpp_terrain_atlas',29)];
   body.forEach(b=>b.setOrigin(0).setScale(3));c.add(body);
   const m=MACHINES[id];
-  const plate=s.add.text(0,-120,`${id} · ${m.short}\n${m.rule}`,{fontFamily:'ui-monospace,Consolas,monospace',fontSize:'11px',fontStyle:'bold',color:'#fee481',backgroundColor:'#434a5f',padding:{x:6,y:3},align:'center'}).setOrigin(.5,1);
+  const plate=s.add.text(0,-120,`${id} · ${m.short}\n${m.rule}`,{fontFamily:FONT_MONO,fontSize:'11px',fontStyle:'bold',color:'#fee481',backgroundColor:'#434a5f',padding:{x:6,y:3},align:'center'}).setOrigin(.5,1);
   c.add(plate);return c;
  };
  const machines={A:machine('A'),B:machine('B')};
@@ -115,7 +116,7 @@ function runBatch(s,{audio,SFX}){
  const w=s.run.workshop,v=s.workshop;if(v.busy||w.delivered)return;
  const {STOCK,MACHINES,runLine}=lineOf(w),r=runLine(w.order);v.busy=true;w.runs++;
  v.runLever.setFrame(66);SFX?.machine?.(audio);
- const token=s.add.text(LINE.hopperX,LINE.beltY-16,String(STOCK),{fontFamily:'ui-monospace,monospace',fontSize:'18px',fontStyle:'bold',color:'#2b2118',backgroundColor:'#ffe27a',padding:{x:6,y:2}}).setOrigin(.5,1).setDepth(30);
+ const token=s.add.text(LINE.hopperX,LINE.beltY-16,String(STOCK),{fontFamily:FONT_MONO,fontSize:'18px',fontStyle:'bold',color:'#2b2118',backgroundColor:'#ffe27a',padding:{x:6,y:2}}).setOrigin(.5,1).setDepth(30);
  const d=reduced()?1:700;
  const step=(x,label,cb)=>s.tweens.add({targets:token,x,duration:d,ease:'Sine.inOut',onComplete:()=>{token.setText(label);burst(s,x,LINE.beltY-30,5,0xffe27a);SFX?.coin?.(audio);cb();}});
  if(w.order[0]==='A'||w.order[1]==='A')v.timber.forEach(t=>t.setAlpha(.45)); // machine A draws raw timber

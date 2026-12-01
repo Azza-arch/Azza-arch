@@ -1,0 +1,84 @@
+/* =====================================================================
+   DENAI shared look for the game chrome (Phase 5). Loaded LAST on every game page,
+   after /denai/shared/tokens.css. Presentation only: no sizes that the game's
+   layout code measures (touch buttons, HUD, bubbles) are changed here — only
+   colour, border, type and material — so placement logic and tests are untouched.
+     · title menu: Pixelify wordmark as on DENAI Home; gold = the one main action, wood = secondary
+     · touch controls: the same component as Co-op (paper discs, ink outline, gold jump, forest action)
+     · World Map: paper level panel with state shown by chip shape + words
+   ===================================================================== */
+
+/* ---------- title menu (main.html) ---------- */
+body .welcome h1.logo {
+  font-family: var(--dn-f-display); font-weight: 700; letter-spacing: .06em; color: var(--dn-gold);
+  -webkit-text-stroke: 4px var(--dn-outline); paint-order: stroke fill;
+  text-shadow: 0 8px 0 var(--dn-outline), 6px 12px 0 #00000026;
+}
+body .welcome .main-btn { font-family: var(--dn-f-display); font-weight: 700; letter-spacing: .08em; }
+body .welcome .main-btn.menu-btn {
+  background: none; border: 10px solid transparent; border-radius: 0; box-shadow: none;
+  border-image: url('../../../assets/kenney-ui-pixel-adventure/derived/panel-wood.png') 8 fill / 10px stretch; image-rendering: pixelated;
+  color: var(--dn-parchment); text-shadow: 2px 2px 0 #3F2A14;
+}
+body .welcome .main-btn.menu-btn:hover, body .welcome .main-btn.menu-btn.is-sel { filter: brightness(1.12); color: #fff; }
+body .welcome .main-btn.menu-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+body .welcome .hub-return {
+  display: inline-flex; align-items: center; justify-self: start; min-height: 44px; padding: 0 14px;
+  background: var(--dn-card); color: var(--dn-ink); border: 2px solid var(--dn-ink); border-radius: var(--dn-r);
+  box-shadow: 0 3px 0 var(--dn-ink); font: 800 15px/1 var(--dn-f-body); text-decoration: none;
+}
+body .welcome .hub-return:hover { background: var(--dn-paper-2); }
+
+/* ---------- touch controls (Solo levels; Co-op uses .dn-tb from components.css) ---------- */
+body .touch-controls button, body .touch-controls button[data-hold] {
+  background: rgba(255, 253, 247, .92); color: var(--dn-ink); border: 3px solid var(--dn-ink);
+  box-shadow: 0 3px 0 var(--dn-ink); font-family: var(--dn-f-body); font-weight: 800; text-shadow: none;
+}
+body .touch-controls .jump {
+  background: var(--dn-gold); color: var(--dn-gold-ink); border-color: var(--dn-outline); box-shadow: 0 3px 0 var(--dn-outline);
+  font-family: var(--dn-f-display); font-weight: 700; letter-spacing: .04em;
+}
+body .touch-controls .interact { background: var(--dn-forest); color: #fff; border-color: var(--dn-ink); text-shadow: none; }
+body .touch-controls .crate-reset { border-radius: var(--dn-r); }
+body .touch-controls button:active, body .touch-controls button.held, body .touch-controls button.is-on {
+  transform: translateY(3px); box-shadow: 0 0 0 var(--dn-ink);
+}
+body .touch-controls button[data-hold]:active, body .touch-controls button[data-hold].held { background: var(--dn-gold-light); }
+body .touch-controls button:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 2px; }
+
+/* ---------- World Map: paper level panel ---------- */
+body .wm-head { background: var(--dn-ink); }
+body .wm-panel { background: var(--dn-paper); color: var(--dn-ink); border-left: 2px solid var(--dn-ink); }
+body .wm-kicker { color: var(--dn-soil); font-family: var(--dn-f-body); }
+body .wm-world-name { color: var(--dn-ink); font-family: var(--dn-f-body); }
+body .wm-world-sum, body .wm-note { color: var(--dn-ink-soft); }
+body .wm-level { background: var(--dn-card); border: 2px solid var(--dn-line-strong); border-left-width: 6px; border-radius: var(--dn-r); color: var(--dn-ink); }
+body .wm-level.st-completed { border-left-color: var(--dn-forest); }
+body .wm-level.st-in-progress { border-left-color: var(--dn-gold); border-color: var(--dn-ink); border-left-color: var(--dn-gold); box-shadow: var(--dn-lift); }
+body .wm-level.st-available { border-left-color: var(--dn-info); }
+body .wm-level.st-locked, body .wm-level.st-coming-soon { opacity: 1; border-style: dashed; border-left-style: solid; border-left-color: var(--dn-ink-faint); color: var(--dn-ink-soft); }
+body .wm-num { background: var(--dn-soil); color: var(--dn-parchment); font-family: var(--dn-f-mono); font-weight: 700; border-radius: var(--dn-r); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .22); }
+body .wm-level.st-locked .wm-num, body .wm-level.st-coming-soon .wm-num { background: var(--dn-paper-2); color: var(--dn-ink-soft); box-shadow: none; border: 2px dashed var(--dn-ink-faint); }
+body .wm-title { color: var(--dn-ink); }
+body .wm-chip { border: 2px solid currentColor; border-radius: var(--dn-r); background: var(--dn-card); color: var(--dn-ink-soft); }
+body .wm-chip.st-completed { color: var(--dn-ok); background: var(--dn-ok-soft); }
+body .wm-chip.st-in-progress { color: var(--dn-warn); background: var(--dn-warn-soft); }
+body .wm-chip.st-available { color: var(--dn-info); background: var(--dn-info-soft); }
+body .wm-empty, body .wm-dev { background: var(--dn-card); color: var(--dn-ink); border: 1px solid var(--dn-line-strong); }
+body .wm-card .wm-badge, body .wm-num, body .wm-badge { font-family: var(--dn-f-mono); }
+body .world-map-page, body .wm-body { background: var(--dn-paper-2); }
+body .wm-worlds { background: var(--dn-paper-2); }
+body .wm-card { background: var(--dn-card); color: var(--dn-ink); border: 2px solid var(--dn-line-strong); border-left: 6px solid var(--dn-forest); border-radius: var(--dn-r); }
+body .wm-card small { color: var(--dn-ink-soft); }
+body .wm-card:hover, body .wm-card:focus-visible { background: var(--dn-card); color: var(--dn-ink); border-color: var(--dn-ink); }
+body .wm-card.is-selected { outline: none; border-color: var(--dn-ink); box-shadow: var(--dn-lift); }
+body .wm-card.wm-soon { opacity: 1; border-style: dashed; border-left-style: solid; border-left-color: var(--dn-ink-faint); color: var(--dn-ink-soft); }
+body .wm-card.wm-soon b { color: var(--dn-ink-soft); }
+body .wm-card .wm-badge { border: 0; background: var(--dn-forest); color: var(--dn-paper); border-radius: var(--dn-r); box-shadow: none; }
+body .wm-card.wm-soon .wm-badge { background: var(--dn-paper-2); color: var(--dn-ink-soft); border: 2px dashed var(--dn-ink-faint); }
+body .wm-back, body .wm-panel-back { background: var(--dn-card); color: var(--dn-ink); border: 2px solid var(--dn-ink); border-radius: var(--dn-r); box-shadow: 0 3px 0 #0006; font-family: var(--dn-f-body); }
+body .wm-back:hover, body .wm-panel-back:hover { background: var(--dn-paper-2); }
+
+/* the mission pin is a button: give it a full 44 px touch target (the layout code measures its rect, so
+   toasts and bubbles move below it automatically) */
+body #quest-pin { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }

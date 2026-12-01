@@ -143,7 +143,7 @@ class Lembah extends Phaser.Scene {
       const c = CHARACTERS[SEAT_CHARACTER[seat]];
       this.anims.create({ key: `walk-${seat}`, frames: c.frames.map((frame) => ({ key: 'chars', frame })), frameRate: 8, repeat: -1 });
       this.sprites[seat] = this.add.sprite(0, 0, 'chars', c.frames[0]).setOrigin(0.5, 1).setScale(SCALE).setDepth(20).setVisible(false);
-      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px system-ui', color: '#111', backgroundColor: seat === 1 ? '#5fc45a' : '#f07aa8', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(21).setVisible(false);
+      this.tags[seat] = this.add.text(0, 0, `P${seat}`, { font: 'bold 13px Nunito, system-ui, sans-serif', color: '#fff', backgroundColor: seat === 1 ? '#1F7A4A' : '#B83A5E', padding: { x: 4, y: 1 } }).setOrigin(0.5, 1).setDepth(21).setVisible(false);
     }
     this.stationGfx = this.add.graphics().setDepth(15); this.resultGfx = this.add.graphics().setDepth(16);
     this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
@@ -299,6 +299,8 @@ class Lembah extends Phaser.Scene {
   }
 }
 
+// canvas text is drawn once: wait briefly for the self-hosted DENAI face (falls back after 1.2 s)
+await Promise.race([document.fonts?.load('700 15px Nunito'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
 const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, input: { activePointers: 3 }, backgroundColor: '#dff6f5',
   physics: { default: 'arcade', arcade: { gravity: { y: 1400 }, debug: false } }, scene: Lembah, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
 fitGame(game);

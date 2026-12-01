@@ -21,8 +21,9 @@
   --bad:#cf5e53; --bad-dark:#8e3f38; --bad-bg:#fbe3dc;
   --slate:#647685; --slate-light:#94afc6; --sky:#aee3f5;
   /* type */
-  --ui-font:"Trebuchet MS","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
-  --num-font:ui-monospace,"Cascadia Mono",Consolas,"Roboto Mono",monospace;
+  --ui-font:var(--dn-f-body);
+  --num-font:var(--dn-f-mono);
+  --display-font:var(--dn-f-display);
   --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:20px; --fs-xl:28px;
   /* spacing (4px grid) */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
