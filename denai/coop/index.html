@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DENAI Co-op Preview</title>
+<style>
+  :root { --bg: #1d2330; --panel: #2a3242; --text: #f2f4f8; --muted: #a9b3c6; --p1: #5fc45a; --p2: #f07aa8; --warn: #f2c14e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--panel); }
+  header input { width: 7em; text-transform: uppercase; font: inherit; padding: 4px 6px; }
+  button { font: inherit; padding: 4px 10px; cursor: pointer; }
+  .badge { padding: 3px 9px; border-radius: 12px; font-weight: 700; background: #555; }
+  .badge.p1 { background: var(--p1); color: #102010; } .badge.p2 { background: var(--p2); color: #2a0f1a; }
+  #hud { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 12px; color: var(--muted); }
+  #hud b { color: var(--text); }
+  #game { position: relative; max-width: 960px; margin: 0 auto; }
+  .overlay { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(20,24,34,.95); border: 2px solid var(--warn);
+    border-radius: 10px; padding: 16px 24px; text-align: center; display: none; z-index: 5; }
+  .overlay big { display: block; font-size: 30px; letter-spacing: 4px; margin: 6px 0; }
+  #notice { position: absolute; z-index: 5; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(20,24,34,.92); border-radius: 8px; padding: 8px 14px; display: none; }
+  #doors { max-width: 960px; margin: 6px auto; padding: 0 12px; color: var(--muted); }
+  #log { max-width: 960px; margin: 4px auto; height: 70px; overflow: auto; font: 12px/1.3 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; padding: 0 12px; }
+  .preview { background: #f2c14e; color: #1d2330; padding: 6px 12px; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="preview" role="note"><strong>DENAI Co-op — Public Preview</strong> · Pratonton sementara: mungkin tidak tersedia atau ditetapkan semula pada bila-bila masa. Permainan solo DENAI tidak terjejas.</div>
+<header>
+  <strong>DENAI Co-op · Learning Hub</strong>
+  <button id="create">Create room</button>
+  <input id="room" maxlength="6" placeholder="CODE" aria-label="Room code"><button id="join">Join</button>
+  <span id="me" class="badge">not joined</span><span id="status">idle</span>
+</header>
+<div id="hud"><span>Room <b id="h-room">–</b></span><span>Partner <b id="h-partner">–</b></span>
+  <span>Keys: ←/→ or A/D move · Space/W/↑ jump · E at a door</span></div>
+<div id="game">
+  <div id="waiting" class="overlay" role="status">Menunggu pemain kedua…<big id="w-code">—</big>Kongsi kod bilik ini dengan rakan anda.</div>
+  <div id="full" class="overlay" role="alert">Bilik ini sudah penuh (2 pemain).<br>Cipta bilik baharu atau sertai bilik lain.</div>
+  <div id="notice" role="status"></div>
+</div>
+<div id="doors">Pintu masuk: <span id="door-list"></span></div>
+<div id="log"></div>
+<script src="/app/addmath/denai/vendor/phaser-3.90.0.min.js"></script>
+<script type="module" src="hub/hub.js"></script>
+</body>
+</html>

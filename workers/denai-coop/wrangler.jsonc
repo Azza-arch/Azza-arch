@@ -1,0 +1,30 @@
+// DENAI co-op multiplayer server — PRODUCTION configuration (public preview). Deployed separately from the website:
+//   cd workers/denai-coop && npm ci && npx wrangler login && npx wrangler deploy
+// No secrets are used. No debug endpoints (DEBUG_ENDPOINTS is deliberately absent; they also refuse non-localhost hosts).
+{
+  "name": "denai-coop",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // SQLite-backed Durable Objects (available on the Workers Free plan).
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per-IP limits across ALL rooms (Workers Rate Limiting binding; counted per Cloudflare location, period 10 or 60 s).
+  // A school class behind one IP shares them, so they are generous: ~20 room codes and ~120 room connections a minute.
+  "ratelimits": [
+    { "name": "ROOM_CREATE_LIMITER", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } },
+    { "name": "SOCKET_LIMITER", "namespace_id": "4202", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://haziqbuilds.com",      // only the DENAI website may create rooms / open room sockets
+    "ENABLED_LEVELS": "hub,w1-l2-coop,w2-coop",        // released co-op levels only (no test levels)
+    "HEARTBEAT_TIMEOUT_MS": "10000",                   // silent connection → seat held for the drop grace
+    "GRACE_MS": "30000",                               // a dropped player keeps the seat for 30 s
+    "TRANSITION_GRACE_MS": "60000",                    // time to load the next page (hub ↔ level)
+    "EMPTY_ROOM_TTL_MS": "600000",                     // an empty room is deleted after 10 minutes
+    "POSITION_FLUSH_MS": "5000",                       // positions are saved at most every 5 s (rows written are billed)
+    // Public preview expiry (14 days). After this moment the Worker refuses new rooms/connections and closes open rooms;
+    // the solo game is unaffected. To extend: change the date and run `npx wrangler deploy` again.
+    "PREVIEW_ENDS_AT": "2026-12-15T23:59:59+08:00"
+  }
+}

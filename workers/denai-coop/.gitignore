@@ -1,0 +1,4 @@
+# wrangler local state and dependencies are never committed
+.wrangler/
+node_modules/
+.dev.vars*
