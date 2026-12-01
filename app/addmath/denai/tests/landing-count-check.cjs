@@ -1,30 +1,33 @@
-// Landing /denai/ player count against a LOCAL PlayFab fake (production never contacted).
-// Usage: node tests/landing-count-check.cjs <outdir>   (python3 -m http.server 8790 at the repo root)
-const { chromium, devices } = require('playwright');
-const out = process.argv[2] || '.';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function visit(b, mode, opts = { viewport: { width: 1280, height: 800 } }, shot) {
-  const ctx = await b.newContext(opts); await ctx.addInitScript(() => { window.__DENAI_PLAYFAB_TEST_STUB__ = true; });
-  const calls = [];
-  await ctx.route(/playfabapi\.com/, (route) => {
-    const path = new URL(route.request().url()).pathname, body = JSON.parse(route.request().postData() || '{}'); calls.push(`${path} ${body.LeaderboardName || ''}`);
-    if (mode === 'offline') return route.abort('internetdisconnected');
-    const ok = (data) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, status: 'OK', data }) });
-    if (path.endsWith('LoginWithCustomID')) return ok({ SessionTicket: 't', EntityToken: { EntityToken: 'e', Entity: { Id: 'v1', Type: 'title_player_account' } }, InfoResultPayload: { PlayerProfile: {} } });
-    if (path.endsWith('GetLeaderboard')) return mode === 'missing' ? route.fulfill({ status: 404, contentType: 'application/json', body: '{"code":404,"error":"LeaderboardNotFound"}' }) : ok({ Rankings: [], EntryCount: 1234 });
-    return route.fulfill({ status: 404, body: '{}' });
-  });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('http://denai.test:8790/denai/tentang/'); await sleep(3500);
-  const r = await p.evaluate(() => { const el = document.getElementById('players-live'); return { visible: !el.hidden, text: el.textContent, overflow: document.documentElement.scrollWidth > innerWidth }; });
-  if (shot) await p.screenshot({ path: `${out}/${shot}`, clip: { x: 0, y: 0, width: opts.viewport?.width || 390, height: Math.min(900, opts.viewport?.height || 844) } });
-  await ctx.close(); return { ...r, calls, errs };
-}
+// Public pages show NO player count (owner decision, Dec 2026): the PlayFab 'denai_players' entry count measures
+// anonymous device identities, not people, so Home, Play and Tentang show content facts only.
+// Checks, for /denai/, /denai/main/ and /denai/tentang/ (new and returning visitor):
+//   no request to PlayFab, no "pemain" count text, no #players-live element, and content counts are present.
+// Usage: node tests/landing-count-check.cjs   (python3 -m http.server 8790 at the repo root)
+const { chromium } = require('playwright');
+const HOST = 'http://localhost:8790';
+const results = [];
+const check = (name, ok, detail = '') => { results.push(!!ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
+const RETURNING = { 'denai-profile-v1': { schemaVersion: 1, levels: { 'w1-l1': { completions: 1 } } }, 'denai-lb-device': 'test-device' };
+
 (async () => {
-  const b = await chromium.launch({ args: ['--host-resolver-rules=MAP denai.test 127.0.0.1'] });
-  const res = { ok: await visit(b, 'ok', undefined, 'landing-desktop.png'), missing: await visit(b, 'missing'), offline: await visit(b, 'offline'), phone: await visit(b, 'ok', { ...devices['iPhone 13'] }, 'landing-telefon.png') };
-  // without the test stub flag an automated browser must not call PlayFab at all
-  const ctx = await b.newContext(); const calls = []; ctx.on('request', (r) => { if (/playfabapi/.test(r.url())) calls.push(r.url()); });
-  const p = await ctx.newPage(); await p.goto('http://denai.test:8790/denai/tentang/'); await sleep(3500); res.unstubbedAutomation = { playfabRequests: calls.length, visible: await p.evaluate(() => !document.getElementById('players-live').hidden) };
-  await b.close(); console.log(JSON.stringify(res, null, 1));
+  const browser = await chromium.launch();
+  for (const [who, saves] of [['new', null], ['returning', RETURNING]]) {
+    const ctx = await browser.newContext();
+    const playfab = [];
+    await ctx.route(/playfabapi\.com/, (r) => { playfab.push(r.request().url()); return r.abort(); });
+    if (saves) await ctx.addInitScript(([s]) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, [saves]);
+    const p = await ctx.newPage();
+    for (const path of ['/denai/', '/denai/main/', '/denai/tentang/']) {
+      await p.goto(HOST + path); await p.waitForTimeout(2500);
+      const t = await p.evaluate(() => ({ text: document.body.innerText, live: !!document.getElementById('players-live') }));
+      check(`${who} ${path}: no player count shown`, !t.live && !/(\d{2,}[\d,.]*|\d+[.,]\d+)\s+(pemain|players)\b|pemain (telah|sedang) (mencuba|bermain)/i.test(t.text), t.live ? '#players-live present' : '');
+      check(`${who} ${path}: content counts present`, /10\s*level/.test(t.text) && /3\s*dunia/.test(t.text));
+    }
+    check(`${who}: no PlayFab request from the public pages`, playfab.length === 0, playfab.slice(0, 2).join(' '));
+    await ctx.close();
+  }
+  await browser.close();
+  const fail = results.filter((x) => !x).length;
+  console.log(`landing-count-check: ${results.length - fail} PASS, ${fail} FAIL`);
+  process.exit(fail ? 1 : 0);
 })();
