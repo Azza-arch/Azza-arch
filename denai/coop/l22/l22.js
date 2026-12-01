@@ -8,6 +8,7 @@ import { generalForm } from './l22-text.js';
 import { MOTION as M } from '/app/addmath/denai/src/level.js';
 import { CoopNet } from '../common/net.js';
 import { CHARACTERS, SEAT_CHARACTER, SCALE, SHEET } from '../common/characters.js';
+import { T as TC, setAction, setLadder, fitGame, showStatus, partnerText, panelCamera } from '../common/shell.js';
 
 const { wx, wy, T, DATA } = L;
 const MAX_FALL = 850, SEND_MS = 1000 / 15, INTERP_MS = 120, LADDER_REACH = 34;
@@ -21,9 +22,9 @@ let scene = null, stations = L.stations('base');
 
 const net = new CoopNet((m) => {
   switch (m.t) {
-    case '_STATUS': st.status = m.status; $('status').textContent = m.status; break;
+    case '_STATUS': st.status = m.status; $('status').textContent = m.status; showStatus(m.status); break;
     case 'WELCOME': {
-      st.seat = m.seat; $('me').textContent = `Anda P${m.seat} · ${CHARACTERS[SEAT_CHARACTER[m.seat]].label}`; $('me').className = `badge p${m.seat}`;
+      st.seat = m.seat; $('me').textContent = `P${m.seat} · anda`; $('me').title = CHARACTERS[SEAT_CHARACTER[m.seat]].label; $('me').className = `badge p${m.seat}`;
       log(`WELCOME P${m.seat}${m.rejoined ? ' (rejoined, same identity)' : ''}`);
       applyState(m.state); const me = m.state.players.find((p) => p.seat === m.seat);
       st.spawn = { x: me.x, y: me.y }; scene?.placeLocal(me.x, me.y); break;
@@ -55,7 +56,7 @@ function applyState(s) {
   for (const p of s.players) if (p.seat !== st.seat) partnerUpdate(p.seat, p.x, p.y, p.seq, 0, true, p.connected);
   for (const k of Object.keys(st.players)) if (!s.players.some((p) => p.seat === +k)) delete st.players[k];
   const partner = s.players.find((p) => p.seat !== st.seat);
-  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? `P${partner.seat} ${partner.status}` : 'menunggu…';
+  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? partnerText(partner) : 'menunggu…';
   $('waiting').style.display = st.seat && !s.phase?.started ? 'block' : 'none';
   if (st.game) {
     $('h-st').textContent = ['D', 'E', 'F'].map((id) => `${id}${st.game.stations[id].solved ? ' ✓' : ''}`).join(' · ');
@@ -237,15 +238,16 @@ class Lembah extends Phaser.Scene {
     const now = performance.now(), b = this.player.body, k = this.keys;
     if (st.seat && this.placed) {
       const a = st.auto;
-      const dir = a ? a.dir : (k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown);
-      const up = a ? !!a.up : k.up.isDown || k.w.isDown, down = a ? !!a.down : k.down.isDown || k.s.isDown;
-      let jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump);
+      const dir = a ? a.dir : Math.sign((k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown) + TC.dir());
+      const up = a ? !!a.up : k.up.isDown || k.w.isDown || TC.up, down = a ? !!a.down : k.down.isDown || k.s.isDown || TC.down;
+      let jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump) || TC.take('jump');
       if (a?.jumpAtX && this.player.x > a.jumpAtX) { jump = true; a.jumpAtX = null; }   // test hook: jump on the exact frame a position is passed
       if (jump) this.jumpAt = time;
       const grounded = b.blocked.down || b.touching.down; if (grounded) this.groundedAt = time;
       // ladders: DENAI rules (grab within 34 px, climb at MOTION.climb, jump off sideways, step off at the top)
       const lad = this.ladders?.find((l) => Math.abs(this.player.x - l.x) < LADDER_REACH && b.bottom > l.top - 2 && b.bottom <= l.bottom + 2);
       if (!st.climbing && lad && (up || down) && ((up && b.bottom > lad.top + 2) || (down && b.bottom < lad.bottom - 2))) { st.climbing = lad; b.setAllowGravity(false); b.reset(lad.x, this.player.y); }
+      setLadder(lad || st.climbing);
       if (st.climbing) {
         const l = st.climbing; b.setVelocity(0, ((down ? 1 : 0) - (up ? 1 : 0)) * M.climb);
         if (jump) { st.climbing = false; b.setAllowGravity(true); b.setVelocity(dir * M.speed, -M.jump); this.jumpAt = -1e9; }
@@ -263,7 +265,7 @@ class Lembah extends Phaser.Scene {
         if (time - this.jumpAt < M.buffer && time - this.groundedAt < M.coyote) { b.setVelocityY(-M.jump); this.jumpAt = -1e9; this.groundedAt = -1e9; }
         if (!a && !lad && (Phaser.Input.Keyboard.JustDown(k.up) || Phaser.Input.Keyboard.JustDown(k.w)) && grounded) b.setVelocityY(-M.jump);
       }
-      if ((Phaser.Input.Keyboard.JustDown(k.r) || (a?.respawn && !(a.respawn = false)) || L.inWater(this.player.x, b.bottom)) && !st.pending.has('respawn')) { st.pending.add('respawn'); net.action({ t: 'RESPAWN' }); }
+      if ((Phaser.Input.Keyboard.JustDown(k.r) || TC.take('respawn') || (a?.respawn && !(a.respawn = false)) || L.inWater(this.player.x, b.bottom)) && !st.pending.has('respawn')) { st.pending.add('respawn'); net.action({ t: 'RESPAWN' }); }
       if (now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.sendMove();   // only when something changed (idle rooms can hibernate)
       this.claims(grounded);
     }
@@ -291,13 +293,16 @@ class Lembah extends Phaser.Scene {
     for (const q of DATA.secrets) if (!g.secrets[q.id] && !st.pending.has('secret:' + q.id) && grounded && q.platforms.some((p) => x >= wx(p.x0) && x <= wx(p.x1) && Math.abs(feet - wy(p.top)) < 6)) { this.sendMove(); st.pending.add('secret:' + q.id); net.action({ t: 'CLAIM_SECRET', id: q.id }); }
     const near = stations.find((s) => Math.abs(x - wx(s.leverX)) < 76 && Math.abs(feet - s.leverFeet) < 8);
     if (near !== st.near) { st.near = near || null; if (near) renderPanel(near); }
-    $('station').style.display = near ? 'block' : 'none';
+    $('station').style.display = near ? 'block' : 'none'; panelCamera(this.cameras.main, !!near);
   }
 }
 
-new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, backgroundColor: '#dff6f5',
-  physics: { default: 'arcade', arcade: { gravity: { y: 1400 }, debug: false } }, scene: Lembah, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY } });
+const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, input: { activePointers: 3 }, backgroundColor: '#dff6f5',
+  physics: { default: 'arcade', arcade: { gravity: { y: 1400 }, debug: false } }, scene: Lembah, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
+fitGame(game);
+$('respawn').onclick = () => TC.edges.add('respawn');
+$('back').onclick = (e) => { e.preventDefault(); if (st.complete || confirm('Keluar dari tahap ini? Rakan anda akan ditinggalkan.')) location.href = '/denai/coop/'; };
 $('to-hub').onclick = () => net.action({ t: 'TRANSITION', level: 'hub' });
 const q = new URLSearchParams(location.search).get('room');
-if (q) net.connect(q.toUpperCase()); else { $('status').textContent = 'no room: open this level from the hub'; }
+if (q) net.connect(q.toUpperCase()); else { $('status').textContent = 'no room'; showStatus('disconnected (4004 no room)'); }
 st.net = net;

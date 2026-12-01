@@ -8,6 +8,7 @@ import * as L from './l12-map.js';
 import { MOTION as M } from '/app/addmath/denai/src/level.js';
 import { CoopNet } from '../common/net.js';
 import { CHARACTERS, SEAT_CHARACTER, SCALE, SHEET } from '../common/characters.js';
+import { T as TC, setAction, setLadder, fitGame, showStatus, partnerText, panelCamera } from '../common/shell.js';
 
 const { W, T } = L;
 const MAX_FALL = 850, SEND_MS = 1000 / 15, INTERP_MS = 120, LADDER_REACH = 34;
@@ -21,9 +22,9 @@ let scene = null;
 
 const net = new CoopNet((m) => {
   switch (m.t) {
-    case '_STATUS': st.status = m.status; $('status').textContent = m.status; break;
+    case '_STATUS': st.status = m.status; $('status').textContent = m.status; showStatus(m.status); break;
     case 'WELCOME': {
-      st.seat = m.seat; $('me').textContent = `Anda P${m.seat} · ${CHARACTERS[SEAT_CHARACTER[m.seat]].label}`; $('me').className = `badge p${m.seat}`;
+      st.seat = m.seat; $('me').textContent = `P${m.seat} · anda`; $('me').title = CHARACTERS[SEAT_CHARACTER[m.seat]].label; $('me').className = `badge p${m.seat}`;
       log(`WELCOME P${m.seat}${m.rejoined ? ' (rejoined, same identity)' : ''}`);
       applyState(m.state); const me = m.state.players.find((p) => p.seat === m.seat);
       st.spawn = { x: me.x, y: me.y }; scene?.placeLocal(me.x, me.y); break;
@@ -66,7 +67,7 @@ function applyState(s) {
   for (const p of s.players) if (p.seat !== st.seat) partnerUpdate(p.seat, p.x, p.y, p.seq, 0, true, p.connected);
   for (const k of Object.keys(st.players)) if (!s.players.some((p) => p.seat === +k)) delete st.players[k];
   const partner = s.players.find((p) => p.seat !== st.seat);
-  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? `P${partner.seat} ${partner.status}` : 'menunggu…';
+  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? partnerText(partner) : 'menunggu…';
   $('waiting').style.display = st.seat && !s.phase?.started ? 'block' : 'none';
   if (st.game) {
     $('h-st').textContent = L.STATION_ORDER.map((id) => `${L.stationTitle(id)}${st.game.stations[id].solved ? ' ✓' : ''}`).join(' · ');
@@ -217,15 +218,16 @@ class Jambatan extends Phaser.Scene {
     if (st.seat && this.placed) {
       const a = st.auto;
       if (a?.stopAtX != null && this.player.x > a.stopAtX) { a.dir = 0; a.stopAtX = null; }   // test hook (input only): release the key at x
-      const dir = a ? a.dir : (k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown);
-      const up = a ? !!a.up : k.up.isDown || k.w.isDown, down = a ? !!a.down : k.down.isDown || k.s.isDown;
-      let jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump);
+      const dir = a ? a.dir : Math.sign((k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown) + TC.dir());
+      const up = a ? !!a.up : k.up.isDown || k.w.isDown || TC.up, down = a ? !!a.down : k.down.isDown || k.s.isDown || TC.down;
+      let jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump) || TC.take('jump');
       if (a?.jumps?.length && this.player.x > a.jumps[0]) { jump = true; a.jumps.shift(); }   // test hook (input only): press jump at these x
-      const interact = a ? (a.interact && !(a.interact = false)) : Phaser.Input.Keyboard.JustDown(k.e);
+      const interact = a ? (a.interact && !(a.interact = false)) : Phaser.Input.Keyboard.JustDown(k.e) || TC.take('act');
       if (jump) this.jumpAt = time;
       const grounded = b.blocked.down || b.touching.down; if (grounded) this.groundedAt = time;
       const lad = this.ladders?.find((l) => Math.abs(this.player.x - l.x) < LADDER_REACH && b.bottom > l.top - 2 && b.bottom <= l.bottom + 2);
       if (!st.climbing && lad && (up || down) && ((up && b.bottom > lad.top + 2) || (down && b.bottom < lad.bottom - 2))) { st.climbing = lad; b.setAllowGravity(false); b.reset(lad.x, this.player.y); }
+      setLadder(lad || st.climbing);
       if (st.climbing) {   // DENAI ladder rules (grab within 34 px, MOTION.climb, jump off, step off onto the platform at the top)
         const l = st.climbing; b.setVelocity(0, ((down ? 1 : 0) - (up ? 1 : 0)) * M.climb);
         if (jump) { st.climbing = false; b.setAllowGravity(true); b.setVelocity(dir * M.speed, -M.jump); this.jumpAt = -1e9; }
@@ -238,7 +240,7 @@ class Jambatan extends Phaser.Scene {
         b.setVelocityX(b.velocity.x + Phaser.Math.Clamp(dir * M.speed - b.velocity.x, -change, change));
         if (time - this.jumpAt < M.buffer && time - this.groundedAt < M.coyote) { b.setVelocityY(-M.jump); this.jumpAt = -1e9; this.groundedAt = -1e9; }
       }
-      if ((Phaser.Input.Keyboard.JustDown(k.r) || (a?.respawn && !(a.respawn = false)) || b.bottom > L.RESPAWN_BELOW) && !st.pending.has('respawn')) { st.pending.add('respawn'); net.action({ t: 'RESPAWN' }); }
+      if ((Phaser.Input.Keyboard.JustDown(k.r) || TC.take('respawn') || (a?.respawn && !(a.respawn = false)) || b.bottom > L.RESPAWN_BELOW) && !st.pending.has('respawn')) { st.pending.add('respawn'); net.action({ t: 'RESPAWN' }); }
       if (now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.sendMove();   // only when something changed (idle rooms can hibernate)
       this.claims(grounded, interact);
     }
@@ -257,6 +259,7 @@ class Jambatan extends Phaser.Scene {
     const g = st.game; if (!g || !st.phase?.started || g.completed) { $('station').style.display = 'none'; return; }
     const x = this.player.x, feet = this.player.body.bottom, cy = feet - 30;
     for (const c of W.COINS) if (!g.coins[c.id] && !st.pending.has('coin:' + c.id) && Math.abs(c.x - x) < 30 && Math.abs(c.y - cy) < 48) { this.sendMove(); st.pending.add('coin:' + c.id); net.action({ t: 'CLAIM_COIN', id: c.id }); }
+    const note = W.SECRETS.find((q) => !g.secrets[q.id] && Math.abs(q.x - x) < 55 && Math.abs(feet - q.feet) < 12); setAction(note ? 'Baca nota' : null); if (!note) TC.take('act');
     for (const q of W.SECRETS) if (interact && !g.secrets[q.id] && !st.pending.has('secret:' + q.id) && Math.abs(q.x - x) < 55 && Math.abs(feet - q.feet) < 12) { this.sendMove(); st.pending.add('secret:' + q.id); net.action({ t: 'CLAIM_SECRET', id: q.id }); }
     const cur = W.CHECKPOINTS.findIndex((c) => c.id === g.checkpoint);
     W.CHECKPOINTS.forEach((cp, i) => {
@@ -268,13 +271,16 @@ class Jambatan extends Phaser.Scene {
     for (const sid of L.STATION_ORDER) for (const m of ['G', 'F']) { const p = L.MACHINES[sid][m]; if (Math.abs(x - p.x) < 76 && Math.abs(feet - p.feet) < 8) near = { sid, machine: m }; }
     const key = near && `${near.sid}:${near.machine}`;
     if (key !== st.nearKey) { st.nearKey = key; st.near = near; if (near) renderPanel(near); }
-    $('station').style.display = near ? 'block' : 'none';
+    $('station').style.display = near ? 'block' : 'none'; panelCamera(this.cameras.main, !!near);
   }
 }
 
-new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, backgroundColor: '#cfeffc',
-  physics: { default: 'arcade', arcade: { gravity: { y: W.WORLD.gravity }, debug: false } }, scene: Jambatan, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY } });
+const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, input: { activePointers: 3 }, backgroundColor: '#cfeffc',
+  physics: { default: 'arcade', arcade: { gravity: { y: W.WORLD.gravity }, debug: false } }, scene: Jambatan, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
+fitGame(game);
+$('respawn').onclick = () => TC.edges.add('respawn');
+$('back').onclick = (e) => { e.preventDefault(); if (st.complete || confirm('Keluar dari tahap ini? Rakan anda akan ditinggalkan.')) location.href = '/denai/coop/'; };
 $('to-hub').onclick = () => net.action({ t: 'TRANSITION', level: 'hub' });
 const q = new URLSearchParams(location.search).get('room');
-if (q) net.connect(q.toUpperCase()); else { $('status').textContent = 'no room: open this level from the hub'; }
+if (q) net.connect(q.toUpperCase()); else { $('status').textContent = 'no room'; showStatus('disconnected (4004 no room)'); }
 st.net = net;

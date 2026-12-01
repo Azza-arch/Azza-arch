@@ -2,47 +2,63 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>DENAI Co-op Preview</title>
-<style>
-  :root { --bg: #1d2330; --panel: #2a3242; --text: #f2f4f8; --muted: #a9b3c6; --p1: #5fc45a; --p2: #f07aa8; --warn: #f2c14e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--panel); }
-  header input { width: 7em; text-transform: uppercase; font: inherit; padding: 4px 6px; }
-  button { font: inherit; padding: 4px 10px; cursor: pointer; }
-  .badge { padding: 3px 9px; border-radius: 12px; font-weight: 700; background: #555; }
-  .badge.p1 { background: var(--p1); color: #102010; } .badge.p2 { background: var(--p2); color: #2a0f1a; }
-  #hud { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 12px; color: var(--muted); }
-  #hud b { color: var(--text); }
-  #game { position: relative; max-width: 960px; margin: 0 auto; }
-  .overlay { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(20,24,34,.95); border: 2px solid var(--warn);
-    border-radius: 10px; padding: 16px 24px; text-align: center; display: none; z-index: 5; }
-  .overlay big { display: block; font-size: 30px; letter-spacing: 4px; margin: 6px 0; }
-  #notice { position: absolute; z-index: 5; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(20,24,34,.92); border-radius: 8px; padding: 8px 14px; display: none; }
-  #doors { max-width: 960px; margin: 6px auto; padding: 0 12px; color: var(--muted); }
-  #log { max-width: 960px; margin: 4px auto; height: 70px; overflow: auto; font: 12px/1.3 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; padding: 0 12px; }
-  .preview { background: #f2c14e; color: #1d2330; padding: 6px 12px; font-size: 13px; text-align: center; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="DENAI Co-op: main berdua dengan rakan dalam pelayar. Dua pemain, dua tahap Add Math, di telefon atau komputer.">
+<meta name="theme-color" content="#2b3245">
+<title>DENAI Co-op</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common/shell.css">
 </head>
 <body>
-<div class="preview" role="note"><strong>DENAI Co-op — Public Preview</strong> · Pratonton sementara: mungkin tidak tersedia atau ditetapkan semula pada bila-bila masa. Permainan solo DENAI tidak terjejas.</div>
-<header>
-  <strong>DENAI Co-op · Learning Hub</strong>
-  <button id="create">Create room</button>
-  <input id="room" maxlength="6" placeholder="CODE" aria-label="Room code"><button id="join">Join</button>
-  <span id="me" class="badge">not joined</span><span id="status">idle</span>
-</header>
-<div id="hud"><span>Room <b id="h-room">–</b></span><span>Partner <b id="h-partner">–</b></span>
-  <span>Keys: ←/→ or A/D move · Space/W/↑ jump · E at a door</span></div>
-<div id="game">
-  <div id="waiting" class="overlay" role="status">Menunggu pemain kedua…<big id="w-code">—</big>Kongsi kod bilik ini dengan rakan anda.</div>
-  <div id="full" class="overlay" role="alert">Bilik ini sudah penuh (2 pemain).<br>Cipta bilik baharu atau sertai bilik lain.</div>
-  <div id="notice" role="status"></div>
+<div id="app">
+  <header class="bar">
+    <a class="back" href="/denai/" aria-label="Kembali ke DENAI">‹</a>
+    <div class="title">DENAI Co-op <small>Hab</small></div>
+    <span id="me" class="badge none"></span>
+    <span id="net-dot" class="net" role="img" aria-label="Status sambungan"></span><span id="status">idle</span>
+  </header>
+  <main id="stage">
+    <div id="game">
+      <div id="hud"><span class="chip">Bilik <b id="h-room">–</b></span><span class="chip">Rakan <b id="h-partner">–</b></span></div>
+      <div id="net-banner" class="banner" role="status"></div>
+      <section id="lobby" class="overlay" style="display:block" aria-labelledby="lobby-h">
+        <h2 id="lobby-h">Main berdua</h2>
+        <div class="chars" aria-hidden="true"><span><i class="a"></i>P1</span><span><i class="b"></i>P2</span></div>
+        <p>Dua pemain, dua peranti. Cipta bilik dan kongsi kodnya, atau masukkan kod rakan anda.</p>
+        <div class="row"><button id="create" class="btn" type="button">Cipta bilik</button></div>
+        <label for="room">Ada kod bilik?</label>
+        <form class="join" id="join-form" action="#" autocomplete="off">
+          <input id="room" maxlength="6" placeholder="KOD" aria-label="Kod bilik" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button id="join" class="btn ghost" type="submit">Sertai</button>
+        </form>
+        <p class="err" id="lobby-err" role="alert"></p>
+        <p class="fine">Tahap: 1-2 Jambatan Berkembar · 2-2 Lembah Puncak. Pratonton awam hingga 15 Dis 2026. Permainan solo DENAI tidak terjejas.</p>
+      </section>
+      <div id="waiting" class="overlay" role="status">
+        <h2>Menunggu rakan…</h2>
+        <p>Kongsi kod bilik ini dengan rakan anda:</p>
+        <big id="w-code">—</big>
+        <div class="row"><button id="copy-link" class="btn" type="button">Salin pautan</button><button id="share" class="btn ghost" type="button" hidden>Kongsi</button></div>
+        <p class="fine" id="copy-done"></p>
+      </div>
+      <div id="full" class="overlay" role="alert"><h2>Bilik penuh</h2><p>Bilik ini sudah ada 2 pemain. Cipta bilik baharu atau sertai bilik lain.</p>
+        <div class="row"><a class="btn" href="/denai/coop/">Ke lobi</a></div></div>
+      <div id="notice" role="status"></div>
+      <div class="keys">←/→ gerak · Space lompat · E di pintu · berdiri berdua di pintu untuk masuk</div>
+    </div>
+    <div id="dock">
+      <div id="rotate">Pusingkan telefon untuk paparan lebih luas <button type="button" aria-label="Tutup">✕</button></div>
+      <div id="touch" aria-hidden="true">
+        <div class="pad left"><button class="tb" data-k="left" type="button">◀</button><button class="tb" data-k="right" type="button">▶</button></div>
+        <div class="pad right"><button id="t-act" class="tb act" data-k="act" type="button" hidden>Masuk</button><button class="tb jump" data-k="jump" type="button">▲</button></div>
+      </div>
+    </div>
+  </main>
 </div>
-<div id="doors">Pintu masuk: <span id="door-list"></span></div>
-<div id="log"></div>
+<div id="log" hidden></div><span id="door-list" hidden></span>
 <script src="/app/addmath/denai/vendor/phaser-3.90.0.min.js"></script>
 <script type="module" src="hub/hub.js"></script>
 </body>

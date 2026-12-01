@@ -7,6 +7,8 @@ import { CoopNet } from '../common/net.js';
 import { HTTP_BASE } from '../common/config.js';
 import { CHARACTERS, SEAT_CHARACTER, SCALE, SHEET } from '../common/characters.js';
 import { WORLD, SURFACES, DOORS, DOOR_REACH, doorLabel } from './hub-data.js';
+import { T, setAction, fitGame, showStatus, isTouch, partnerText } from '../common/shell.js';
+document.documentElement.classList.add('lobby');
 
 const LEVEL_PAGES = { 'w2-coop': 'l22/', 'w1-l2-coop': 'l12/' };   // door target → page (M3A 2-2, M3B 1-2)
 const MAX_FALL = 850, SEND_MS = 1000 / 15, INTERP_MS = 120, TILE = 18, K = 3;   // Kenney 18 px tiles drawn x3
@@ -19,9 +21,11 @@ let scene = null;
 
 const net = new CoopNet((m) => {
   switch (m.t) {
-    case '_STATUS': st.status = m.status; $('status').textContent = m.status; break;
+    case '_STATUS': st.status = m.status; $('status').textContent = m.status; showStatus(m.status);
+      if (/\(4004|\(4000/.test(m.status)) lobby(/4000/.test(m.status) ? 'Bilik ini sudah penuh (2 pemain).' : `Bilik ${net.room} tidak ditemui. Semak kod, atau cipta bilik baharu.`);
+      break;
     case 'WELCOME': {
-      st.seat = m.seat; $('me').textContent = `Anda P${m.seat} · ${CHARACTERS[SEAT_CHARACTER[m.seat]].label}`; $('me').className = `badge p${m.seat}`;
+      st.seat = m.seat; $('lobby').style.display = 'none'; document.documentElement.classList.remove('lobby'); $('me').textContent = `P${m.seat} · anda`; $('me').title = CHARACTERS[SEAT_CHARACTER[m.seat]].label; $('me').className = `badge p${m.seat}`;
       log(`WELCOME P${m.seat}${m.rejoined ? ' (rejoined, same identity)' : ''}`);
       applyState(m.state); const me = m.state.players.find((p) => p.seat === m.seat);
       st.spawn = { x: me.x, y: me.y }; scene?.placeLocal(me.x, me.y); break;   // create() applies it if the scene isn't ready yet
@@ -39,8 +43,8 @@ const net = new CoopNet((m) => {
     case 'LEVEL_START': log('both players are in the hub'); break;
     case 'GO':   // M3A: the room moved to a level (both players were at its door): load that level's page with the same room
       log(`GO → ${m.level}`); if (LEVEL_PAGES[m.level]) { st.go = m.level; location.href = `${LEVEL_PAGES[m.level]}?room=${net.room}`; } break;
-    case 'ERROR': st.errors.push(m.code); log(`ERROR ${m.code}: ${m.msg}`); if (m.code === 'ROOM_FULL') { $('full').style.display = 'block'; $('waiting').style.display = 'none'; }
-      if (m.code === 'DOOR_NEEDS_BOTH' && st.lastDoor) notice(`${doorLabel(st.lastDoor)} — tunggu rakan anda di pintu ini, kemudian tekan E.`); break;   // starts with the label, so the door prompt keeps it
+    case 'ERROR': st.errors.push(m.code); log(`ERROR ${m.code}: ${m.msg}`); if (m.code === 'ROOM_FULL') { $('full').style.display = 'block'; $('waiting').style.display = 'none'; $('lobby').style.display = 'none'; }
+      if (m.code === 'DOOR_NEEDS_BOTH' && st.lastDoor) notice(`${doorLabel(st.lastDoor)}: tunggu rakan anda di pintu ini, kemudian tekan ${isTouch() ? 'Masuk' : 'E'}.`); break;   // starts with the label, so the door prompt keeps it
   }
 });
 net.level = 'hub';
@@ -49,7 +53,7 @@ function applyState(s) {
   for (const p of s.players) if (p.seat !== st.seat) partnerUpdate(p.seat, p.x, p.y, p.seq, 0, true, p.connected);
   for (const k of Object.keys(st.players)) if (!s.players.some((p) => p.seat === +k)) delete st.players[k];
   const partner = s.players.find((p) => p.seat !== st.seat);
-  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? `P${partner.seat} ${partner.status}` : 'menunggu…';
+  $('h-room').textContent = net.room || '–'; $('h-partner').textContent = partner ? partnerText(partner) : 'menunggu…';
   // waiting state: shown until the server says both players are in (phase.started), and again if the partner seat empties
   const waiting = !!st.seat && (!s.phase?.started || !partner);
   $('waiting').style.display = waiting ? 'block' : 'none'; $('w-code').textContent = net.room || '—'; st.waiting = waiting;
@@ -118,9 +122,9 @@ class HubScene extends Phaser.Scene {
     const now = performance.now(), b = this.player.body, k = this.keys;
     if (st.seat && this.placed) {   // DENAI MOTION rules, as in the M1 co-op page; nothing is sent before the server position is applied
       const a = st.auto;
-      const dir = a ? a.dir : (k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown);
-      const jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump) || Phaser.Input.Keyboard.JustDown(k.up) || Phaser.Input.Keyboard.JustDown(k.w);
-      const interact = a ? (a.interact && !(a.interact = false)) : Phaser.Input.Keyboard.JustDown(k.e);
+      const dir = a ? a.dir : Math.sign((k.right.isDown || k.d.isDown) - (k.left.isDown || k.a.isDown) + T.dir());
+      const jump = a ? (a.jump && !(a.jump = false)) : Phaser.Input.Keyboard.JustDown(k.jump) || Phaser.Input.Keyboard.JustDown(k.up) || Phaser.Input.Keyboard.JustDown(k.w) || T.take('jump');
+      const interact = a ? (a.interact && !(a.interact = false)) : Phaser.Input.Keyboard.JustDown(k.e) || T.take('act');
       if (jump) this.jumpAt = time;
       const grounded = b.blocked.down || b.touching.down; if (grounded) this.groundedAt = time;
       const change = (dir ? M.acceleration : M.braking) * Math.min(delta, 40) / 1000;
@@ -128,12 +132,13 @@ class HubScene extends Phaser.Scene {
       if (time - this.jumpAt < M.buffer && time - this.groundedAt < M.coyote) { b.setVelocityY(-M.jump); this.jumpAt = -1e9; this.groundedAt = -1e9; }
       if (now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.flush();   // only when something changed (idle rooms can hibernate)
       const door = DOORS.find((d) => Math.abs(this.player.x - d.x) <= DOOR_REACH && Math.abs(b.bottom - d.feet) < 12);
+      setAction(door && !door.locked ? 'Masuk' : null); if (!door) T.take('act');
       if (door && interact) {
         st.doorPrompts++;
-        if (door.locked) { notice(`${doorLabel(door)} — terkunci. Tahap ini belum tersedia.`); log(`door ${door.id}: locked`); }
-        else { this.flush(); st.lastDoor = door; notice(`${doorLabel(door)} — memasuki bersama rakan…`); net.action({ t: 'TRANSITION', level: door.target }); log(`door ${door.id}: enter requested`); }
+        if (door.locked) { notice(`${doorLabel(door)}: terkunci. Tahap ini belum tersedia.`); log(`door ${door.id}: locked`); }
+        else { this.flush(); st.lastDoor = door; notice(`${doorLabel(door)}: memasuki bersama rakan…`); net.action({ t: 'TRANSITION', level: door.target }); log(`door ${door.id}: enter requested`); }
       }
-      else if (door && !st.notice.startsWith(doorLabel(door))) notice(`${doorLabel(door)} — tekan E`);
+      else if (door && !st.notice.startsWith(doorLabel(door))) notice(`${doorLabel(door)}: tekan ${isTouch() ? 'Masuk' : 'E'} (berdua di pintu)`);
       else if (!door && st.notice) notice('');
     }
     for (const seat of [1, 2]) {
@@ -149,20 +154,39 @@ class HubScene extends Phaser.Scene {
   }
 }
 
-new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, backgroundColor: '#9fd4f0',
-  physics: { default: 'arcade', arcade: { gravity: { y: WORLD.gravity }, debug: false } }, scene: HubScene, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY } });
+const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 960, height: 540, pixelArt: true, backgroundColor: '#9fd4f0', input: { activePointers: 3 },
+  physics: { default: 'arcade', arcade: { gravity: { y: WORLD.gravity }, debug: false } }, scene: HubScene, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER } });
+fitGame(game);
 
-const start = (room, create) => { history.replaceState(null, '', `?room=${room}`); $('room').value = room; $('full').style.display = 'none'; net.connect(room, { create }); };
+function lobby(err = '') { document.documentElement.classList.add('lobby'); $('lobby').style.display = 'block'; $('waiting').style.display = 'none'; $('lobby-err').textContent = err; for (const id of ['create', 'join']) $(id).disabled = false; }
+const start = (room, create) => {
+  history.replaceState(null, '', `?room=${room}`); $('room').value = room; $('full').style.display = 'none'; $('lobby-err').textContent = 'Menyambung…';
+  for (const id of ['create', 'join']) $(id).disabled = true; net.connect(room, { create });
+};
 $('create').onclick = async () => {
-  const res = await fetch(`${HTTP_BASE}/api/new-room`), r = await res.json();
-  if (!res.ok) { $('status').textContent = r.error === 'PREVIEW_ENDED' ? 'Pratonton DENAI Co-op telah tamat.' : r.error === 'RATE_LIMITED' ? 'Terlalu banyak bilik dicipta. Cuba lagi sebentar.' : `Ralat: ${r.error}`; return; }
-  start(r.room, true);
+  $('create').disabled = true; $('lobby-err').textContent = 'Mencipta bilik…';
+  try {
+    const res = await fetch(`${HTTP_BASE}/api/new-room`), r = await res.json();
+    if (!res.ok) { lobby(r.error === 'PREVIEW_ENDED' ? 'Pratonton DENAI Co-op telah tamat.' : r.error === 'RATE_LIMITED' ? 'Terlalu banyak bilik dicipta. Cuba lagi sebentar.' : `Ralat: ${r.error}`); return; }
+    start(r.room, true);
+  } catch { lobby('Tidak dapat menghubungi pelayan co-op. Semak sambungan internet dan cuba lagi.'); }
 };
 // Public preview: if the preview has ended, say so and disable create/join (the server refuses them anyway).
 fetch(`${HTTP_BASE}/api/status`).then((r) => r.json()).then((s) => {
   if (s.open) return;
-  $('status').textContent = 'Pratonton DENAI Co-op telah tamat.'; for (const id of ['create', 'join', 'room']) $(id).disabled = true;
+  $('status').textContent = 'Pratonton DENAI Co-op telah tamat.'; lobby('Pratonton DENAI Co-op telah tamat.'); for (const id of ['create', 'join', 'room']) $(id).disabled = true;
 }).catch(() => {});
-$('join').onclick = () => { const r = $('room').value.trim().toUpperCase(); if (r) start(r, false); };
+$('join-form').onsubmit = (e) => {
+  e.preventDefault(); const r = $('room').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (r.length !== 6) { $('lobby-err').textContent = 'Kod bilik ada 6 aksara.'; return; }
+  $('room').blur(); start(r, false);
+};
+$('join').onclick = null;
+const link = () => `${location.origin}/denai/coop/?room=${net.room}`;
+$('copy-link').onclick = async () => {
+  try { await navigator.clipboard.writeText(link()); $('copy-done').textContent = 'Pautan disalin. Hantar kepada rakan anda.'; }
+  catch { $('copy-done').textContent = link(); }
+};
+if (navigator.share) { $('share').hidden = false; $('share').onclick = () => navigator.share({ title: 'DENAI Co-op', text: `Jom main DENAI berdua! Kod bilik: ${net.room}`, url: link() }).catch(() => {}); }
 const q = new URLSearchParams(location.search).get('room'); if (q) start(q.toUpperCase(), false);
 st.net = net;
