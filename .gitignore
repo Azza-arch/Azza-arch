@@ -25,3 +25,6 @@ __pycache__/
 
 # Local scratch worktrees and leftovers. Never deploy or track.
 /storage/
+
+# Audit records (screenshots, notes) stay local: Pages serves the whole repo and the repo is public.
+/audits/

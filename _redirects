@@ -6,3 +6,7 @@
 /app/addmath/denai             /denai/  301
 /app/addmath/denai/            /denai/  301
 /app/addmath/denai/index.html  /denai/  301
+
+# Not part of the website: internal audit notes and Worker source. Send visitors to the home page.
+/audits/*   /  302
+/workers/*  /  302
