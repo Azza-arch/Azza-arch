@@ -49,3 +49,4 @@ body.store-open #quest-tracker,body.store-open #world-prompt{display:none!import
 }
 @media (max-height:500px) and (min-aspect-ratio:1/1){#store-panel{top:46px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 210px))}}
 @media (max-aspect-ratio:1/1){#store-panel{top:62px;left:8px;right:8px;width:auto}}
+#quest-tracker #qt-inv.has-planks::before{content:'';display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;background:url('../../../assets/kenney-pixel-platformer/Tiles/tile_0007.png') center/contain no-repeat;image-rendering:pixelated}

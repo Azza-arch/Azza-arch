@@ -686,3 +686,6 @@ body[data-notice="true"] #zone-toast.area-banner{animation:none;opacity:0}
 #complete .teaser[hidden],#complete #completion-pb[hidden]{display:none!important}
 #complete .lv-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
 #complete .lv-actions .victory-main{flex:1 1 100%}
+
+/* Pixel icons (assets/icons, Kenney style) inside icon buttons; replaces emoji glyphs. */
+.px-icon{display:block;width:28px;height:28px;margin:auto;image-rendering:pixelated;pointer-events:none}

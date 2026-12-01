@@ -3,160 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DENAI: Game Add Math Fungsi Tingkatan 4 | haziqbuilds</title>
-  <meta name="description" content="DENAI ialah game platform pixel percuma yang mengajar Fungsi dan Fungsi Kuadratik Matematik Tambahan Tingkatan 4. Terus main dalam pelayar, tanpa daftar.">
+  <title>DENAI: game platform Add Math | haziqbuilds</title>
+  <meta name="description" content="DENAI ialah game platform pixel percuma untuk Matematik Tambahan: 10 level dalam 3 dunia (Fungsi, Fungsi Kuadratik, Sistem Persamaan &amp; Pengaturcaraan Linear), solo atau berdua. Terus main dalam pelayar, tanpa daftar.">
   <link rel="canonical" href="https://haziqbuilds.com/denai/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="haziqbuilds">
-  <meta property="og:title" content="DENAI: belajar Fungsi Add Math sambil main">
-  <meta property="og:description" content="Bantu Chill Boy membaiki jambatan, menjalankan bengkel dan memulihkan pintu air dengan fungsi. Percuma, terus main, tanpa daftar.">
+  <meta property="og:title" content="DENAI: game platform Add Math">
+  <meta property="og:description" content="Bantu Chill Boy merentas 3 dunia dengan matematik. Percuma, terus main, tanpa daftar. Solo atau berdua.">
   <meta property="og:url" content="https://haziqbuilds.com/denai/">
   <meta property="og:image" content="https://haziqbuilds.com/denai/img/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#aee3f5">
+  <meta name="theme-color" content="#7ff0a5">
   <link rel="icon" href="/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="denai.css">
-  <script type="module" src="denai.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+  <link rel="stylesheet" href="title.css">
+  <script type="module" src="title.js"></script>
 </head>
 <body>
-  <a class="skip" href="#kandungan">Langkau ke kandungan</a>
-
-  <header class="hero" id="hero">
-    <nav class="topbar" aria-label="Laman">
-      <a class="brand" href="/">haziqbuilds</a>
-      <span class="toplinks"><a class="toplink" href="/denai/hub/">Learning Hub</a><a class="toplink" href="/app/addmath/">Nota rujukan</a></span>
-    </nav>
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow">Game Add Math · Tingkatan 4 · Bab 1</p>
-        <h1 class="logo">DENAI</h1>
-        <p class="ribbon">Jejak Taman Fungsi</p>
-        <p class="pitch">Jambatan kampung rosak, bengkel kehabisan komponen, pintu air lama tersekat. Selesaikan setiap misi dengan <strong>fungsi</strong>: rancang kos, susun mesin, dan cari semula tetapan asal.</p>
-        <div class="cta">
-          <a class="btn btn-play" id="play" href="/app/addmath/denai/main"><span class="btn-icon" aria-hidden="true">▶</span> <span class="btn-label">MAIN SEKARANG</span></a>
-          <a class="btn btn-ghost" href="#cuba">Cuba mesin dahulu</a>
-          <a class="btn btn-ghost" href="/denai/coop/" id="coop">Main berdua (co-op)</a>
-        </div>
-        <p class="cta-note" id="cta-note">Percuma · terus dalam pelayar · tanpa daftar atau e-mel</p>
-        <p class="players-live" id="players-live" hidden aria-live="polite"></p>
-        <div class="returning" id="returning" hidden>
-          <p class="welcome">Selamat kembali! Kemajuan anda tersimpan dalam pelayar ini.</p>
-          <dl class="stats" id="stats"></dl>
-        </div>
-      </div>
-      <div class="hero-stage" aria-hidden="true">
-        <div class="stage-shot"><img src="img/menu.webp" width="1200" height="675" alt=""></div>
-        <div class="chillboy"></div>
-        <div class="speech">Bantu saya seberang!</div>
-      </div>
-    </div>
+  <main class="title" aria-labelledby="logo">
+    <!-- the scene: the forest of World 1 drifting behind, the ground Chill Boy stands on -->
+    <div class="forest" aria-hidden="true"></div>
     <div class="ground" aria-hidden="true"></div>
-  </header>
+    <div class="stage" aria-hidden="true">
+      <span class="prop pine"></span><span class="prop bush"></span><span class="prop sign"></span><span class="prop shroom"></span>
+      <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span>
+      <div class="chillboy"></div>
+    </div>
 
-  <main id="kandungan">
-    <section class="facts-strip" aria-label="DENAI dalam angka">
-      <div><b>3</b><span>level misi</span></div>
-      <div><b>3</b><span>topik fungsi</span></div>
-      <div><b>52</b><span>syiling</span></div>
-      <div><b>7</b><span>rahsia</span></div>
-      <div><b>5</b><span>pencapaian</span></div>
-    </section>
+    <div class="menu">
+      <h1 class="logo" id="logo">DENAI</h1>
+      <p class="tagline">Pengembaraan Add Math</p>
+      <nav class="actions" aria-label="Menu permainan">
+        <a class="btn btn-main" id="play" href="/app/addmath/denai/main.html?mula=1">MAIN</a>
+        <p class="caption" id="play-sub" aria-live="polite">Level 1-1 · Jejak Taman Fungsi</p>
+        <a class="btn btn-wood" id="coop" href="/denai/coop/">MAIN BERDUA</a>
+        <a class="btn btn-wood" id="map" href="/app/addmath/denai/main.html?peta=1">PETA DUNIA</a>
+      </nav>
+      <p class="tally" id="tally">3 dunia · 10 level · solo atau berdua</p>
+    </div>
 
-    <section class="block demo" id="cuba" aria-labelledby="h-cuba">
-      <div class="demo-text">
-        <p class="kicker">Cuba sekarang</p>
-        <h2 id="h-cuba">Mesin fungsi, dalam 10 saat</h2>
-        <p>Jurang di bawah memerlukan <strong>tepat 7 papan</strong>. Mesin mengeluarkan <span class="math">f(x) = 2x + 1</span> papan. Pilih input <span class="math">x</span> yang betul.</p>
-        <p class="small">Inilah idea <strong>mencari objek</strong> dalam Bab 1 Fungsi: diberi imej, cari objeknya.</p>
-      </div>
-      <div class="machine" id="machine">
-        <div class="machine-head">MESIN FUNGSI</div>
-        <div class="machine-flow"><span class="slot" id="m-in">x = ?</span><span class="arrow">→</span><span class="slot slot-f">2x + 1</span><span class="arrow">→</span><span class="slot" id="m-out">? papan</span></div>
-        <div class="choices" role="group" aria-label="Pilih input x">
-          <button type="button" data-x="1">1</button><button type="button" data-x="2">2</button><button type="button" data-x="3">3</button><button type="button" data-x="4">4</button><button type="button" data-x="5">5</button>
-        </div>
-        <div class="gap" aria-hidden="true"><div class="cliff"></div><div class="planks" id="planks"></div><div class="cliff right"></div></div>
-        <p class="machine-msg" id="m-msg" aria-live="polite">Pilih satu input.</p>
-        <a class="btn btn-play btn-small" id="m-cta" href="/app/addmath/denai/main" hidden>Main misi sebenar</a>
-      </div>
-    </section>
-
-    <section class="block" aria-labelledby="h-apa">
-      <p class="kicker">Dalam game</p>
-      <h2 id="h-apa">Teroka, fikir, bina</h2>
-      <div class="steps">
-        <figure class="step">
-          <img src="img/main.webp" width="1200" height="675" loading="lazy" alt="Chill Boy melompat di Taman Permulaan sambil mengutip syiling">
-          <figcaption><b>Teroka</b> Lari, lompat, panjat tangga dan tolak kotak sambil mengutip syiling dan mencari rahsia.</figcaption>
-        </figure>
-        <figure class="step">
-          <img src="img/mesin.webp" width="1200" height="737" loading="lazy" alt="Stor kayu Level 1-1: pilih bilangan papan, jumlah kos C(x) = 4x + 6 dan bajet RM30">
-          <figcaption><b>Fikir</b> Baca resit, meter dan catatan. Matematik dibuat melalui tindakan: beli papan, susun mesin, pusing injap. Cubaan salah tidak menghukum, dan petunjuk sentiasa ada.</figcaption>
-        </figure>
-        <figure class="step">
-          <img src="img/jambatan.webp" width="1200" height="737" loading="lazy" alt="Level 1-3: bacaan meter 13, pintu air terangkat, air surut dan batu loncatan timbul">
-          <figcaption><b>Bina</b> Misi yang selesai mengubah dunia: jambatan dibaiki, jambatan bengkel dibina, air surut dan batu loncatan timbul. Main semula untuk harga baharu dan masa yang lebih pantas.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="block two" aria-labelledby="h-belajar">
-      <div class="learn">
-        <p class="kicker">Untuk murid</p>
-        <h2 id="h-belajar">Apa yang dilatih</h2>
-        <ul class="ticks">
-          <li><b>Fungsi sebagai model (Level 1-1):</b> kos <span class="math">C(x) = 4x + 6</span> bagi <span class="math">x</span> papan, dalam bajet.</li>
-          <li><b>Fungsi gubahan (Level 1-2):</b> susunan mesin mengubah hasil, <span class="math">gf(5) = 8</span> tetapi <span class="math">fg(5) = 6</span>.</li>
-          <li><b>Fungsi songsang (Level 1-3):</b> daripada bacaan meter 13, cari tetapan asal: <span class="math">f⁻¹(13) = 5</span>.</li>
-        </ul>
-        <a class="textlink" href="/denai/hub/#/bab/t4-1">Belajar Bab 1 Fungsi di Learning Hub &rarr;</a>
-      </div>
-      <div class="controls">
-        <p class="kicker">Kawalan</p>
-        <h2>Cara main</h2>
-        <div class="ctl-grid">
-          <div class="ctl"><span class="ctl-k"><kbd>←</kbd><kbd>→</kbd></span><span>Gerak</span></div>
-          <div class="ctl"><span class="ctl-k"><kbd>Space</kbd></span><span>Lompat</span></div>
-          <div class="ctl"><span class="ctl-k"><kbd>↑</kbd><kbd>↓</kbd></span><span>Tangga</span></div>
-          <div class="ctl"><span class="ctl-k"><kbd>E</kbd></span><span>Guna / berinteraksi</span></div>
-        </div>
-        <p class="small">Telefon: butang sentuh muncul di skrin, dan game bertukar ke mod landskap apabila anda mula main (Android) atau meminta anda pusingkan telefon (iPhone).</p>
-      </div>
-    </section>
-
-    <section class="block faq" aria-labelledby="h-faq">
-      <p class="kicker">Guru &amp; ibu bapa</p>
-      <h2 id="h-faq">Soalan lazim</h2>
-      <details><summary>Adakah DENAI percuma?</summary><p>Ya. Tiada iklan dan tiada pembelian dalam game.</p></details>
-      <details><summary>Perlukah murid mendaftar?</summary><p>Tidak. Tiada akaun, e-mel atau kata laluan. Buka sahaja dan main.</p></details>
-      <details><summary>Di mana kemajuan disimpan?</summary><p>Dalam pelayar peranti yang digunakan sahaja. Jika data pelayar dipadam, atau murid bertukar peranti, kemajuan bermula semula.</p></details>
-      <details><summary>Adakah DENAI menghantar sebarang data?</summary><p>Untuk memaparkan bilangan pemain dan papan pendahulu, halaman ini dan game menggunakan ID rawak peranti (tanpa nama, e-mel atau akaun) dengan PlayFab (Microsoft). Seorang pemain dikira sekali sahaja, selepas 15 saat bermain. Nama samaran dan masa hanya dihantar jika murid memilih untuk menyertai papan pendahulu.</p></details>
-      <details><summary>Apa yang dikongsi dalam papan pendahulu?</summary><p>Papan pendahulu adalah pilihan. Jika murid menghantar rekod, hanya nama paparan dan masa terbaik dipaparkan. Galakkan nama samaran, bukan nama penuh.</p></details>
-      <details><summary>Peranti apa yang disokong?</summary><p>Komputer, Chromebook, tablet dan telefon, terus dalam pelayar tanpa pemasangan. Papan kekunci atau butang sentuh.</p></details>
-    </section>
-
-    <section class="block soon" aria-labelledby="h-soon">
-      <div>
-        <p class="soon-tag">Baharu</p>
-        <h2 id="h-soon">Dunia 3: Kilang &amp; Lombong</h2>
-        <p><b>Dunia 3 kini boleh dimain: empat level</b> (T4 Bab 3 Sistem Persamaan dan T5 Bab 7 Pengaturcaraan Linear). Isi tangki tepat pada tanda dengan tiga injap, pasang rel di titik persilangan garis dan lengkung, nyalakan lantai selamat dalam rantau tersaur, dan cari keuntungan maksimum serta kos minimum. Level 3&#8209;1 dibuka selepas Level 2&#8209;3.</p>
-        <p><b>Dunia 2: Lembah Batu Kapur</b> juga lengkap (Bab 2 Fungsi Kuadratik): tiga level, dibuka selepas Level 1&#8209;1, dalam Peta Dunia.</p>
-      </div>
-      <a class="btn btn-play" href="/app/addmath/denai/main" id="play2"><span class="btn-icon" aria-hidden="true">▶</span> <span class="btn-label">MAIN DENAI</span></a>
-    </section>
+    <footer class="links">
+      <a href="/denai/tentang/">Guru &amp; ibu bapa</a>
+      <a href="/denai/hub/">Learning Hub</a>
+      <a href="/">haziqbuilds</a>
+    </footer>
   </main>
-
-  <footer class="foot">
-    <p><a href="/denai/hub/">DENAI Learning Hub</a> · <a href="/denai/coop/">DENAI Co-op (main berdua)</a> · <a href="/app/addmath/">Nota rujukan Add Math Tingkatan 4 &amp; 5</a> · <a href="/">haziqbuilds</a></p>
-    <p class="credit">Watak Chill Boy oleh Segel2D · Aset pixel oleh Kenney</p>
-  </footer>
-
-  <div class="dock" id="dock" hidden><a class="btn btn-play" href="/app/addmath/denai/main" id="play3"><span class="btn-icon" aria-hidden="true">▶</span> <span class="btn-label">MAIN SEKARANG</span></a></div>
 </body>
 </html>

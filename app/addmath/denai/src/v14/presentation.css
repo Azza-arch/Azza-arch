@@ -97,3 +97,4 @@ body[data-mode="mechanism"] #notice{visibility:hidden}
  border-radius:9px;max-width:315px;}
 .welcome .main-btn:hover {background:#ffe77b;}
 @media(max-width:700px){.welcome .title-copy{width:65%;top:8%}.welcome h1{padding:7px 11px;border-width:3px;box-shadow:0 4px 0 #452b25}.welcome .title-tagline{font-size:11px;padding:3px 7px;margin-top:4px}.welcome .main-btn{min-height:48px;font-size:17px}}
+html.auto-entry #welcome{visibility:hidden}

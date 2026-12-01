@@ -302,7 +302,7 @@ export function renderTracker(s){
  tr.hidden=!playing||step==='none';if(tr.hidden)return;
  const v=variantOf(qs),hints=step==='buy'?definitionOf(qs).hints:HINTS[step];
  $('qt-text').textContent={go:'Stesen Kayu',find:`Cari ${NEED} papan untuk baiki jambatan.`,key:'Cari kunci Stor Kayu di pondok lama.',open:'Buka Stor Kayu.',buy:`Beli papan secukupnya · bajet RM${v.budget}.`,repair:`Pasang ${NEED} papan di jambatan.`,done:'Jambatan dibaiki ✓ · Ke penamat →'}[step]; // Day 05 · P2-C: next step after the mission
- const inv=$('qt-inv');inv.hidden=!qs.bought;if(qs.bought)inv.textContent=qs.repaired?`Dibeli ${qs.bought.x} papan · RM${qs.bought.cost}`:`🪵 ${qs.planks} papan · baki RM${v.budget-qs.bought.cost}`;
+ const inv=$('qt-inv');inv.hidden=!qs.bought;inv.classList.toggle('has-planks',!!qs.bought&&!qs.repaired);if(qs.bought)inv.textContent=qs.repaired?`Dibeli ${qs.bought.x} papan · RM${qs.bought.cost}`:`${qs.planks} papan · baki RM${v.budget-qs.bought.cost}`;
  const hint=$('qt-hint-text'),lvl=s.hintLevel||0;
  $('qt-hint').hidden=step==='done';
  hint.hidden=!lvl||step==='done';if(lvl&&hints)hint.textContent=`Petunjuk ${lvl}: ${hints[lvl-1]}`;

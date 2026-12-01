@@ -43,7 +43,8 @@ class FakePlayFab {
 
 const WIN = (ms) => `(() => { const s = window.__game.scene.getScene('Lorong'); s.solvedGates.add('lift'); s.elapsed = ${ms}; s.player.body.reset(5751, 1157); })()`;
 const vr = (p) => p.evaluate(() => { const v = (id) => document.getElementById(id); return { pb: v('vrank-pb').textContent, join: !v('vrank-join').hidden, result: !v('vrank-result').hidden, later: !v('vrank-later').hidden, status: v('vrank-status').textContent, list: [...v('vrank-list').children].map((li) => `${li.className === 'is-me' ? '*' : ''}${li.textContent}`), msg: v('vrank-msg').textContent }; });
-const menuCard = (p) => p.evaluate(() => ({ players: document.getElementById('cm-players').hidden ? null : document.getElementById('cm-players').textContent, levels: document.getElementById('cm-levels').textContent, top: [...document.querySelectorAll('#cm-top li')].map((li) => li.textContent) }));
+// The menu has no community card any more (the trophy button opens the ranking): record that it stays absent.
+const menuCard = (p) => p.evaluate(() => ({ card: !!document.getElementById('community'), trophy: !!document.getElementById('lb-btn') }));
 async function startL1(p) { await p.click('#play-main'); await sleep(2200); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); }
 async function win(p, ms) { await p.evaluate(WIN(ms)); await p.waitForFunction(() => document.getElementById('complete').open, null, { timeout: 8000 }); await sleep(1200); }
 async function toMenu(p) { await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(1800); }

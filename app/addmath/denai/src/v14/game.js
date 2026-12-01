@@ -16,7 +16,7 @@ import {installLeaderboard} from './leaderboard/ui.js';
 import {startCoin,coinPickup,COIN_FACE} from './feel.js';
 import {track,trackGameStart,durationBucket} from './analytics.js';
 import {exitLevelMode} from './victory.js';
-import {armPlayerCount,renderMenuCommunity,onVictory,openShare,installEngage} from './leaderboard/engage.js';
+import {armPlayerCount,retryOnMenu,onVictory,openShare,installEngage} from './leaderboard/engage.js';
 import {selectVariant,variantById,describe} from './missions.js';
 import {migrateLegacy,addCoin,addSecret,noteRunVariant,recentVariants,loadProfile,recordCompletion,ACHIEVEMENTS,LEVEL_KEY} from './progress.js';
 import {evaluateRun,formatTime} from './leaderboard/records.js';
@@ -1345,8 +1345,16 @@ $('play-main').addEventListener('click',()=>{
 $('world-map-btn').addEventListener('click',()=>{audio.unlock();SFX.ui(audio);worldMap.open();});
 // main.html?peta=1 (the "Peta Dunia" buttons of the World 2 / 3 level pages): open the map once the menu is up
 if(new URLSearchParams(location.search).has('peta')){history.replaceState(null,'',location.pathname);const openMap=(n=0)=>{if(!$('welcome').hidden){worldMap.open();return;}if(n<150)setTimeout(()=>openMap(n+1),200);};openMap();}
+// main.html?mula=1 (MAIN / SAMBUNG on the DENAI title screen, /denai/): run the menu's own MAIN action as soon as the
+// menu is up, so the player goes straight into the same level MAIN would pick. The menu stays hidden meanwhile
+// (html.auto-entry). The tap happened on the previous page, so sound starts on the first key or touch here.
+if(new URLSearchParams(location.search).has('mula')){
+  history.replaceState(null,'',location.pathname);document.documentElement.classList.add('auto-entry');
+  const wake=()=>audio.unlock();addEventListener('pointerdown',wake,{once:true,capture:true});addEventListener('keydown',wake,{once:true,capture:true});
+  const go=(n=0)=>{if(!$('welcome').hidden){$('play-main').click();requestAnimationFrame(()=>document.documentElement.classList.remove('auto-entry'));return;}if(n<150)setTimeout(()=>go(n+1),200);else document.documentElement.classList.remove('auto-entry');};go();
+}
 $('settings-main').addEventListener('click',()=>{audio.unlock();SFX.ui(audio);openSettings();});
-{const base=Rooftop.prototype.refreshMenu;Rooftop.prototype.refreshMenu=function(){base.call(this);refreshPlayMain();renderMenuCommunity();};}
+{const base=Rooftop.prototype.refreshMenu;Rooftop.prototype.refreshMenu=function(){base.call(this);refreshPlayMain();retryOnMenu();};}
 function savedSummary(save){
   const cp=CHECKPOINTS.findIndex(c=>c.id===save.checkpointId)+1;
   return `${save.completed?'Level 1 sudah selesai':'Checkpoint '+(cp||'awal')} · ${save.collectedCoinIds.length} syiling · ${save.discoveredSecretIds.length} rahsia`;

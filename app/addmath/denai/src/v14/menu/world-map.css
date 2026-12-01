@@ -48,7 +48,7 @@ body.world-map-open #welcome,body.world-map-open .masthead,body.world-map-open #
 .wm-title{font:800 16px var(--ui-font)}
 .wm-chip{justify-self:start;padding:2px 8px;font:800 12px var(--ui-font);color:#10261f;background:#cfd6d2}
 .wm-chip.st-completed{background:#7ee093}.wm-chip.st-in-progress{background:var(--gold-light)}.wm-chip.st-available{background:#a9dcf7}
-.wm-chip.st-locked::before{content:"🔒 "}.wm-chip.st-completed::before{content:"✓ "}.wm-chip.st-in-progress::before{content:"▶ "}
+.wm-chip.st-locked::before{content:"";display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;background:url("../../../assets/icons/lock.svg") center/contain no-repeat;image-rendering:pixelated}.wm-chip.st-completed::before{content:"✓ "}.wm-chip.st-in-progress::before{content:"▶ "}
 .wm-note{font:600 12px/1.35 var(--ui-font);color:#cfe3d7}
 .wm-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:8px}
 .wm-actions button{min-height:44px;min-width:96px;padding:0 14px;font:800 15px var(--ui-font)}

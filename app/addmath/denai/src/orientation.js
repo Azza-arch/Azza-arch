@@ -12,7 +12,7 @@ function makeCard() {
   const el = document.createElement('div');
   el.className = 'rotate-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'rotate-title'); el.hidden = true;
   el.innerHTML = `<div class="rotate-box">
-      <div class="rotate-icon" aria-hidden="true"><span>📱</span></div>
+      <div class="rotate-icon" aria-hidden="true"><span><img src="${new URL('../assets/icons/phone.svg', import.meta.url)}" alt="" width="48" height="48"></span></div>
       <p id="rotate-title" class="rotate-title">Pusingkan telefon anda</p>
       <p class="rotate-text">DENAI paling seronok dimain dalam mod <strong>landskap</strong>. Matikan kunci putaran skrin jika perlu.</p>
       <button type="button" class="rotate-stay">Teruskan dalam potret</button>

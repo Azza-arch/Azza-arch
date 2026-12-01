@@ -158,3 +158,4 @@ html.lobby #touch, html.lobby #rotate, html.lobby .keys { display: none !importa
   .chip, .badge { font-size: 12px; padding: 3px 7px; }
   .overlay big, .code { font-size: 32px; letter-spacing: 5px; }
 }
+.chip-ico { width: 14px; height: 14px; image-rendering: pixelated; }

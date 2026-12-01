@@ -15,7 +15,7 @@ async function visit(b, mode, opts = { viewport: { width: 1280, height: 800 } },
     return route.fulfill({ status: 404, body: '{}' });
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('http://denai.test:8790/denai/'); await sleep(3500);
+  await p.goto('http://denai.test:8790/denai/tentang/'); await sleep(3500);
   const r = await p.evaluate(() => { const el = document.getElementById('players-live'); return { visible: !el.hidden, text: el.textContent, overflow: document.documentElement.scrollWidth > innerWidth }; });
   if (shot) await p.screenshot({ path: `${out}/${shot}`, clip: { x: 0, y: 0, width: opts.viewport?.width || 390, height: Math.min(900, opts.viewport?.height || 844) } });
   await ctx.close(); return { ...r, calls, errs };
@@ -25,6 +25,6 @@ async function visit(b, mode, opts = { viewport: { width: 1280, height: 800 } },
   const res = { ok: await visit(b, 'ok', undefined, 'landing-desktop.png'), missing: await visit(b, 'missing'), offline: await visit(b, 'offline'), phone: await visit(b, 'ok', { ...devices['iPhone 13'] }, 'landing-telefon.png') };
   // without the test stub flag an automated browser must not call PlayFab at all
   const ctx = await b.newContext(); const calls = []; ctx.on('request', (r) => { if (/playfabapi/.test(r.url())) calls.push(r.url()); });
-  const p = await ctx.newPage(); await p.goto('http://denai.test:8790/denai/'); await sleep(3500); res.unstubbedAutomation = { playfabRequests: calls.length, visible: await p.evaluate(() => !document.getElementById('players-live').hidden) };
+  const p = await ctx.newPage(); await p.goto('http://denai.test:8790/denai/tentang/'); await sleep(3500); res.unstubbedAutomation = { playfabRequests: calls.length, visible: await p.evaluate(() => !document.getElementById('players-live').hidden) };
   await b.close(); console.log(JSON.stringify(res, null, 1));
 })();

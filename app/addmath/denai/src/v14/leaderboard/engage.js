@@ -14,7 +14,7 @@ import {track} from '../analytics.js';
 
 const $=id=>document.getElementById(id);
 const BOARD=CFG.playfab.leaderboards.allTime,COMMUNITY=CFG.community||{};
-const K={consent:'denai-lb-consent',name:'denai-lb-name',counted:`denai-counted:${COMMUNITY.playersBoard}`,cache:'denai-community-cache',last:'denai-lb-last-submit'};
+const K={consent:'denai-lb-consent',name:'denai-lb-name',counted:`denai-counted:${COMMUNITY.playersBoard}`,last:'denai-lb-last-submit'};
 const store={get(k){try{return localStorage.getItem(k);}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);}catch{}},del(k){try{localStorage.removeItem(k);}catch{}}};
 const live=()=>CFG.provider==='playfab'&&CFG.playfab.enabled;
 const NOT_READY=new Set(['LeaderboardNotFound','StatisticNotFound']);
@@ -31,20 +31,9 @@ let countRequest=null;
 export function armPlayerCount(){
   if(!live()||!COMMUNITY.playersBoard||store.get(K.counted)||countRequest)return;
   countRequest=PF.markStarted(COMMUNITY.playersBoard)
-    .then(()=>{store.set(K.counted,'1');store.del(K.cache);})
+    .then(()=>{store.set(K.counted,'1');})
     .catch(e=>console.warn('DENAI: kiraan pemain gagal —',e?.code||e?.message||e))
     .finally(()=>{countRequest=null;});
-}
-
-// ── Community data (cached) ─────────────────────────────────────────────
-export async function community({force=false}={}){
-  let c=null;try{c=JSON.parse(store.get(K.cache)||'null');}catch{}
-  if(!force&&c&&Date.now()-c.at<(COMMUNITY.cacheMs??300000))return c;
-  await PF.login(); // throws when offline: caller shows the fallback
-  const [players,top]=await Promise.allSettled([COMMUNITY.playersBoard?PF.board(COMMUNITY.playersBoard,1):Promise.reject(new Error('off')),PF.board(BOARD,3)]);
-  const out={at:Date.now(),players:players.status==='fulfilled'?players.value.entryCount:null,
-    top:top.status==='fulfilled'?top.value.rows.slice(0,3):null,boardReady:!(top.status==='rejected'&&NOT_READY.has(top.reason?.code))};
-  store.set(K.cache,JSON.stringify(out));return out;
 }
 
 // ── Submission (idempotent, throttled) ──────────────────────────────────
@@ -59,7 +48,7 @@ export function submitBest(){
       const sent=PF.submittedTime();if(sent&&sent<=pb.timeMs)return {status:'unchanged',timeMs:sent};
       const last=Number(store.get(K.last))||0;
       if(Date.now()-last<CFG.rules.minSubmitIntervalMs)return {status:'later'};
-      await PF.submitTime(pb.timeMs);store.set(K.last,String(Date.now()));store.del(K.cache); // throttle counts accepted writes only
+      await PF.submitTime(pb.timeMs);store.set(K.last,String(Date.now())); // throttle counts accepted writes only
       return {status:'sent',timeMs:pb.timeMs};
     }catch(e){return {status:NOT_READY.has(e?.code)?'not-ready':e?.code==='offline'?'offline':'error',code:e?.code};}
   })();
@@ -74,32 +63,9 @@ function retryPending(){
 }
 
 // ── Main menu ───────────────────────────────────────────────────────────
-let menuBusy=false;
-export async function renderMenuCommunity(){
-  const box=$('community');if(!box||menuBusy)return;
-  $('cm-levels').textContent=`${LEVELS.filter(l=>l.ready).length} level tersedia`;
-  box.hidden=false;
-  if(!live()){$('cm-players').hidden=true;$('cm-top-wrap').hidden=true;return;}
-  menuBusy=true;
-  try{
-    retryPending();
-    const c=await community();
-    const n=c.players;$('cm-players').hidden=!(Number.isSafeInteger(n)&&n>0);
-    if(!$('cm-players').hidden)$('cm-players').textContent=`${n.toLocaleString('ms-MY')} pemain direkodkan`;
-    $('cm-count-note').hidden=$('cm-players').hidden;
-    const list=$('cm-top');list.replaceChildren();$('cm-top-wrap').hidden=false;
-    if(!c.boardReady)list.append(el('li','cm-empty','Ranking kursus baharu akan dibuka tidak lama lagi.'));
-    else if(!c.top)list.append(el('li','cm-empty','Ranking tidak dapat dimuatkan sekarang.'));
-    else if(!c.top.length)list.append(el('li','cm-empty','Belum ada rekod. Jadi pemain pertama!'));
-    else for(const r of c.top){const li=el('li',r.entityId&&r.entityId===PF.playerId()?'is-me':'');li.append(el('b',null,`${r.rank}.`),el('span','cm-name',r.name),el('span','cm-time',formatTime(r.timeMs)));list.append(li);}
-  }catch{
-    // Day 02 · P2-07: offline / PlayFab unreachable — an invitation, not a
-    // technical error, on the first screen. The ranking dialog (on request)
-    // still explains the connection state; pending results retry next visit.
-    $('cm-players').hidden=true;$('cm-top-wrap').hidden=false;$('cm-count-note').hidden=true;
-    $('cm-top').replaceChildren(el('li','cm-empty cm-offline','Main dahulu untuk sertai ranking.'));
-  }finally{menuBusy=false;}
-}
+// The menu no longer carries a community card (the trophy button opens the
+// ranking). Showing the menu still retries a result that could not be sent.
+export function retryOnMenu(){try{retryPending();}catch{}}
 
 // ── Victory (Level 1-1) ─────────────────────────────────────────────────
 const secs=ms=>Math.max(1,Math.round(ms/1000));
@@ -202,18 +168,10 @@ export function openShare(stats){
   },'image/png');
 }
 export function installEngage(){
-  // Wherever engage.css makes the card position:fixed (short landscape phones AND
-  // wide landscape screens), the title column is transformed, which would pin the
-  // card inside it over PETA DUNIA / TETAPAN. Re-parent it to #welcome so it sits
-  // in the free bottom-right corner of the screen.
-  const mq=matchMedia('(max-height:520px) and (min-aspect-ratio:1/1), (min-width:900px) and (min-aspect-ratio:1/1)');
-  const place=()=>{const c=$('community'),home=document.querySelector('#welcome .title-copy');if(c&&home&&$('welcome'))(mq.matches?$('welcome'):home).append(c);};
-  mq.addEventListener?.('change',place);place();
   $('vrank-join')?.addEventListener('submit',join);
   $('vrank-skip')?.addEventListener('click',()=>{store.set(K.consent,'skipped');show('vrank-later');});
   $('vrank-later-join')?.addEventListener('click',()=>openJoin(true));
   $('vrank-edit')?.addEventListener('click',()=>openJoin(true));
-  $('cm-ranking')?.addEventListener('click',()=>$('lb-btn')?.click());
   $('share-close')?.addEventListener('click',()=>$('share-dialog').close());
   $('share-save')?.addEventListener('click',()=>track('result_shared',{level:'w1-l1',method:'image'}));
   $('share-native')?.addEventListener('click',async()=>{
