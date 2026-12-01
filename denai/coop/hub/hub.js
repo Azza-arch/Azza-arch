@@ -8,6 +8,7 @@ import { HTTP_BASE } from '../common/config.js';
 import { CHARACTERS, SEAT_CHARACTER, SCALE, SHEET } from '../common/characters.js';
 import { WORLD, SURFACES, DOORS, DOOR_REACH, doorLabel } from './hub-data.js';
 import { T, setAction, fitGame, showStatus, isTouch, partnerText } from '../common/shell.js';
+import { simBase, trackSim } from '../common/shell.js';
 document.documentElement.classList.add('lobby');
 
 const LEVEL_PAGES = { 'w2-coop': 'l22/', 'w1-l2-coop': 'l12/' };   // door target → page (M3A 2-2, M3B 1-2)
@@ -112,7 +113,7 @@ class HubScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D', up: 'UP', w: 'W', jump: 'SPACE', e: 'E' });
     this.input.keyboard.removeCapture(['W', 'A', 'D', 'E']);
     this.jumpAt = -1e9; this.groundedAt = -1e9; this.lastSend = 0; this.placed = false;
-    this.simMs = 0; this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // M3A: physics time for the server's validation clock
+    this.simMs = simBase(); trackSim(() => this.simMs); this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // M3A: physics time for the server's validation clock
     if (st.spawn) this.placeLocal(st.spawn.x, st.spawn.y);
   }
   placeLocal(x, feet) { const b = this.player.body; b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.flush(); }

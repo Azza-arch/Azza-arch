@@ -119,3 +119,15 @@ export function panelCamera(cam, open) {
   }
   if (off === panelShift) return; panelShift = off; cam.setFollowOffset(off, 0);
 }
+
+/** The server maps each player's physics clock (MOVE.ms) to its own time and keeps that mapping across a reload or a
+ *  page change. A fresh page would restart the clock at 0 and look "slow" to the validator, so the clock continues per
+ *  tab: it resumes from the last saved value plus the real time that passed. */
+export function simBase() {
+  try { const o = JSON.parse(sessionStorage.getItem('coop-sim') || 'null'); if (o && Number.isFinite(o.ms)) return o.ms + Math.max(0, Date.now() - o.at); } catch {}
+  return 0;
+}
+export function trackSim(get) {
+  const save = () => { try { sessionStorage.setItem('coop-sim', JSON.stringify({ ms: get(), at: Date.now() })); } catch {} };
+  setInterval(save, 250); addEventListener('pagehide', save);
+}

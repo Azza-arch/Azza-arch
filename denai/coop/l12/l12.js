@@ -9,6 +9,7 @@ import { MOTION as M } from '/app/addmath/denai/src/level.js';
 import { CoopNet } from '../common/net.js';
 import { CHARACTERS, SEAT_CHARACTER, SCALE, SHEET } from '../common/characters.js';
 import { T as TC, setAction, setLadder, fitGame, showStatus, partnerText, panelCamera } from '../common/shell.js';
+import { simBase, trackSim } from '../common/shell.js';
 
 const { W, T } = L;
 const MAX_FALL = 850, SEND_MS = 1000 / 15, INTERP_MS = 120, LADDER_REACH = 34;
@@ -175,7 +176,7 @@ class Jambatan extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D', up: 'UP', w: 'W', down: 'DOWN', s: 'S', jump: 'SPACE', e: 'E', r: 'R' });
     this.input.keyboard.removeCapture(['W', 'A', 'S', 'D', 'E', 'R']);
     this.jumpAt = -1e9; this.groundedAt = -1e9; this.lastSend = 0; this.placed = false; this.builtKey = null;
-    this.simMs = 0; this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // physics time for the server's validation clock
+    this.simMs = simBase(); trackSim(() => this.simMs); this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // physics time for the server's validation clock
     this.syncShared();
     if (st.spawn) this.placeLocal(st.spawn.x, st.spawn.y);
   }
