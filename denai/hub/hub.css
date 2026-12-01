@@ -151,6 +151,13 @@ ul, ol { margin: 0; padding: 0; }
 .tabbar a[aria-current="page"]::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 4px; border-radius: 0; background: var(--dn-soil); }
 .tabbar a[aria-current="page"] svg { color: var(--wood-dark); }
 @media (min-width: 960px) { .tabbar { display: none; } }
+/* landscape phones: the bottom bar would take a third of the height, so the four tabs move into the header (as on DENAI Home) */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 959px) {
+  :root { --tab-h: 0px; --nav-h: 52px; }
+  .tabbar { display: none; }
+  .navlinks { display: flex; } .navlinks a { padding: 0 10px; min-height: 44px; }
+  .brand-sub { display: none; }
+}
 .app { min-height: 100vh; padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--s5)); }
 @media (min-width: 960px) { .app { padding-bottom: var(--s8); } }
 
