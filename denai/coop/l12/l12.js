@@ -206,7 +206,7 @@ class Jambatan extends Phaser.Scene {
     }
     if (st.near) renderPanel(st.near);
   }
-  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
+  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; this.placedAt = performance.now(); }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
   flush() { this.sendMove(); }
   stateSig() { const b = this.player.body; return `${this.player.x.toFixed(1)},${b.bottom.toFixed(1)},${b.velocity.x | 0},${b.velocity.y | 0},${b.blocked.down || b.touching.down},${!!st.climbing}`; }
   sendMove() {
@@ -242,7 +242,8 @@ class Jambatan extends Phaser.Scene {
         if (time - this.jumpAt < M.buffer && time - this.groundedAt < M.coyote) { b.setVelocityY(-M.jump); this.jumpAt = -1e9; this.groundedAt = -1e9; }
       }
       if ((Phaser.Input.Keyboard.JustDown(k.r) || TC.take('respawn') || (a?.respawn && !(a.respawn = false)) || b.bottom > L.RESPAWN_BELOW) && !st.pending.has('respawn')) { st.pending.add('respawn'); net.action({ t: 'RESPAWN' }); }
-      if (now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.sendMove();   // only when something changed (idle rooms can hibernate)
+      const settling = !(b.blocked.down || b.touching.down) && now - (this.placedAt || 0) < 400;   // after a placement, wait until physics has landed the player
+      if (!settling && now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.sendMove();   // only when something changed (idle rooms can hibernate)
       this.claims(grounded, interact);
     }
     for (const seat of [1, 2]) {

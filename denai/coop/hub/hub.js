@@ -116,7 +116,7 @@ class HubScene extends Phaser.Scene {
     this.simMs = simBase(); trackSim(() => this.simMs); this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // M3A: physics time for the server's validation clock
     if (st.spawn) this.placeLocal(st.spawn.x, st.spawn.y);
   }
-  placeLocal(x, feet) { const b = this.player.body; b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
+  placeLocal(x, feet) { const b = this.player.body; b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; this.placedAt = performance.now(); }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
   stateSig() { const b = this.player.body; return `${this.player.x.toFixed(1)},${b.bottom.toFixed(1)},${b.velocity.x | 0},${b.velocity.y | 0},${b.blocked.down || b.touching.down}`; }
   flush() { this.sentSig = this.stateSig(); const b = this.player.body; net.move(this.player.x, b.bottom, b.velocity.x, b.velocity.y, b.blocked.down || b.touching.down, this.simMs); this.lastSend = performance.now(); }
   update(time, delta) {
@@ -131,7 +131,8 @@ class HubScene extends Phaser.Scene {
       const change = (dir ? M.acceleration : M.braking) * Math.min(delta, 40) / 1000;
       b.setVelocityX(b.velocity.x + Phaser.Math.Clamp(dir * M.speed - b.velocity.x, -change, change));
       if (time - this.jumpAt < M.buffer && time - this.groundedAt < M.coyote) { b.setVelocityY(-M.jump); this.jumpAt = -1e9; this.groundedAt = -1e9; }
-      if (now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.flush();   // only when something changed (idle rooms can hibernate)
+      const settling = !(b.blocked.down || b.touching.down) && now - (this.placedAt || 0) < 400;   // after a placement, wait until physics has landed the player
+      if (!settling && now - this.lastSend >= SEND_MS && this.stateSig() !== this.sentSig) this.flush();   // only when something changed (idle rooms can hibernate)
       const door = DOORS.find((d) => Math.abs(this.player.x - d.x) <= DOOR_REACH && Math.abs(b.bottom - d.feet) < 12);
       setAction(door && !door.locked ? 'Masuk' : null); if (!door) T.take('act');
       if (door && interact) {
