@@ -233,7 +233,7 @@ class Lembah extends Phaser.Scene {
     if (m.station === 'E') g.fillStyle(0x2a8ae0, 1).fillCircle(wx(s.ox + m.values.x), wy(s.oy + m.outcome.jetY), 9);
     this.time.delayedCall(1600, () => g.clear());
   }
-  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.flush(); }
+  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
   flush() { this.sendMove(); }
   update(time, delta) {
     const now = performance.now(), b = this.player.body, k = this.keys;

@@ -206,7 +206,7 @@ class Jambatan extends Phaser.Scene {
     }
     if (st.near) renderPanel(st.near);
   }
-  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.flush(); }
+  placeLocal(x, feet) { const b = this.player.body; st.climbing = false; b.setAllowGravity(true); b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
   flush() { this.sendMove(); }
   stateSig() { const b = this.player.body; return `${this.player.x.toFixed(1)},${b.bottom.toFixed(1)},${b.velocity.x | 0},${b.velocity.y | 0},${b.blocked.down || b.touching.down},${!!st.climbing}`; }
   sendMove() {

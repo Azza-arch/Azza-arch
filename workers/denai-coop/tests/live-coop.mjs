@@ -241,12 +241,13 @@ try {
     };
     const [pa, pb] = await Promise.all([toExit(A, wx(58.2)), toExit(B, wx(57.7))]);
     A.corr = (await S(A)).corrections; B.corr = (await S(B)).corrections;
+    A.corrLog = await A.page.evaluate(() => window.__l22.log.filter((l) => /correction|ERROR/.test(l))); B.corrLog = await B.page.evaluate(() => window.__l22.log.filter((l) => /correction|ERROR/.test(l)));
     await until(A, () => window.__l22.complete, null, 8000); await until(B, () => window.__l22.complete, null, 8000);
     await shot(B, 'L13-complete-B'); const text = await B.page.textContent('#c-text');
     await tap(A, '#to-hub');
     await onPage(A, '/denai/coop/', () => window.__m2?.phase?.started); await onPage(B, '/denai/coop/', () => window.__m2?.phase?.started); await sleep(600);
     const a = await S(A), cor = A.corr + B.corr;
-    return { pass: a.room === room && a.seat === 1 && cor === 0, observations: [`corrections after the reload: ${cor}`, `lift top A (${la.x.toFixed(0)}, ${la.y.toFixed(0)}) B (${lb.x.toFixed(0)}, ${lb.y.toFixed(0)}); exit A (${pa.x.toFixed(0)}, ${pa.y.toFixed(0)}) B (${pb.x.toFixed(0)}, ${pb.y.toFixed(0)}) → "${text}"; back in hub ${a.room}`] };
+    return { pass: a.room === room && a.seat === 1 && cor === 0, observations: [`corrections after the reload: ${cor} ${JSON.stringify({ A: A.corrLog, B: B.corrLog })}`, `lift top A (${la.x.toFixed(0)}, ${la.y.toFixed(0)}) B (${lb.x.toFixed(0)}, ${lb.y.toFixed(0)}); exit A (${pa.x.toFixed(0)}, ${pa.y.toFixed(0)}) B (${pb.x.toFixed(0)}, ${pb.y.toFixed(0)}) → "${text}"; back in hub ${a.room}`] };
   });
 
   await test('Z1', 'No page errors on either phone; no horizontal overflow', async () => {

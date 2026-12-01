@@ -116,7 +116,7 @@ class HubScene extends Phaser.Scene {
     this.simMs = simBase(); trackSim(() => this.simMs); this.physics.world.on('worldstep', () => { this.simMs += 1000 / 60; });   // M3A: physics time for the server's validation clock
     if (st.spawn) this.placeLocal(st.spawn.x, st.spawn.y);
   }
-  placeLocal(x, feet) { const b = this.player.body; b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.flush(); }
+  placeLocal(x, feet) { const b = this.player.body; b.reset(x, feet - M.bodyHeight / 2); b.setVelocity(0, 0); this.placed = true; this.sentSig = null; this.lastSend = 0; }   // report it on the next frame, once physics has the player grounded (an immediate send says 'in the air' and starts the server's airtime clock)
   stateSig() { const b = this.player.body; return `${this.player.x.toFixed(1)},${b.bottom.toFixed(1)},${b.velocity.x | 0},${b.velocity.y | 0},${b.blocked.down || b.touching.down}`; }
   flush() { this.sentSig = this.stateSig(); const b = this.player.body; net.move(this.player.x, b.bottom, b.velocity.x, b.velocity.y, b.blocked.down || b.touching.down, this.simMs); this.lastSend = performance.now(); }
   update(time, delta) {
