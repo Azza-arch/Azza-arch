@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="description" content="Kafeteori, kafe fusion Melayu dan Barat di Kuala Terengganu. Filosofi Ruang &amp; Rasa. Konsep reka bentuk semula tidak rasmi.">
+  <meta name="robots" content="noindex, follow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'">
+  <title>Kafeteori — Filosofi Ruang &amp; Rasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght,SOFT@9..144,400..900,0..100&family=Noto+Naskh+Arabic:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Langkau ke kandungan</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-row">
+      <a class="brand" href="#top" aria-label="Kafeteori, ke atas">Kafeteori <span class="brand-jawi" lang="ms-Arab" aria-hidden="true">كافي</span></a>
+      <p class="header-place">Kuala Terengganu</p>
+      <nav class="desktop-nav" aria-label="Navigasi utama"><a href="#menu">Menu</a><a href="#cerita">Cerita</a><a href="#ruang">Ruang</a><a href="#lawat">Lawat</a></nav>
+      <button class="menu-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Buka navigasi"><span></span><span></span></button>
+    </div>
+    <nav class="mobile-nav" id="mobileMenu" aria-label="Navigasi mudah alih" inert>
+      <div class="mobile-nav-inner"><a href="#menu">Menu</a><a href="#cerita">Cerita</a><a href="#ruang">Ruang</a><a href="#lawat">Lawat</a></div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 1. Hero: disusun macam papan tanda kedai -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="signboard">
+          <div class="sign-top" data-hero-line><span>Kafe</span><span class="sign-jawi" lang="ms-Arab">كافي</span></div>
+          <h1 id="hero-title" class="sign-name" data-hero-line>Kafeteori</h1>
+          <p class="sign-tagline" data-hero-line>Filosofi Ruang &amp; Rasa</p>
+        </div>
+        <div class="hero-foot">
+          <div class="hero-copy" data-hero-copy>
+            <p>Pasta masak lemak, tomyam kering, nasi ayam butter dan secawan kopi. Dapur fusion Melayu dan Barat di Jalan Kuala Berang, yang bermula dengan sebiji kek.</p>
+            <div class="hero-actions"><a class="button button-ink" href="#menu">Lihat menu</a><a class="text-link" href="#lawat">Cara ke sini <span aria-hidden="true">→</span></a></div>
+          </div>
+          <ul class="hero-plates" aria-label="Tiga hidangan Kafeteori" data-hero-plates>
+            <li><img src="images/menu/masak-lemak-pasta.webp" alt="Masak Lemak Pasta dengan udang" width="424" height="392" fetchpriority="high"><span>Masak Lemak Pasta</span></li>
+            <li><img src="images/menu/nasi-ayam-butter.webp" alt="Nasi Ayam Butter" width="397" height="393"><span>Nasi Ayam Butter</span></li>
+            <li><img src="images/menu/dry-tomyam-pasta.webp" alt="Dry Tomyam Pasta dengan udang" width="454" height="401"><span>Dry Tomyam Pasta</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Dua teori rumah (signature) -->
+    <section class="theory-section" aria-labelledby="theory-title" data-reveal>
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow" data-reveal-item>Signature</p>
+          <h2 id="theory-title" data-reveal-item>Dua teori<br>rumah ini.</h2>
+          <p class="section-lede" data-reveal-item>Pasta Itali, dimasak dengan perencah yang orang Terengganu kenal dari dapur sendiri.</p>
+        </header>
+        <div class="theories">
+          <article class="theory" data-reveal-item>
+            <figure class="theory-plate"><img src="images/menu/masak-lemak-pasta.webp" alt="Masak Lemak Pasta dengan udang segar dan daun kari" width="424" height="392" loading="lazy"></figure>
+            <div class="theory-note">
+              <p class="theory-no"><span class="star" aria-hidden="true">★</span> Teori No. 01</p>
+              <h3>Masak Lemak Pasta</h3>
+              <p>Resepi masak lemak tradisional, dituang atas pasta dan dihidang dengan udang segar. Pedas cili padi, wangi serai dan kunyit.</p>
+              <ul class="theory-ingredients" aria-label="Bahan utama"><li>Santan</li><li>Cili padi</li><li>Serai</li><li>Kunyit</li><li>Udang segar</li></ul>
+            </div>
+          </article>
+          <article class="theory" data-reveal-item>
+            <figure class="theory-plate"><img src="images/menu/dry-tomyam-pasta.webp" alt="Dry Tomyam Pasta dengan udang dan daun limau" width="454" height="401" loading="lazy"></figure>
+            <div class="theory-note">
+              <p class="theory-no"><span class="star" aria-hidden="true">★</span> Teori No. 02</p>
+              <h3>Dry Tomyam Pasta</h3>
+              <p>Spaghetti digaul kering dengan perencah tomyam dan udang. Manis, masam dan pedas, rasa tempatan dalam pinggan pasta.</p>
+              <ul class="theory-ingredients" aria-label="Bahan utama"><li>Spaghetti</li><li>Perencah tomyam</li><li>Udang</li><li>Limau</li></ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Rasa: menu penuh -->
+    <section class="menu-section" id="menu" aria-labelledby="menu-title" data-reveal>
+      <div class="container">
+        <header class="section-head menu-head">
+          <p class="eyebrow" data-reveal-item>Rasa</p>
+          <h2 id="menu-title" data-reveal-item>Menu.</h2>
+          <p class="section-lede" data-reveal-item>Nasi, pasta, kopi dan pencuci mulut. <span class="price-note">Harga di kaunter.</span></p>
+        </header>
+
+        <div class="menu-tabs" role="tablist" aria-label="Kategori menu" hidden>
+          <button type="button" role="tab" id="tab-nasi" aria-controls="panel-nasi" aria-selected="true">Nasi</button>
+          <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" tabindex="-1">Pasta &amp; Grill</button>
+          <button type="button" role="tab" id="tab-minum" aria-controls="panel-minum" aria-selected="false" tabindex="-1">Minuman</button>
+          <button type="button" role="tab" id="tab-manis" aria-controls="panel-manis" aria-selected="false" tabindex="-1">Manis</button>
+        </div>
+
+        <div class="menu-panels" data-reveal-item>
+          <section class="menu-panel" id="panel-nasi" role="tabpanel" aria-labelledby="tab-nasi">
+            <h3 class="panel-title">Nasi</h3>
+            <ul class="dish-list">
+              <li><img src="images/menu/nasi-ayam-butter.webp" alt="" width="397" height="393" loading="lazy"><div><b>Nasi Ayam Butter</b><small>Ayam goreng rangup dalam sos butter berkrim, sedikit pedas. Dihidang dengan nasi putih.</small></div></li>
+              <li><img src="images/menu/nasi-ayam-thai.webp" alt="" width="352" height="413" loading="lazy"><div><b>Nasi Ayam Thai</b><small>Ayam goreng rangup bersalut sos Thai, pedas dan wangi.</small></div></li>
+              <li><img src="images/menu/nasi-ayam-masak-lemak.webp" alt="" width="394" height="362" loading="lazy"><div><b>Nasi Ayam Masak Lemak</b><small>Ayam masak lemak cili api berkuah santan, dengan nasi putih.</small></div></li>
+              <li><img src="images/menu/nasi-goreng-cina.webp" alt="" width="399" height="362" loading="lazy"><div><b>Nasi Goreng Cina</b><small>Nasi goreng telur dan sayur campur, wangi minyak bijan dan daun bawang.</small></div></li>
+              <li><img src="images/menu/nasi-goreng-ayam.webp" alt="" width="330" height="298" loading="lazy"><div><b>Nasi Goreng Ayam</b><small>Nasi goreng ringkas dengan kepak ayam goreng.</small></div></li>
+            </ul>
+          </section>
+
+          <section class="menu-panel" id="panel-pasta" role="tabpanel" aria-labelledby="tab-pasta">
+            <h3 class="panel-title">Pasta &amp; Grill</h3>
+            <ul class="dish-list">
+              <li class="is-signature"><img src="images/menu/masak-lemak-pasta.webp" alt="" width="424" height="392" loading="lazy"><div><b>Masak Lemak Pasta <span class="star" aria-label="signature">★</span></b><small>Masak lemak tradisional, udang segar, cili padi, serai dan kunyit.</small></div></li>
+              <li class="is-signature"><img src="images/menu/dry-tomyam-pasta.webp" alt="" width="454" height="401" loading="lazy"><div><b>Dry Tomyam Pasta <span class="star" aria-label="signature">★</span></b><small>Spaghetti, udang dan perencah tomyam. Manis dan pedas.</small></div></li>
+              <li><img src="images/menu/creamy-tomyam-pasta.webp" alt="" width="395" height="317" loading="lazy"><div><b>Creamy Tomyam Pasta</b><small>Fettuccine, dada ayam dan sayur dalam kuah tomyam susu segar.</small></div></li>
+              <li><img src="images/menu/carbonara.webp" alt="" width="355" height="267" loading="lazy"><div><b>Carbonara</b><small>Fettuccine, ayam bakar, krim, parmesan dan daging rangup.</small></div></li>
+              <li><img src="images/menu/aglio-olio.webp" alt="" width="370" height="371" loading="lazy"><div><b>Aglio Olio</b><small>Minyak zaitun, bawang putih, udang, kupang dan sotong. Cili kering dan parmesan.</small></div></li>
+              <li><img src="images/menu/bolognese.webp" alt="" width="371" height="235" loading="lazy"><div><b>Bolognese</b><small>Spaghetti dengan daging cincang, sos tomato dan herba.</small></div></li>
+              <li><img src="images/menu/creamy-tomato-pasta.webp" alt="" width="428" height="372" loading="lazy"><div><b>Creamy Tomato Pasta</b><small>Vegetarian. Tomato ceri, cendawan, selasih dan krim.</small></div></li>
+              <li><img src="images/menu/chicken-chop.webp" alt="" width="490" height="351" loading="lazy"><div><b>Chicken Chop</b><small>Goreng atau grill, dengan sos lada hitam dan sayur.</small></div></li>
+            </ul>
+          </section>
+
+          <section class="menu-panel" id="panel-minum" role="tabpanel" aria-labelledby="tab-minum">
+            <h3 class="panel-title">Minuman</h3>
+            <div class="drink-cols">
+              <div><h4>Kopi</h4><ul><li>Espresso</li><li>Americano</li><li>Cappuccino</li><li>Latte</li></ul></div>
+              <div><h4>Specialty</h4><ul><li>Caramel Macchiato</li><li>Hazelnut Latte</li><li>Vanilla Mocha</li></ul></div>
+              <div><h4>Jus segar</h4><ul><li>Oren</li><li>Epal</li><li>Tembikai</li><li>Pudina Lemon</li></ul></div>
+            </div>
+          </section>
+
+          <section class="menu-panel" id="panel-manis" role="tabpanel" aria-labelledby="tab-manis">
+            <h3 class="panel-title">Manis</h3>
+            <p class="panel-note">Dari dapur Teenbakers, asal usul Kafeteori. Ikut stok harian, tanya di kaunter.</p>
+            <ul class="sweet-list">
+              <li><b>Lotus Biscoff Cheesecake</b><small>Cheesecake dengan crumbs biskut Lotus penuh di atas. Paling sedap disejukkan dulu.</small></li>
+              <li><b>Lotus Cheese Pod</b><small>Pod cheese kecil bersalut glaze Lotus.</small></li>
+              <li><b>Tiramisu</b><small>Lapis krim dan kopi, ditabur koko.</small></li>
+              <li><b>Brownies</b><small>Brownies coklat, pelbagai topping.</small></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Cerita -->
+    <section class="story-section" id="cerita" aria-labelledby="story-title" data-reveal>
+      <div class="container story-layout">
+        <div class="story-copy">
+          <p class="eyebrow" data-reveal-item>Cerita</p>
+          <h2 id="story-title" data-reveal-item>Bermula dengan<br>sebiji kek.</h2>
+          <p class="story-lede" data-reveal-item>Sebelum ada Kafeteori, ada Teenbakers: perniagaan pencuci mulut yang Aina Rusyda mulakan di Terengganu pada 2020, terkenal dengan lotus cheesecake.</p>
+          <p data-reveal-item>Dari dessert, dapurnya berkembang ke kopi dan hidangan fusion Melayu–Barat. Kami tak cuba jadi kafe Itali, dan tak cuba jadi kedai makan biasa. Kami ambil yang terbaik dari dua dapur, kemudian satukan dalam satu pinggan.</p>
+          <ol class="timeline" data-reveal-item>
+            <li><span>2020</span><div><b>Teenbakers.co</b><small>Lotus cheesecake dan brownies, untuk pelanggan di sekitar Terengganu.</small></div></li>
+            <li><span>2023</span><div><b>Diiktiraf</b><small>Ikon Usahawan Pelajar UMK. Best Oral Presentation, ebessic 2023.</small></div></li>
+            <li><span>2025</span><div><b>Kafeteori</b><small>Kafe sendiri di Jalan Kuala Berang, Kuala Terengganu.</small></div></li>
+          </ol>
+        </div>
+        <div class="story-photos">
+          <figure class="story-photo story-photo-main" data-reveal-image><img src="images/story/teenbakers-brownies.webp" alt="Kotak brownies dan pod coklat Teenbakers" width="811" height="1000" loading="lazy"><figcaption>Brownies Teenbakers</figcaption></figure>
+          <figure class="story-photo story-photo-small" data-reveal-image><img src="images/story/cookies.webp" alt="Biskut oat dibakar di atas kertas" width="345" height="385" loading="lazy"></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Kata pelanggan -->
+    <section class="voices-section" aria-labelledby="voices-title" data-reveal>
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow" data-reveal-item>Kata pelanggan</p>
+          <h2 id="voices-title" data-reveal-item>Dok caye?<br>Tanya diorang.</h2>
+        </header>
+        <ul class="voices">
+          <li data-reveal-item><blockquote>“Lotus biscoff cheesecake dia pun sedak boh, mmg isi hor mantap. Crumbs biskut tu pun penuh atas tu… Mmg sekali suap, dokleh berhenti.”</blockquote></li>
+          <li data-reveal-item><blockquote>“Sis sedap gila, serius… kalau mkn sejuk lagi best hahahaha. Will definitely buy again. 100/10”</blockquote></li>
+          <li data-reveal-item><blockquote>“Layanan pun baik, tukang cod pun ramoh lajok, packaging cake pun cantik kemas.”</blockquote></li>
+          <li data-reveal-item><blockquote>“Srsly semua cake sis buat sedappp sangattt! Cheesekut dh habis dh semalam.”</blockquote></li>
+        </ul>
+        <p class="voices-source" data-reveal-item>Petikan asal mesej pelanggan Teenbakers, dari laman Kafeteori.</p>
+      </div>
+    </section>
+
+    <!-- 6. Ruang + Team -->
+    <section class="space-section" id="ruang" aria-labelledby="space-title" data-reveal>
+      <div class="container">
+        <div class="space-intro">
+          <p class="eyebrow" data-reveal-item>Ruang</p>
+          <h2 id="space-title" data-reveal-item>Ruang untuk<br>duduk lama.</h2>
+          <p class="section-lede" data-reveal-item>Tenang dan tak sesak, macam berjalan di lorong yang lapang. Datang untuk satu cawan, atau tinggal sampai petang.</p>
+        </div>
+        <ul class="space-points">
+          <li data-reveal-item><span>Ruang</span><p>Suasana selesa dan tenang, untuk sembang panjang atau kerja sekejap.</p></li>
+          <li data-reveal-item><span>Rasa</span><p>Melayu dan Barat dalam satu menu: nasi, pasta, kopi dan kek.</p></li>
+          <li data-reveal-item><span>Layanan</span><p>Pasukan kecil yang mesra, dan kenal pelanggan tetap dengan nama.</p></li>
+        </ul>
+        <figure class="space-photo-placeholder" data-reveal-item>
+          <div aria-hidden="true"><span class="sign-name-mini">Kafeteori</span></div>
+          <figcaption>Ruang ini untuk gambar dalam kedai. Menunggu foto dari Kafeteori.</figcaption>
+        </figure>
+
+        <div class="team">
+          <div class="team-head">
+            <h3 data-reveal-item>Orang di sebalik dapur.</h3>
+          </div>
+          <ul class="team-list">
+            <li data-reveal-item><img src="images/team/aina-rusyda.webp" alt="Aina Rusyda" width="320" height="330" loading="lazy"><b>Aina Rusyda</b><small>Pengasas · Head Baker</small></li>
+            <li data-reveal-item><img src="images/team/amira-yusof-hady.webp" alt="Amira Yusof Hady" width="316" height="330" loading="lazy"><b>Amira Yusof Hady</b><small>COO · Barista</small></li>
+            <li data-reveal-item><img src="images/team/firdaus-buraera.webp" alt="Firdaus Buraera" width="326" height="330" loading="lazy"><b>Firdaus Buraera</b><small>Pengurus · Head Chef</small></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Lawat -->
+    <section class="visit-section" id="lawat" aria-labelledby="visit-title" data-reveal>
+      <div class="container visit-layout">
+        <div class="visit-intro">
+          <p class="eyebrow" data-reveal-item>Lawat</p>
+          <h2 id="visit-title" data-reveal-item>Singgah<br>sekejap.</h2>
+          <div class="visit-actions" data-reveal-item><a class="button button-paper" href="https://maps.google.com/?q=1625C+Jalan+Kuala+Berang+Kampung+Pengadang+Baru+21400+Kuala+Terengganu" target="_blank" rel="noreferrer">Buka di Google Maps</a></div>
+        </div>
+        <div class="visit-details">
+          <div data-reveal-item><h3>Alamat</h3><p>1625C, Jalan Kuala Berang<br>Kampung Pengadang Baru<br>21400 Kuala Terengganu</p></div>
+          <div data-reveal-item><h3>Waktu buka</h3><p class="is-pending">Belum diumumkan.<br>Semak di papan tanda kedai.</p></div>
+          <div data-reveal-item><h3>Tempah meja</h3><p class="is-pending">Melalui WhatsApp kedai.<br>Nombor menunggu pengesahan.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-sign" aria-hidden="true">
+      <div class="sign-top"><span>Kafe</span><span class="sign-jawi" lang="ms-Arab">كافي</span></div>
+      <p class="sign-name">Kafeteori</p>
+      <p class="sign-tagline">Filosofi Ruang &amp; Rasa</p>
+    </div>
+    <div class="container footer-row">
+      <nav aria-label="Pautan footer"><a href="#menu">Menu</a><a href="#cerita">Cerita</a><a href="#ruang">Ruang</a><a href="#lawat">Lawat</a></nav>
+      <p>SSM 202403122098 (JM1005908-A)</p>
+      <a href="#top">Ke atas ↑</a>
+    </div>
+    <p class="container concept-note">Konsep reka bentuk semula tidak rasmi, bukan laman rasmi Kafeteori. Menu, gambar dan petikan diambil dari laman Wix asal Kafeteori. <a href="../../work.html#website-concepts">Konsep oleh haziqbuilds</a>.</p>
+  </footer>
+</body>
+</html>

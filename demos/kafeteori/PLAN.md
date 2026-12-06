@@ -158,3 +158,16 @@ Fail asal penuh resolusi (24MB) **tidak** dimasukkan ke repo sebab folder `demos
 4. **Dessert:** tambah kumpulan "Manis" (lotus cheesecake, brownies dari Teenbakers) walaupun tiada dalam menu Kafeteori?
 5. **Label portfolio:** Kafeteori bisnes sebenar, jadi labelkan sebagai *"Unofficial redesign concept"* (bukan fiksyen macam Sora Brew). Nak pitch kepada owner nanti?
 6. **Privasi:** jangan papar no. matrik, no. telefon peribadi, atau sijil penuh dari site lama.
+
+---
+
+## 7. Status build (6 Dis 2026)
+
+Siap versi pertama: `index.html`, `style.css`, `site.js` (atas rangka Sora Brew).
+- Keputusan diguna: BM utama, "harga di kaunter", kumpulan Manis (dessert Teenbakers yang disebut dalam feedback pelanggan), wordmark banner sebagai logo, palet hitam putih + kunyit untuk ★.
+- Section: Hero papan tanda → Dua Teori (signature) → Menu bertab → Cerita (2020 → 2025) → Kata Pelanggan (petikan asal) → Ruang + Team → Lawat → Footer papan tanda.
+- Menu bertab guna JS; tanpa JS semua kategori dipapar sebagai satu senarai.
+- Maskot chef tidak diguna buat masa ini: fail 199px terlalu kecil dan kabur. Perlukan versi vektor/resolusi tinggi.
+- Kad baru dalam `work.html`, label "Unofficial redesign concept".
+
+**Masih menunggu dari owner:** gambar dalam kedai (section Ruang guna placeholder), waktu buka, nombor WhatsApp kedai, harga, logo vektor.
