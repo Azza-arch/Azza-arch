@@ -71,9 +71,28 @@ Kita kekalkan **nama, tagline, logo kek, dan warna hitam putih banner kedai**, t
 - Section berselang **putih ↔ hitam** (contoh: hero putih, menu hitam, cerita putih, lawat hitam), sama ritma macam Sora Brew (langit ↔ biru).
 - Tekstur kraft dan ilustrasi rempah dari menu Canva dikekalkan sebagai **line-art hitam/putih** (SVG), bukan warna coklat.
 - Gambar makanan dalam bentuk blob (ikut menu asal) jadi satu-satunya warna yang "pop" atas monokrom, jadi makanan yang jual.
-- Kena dapatkan **gambar banner kedai** untuk padankan font/logo sebenar.
+### Rujukan visual dari owner (`reference/`)
 
-**Tipografi:** serif lembut untuk display (dekat dengan wordmark, contoh *Fraunces* atau *Gloock*) + *DM Sans* untuk body (sama dengan rangka Sora Brew).
+**`shop-banner.png`: banner fizikal kedai (rujukan utama)**
+- Latar putih, teks hitam (`#1E1B20`). Tiada coklat langsung.
+- Wordmark **"Kafeteori"**: serif tebal dan lembut dengan hujung serif melebar. Dekat dengan *Recoleta* / *Gloock* / *Fraunces (soft, heavy)*.
+- Tagline **"Filosofi Ruang & Rasa"**: sans kecil, spacing lebar. Guna `&` (bukan "dan").
+- **"KAFE"** kecil di kiri atas, **Jawi "كافي"** di kanan atas, no. SSM kecil di bawah.
+- Tiada ikon kek atas banner, wordmark sahaja.
+
+**`logo-chef-mascot.png`: logo alternatif**
+- "Kafe **Teori**" dalam script retro tebal, dengan maskot chef memegang piping bag.
+- Warna arang kehijauan (`#565851`) atas putih, garis kelabu lembut (`#CCCBBD`).
+- Masih monokrom, sesuai dengan arah hitam putih.
+
+**Keputusan arah:**
+1. **Logo utama = wordmark banner.** Inilah yang pelanggan nampak depan kedai, jadi site kena padan dengan kedai. Kita lukis semula sebagai SVG.
+2. **Jawi "كافي"** dibawa masuk ke site (header atau hero) sebagai sentuhan Terengganu yang betul-betul ada atas banner. Jangan tambah Jawi lain yang kita reka sendiri.
+3. **Maskot chef** jadi elemen sekunder: ilustrasi kecil di section Team atau Cerita, footer, dan 404. Bukan logo header.
+4. **Ikon kek + ros** (logo Wix) boleh jadi ikon kecil atau favicon. Masih kena tanya mana satu versi terkini.
+5. Tagline di site ditulis **"Filosofi Ruang & Rasa"** ikut banner.
+
+**Tipografi:** serif lembut tebal untuk display, padan dengan wordmark banner (calon: *Fraunces* soft/heavy, atau *Gloock*; uji sebelah-menyebelah dengan gambar banner). Body guna sans bersih: *DM Sans* (dari rangka Sora Brew), atau sans spacing lebar untuk label/tagline ikut banner.
 
 ---
 
