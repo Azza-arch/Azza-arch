@@ -47,7 +47,7 @@ Output: `demos/kafeteori/`, kad baru dalam `work.html`
 
 ## 2. Arah rebrand: "Filosofi Ruang dan Rasa"
 
-Kita kekalkan **nama, tagline, logo kek, dan palet coklat-krim**, tapi kemaskan jadi sistem. Tagline tu sendiri dah bagi struktur site: **Rasa** (menu) dan **Ruang** (tempat). Kita tak cipta identiti baru.
+Kita kekalkan **nama, tagline, logo kek, dan warna hitam putih banner kedai**, tapi kemaskan jadi sistem. Tagline tu sendiri dah bagi struktur site: **Rasa** (menu) dan **Ruang** (tempat). Kita tak cipta identiti baru.
 
 **Idea utama: "Teori".** Setiap signature dish dibentang macam nota resepi atau buku catatan baker: nombor, bahan, sedikit cerita. Contoh: *Teori No. 01: Masak Lemak Pasta, lemak cili api bertemu fettuccine.* Gunakan sikit-sikit (signature sahaja), jangan semua tempat.
 
@@ -57,15 +57,21 @@ Kita kekalkan **nama, tagline, logo kek, dan palet coklat-krim**, tapi kemaskan 
 - Tekstur dan ilustrasi ambil dari bahasa menu Canva diorang (line-art rempah, kertas kraft), dilukis semula sebagai SVG yang ringan.
 - Tiada gambar AI. Guna gambar sedia ada (dengan nota) atau placeholder yang jujur.
 
-**Palet (cadangan, akan diuji kontras):**
+**Palet: ikut banner kedai (hitam putih).** Banner fizikal kedai guna hitam putih, jadi itulah warna utama brand. Coklat-krim dalam logo Wix dan menu Canva tu cuma versi digital awal. Identiti jadi **monokrom dan editorial**: logo line-art kek tu memang sedap dalam satu warna, macam cop atau stensil. Warna hanya datang dari **gambar makanan**.
+
 | Token | Hex | Guna |
 |---|---|---|
-| `--espresso` | `#4A2E22` | teks utama, logo |
-| `--cream` | `#F3EDE4` | background utama |
-| `--kraft` | `#E4D6BF` | section menu (ikut kertas menu) |
-| `--rose` | `#B98579` | aksen kecil (ros dalam logo) |
-| `--kunyit` | `#C8932F` | tanda signature ★ (masak lemak) |
-| `--ink-soft` | `#6E5547` | teks kedua |
+| `--ink` | `#141414` | teks utama, logo, section gelap (hero/footer) |
+| `--paper` | `#F7F6F2` | background utama (putih hangat sikit, bukan `#fff` keras) |
+| `--white` | `#FFFFFF` | kad, teks atas hitam |
+| `--grey-1` | `#5C5C5C` | teks kedua |
+| `--grey-2` | `#D9D7D0` | garisan, border |
+| `--accent` | *(pilihan)* `#C8932F` kunyit | **hanya** untuk tanda signature ★, satu-satunya warna |
+
+- Section berselang **putih ↔ hitam** (contoh: hero putih, menu hitam, cerita putih, lawat hitam), sama ritma macam Sora Brew (langit ↔ biru).
+- Tekstur kraft dan ilustrasi rempah dari menu Canva dikekalkan sebagai **line-art hitam/putih** (SVG), bukan warna coklat.
+- Gambar makanan dalam bentuk blob (ikut menu asal) jadi satu-satunya warna yang "pop" atas monokrom, jadi makanan yang jual.
+- Kena dapatkan **gambar banner kedai** untuk padankan font/logo sebenar.
 
 **Tipografi:** serif lembut untuk display (dekat dengan wordmark, contoh *Fraunces* atau *Gloock*) + *DM Sans* untuk body (sama dengan rangka Sora Brew).
 
