@@ -136,6 +136,21 @@ Kita kekalkan **nama, tagline, logo kek, dan warna hitam putih banner kedai**, t
 - Mobile-first: menu kena senang diskrol di phone (ini aduan #1 site lama).
 - Teks semua dalam HTML, tiada teks dalam gambar.
 
+## 5b. Aset gambar (diambil dari site Wix asal)
+
+Semua gambar diambil dari site Wix Kafeteori, dipotong dan ditukar ke `.webp`.
+
+| Folder | Isi | Nota |
+|---|---|---|
+| `images/menu/` | 13 hidangan, latar lutsinar (bentuk blob, ikut menu asal): 5 nasi, 4 pasta + chicken chop, 4 main | Dipotong dari 3 page menu Canva. Saiz ~350–490px, cukup untuk kad menu, **tak cukup untuk hero besar** |
+| `images/team/` | Amira, Aina, Firdaus | Dari slide "Meet the Team" |
+| `images/story/` | `cookies` (About), `pastries` (Philosophy), `teenbakers-brownies` | `pastries` nampak macam foto stok (ada papan tanda "Charlotte"), jadi guna kecil atau ganti |
+| `reference/` | banner kedai, logo chef, logo kek Wix, screenshot feedback pelanggan | Rujukan sahaja, tak dipapar |
+
+**Tiada gambar:** dessert Kafeteori, minuman (gambar dalam menu beverages pudar dan dari stok), suasana dalam kedai (Ruang), dan luar kedai. Section Ruang dan hero perlukan gambar sebenar dari owner. Sementara tu, guna banner kedai sebagai elemen tipografi dan gambar makanan sebagai visual hero.
+
+Fail asal penuh resolusi (24MB) **tidak** dimasukkan ke repo sebab folder `demos/` di-deploy terus. Boleh muat turun semula dari site Wix bila perlu.
+
 ## 6. Keputusan yang perlu dibuat (sebelum Isnin)
 1. **Bahasa:** BM utama + EN, atau EN sahaja macam Sora Brew? (Cadangan: BM utama, sebab ini kafe di KT)
 2. **Gambar:** guna gambar makanan dari site lama (mungkin bukan milik diorang), atau ambil foto stok berlesen (Unsplash) dan tandakan sebagai placeholder?
