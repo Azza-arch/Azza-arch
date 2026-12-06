@@ -62,5 +62,6 @@ Hanya `opacity` dan `transform` dianimasi.
 
 - Semua 19 tanda di atas dibetulkan. Label kecil di atas setiap section (Signature, Rasa, Cerita…) dibuang terus atas permintaan owner projek. Heading sendiri dah cukup jelas.
 - Hero: Chicken Chop (kolaj dua gambar segi empat) diganti Nasi Goreng Cina supaya tiga pinggan sama bentuk.
+- Radius lembut (atas permintaan owner, ganti #9): font Fraunces SOFT bulat, jadi sudut ikut. Token `--r-sm` 8px (chip, skip link, focus), `--r-md` 12px (butang, tab), `--r-lg` 20px (kad teori, gambar). Tab menu jadi butang bersegi lembut, yang aktif berlatar hitam. Papan tanda hero/footer kekal garis lurus.
 - Nav tak lagi kekal "Lawat" bila scroll balik ke hero.
 - Ujian (Playwright, desktop 1440 + iPhone 13): kandungan hero tersembunyi sebelum paint pertama (tiada flash), semua 29 elemen reveal sampai opacity 1 selepas scroll, tab menu bertukar dengan betul, tiada scroll mendatar, tiada error JS.
