@@ -15,7 +15,7 @@ button:focus-visible { outline: 4px solid #1a73e8; outline-offset: 3px; }
 
 /* ---------- scene (shared by the level menu and the game) ---------- */
 .scene { position: fixed; inset: 0; background: var(--sky); overflow: hidden; }
-.scene::before { content: ""; position: absolute; left: 0; right: 0; top: 7vh; height: 38vh; background: url("../../assets/kenney/new-platformer-pack/Sprites/Backgrounds/Double/background_clouds.png") repeat-x 0 0 / auto 100%; }
+.scene::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--ground) + 27vh); height: 38vh;   /* its white foot meets the white top of the hills: one soft haze, no empty band */ background: url("../../assets/kenney/new-platformer-pack/Sprites/Backgrounds/Double/background_clouds.png") repeat-x 0 0 / auto 100%; }
 .scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--ground) - 2px); height: 34vh; background: url("../../assets/kenney/new-platformer-pack/Sprites/Backgrounds/Double/background_fade_hills.png") repeat-x 0 100% / auto 100%; }
 .bank { position: absolute; bottom: 0; height: var(--ground); z-index: 2;
   background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/terrain_grass_block_top.png") repeat-x 0 0 / var(--t) var(--t),
@@ -69,7 +69,7 @@ button:focus-visible { outline: 4px solid #1a73e8; outline-offset: 3px; }
 .tongue { position: absolute; z-index: 9; height: 16px; border-radius: 10px; background: #f06e8c; border: 4px solid var(--ink); transform-origin: 0 50%; pointer-events: none; animation: lick .28s ease-out forwards; }
 @keyframes lick { 0% { transform: rotate(var(--a)) scaleX(0); } 55% { transform: rotate(var(--a)) scaleX(1); } 100% { transform: rotate(var(--a)) scaleX(0); } }
 
-.flies { position: absolute; z-index: 8; left: 3%; right: 3%; top: calc(max(12px, env(safe-area-inset-top)) + 72px); bottom: var(--ground); display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); }
+.flies { position: absolute; z-index: 8; left: 3%; right: 3%; top: calc(max(12px, env(safe-area-inset-top)) + 72px); bottom: calc(var(--ground) + var(--t) * 1.05); display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); }
 .fly { justify-self: center; align-self: center; width: var(--f); height: var(--f); border: 0; padding: 0; background: none; position: relative; transition: transform .32s ease-in, opacity .32s; }
 .fly img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fly .b { opacity: 0; }
@@ -101,6 +101,8 @@ button:focus-visible { outline: 4px solid #1a73e8; outline-offset: 3px; }
 .cmp { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--ground) - var(--t) * .55); display: flex; align-items: flex-end; justify-content: center; gap: clamp(28px, 10vw, 140px); }
 .cmp .frog-wrap { position: static; transform: none; }
 .cmp .mini { display: grid; grid-template-columns: repeat(5, calc(var(--t) * .36)); gap: 3px; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; padding: 4px; margin-bottom: 6px; min-height: calc(var(--t) * .5); }
+.cmp .mini { position: relative; margin-bottom: 14px; }
+.cmp .mini::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: var(--paper); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
 .cmp .mini img { width: calc(var(--t) * .36); height: calc(var(--t) * .36); }
 .frog.is-off { opacity: .45; }
 
@@ -113,16 +115,24 @@ button:focus-visible { outline: 4px solid #1a73e8; outline-offset: 3px; }
 
 @media (orientation: portrait) {
   :root { --t: clamp(48px, min(11vmax, 9vmax + 2vmin), 96px); --ground: calc(var(--t) * 2.6); }
-  .bank--l { width: calc(var(--t) * 1.3); } .bank--r { width: calc(var(--t) * 1.3); }
-  .pond { left: calc(var(--t) * 1.3); right: calc(var(--t) * 1.3); }
+  .bank--l { width: calc(var(--t) * var(--bank-p, 1.3)); } .bank--r { width: calc(var(--t) * var(--bank-p, 1.3)); }
+  .pond { left: calc(var(--t) * var(--bank-p, 1.3)); right: calc(var(--t) * var(--bank-p, 1.3)); }
+  .frog-wrap, .frog-wrap .log { width: calc(var(--t) * 1.5); }
+  .frog { width: calc(var(--t) * 1.35); height: calc(var(--t) * 1.35); }
+  .flies { bottom: calc(var(--ground) + var(--t) * .85); }
+  .cmp { gap: clamp(14px, 6vw, 60px); }
   .sign { left: 6px; bottom: var(--ground); width: calc(var(--t) * 1.25); height: calc(var(--t) * 1.25); padding-top: calc(var(--t) * .2); }
   .sign b { font-size: calc(var(--t) * .42); }
   .sign i { grid-template-columns: repeat(5, calc(var(--t) * .11)); gap: 2px; }
   .sign i span { width: calc(var(--t) * .11); height: calc(var(--t) * .11); }
-  .top { flex-wrap: wrap; }
-  .top .dots { order: 0; gap: 6px; }
+  .top { flex-wrap: wrap; row-gap: 0; }
+  .top .dots { order: 0; gap: 5px; }
+  .top .dots li { width: 24px; height: 24px; border-width: 3px; }
+  .top .voice { width: 64px; border-radius: 50%; }
   .cmp .mini { grid-template-columns: repeat(5, calc(var(--t) * .3)); }   /* the trays stay as wide as the frogs on narrow phones */
-  .cmp .mini img { width: calc(var(--t) * .3); height: calc(var(--t) * .3); }
+  .cmp .mini { position: relative; margin-bottom: 14px; }
+.cmp .mini::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: var(--paper); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+.cmp .mini img { width: calc(var(--t) * .3); height: calc(var(--t) * .3); }
   .say { order: 3; flex: 1 0 100%; max-width: none; margin-top: 10px; min-height: calc(2.5em + 18px); display: flex; align-items: center; justify-content: center; }   /* two lines kept, so the bar never grows mid-round */
 }
 @media (prefers-reduced-motion: reduce) {

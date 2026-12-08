@@ -12,7 +12,7 @@ import { kidsLoad, kidsUpdate } from './kids-save.js';
 
 // ---------- shared scenery ----------
 function scenery(root, compare) {
-  root.style.setProperty('--bank-l', compare ? 1.6 : 3); root.style.setProperty('--bank-r', compare ? 1.6 : 3);
+  root.style.setProperty('--bank-l', compare ? 1.6 : 3); root.style.setProperty('--bank-r', compare ? 1.6 : 3); root.style.setProperty('--bank-p', compare ? .6 : 1.3);
   const L = el('div', { class: 'bank bank--l' }), R = el('div', { class: 'bank bank--r' });
   L.append(el('div', { class: 'deco', style: 'left:4%' }, img(TI + 'bush.png')), el('div', { class: 'deco', style: 'right:8%;transform:scale(.8);transform-origin:bottom' }, img(TI + 'grass.png')));
   R.append(el('div', { class: 'deco', style: 'left:10%;transform:scale(.8);transform-origin:bottom' }, img(TI + 'grass.png')), el('div', { class: 'deco', style: 'left:42%;transform:scale(.7);transform-origin:bottom' }, img(TI + 'mushroom_red.png')), el('div', { class: 'deco', style: 'right:2%' }, img(TI + 'bush.png')));

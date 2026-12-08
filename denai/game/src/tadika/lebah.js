@@ -60,9 +60,10 @@ export function lebah(goHub) {
 }
 
 // a meadow: one grass ground across the screen, with bushes, grass and a fence (decoration only, behind the bees)
-export function meadow(stage, extra = []) {
+export function meadow(stage, extra = [], { edges = false } = {}) {   // edges: decoration only at the sides, so nothing stands where the ladybugs do
   const g = el('div', { class: 'bank bank--full' });
-  [['bush.png', 'left:3%'], ['grass.png', 'left:22%;transform:scale(.8);transform-origin:bottom'], ['fence.png', 'right:24%'], ['grass.png', 'right:14%;transform:scale(.8);transform-origin:bottom'], ['bush.png', 'right:2%'], ...extra]
+  (edges ? [['bush.png', 'left:-2%'], ['grass.png', 'right:1%;transform:scale(.7);transform-origin:bottom'], ...extra]
+    : [['bush.png', 'left:3%'], ['grass.png', 'left:22%;transform:scale(.8);transform-origin:bottom'], ['fence.png', 'right:24%'], ['grass.png', 'right:14%;transform:scale(.8);transform-origin:bottom'], ['bush.png', 'right:2%'], ...extra])
     .forEach(([f, st]) => g.append(el('div', { class: 'deco', style: st }, img(TI + f))));
   stage.append(g);
 }

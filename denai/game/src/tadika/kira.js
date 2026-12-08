@@ -19,7 +19,7 @@ export function kira(goHub) {
   const start = () => {
     const q = kiraRound(r, prev, miss); prev = q.n;
     S.root.dataset.round = r; S.root.dataset.target = q.n; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
-    meadow(S.stage, [['mushroom_brown.png', 'left:40%;transform:scale(.7);transform-origin:bottom']]);
+    meadow(S.stage, [], { edges: true });
     let counted = 0, phase = 'count', wrong = false;
     // rows: the meadow, then floating grass ledges above it. Pick the number of rows that gives the biggest ladybugs that fit
     // between the top bar and the meadow (each ledge row needs the bug, its ledge and room for the number tag).
