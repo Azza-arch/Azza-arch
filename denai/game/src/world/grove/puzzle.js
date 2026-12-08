@@ -19,6 +19,9 @@ export class PulseSwitch {
     s.fx.ring.emitParticleAt(this.x, this.y - 30); s.fx.stars.explode(8, this.x, this.y - 30); s.sfx('magic', 0.6);
     if (this.onLit) this.onLit(this);
   }
+  rearm() {   // planning puzzles: after a plan that did not work, the switch can be used again
+    if (!this.lit) return; this.lit = false; this.spr.setFrame('switch_red'); this.glow.setTint(0xff7a5a).setAlpha(0.7).setScale(PS * 1.3); this.pulse.restart();
+  }
   update() { if (this.lit || !this.req) return; const ok = !!this.req(); if (ok === this.ok) return; this.ok = ok; this.glow.setTint(ok ? 0xff7a5a : 0x777777).setAlpha(ok ? 0.7 : 0.3); if (ok) this.pulse.resume(); else this.pulse.pause(); }
 }
 export class RootGate {   // solid wall; `need` switches (or runes) open it. Built only from Kenney tiles: dirt column (style 'dirt') or stone wall (style 'stone') with lock icons that turn green.

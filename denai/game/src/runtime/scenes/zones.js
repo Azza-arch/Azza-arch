@@ -18,6 +18,8 @@ import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch, RootGate } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { GroveGuardian } from '../../world/grove/guardian.js';
+import { planSkala, skalaVerdict } from '../../ui/plan-dialog.js';
+import { mount } from '../../ui/dom.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankBridge, Fountain, Balance, DrawBridge, label } from '../../world/zones/mechanics.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
@@ -141,6 +143,17 @@ export class ZonesScene extends GroveScene {
   }
 
   // V2 (L7): the canopy beam. A stone beam over the chasm on two stone posts (one per bank); the platforms' chains hang from it.
+  planScale() {
+    if (Ask.busy || this.solved.has('scale')) return;
+    Ask.busy = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.pause(); mount(this);
+    this.planTries = (this.planTries || 0) + 1;
+    planSkala(r => {
+      Ask.busy = false; this.scene.resume(); window.TOUCH_SHOW && window.IS_TOUCH && window.TOUCH_SHOW(true);
+      const v = skalaVerdict(r.planks); this.lastPlan = { ...r, ...v, tries: this.planTries };
+      if (!v.ok) { this.scaleBridge.fall(r.planks); this.registry.set('toast', v.text); this.time.delayedCall(RM() ? 900 : 1800, () => this.switchS.rearm()); return; }
+      this.solve.scale(false, v.waste || 0); this.registry.set('toast', v.text);
+    });
+  }
   canopyBeam(ch, ay) {
     const n = (ch.x1 - ch.x0) / TILE + 2, x0 = ch.x0 - TILE;
     for (let i = 0; i < n; i++) this.tile(x0 + i * TILE, ay, 'terrain_stone_horizontal_' + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle'), 2.7);
@@ -253,10 +266,12 @@ export class ZonesScene extends GroveScene {
     this.solve.kstk = () => { this.kstkClock = true; done('kstk'); };
     // Zone 4a: scale map. The signs show the map's scale and the gap on the map; the answer lays 4 planks of 1 m over the spikes.
     const m = id.market, sc = id.scale;
-    this.signScale = new Sign(this, m.x0 + 248, Y(3), '1 cm :\n2 m'); this.signMap = new Sign(this, m.x0 + 320, Y(3), 'jurang\n2 cm');
+    // Planning prototype: no multiple choice. The switch opens a work plan (measure the gap on the map, take planks from the stall);
+    // the world then shows what the plan does: too few planks fall into the spikes, extra planks are left over as waste.
+    this.signScale = new Sign(this, m.x0 + 248, Y(3), '1 cm :\n2 m'); this.signMap = new Sign(this, m.x0 + 320, Y(3), 'jurang\n? m');
     this.scaleBridge = new PlankBridge(this, sc.x0, sc.x1, Y(3)); P.push(this.scaleBridge);
-    this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), () => Ask.ask(this, WORLD_ITEMS.scale, () => this.solve.scale(), { label: 'Cabaran dunia · Skala' }));
-    this.solve.scale = q => { this.scaleBridge.build(q); this.signMap.set('4 m ✓'); if (!q) s.registry.set('toast', '2 cm × 2 m = 4 m: 4 papan'); done('scale'); };
+    this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), () => this.planScale());
+    this.solve.scale = (q, k = 0) => { this.scaleBridge.build(q); if (k) this.scaleBridge.waste(k); this.signMap.set('4 m ✓'); done('scale'); };
     // Zone 4b: the ratio fountain opens the stone gate.
     const f = id.fountain;
     this.signRatio = new Sign(this, f.x0 + 48, Y(3), '1 : 4');

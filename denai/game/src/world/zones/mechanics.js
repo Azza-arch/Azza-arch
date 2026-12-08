@@ -181,6 +181,24 @@ export class PlankBridge {
       s.time.delayedCall(i * 260, () => { const y = p.y; p.setVisible(true).setAlpha(0); p.y = y - 40; s.tweens.add({ targets: p, y, alpha: 1, duration: 240, ease: 'Back.easeOut' }); s.sfx('bump', 0.4); s.fx.dust.explode(3, p.x + 32, this.y); });
     });
   }
+  // Planning prototype: a plan with too few planks. They are laid from the near bank, then drop into the gap.
+  fall(n) {
+    const s = this.s, ps = this.planks.slice(0, Math.min(n, this.planks.length - 1)), y0 = this.y - 1 - 0.64;
+    ps.forEach(p => { s.tweens.killTweensOf(p); p.setVisible(true).setAlpha(1).setAngle(0); p.y = y0; });
+    if (RM()) { s.time.delayedCall(900, () => ps.forEach(p => p.setVisible(false))); return; }
+    ps.forEach((p, i) => { const y = p.y; p.setAlpha(0); p.y = y - 40; s.tweens.add({ targets: p, y, alpha: 1, duration: 220, delay: i * 200, ease: 'Back.easeOut' }); });
+    s.time.delayedCall(ps.length * 200 + 600, () => { s.sfx('bump', 0.5); s.shake(0.004, 160);
+      ps.forEach((p, i) => s.tweens.add({ targets: p, y: p.y + 150, angle: (i % 2 ? 1 : -1) * (20 + i * 8), alpha: 0, duration: 520, delay: (ps.length - 1 - i) * 90, ease: 'Quad.easeIn', onComplete: () => { p.setVisible(false).setAngle(0).setAlpha(1); p.y = y0; } })); });
+  }
+  // Planning prototype: planks left over after an over-sized plan tumble off the far end and lie on the spikes below: waste you can see.
+  waste(k) {
+    if (!k) return; const s = this.s, n = this.planks.length;
+    for (let i = 0; i < k; i++) {
+      const x = this.x0 + ((i * 2 + 1) % n) * 64 + 32, ang = (i % 2 ? 1 : -1) * (14 + i * 6), p = s.add.image(x, this.y + 78, 'tiles', 'bridge').setScale(R * 1.02).setDepth(2.4).setAngle(ang);
+      if (RM()) continue;
+      p.setAlpha(0); p.y = this.y + 10; s.tweens.add({ targets: p, y: this.y + 78, alpha: 1, duration: 420, delay: 1400 + i * 180, ease: 'Bounce.easeOut' });
+    }
+  }
   update() {}
 }
 

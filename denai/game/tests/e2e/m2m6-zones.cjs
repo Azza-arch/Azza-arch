@@ -139,8 +139,22 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   // ---- Zone 4: scale map lays 4 planks over the spikes
   await page.waitForTimeout(1500);
   ok(!(await ev(() => window.__arena.scaleBridge.r.body.enable)), 'M6 Zone 4: no planks over the scale gap before the answer');
-  await put(await ev(() => window.__arena.switchS.x - 40), 200); await ev(() => window.__arena.switchS.hit(1, 1, 'blast')); const qs = await answer();
-  ok(qs === 'DUNIA-SKALA' && await until(() => window.__arena.scaleBridge.built && window.__arena.scaleBridge.planks.length === 4 && window.__arena.scaleBridge.planks.every(p => p.visible), null, 4000), 'M6 Zone 4: scale 1 cm : 2 m, 2 cm on the map → 4 m; four planks', qs);
+  // planning prototype: the switch opens a work plan (ruler on the map, planks from the stall), not a multiple-choice question
+  const plan = async n => {
+    await put(await ev(() => window.__arena.switchS.x - 40), 200); await ev(() => window.__arena.switchS.hit(1, 1, 'blast'));
+    await page.waitForSelector('.dialog--plan[data-plan=skala]', { timeout: 10000 });
+    await page.focus('[data-ruler]'); for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');   // line the ruler up with the gap (0 at 3 cm)
+    for (let i = 1; i < n; i++) await page.click('[data-act=plus]');
+    const shown = await page.getAttribute('[data-planks]', 'data-planks'); await page.click('[data-act=build]');
+    await until(() => !document.querySelector('.dialog--plan')); return +shown;
+  };
+  const short = await plan(3);
+  ok(short === 3 && !(await ev(() => window.__arena.scaleBridge.built)) && await until(() => window.__arena.scaleBridge.planks.every(p => !p.visible), null, 5000) && !(await ev(() => window.__arena.scaleBridge.r.body.enable)),
+    'M6 Zone 4 plan: 3 planks (3 m) is too short; they fall and there is still no bridge', String(short));
+  await until(() => !window.__arena.switchS.lit, null, 4000);
+  const exact = await plan(4);
+  ok(exact === 4 && await until(() => window.__arena.scaleBridge.built && window.__arena.scaleBridge.planks.length === 4 && window.__arena.scaleBridge.planks.every(p => p.visible), null, 4000) && (await ev(() => window.__arena.lastPlan.tries)) === 2,
+    'M6 Zone 4 plan: measure 2 cm, 1 cm : 2 m → 4 m; four planks build the bridge', String(exact));
   const sg = L.parts.find(p => p.id === 'scale'); await put((sg.x0 + sg.x1) / 2, sg.bank - 80); await page.waitForTimeout(900);
   ok(await ev(b => { const P = window.__arena.player; return !P.dead && Math.abs(P.b.bottom - b) < 4; }, sg.bank), 'M6 Zone 4: the player stands on the planks over the spikes');
   // ---- Zone 4: ratio fountain opens the stone gate

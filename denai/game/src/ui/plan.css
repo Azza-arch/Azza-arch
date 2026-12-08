@@ -1,0 +1,49 @@
+/* Planning dialog (prototype, Zone 4 scale bridge): a paper sheet with a map strip, a draggable ruler and a plank counter. */
+.scrim--plan { align-items: center; }
+.dialog--plan { max-width: 620px; display: grid; gap: var(--sp-3); --cm: min(56px, calc((100vw - 64px) / 8.4)); }
+.dialog--plan .plan-t { margin: 0; font: 800 clamp(20px, 3.2vmin, 26px)/1.15 var(--font-sans); color: var(--color-text); }
+.pstep { background: var(--color-surface); border: 2px solid var(--color-border); border-radius: var(--r-md); padding: var(--sp-3); display: grid; gap: var(--sp-2); }
+.pstep h3 { margin: 0; display: flex; align-items: center; gap: 10px; font: 800 17px/1.2 var(--font-sans); color: var(--color-text); }
+.pstep h3 b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-trail-green); color: var(--color-on-primary); font-size: 15px; flex: none; }
+.pscale { margin: 0; font-size: 15px; color: var(--color-muted); }
+.pscale b { color: var(--color-text); font-family: var(--font-math); }
+.pmeasure { position: relative; width: calc(var(--cm) * var(--n)); height: calc(var(--cm) * 2.3); margin: 4px auto 0; touch-action: none; }
+.pmap { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cm) * 1.2); border-radius: 8px; background: var(--color-sky-soft); overflow: hidden; }
+.pmap__bank { position: absolute; bottom: 0; height: 60%; background: linear-gradient(var(--color-trail-green) 0 22%, #c98a4b 22%); }
+.pmap__gap { position: absolute; bottom: 0; height: 30%; background: repeating-linear-gradient(90deg, #8a96a3 0 6px, transparent 6px 12px); }
+.pmap__tag { position: absolute; top: 4px; transform: translateX(-50%); font: 800 13px/1 var(--font-sans); color: var(--color-text); }
+.ruler { position: absolute; top: calc(var(--cm) * 1.2); width: calc(var(--cm) * var(--rl)); height: calc(var(--cm) * 1.05); margin-left: 0; background: #ffd86b; border: 2px solid var(--color-gold-dark); border-radius: 6px; cursor: grab; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.ruler.is-drag { cursor: grabbing; box-shadow: 0 6px 10px rgba(0,0,0,.2); }
+.ruler:focus-visible { outline: 3px solid var(--color-river-blue); outline-offset: 2px; }
+.ruler i { position: absolute; top: 0; width: 2px; margin-left: -1px; background: var(--color-text); }
+.ruler i.cm { height: 45%; }
+.ruler i.half { height: 25%; opacity: .6; }
+.ruler i b { position: absolute; top: 110%; left: 50%; transform: translateX(-50%); font: 800 14px/1 var(--font-math); }
+.pplan { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); }
+.pbtn { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--color-text); background: var(--color-surface); color: var(--color-text); font: 800 34px/1 var(--font-sans); box-shadow: 0 4px 0 var(--color-text); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.pbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-text); }
+.pbtn[aria-disabled="true"] { opacity: .35; box-shadow: none; transform: translateY(3px); }
+.pbtn:focus-visible { outline: 3px solid var(--color-river-blue); outline-offset: 2px; }
+.pplan__n { min-width: 9em; text-align: center; font: 800 20px/1.2 var(--font-math); color: var(--color-text); }
+.pplan__row { display: flex; justify-content: center; gap: 4px; min-height: 22px; flex-wrap: wrap; }
+.pplan__row i { width: 34px; height: 16px; border-radius: 4px; background: #c97a3a; border: 2px solid #6b3d16; }
+.phint { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; color: var(--color-text); }
+.phint:empty { display: none; }
+.phint svg { width: 20px; height: 20px; flex: none; color: var(--color-gold-dark); }
+.pactions { display: flex; gap: var(--sp-3); justify-content: space-between; flex-wrap: wrap; }
+.pactions .btn--primary { flex: 1 1 auto; }
+
+.psteps { display: grid; gap: var(--sp-3); }
+/* short landscape phones: the two steps side by side, smaller map, no scrolling */
+@media (max-height: 520px) and (orientation: landscape) {
+  .scrim--plan { padding: 8px; }
+  .dialog--plan { max-width: 860px; padding: 12px 16px; gap: 8px; --cm: min(40px, calc((50vw - 70px) / 8.4)); }
+  .dialog--plan .plan-t { font-size: 18px; }
+  .dialog--plan .dialog__head { display: none; }
+  .psteps { grid-template-columns: 1.15fr 1fr; gap: 10px; }
+  .pstep { padding: 10px; gap: 6px; }
+  .pstep h3 { font-size: 15px; }
+  .pplan__n { font-size: 17px; min-width: 7.5em; }
+  .pbtn { width: 46px; height: 46px; }
+  .phint { font-size: 14px; }
+}
