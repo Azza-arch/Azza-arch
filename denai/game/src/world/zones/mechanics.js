@@ -227,33 +227,65 @@ export class Fountain {
   update() {}
 }
 
-// Zone 5: the balance x + 3 = 8, built from Kenney stone tiles and chains. It is level from the start (the two sides ARE equal);
-// the answer shows what the box weighs.
+// Zone 5: the balance x + 3 = 8, worked IN the world (no dialog). The box x (secretly 5) and 3 weights stand on the left end of a
+// seesaw, 8 weights on the right; it starts level because the two sides are equal. The player takes weights off by tapping them or by
+// hitting a side with a bolt or melee. The beam tilts with the real masses, so taking from one side only tips it; taking the same from
+// both keeps it level. When x stands alone and the beam is level, the weights left on the right ARE x.
+const SLOTS = { l: [[-120, -10], [-120, -70], [-60, -10]], r: [[30, -10], [30, -70], [86, -10], [86, -70], [142, -10], [142, -70], [198, -10], [198, -70]] };
 export class Balance {
-  constructor(s, x, gy) {
-    Object.assign(this, { s, x, gy, level: false });
-    // A low seesaw that fits the play camera (about 190 px of world shows above the ground): a stone post, a 7-plank beam
-    // pivoting on it, the x box and the 3 weight on the left end, the 8 weight on the right. It leans toward 8 until x = 5.
-    T(s, x - 32, gy - 64, 'terrain_stone_vertical_middle', 1.6); T(s, x - 32, gy - 104, 'terrain_stone_vertical_top', 1.61);
-    const c = this.c = s.add.container(x, gy - 112).setDepth(1.7);   // plank underside at gy - 96: the player walks beneath it
+  constructor(s, x, gy, { X = 5, left = 3, right = 8, onSolve, say } = {}) {
+    Object.assign(this, { s, x, gy, X, L0: left, R0: right, onSolve, say, level: false, told: -1e9, at: -1e9, fallen: [], w: { l: [], r: [] } });
+    T(s, x - 32, gy - 64, 'terrain_stone_vertical_top', 1.6);   // a low stone post: the beam rests on it
+    const c = this.c = s.add.container(x, gy - 64).setDepth(1.7);
     for (let i = 0; i < 7; i++) c.add(s.add.image(-224 + i * 64 - 0.64, -16, 'tiles', 'bridge').setOrigin(0).setScale(R * 1.02));
-    this.box = s.add.image(-208 - 0.64, -80, 'tiles', 'block_empty').setOrigin(0).setScale(R * 1.02);
-    this.boxTxt = label(s, -176, -48, 'x', 28);
-    this.w3 = s.add.image(-104, -8, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R); const t3 = label(s, -104, -30, '3', 22);
-    this.w8 = s.add.image(168, -8, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R); const t8 = label(s, 168, -30, '8', 22);
-    c.add([this.box, this.boxTxt, this.w3, t3, this.w8, t8]);
-    c.setAngle(RM() ? 0 : 4);   // right side down: 8 is heavier than "x + 3" until x is known
-    this.eq = label(s, x + 8, gy - 158, 'x + 3 = 8', 26, 1.9);
+    this.box = s.add.image(-188, -10, 'tiles', 'block_empty').setOrigin(0.5, 1).setScale(R * 1.02);
+    this.boxTxt = label(s, -188, -42, 'x', 30); c.add([this.box, this.boxTxt]);
+    this.eq = label(s, x, gy - 30, '', 26, 1.9);   // on the post under the beam, clear of the HUD
+    // the two sides are also hit targets (bolt or melee), like a lever
+    this.sides = ['l', 'r'].map(k => { const t = { x: x + (k === 'l' ? -112 : 112), y: gy - 60, dead: false, rect: () => t._r || (t._r = new Phaser.Geom.Rectangle(t.x - 112, gy - 210, 224, 194)), hit: () => this.take(k), update() {} }; s.targets.push(t); return t; });
+    this.fill(left, right); this.tilt(true);
   }
-  wobble() {   // a plan that tipped the balance: it rocks and settles back toward 8
-    if (this.level || RM()) return; this.s.tweens.killTweensOf(this.c); this.s.sfx('bump', 0.35);
-    this.s.tweens.add({ targets: this.c, angle: { from: -8, to: 4 }, duration: 900, ease: 'Elastic.easeOut' });
+  get l() { return this.w.l.length; }
+  get r() { return this.w.r.length; }
+  fill(l, r) {   // put the weights on the beam (top of each column last, so it is the first one taken)
+    ['l', 'r'].forEach(k => { this.w[k].forEach(o => o.destroy()); this.w[k] = SLOTS[k].slice(0, k === 'l' ? l : r).map(([px, py]) => {
+      const o = this.s.add.image(px, py, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R); this.c.add(o);
+      o.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.take(k); });
+      return o; }); });
+  }
+  take(k) {
+    const s = this.s; if (this.level || s.time.now - this.at < 250) return; this.at = s.time.now;
+    const o = this.w[k].pop(); if (!o) { s.sfx('bump', 0.3); return; }
+    const m = o.getWorldTransformMatrix(), wx = m.tx, wy = m.ty; o.destroy();   // a loose copy falls off the beam to the ground below
+    const f = s.add.image(wx, wy, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setAngle(this.c.angle).setDepth(1.65); this.fallen.push(f);
+    const tx = wx + (k === 'l' ? -1 : 1) * (10 + (this.fallen.length % 3) * 14);
+    if (RM()) f.setPosition(tx, this.gy).setAngle(0);
+    else s.tweens.add({ targets: f, x: tx, y: this.gy, angle: 0, duration: 420, ease: 'Bounce.easeOut', onComplete: () => s.fx.dust.explode(3, tx, this.gy) });
+    s.sfx('select', 0.5); this.tilt(); this.check();
+  }
+  diff() { return this.r - (this.X + this.l); }   // > 0: the right side is heavier
+  tilt(quiet) {
+    const d = this.diff(), a = Math.max(-12, Math.min(12, d * 3));
+    this.eq.setText(`x${this.l ? ' + ' + this.l : ''}  ${d === 0 ? '=' : d > 0 ? '<' : '>'}  ${this.r}`).setColor(d === 0 ? '#ffffff' : '#ffd36b');
+    this.s.tweens.killTweensOf(this.c);
+    if (quiet || RM()) this.c.setAngle(a); else this.s.tweens.add({ targets: this.c, angle: a, duration: 650, ease: 'Back.easeOut' });
+  }
+  check() {
+    const d = this.diff(), s = this.s;
+    if (d === 0 && this.l === 0) { this.onSolve && this.onSolve(); return; }
+    if (d !== 0 && s.time.now - this.told > 4000) { this.told = s.time.now; this.say && this.say(`Condong ke ${d > 0 ? 'kanan' : 'kiri'}! Angkat sama banyak dari kedua-dua belah.`); }
+  }
+  wobble() { if (RM()) return; this.s.tweens.add({ targets: this.c, angle: { from: this.c.angle - 6, to: this.c.angle }, duration: 700, ease: 'Elastic.easeOut' }); }
+  reset() {   // the reset switch: every weight back on the beam
+    if (this.level) return; this.fallen.forEach(f => f.destroy()); this.fallen = []; this.fill(this.L0, this.R0); this.tilt(); this.s.sfx('disappear', 0.4);
   }
   settle(quiet) {
-    if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.eq.setText('x = 5  ✓');
-    if (quiet || RM()) { this.c.setAngle(0); return; }
-    this.s.tweens.add({ targets: this.c, angle: 0, duration: 900, ease: 'Back.easeOut' });
-    this.s.fx.stars.explode(10, this.x - 176, this.gy - 168); this.s.tweens.add({ targets: [this.boxTxt, this.eq], scale: 1.3, yoyo: true, duration: 220 });
+    if (this.level) return; this.level = true;
+    if (quiet) { this.fill(0, this.X); this.c.setAngle(0); }
+    this.boxTxt.setText(String(this.X)); this.eq.setText(`x = ${this.X}  ✓`).setColor('#ffffff');
+    [...this.w.l, ...this.w.r].forEach(o => o.disableInteractive());
+    if (quiet || RM()) return;
+    this.s.fx.stars.explode(10, this.x - 188, this.gy - 120); this.s.tweens.add({ targets: [this.boxTxt, this.eq], scale: 1.3, yoyo: true, duration: 220 });
   }
   update() {}
 }

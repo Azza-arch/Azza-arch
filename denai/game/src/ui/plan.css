@@ -60,10 +60,10 @@
 .lift__floor.is-key { background: rgba(255, 199, 44, .35); color: var(--color-text); }
 .lift__key { font-style: normal; font: 800 13px/1 var(--font-sans); background: var(--color-adventure-gold); border: 2px solid var(--color-text); border-radius: 999px; padding: 2px 8px; }
 .lift__car { position: absolute; left: 10px; width: 44px; height: var(--fl); background: var(--color-river-blue); border: 2px solid var(--color-text); border-radius: 6px; transition: top .35s ease; }
-.lift__btns, .bal__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-#ui .lift__btns .btn, #ui .bal__btns .btn { min-height: 44px; padding: 6px 14px; font-weight: 800; background: #fff; color: var(--color-text); border: 2px solid var(--color-text); box-shadow: 0 3px 0 var(--color-text); border-radius: 12px; }
-#ui .lift__btns .btn:active, #ui .bal__btns .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-text); }
-#ui .lift__btns .btn[aria-disabled="true"], #ui .bal__btns .btn[aria-disabled="true"] { opacity: .35; box-shadow: none; }
+.lift__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#ui .lift__btns .btn  { min-height: 44px; padding: 6px 14px; font-weight: 800; background: #fff; color: var(--color-text); border: 2px solid var(--color-text); box-shadow: 0 3px 0 var(--color-text); border-radius: 12px; }
+#ui .lift__btns .btn:active :active { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-text); }
+#ui .lift__btns .btn[aria-disabled="true"] [aria-disabled="true"] { opacity: .35; box-shadow: none; }
 .lift__plan { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 30px; }
 .lift__plan b { font: 800 17px/1 var(--font-math); padding: 6px 10px; border-radius: 8px; border: 2px solid var(--color-text); }
 .lift__plan b.dn { background: #ffd7cf; } .lift__plan b.upm { background: #d6f3c6; }
@@ -100,16 +100,8 @@
 .coins { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; min-height: 18px; }
 .coins i { width: 16px; height: 16px; border-radius: 50%; background: var(--color-adventure-gold); border: 2px solid var(--color-gold-dark); }
 
-/* balance: the beam tilts with the real weights (x is 5 inside) */
-.bal { position: relative; height: 130px; }
-.bal__post { position: absolute; left: 50%; bottom: 0; width: 16px; height: 70px; margin-left: -8px; background: #8a96a3; border: 2px solid var(--color-text); border-radius: 4px 4px 0 0; }
-.bal__beam { position: absolute; left: 6%; right: 6%; bottom: 70px; height: 10px; background: #6b3d16; border-radius: 6px; transform: rotate(var(--tilt, 0deg)); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); display: flex; justify-content: space-between; }
-.bal__pan { display: flex; flex-wrap: wrap-reverse; gap: 3px; align-items: flex-end; align-content: flex-start; width: 44%; transform: translateY(-100%); padding-bottom: 2px; min-height: 30px; }
-.bal__pan i { width: 18px; height: 18px; border-radius: 4px; background: #8a96a3; border: 2px solid var(--color-text); }
-.bal__x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; background: #e8834a; border: 2px solid var(--color-text); color: #fff; font: 800 20px/1 var(--font-math); }
-.bal__eq { margin: 0; text-align: center; font: 800 22px/1.2 var(--font-math); }
 @media (max-height: 520px) and (orientation: landscape) {
-  .lift { --fl: 13px; } .lift__floor { font-size: 10px; } .lift__key { font-size: 10px; padding: 0 6px; } .lift__btns .btn, .bal__btns .btn { min-height: 40px; padding: 4px 10px; font-size: 14px; }
+  .lift { --fl: 13px; } .lift__floor { font-size: 10px; } .lift__key { font-size: 10px; padding: 0 6px; } .lift__btns .btn { min-height: 40px; padding: 4px 10px; font-size: 14px; }
   .dialog--plan .pnote { font-size: 13px; }
-  .tank { height: 90px; } .bal { height: 104px; } .bal__post { height: 54px; } .bal__beam { bottom: 54px; }
+  .tank { height: 90px; }
 }

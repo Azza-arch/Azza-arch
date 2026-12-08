@@ -167,27 +167,3 @@ export function balVerdict(l, r) {
   if (l > 0) return { ok: false, text: `Neraca seimbang, tetapi masih ada ${l} pemberat di sebelah x. Asingkan x dahulu.` };
   return { ok: true, text: `x + 3 − 3 = 8 − 3, jadi x = ${r}. Semak: ${r} + 3 = 8. Neraca seimbang!` };
 }
-export function planBalance(cb) {
-  let l = BAL.left, r = BAL.right;
-  const beam = h('div', { class: 'bal__beam' }), L = h('div', { class: 'bal__pan' }), R = h('div', { class: 'bal__pan' });
-  beam.append(L, R);
-  const scene = h('div', { class: 'bal', 'aria-hidden': 'true' }, beam, h('div', { class: 'bal__post' }));
-  const eq = h('p', { class: 'bal__eq', 'aria-live': 'polite', 'data-eq': '' });
-  const draw = () => {
-    L.replaceChildren(h('b', { class: 'bal__x', text: 'x' }), ...Array.from({ length: l }, () => h('i')));
-    R.replaceChildren(...Array.from({ length: r }, () => h('i')));
-    beam.style.setProperty('--tilt', `${Math.max(-12, Math.min(12, (BAL.x + l - r) * -4))}deg`);
-    eq.textContent = `x${l ? ' + ' + l : ''} ${BAL.x + l === r ? '=' : BAL.x + l > r ? '>' : '<'} ${r}`; eq.dataset.eq = `${l},${r}`;
-    bL.setAttribute('aria-disabled', String(!l)); bR.setAttribute('aria-disabled', String(!r)); bB.setAttribute('aria-disabled', String(!l || !r));
-  };
-  const bL = h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'take-left', onclick: () => { if (l) { l--; sfx('tap'); draw(); } } }, 'Angkat 1 dari kiri');
-  const bR = h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'take-right', onclick: () => { if (r) { r--; sfx('tap'); draw(); } } }, 'Angkat 1 dari kanan');
-  const bB = h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'take-both', onclick: () => { if (l && r) { l--; r--; sfx('tap'); draw(); } } }, 'Angkat 1 dari kedua-dua belah');
-  const bZ = h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'reset', onclick: () => { l = BAL.left; r = BAL.right; draw(); } }, 'Letak semula');
-  draw();
-  return sheet({ id: 'balance', kicker: 'Persamaan linear', title: 'Cari berat kotak x dengan neraca',
-    steps: [['Lihat neraca', p('Kotak x dan 3 pemberat di kiri, 8 pemberat di kanan. Neraca seimbang: x + 3 = 8.'), scene, eq],
-      ['Asingkan x tanpa mencondongkan neraca', h('div', { class: 'bal__btns' }, bB, bL, bR, bZ)]],
-    hints: ['Kalau angkat dari satu belah sahaja, neraca condong.', 'Angkat 1 dari kedua-dua belah sehingga x tinggal seorang diri. Kira pemberat di kanan.'],
-    build: 'Siap', onBuild: hints => cb({ l, r, hints }) });
-}

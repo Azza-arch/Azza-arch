@@ -19,7 +19,7 @@ import { PulseSwitch, RootGate } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { GroveGuardian } from '../../world/grove/guardian.js';
 import { planSkala, skalaVerdict } from '../../ui/plan-dialog.js';
-import { planLift, liftVerdict, planSaw, sawVerdict, planKstk, kstkVerdict, planTank, tankVerdict, planKey, keyVerdict, planBalance, balVerdict } from '../../ui/plans.js';
+import { planLift, liftVerdict, planSaw, sawVerdict, planKstk, kstkVerdict, planTank, tankVerdict, planKey, keyVerdict } from '../../ui/plans.js';
 import { mount } from '../../ui/dom.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankBridge, Fountain, Balance, DrawBridge, label } from '../../world/zones/mechanics.js';
 import { Ask } from '../../learn/ask.js';
@@ -293,11 +293,13 @@ export class ZonesScene extends GroveScene {
     this.solve.key = q => { this.keyGate.open(q); this.signX.set('14 ✓'); done('key'); };
     // Zone 5b: the balance lowers the drawbridge over the moat
     const bl = id.balance, mt = id.moat;
-    this.balance = new Balance(this, bl.x0 + 232, Y(4)); P.push(this.balance);
+    // worked in the world: tap a weight (or hit a side) to take it off; the switch puts every weight back
+    this.balance = new Balance(this, bl.x0 + 224, Y(4), { onSolve: () => this.solve.balance(), say: t => this.registry.set('toast', t) }); P.push(this.balance);
     this.drawbridge = new DrawBridge(this, mt.x0, mt.x1, Y(4)); P.push(this.drawbridge);
     for (let k = 1; k <= 5; k++) this.tile(mt.x1, Y(4) - k * 64, k === 5 ? 'terrain_stone_vertical_top' : 'terrain_stone_vertical_middle', 2.1);   // V2 (L18): the gatehouse post the raised bridge stands against
-    this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), () => this.work('balance', this.switch5, planBalance, r => balVerdict(r.l, r.r), () => this.solve.balance(), () => this.balance.wobble()));   // work plan: the balance
-    this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); done('balance'); };
+    this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), sw => { this.balance.reset(); this.time.delayedCall(RM() ? 300 : 700, () => sw.rearm()); });
+    label(this, bl.x1 - 32, Y(4) - 84, '↺', 26);
+    this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); if (!q) this.registry.set('toast', `x + 3 − 3 = 8 − 3, jadi x = 5. Neraca seimbang!`); done('balance'); };
     this.switches = { gate1: this.switch1, bridge: this.switch2, kstk: this.switch3, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
   }
 

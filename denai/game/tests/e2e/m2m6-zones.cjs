@@ -183,10 +183,15 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(qk === 'DUNIA-HARGA' && await until(() => window.__arena.keyGate.isOpen && !window.__arena.keyGate.r.body.enable, null, 3000), 'M6 Zone 5 key: 4 teeth for 4 pins, pay 3(4) + 2 = 14; the lock gate opens', qk);
   // ---- Zone 5: balance lowers the drawbridge
   ok(!(await ev(() => window.__arena.drawbridge.r.body.enable)), 'M6 Zone 5: the drawbridge is up before the answer');
-  await put(await ev(() => window.__arena.switch5.x - 40), 140); await work('switch5', 'balance', [['take-left', 1]]);
-  ok(!(await ev(() => window.__arena.drawbridge.down)) && await rearmed('switch5'), 'M6 Zone 5 balance: taking from one side tips it; the drawbridge stays up');
-  await work('switch5', 'balance', [['take-both', 3]]); const q5 = 'DUNIA-NERACA';
-  ok(q5 === 'DUNIA-NERACA' && await until(() => window.__arena.drawbridge.down && window.__arena.drawbridge.r.body.enable && window.__arena.balance.boxTxt.text === '5', null, 3000), 'M6 Zone 5 balance: take 3 from both sides, x = 5; the drawbridge comes down');
+  // worked in the world: no dialog; take weights off the seesaw (a side hit = a tap), the switch puts them back
+  const take = async k => { await ev(k => window.__arena.balance.sides[k === 'l' ? 0 : 1].hit(), k); await page.waitForTimeout(300); };
+  await put(await ev(() => window.__arena.balance.x - 150), 140); await take('l');
+  const tip = await ev(() => { const B = window.__arena.balance; return { l: B.l, r: B.r, angle: B.c.angle, eq: B.eq.text, dialog: !!document.querySelector('.dialog--plan') }; });
+  ok(tip.l === 2 && tip.r === 8 && !tip.dialog && !(await ev(() => window.__arena.drawbridge.down)) && await until(() => window.__arena.balance.c.angle > 1, null, 2000), 'M6 Zone 5 balance: taking from one side tips it, in the world (no dialog); the drawbridge stays up', JSON.stringify(tip));
+  await ev(() => window.__arena.switch5.hit(1, 1, 'blast'));
+  ok(await until(() => { const B = window.__arena.balance; return B.l === 3 && B.r === 8; }, null, 2000) && await rearmed('switch5'), 'M6 Zone 5 balance: the switch puts every weight back');
+  for (let i = 0; i < 3; i++) { await take('l'); await take('r'); }
+  ok(await until(() => window.__arena.drawbridge.down && window.__arena.drawbridge.r.body.enable && window.__arena.balance.boxTxt.text === '5', null, 3000), 'M6 Zone 5 balance: take 3 from both sides, x = 5; the drawbridge comes down');
   const mt = L.parts.find(p => p.id === 'moat'); await put((mt.x0 + mt.x1) / 2, mt.bank - 80); await page.waitForTimeout(1500);
   ok(await ev(() => { const P = window.__arena.player; return !P.dead && P.b.bottom <= 222; }), 'M6 Zone 5: the player crosses the moat on the drawbridge');
 
