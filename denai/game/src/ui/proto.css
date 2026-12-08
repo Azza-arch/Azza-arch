@@ -1,0 +1,80 @@
+/* Prototype-only additions. Text wordmark in place of the logo image (logo provenance unverified, P1 Spec §5). */
+#ui h1.wordmark { margin: 0; font-family: "Baloo 2", "Nunito Sans", system-ui, sans-serif; font-weight: 800; letter-spacing: .04em;
+  font-size: clamp(48px, 12vw, 96px); line-height: 1; color: #fff4dc; -webkit-text-stroke: 3px #4a230a; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #b8723a, 0 10px 14px rgba(23,63,53,.35); }
+#notice { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40;
+  max-width: min(92vw, 520px); padding: 8px 14px; border-radius: 12px; background: #233B2C; color: #fff; font: 700 14px "Nunito Sans", system-ui, sans-serif; text-align: center; }
+/* V1 (owner-approved): in portrait, the touch controls fill the bottom of the screen, so the rotate hint (and the storage notice)
+   move to the empty sky area at the top. A pill background keeps the text readable on the light sky. */
+#notice { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
+#rotate-hint { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; right: auto; transform: translateX(-50%);
+  width: max-content; max-width: min(92vw, 420px); padding: 6px 12px; border-radius: 999px; background: rgba(35,59,44,.86); color: #fff;
+  font: 700 13px "Nunito Sans", system-ui, sans-serif; }
+body:has(#notice) #rotate-hint { top: calc(64px + env(safe-area-inset-top, 0px)); }
+/* V2: the dialog itself takes focus on open, so it shows no ring. Answers keep their ring once reached with Tab. */
+#ui .dialog--q:focus, #ui .dialog--q:focus-visible { outline: none; box-shadow: none !important; }   /* same as the unfocused .dialog--q (ui.css) */
+/* P2b worked example card: the app's dialog with the V7 palette tokens already used by the pause and results cards */
+#ui .dialog--worked { max-width: 520px; gap: 12px; }
+#ui .dialog--worked:focus, #ui .dialog--worked:focus-visible { outline: none; box-shadow: none !important; }
+#ui .worked-head { display: flex; align-items: center; gap: 12px; }
+#ui .worked-head .mascot { width: 56px; height: auto; flex: none; }
+#ui .worked-kicker { margin: 0; font: 800 13px "Nunito Sans", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #2A8417; }
+#ui .dialog--worked h2 { margin: 2px 0 0; font-family: "Baloo 2", "Nunito Sans", system-ui, sans-serif; font-size: 24px; line-height: 1.15; color: #233B2C; }
+#ui .worked-expl { margin: 0; color: #233B2C; font: 600 16px/1.45 "Nunito Sans", system-ui, sans-serif; }
+#ui .worked-steps { margin: 0; padding: 12px 14px 12px 34px; border-radius: 14px; background: #fff; border: 2px solid #D7EBD3; color: #233B2C; font: 700 16px/1.5 "Nunito Sans", system-ui, sans-serif; }
+#ui .worked-steps li + li { margin-top: 4px; }
+/* short landscape phones: keep the continue button on screen (smaller type, no mascot); scroll is the last resort */
+#ui .dialog--worked { max-height: calc(100dvh - 24px); overflow-y: auto; }
+@media (max-height: 430px) {
+  #ui .dialog--worked { max-width: 640px; gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+  #ui .dialog--worked .worked-head .mascot { display: none; }
+  #ui .dialog--worked h2 { font-size: 20px; }
+  #ui .worked-expl, #ui .worked-steps { font-size: 14px; line-height: 1.4; }
+  #ui .worked-steps { padding: 8px 12px 8px 30px; }
+}
+#ui .q-note { margin: 0 0 4px; font: 700 14px "Nunito Sans", system-ui, sans-serif; color: #2A8417; }
+/* P2c Kemajuan saya: layout only; colours, type, cards, badges and bars come from the design system */
+#ui [data-screen=progress] { overflow-y: auto; bottom: 0; padding-bottom: 16px; }
+#ui [data-screen=progress]::after { display: none; }   /* no bottom nav on this screen, so no reserved nav strip */
+#ui [data-screen=progress] > .tabhead { max-width: 640px; width: 100%; margin-left: auto; margin-right: auto; }
+#ui [data-screen=progress] > .stack { max-width: 640px; margin: 0 auto; padding-bottom: 24px; }
+#ui .prog-intro { margin: 0; }
+#ui .prog-skill { display: flex; flex-direction: column; gap: 8px; }
+#ui .prog-skill__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#ui .prog-skill__head h2 { margin: 0; font-size: 19px; line-height: 1.2; }
+#ui .prog-meter { height: 10px; }
+#ui .prog-steps { display: flex; margin: 0; padding: 0; list-style: none; font: 700 12px "Nunito Sans", system-ui, sans-serif; color: #7c8f83; }
+#ui .prog-steps li { flex: 1; text-align: right; }
+#ui .prog-steps li.is-on { color: #2A8417; }
+#ui .prog-next { margin: 0; font-size: 15px; line-height: 1.4; }
+#ui .prog-facts { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; color: #4a5d51; }
+#ui .prog-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+#ui .prog-badges:empty { display: none; }
+/* M5 title (the card covers the canvas, so these are CSS): the wordmark drops in and bounces, the mascot jumps in from the left
+   in two hops and lands with a squash, Kenney clouds drift behind, the buttons rise one after another. Reduced motion: none. */
+#ui .screen--splash { position: relative; overflow: hidden; background: linear-gradient(180deg, #fff 0, #fff 34%, #FFF7E3 100%); }   /* the cloud band ends white, so the card continues from white */
+#ui .screen--splash::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none;
+  background: url("../../assets/kenney/new-platformer-pack/Sprites/Backgrounds/Double/background_clouds.png") repeat-x 0 0 / auto 100%; opacity: 1; }
+#ui .screen--splash > .splash { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #ui h1.wordmark { animation: wm-drop .9s cubic-bezier(.3, 1.45, .55, 1) both; }
+  #ui .splash__cta > * { animation: cta-rise .45s ease-out both; animation-delay: calc(.55s + var(--i, 0) * 70ms); }
+  #ui .screen--splash::before { animation: clouds-drift 90s linear infinite; }
+  #ui .splash__mascot { animation: mascot-in 1.25s ease-out both, splash-bob 3.2s ease-in-out 1.25s infinite; }
+}
+html.rm #ui h1.wordmark, html.rm #ui .splash__cta > *, html.rm #ui .screen--splash::before, html.rm #ui .splash__mascot { animation: none; }
+@keyframes wm-drop { 0% { transform: translateY(-120%) scale(.9); opacity: 0; } 55% { transform: translateY(6%) scale(1.04, .94); opacity: 1; } 75% { transform: translateY(-3%); } 100% { transform: none; } }
+@keyframes clouds-drift { to { background-position: -2048px 0; } }
+@keyframes mascot-in { 0% { transform: translate(-70vw, 0) rotate(-12deg); } 22% { transform: translate(-46vw, -28%) rotate(-6deg); } 40% { transform: translate(-24vw, 0) scale(1.12, .88); }
+  60% { transform: translate(-10vw, -20%) rotate(4deg); } 80% { transform: translate(0, 0) scale(1.14, .86); } 90% { transform: translate(0, -4%) scale(.96, 1.04); } 100% { transform: none; } }
+@keyframes cta-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* M5: zone card (Bahagian N: name), DOM over the canvas so it stays sharp at any zoom */
+.zone-card { position: fixed; z-index: 30; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -140%); pointer-events: none;
+  padding: 6px 18px 8px; border-radius: 16px; background: #fff; border: 3px solid #233B2C; box-shadow: 0 4px 0 #233B2C; text-align: center; white-space: nowrap; transition: transform .35s cubic-bezier(.3, 1.35, .55, 1); }
+.zone-card.is-in { transform: translate(-50%, 0); }
+.zone-card[data-map=denai] { border-color: var(--zc, #233B2C); box-shadow: 0 4px 0 var(--zc, #233B2C); }
+.zone-card[data-map=denai] small { color: #233B2C; }
+.zone-card small { display: block; font: 800 12px "Nunito Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2A8417; }
+.zone-card b { display: block; font: 800 22px/1.1 "Baloo 2", "Nunito Sans", system-ui, sans-serif; color: #233B2C; }
+html.rm .zone-card { transition: opacity .2s; transform: translate(-50%, 0); opacity: 0; }
+html.rm .zone-card.is-in { opacity: 1; }

@@ -1,0 +1,194 @@
+/* =====================================================================
+   DENAI V6 — ONE layout system (2026-12-06). Loaded LAST; it is the source of truth for spacing, type and alignment.
+   Spacing scale (only these): 4 8 12 16 24 32       → --g1 … --g6
+   Type scale (only these):    14 small · 16 body · 20 title · 26 screen title (+ 32 numbers)
+   Radius (only these):        10 (cards, buttons, inputs) · 999 (pills, progress)
+   Every screen uses the same column: max 1040px, side padding 24 (16 on narrow), same left edge for every block.
+   Landscape (short & wide) = two columns where it helps: header/actions left, content right.
+   ===================================================================== */
+:root {
+  --g1: 4px; --g2: 8px; --g3: 12px; --g4: 16px; --g5: 24px; --g6: 32px;
+  --t-s: 0.875rem; --t-b: 1rem; --t-h: 1.25rem; --t-x: 1.625rem; --t-n: 2rem;
+  --col: 1040px; --side: 24px;
+}
+@media (max-width: 480px) { :root { --side: 16px; } }
+
+/* ---------- type: four sizes */
+#ui { font-size: var(--t-b); line-height: 1.5; }
+#ui p, #ui li, #ui dd, #ui dt, #ui label { font-size: var(--t-b); line-height: 1.5; margin: 0; }
+#ui .muted, #ui small, #ui .node__meta, #ui .node__ft, #ui .node__lock, #ui .draft-note, #ui .dev-pill, #ui .q-sub, #ui .badge, #ui .stat span, #ui .splash__pill { font-size: var(--t-s); line-height: 1.4; }
+#ui h1, #ui .tabhead h1 { font-size: var(--t-x); line-height: 1.15; margin: 0; }
+#ui .appbar h1 { font-size: var(--t-h); line-height: 1.2; }
+#ui h2, #ui .node__body h2, #ui .unit-band__title, #ui .celebrate strong { font-size: var(--t-h); line-height: 1.25; margin: 0; }
+#ui h3, #ui .node-body h3 { font-size: var(--t-b); line-height: 1.3; margin: 0; }
+#ui .btn { font-size: var(--t-b); }
+#ui .stat b, #ui .stat-chip b { font-size: var(--t-n); line-height: 1; }
+#ui .stat-chip b { font-size: var(--t-h); }
+
+/* ---------- one column, one left edge */
+#ui .screen { padding: 0 0 var(--g6); }
+#ui .screen--tab { padding-bottom: var(--g5); }
+#ui .stack, #ui .appbar__inner, #ui .tabhead, #ui .topbar, #ui .path-col { width: 100%; max-width: var(--col); margin-inline: auto; padding-inline: var(--side); box-sizing: border-box; }
+#ui .stack { display: flex; flex-direction: column; gap: var(--g4); }
+#ui .appbar { position: sticky; top: 0; margin: 0 0 var(--g4); padding: var(--g3) 0; background: var(--d-paper); border-bottom: 2px solid var(--d-line); box-shadow: none; }
+#ui .appbar__inner { gap: var(--g3); }
+#ui .tabhead { padding-top: var(--g4); padding-bottom: var(--g4); margin: 0; gap: var(--g3); }
+#ui .topbar { padding-top: var(--g3); padding-bottom: var(--g3); gap: var(--g3); }
+
+/* ---------- cards: one padding, one gap, no card-in-card */
+#ui .card { padding: var(--g4); border-radius: 10px; display: flex; flex-direction: column; gap: var(--g2); margin: 0; }
+#ui .card > * { margin: 0; }
+#ui .card .card { border: 0; padding: 0; background: transparent; }
+#ui .kv { gap: var(--g2) var(--g4); }
+#ui .kv dt { color: var(--d-ink-2); font-weight: 700; } #ui .kv dd { font-weight: 800; text-align: left; }
+#ui .badge { padding: 2px var(--g2); border-radius: 999px; }
+#ui .progress { border-radius: 999px; }
+#ui .speech { padding: var(--g3) var(--g4); }
+#ui .mascot-row { gap: var(--g3); margin: 0; }
+
+/* the dev/draft notes: one line, left-aligned with the column, never twice on a screen */
+#ui .dev-pill { margin: 0; align-self: flex-start; }
+#ui .draft-note { justify-content: flex-start; padding: 0; margin: 0; }
+#ui main:has(.dev-pill) .draft-note { display: none; }
+
+/* ---------- buttons: one height per role */
+#ui .btn { min-height: 48px; padding: 0 var(--g4); gap: var(--g2); }
+#ui .btn--lg { min-height: 52px; }
+#ui .btn--icon { min-width: 48px; width: 48px; padding: 0; }
+#ui .row { gap: var(--g3); }
+
+/* ---------- unit cards (Asas / Topik / Bab): one compact row, one action */
+#ui .trail-list { gap: var(--g3) !important; }
+#ui .node-card { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: var(--g3); padding: var(--g3) var(--g4); margin: 0; border: 2px solid var(--d-line); background: var(--d-card); border-radius: 10px; }
+#ui .node-card::before { display: none; }
+#ui .node-disc { width: 44px; height: 44px; box-shadow: none; border: 3px solid var(--d-outline); }
+#ui .node-disc svg { width: 20px; height: 20px; }
+#ui .node-card[data-mode="asas"] .node-disc { width: 44px; height: 44px; }
+#ui .node-card[data-mode="asas"] h3 { font-size: var(--t-b); }
+#ui .node-body { gap: var(--g1); min-width: 0; }
+#ui .node-body .badge { display: none; }
+#ui .node-body .badge--draft { display: inline-block; padding: 0 6px; border: 1px solid var(--d-line); border-style: solid; color: var(--d-muted); background: transparent; font-size: 0.75rem; letter-spacing: .04em; }
+#ui .node-body .progress { width: 100%; height: 8px; margin: var(--g1) 0 0; }
+#ui .node-go { width: 48px; min-width: 48px; min-height: 48px; border-radius: 10px; }
+#ui li[data-chapter] { padding: var(--g4) var(--g4) var(--g4) 76px; }
+#ui li[data-chapter]::before { left: var(--g4); top: var(--g4); border: 3px solid var(--d-outline); box-shadow: none; }
+
+/* ---------- landscape / wide: use the width */
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  /* lists of units and route choices become a grid */
+  #ui .trail-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  #ui main[data-tab="routes"] .stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  #ui main[data-tab="routes"] .stack > :not([data-route]) { grid-column: 1 / -1; }
+  #ui main[data-tab="routes"] [data-route] { justify-content: space-between; }
+  /* unit / intro / learn info cards side by side; the primary action stays full width */
+  #ui main[data-unit] .stack, #ui main[data-intro] .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  #ui main[data-unit] .stack > :not(.card), #ui main[data-intro] .stack > :not(.card) { grid-column: 1 / -1; }
+  #ui main[data-unit] .stack > .card:has(.btn--primary), #ui main[data-intro] .stack > .card:has(.btn--primary) { grid-column: 1 / -1; }
+  /* achievements: stats in a row */
+  #ui .stats { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  /* the dashboard: board + actions left, the trail right (the trail is visible immediately) */
+  #ui .path-col { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; column-gap: var(--g5); row-gap: var(--g4); align-items: start; }
+  #ui .path-col > .unit-band { grid-column: 1; grid-row: 1; margin-top: var(--g4); flex-direction: column; align-items: stretch; }
+  #ui .path-col > .unit-band .unit-band__btn { width: 100%; }
+  #ui .path-col > .trail { grid-column: 2; grid-row: 1 / span 6; margin-top: 0; }
+  #ui .path-col > .trail-chest { grid-column: 1; grid-row: 2; margin: 0; flex-direction: row; justify-content: flex-start; gap: var(--g3); text-align: left; }
+  #ui .path-col > .trail-chest img { width: 48px; height: 48px; }
+  #ui .path-col > .path-play { grid-column: 1; grid-row: 3; margin: 0; }
+  #ui .path-col > .draft-note { grid-column: 1; grid-row: 4; }
+  #ui .path-col > #path-msg { grid-column: 1; grid-row: 5; }
+}
+
+/* ---------- dashboard (all orientations) */
+#ui .path-col { display: flex; flex-direction: column; gap: var(--g4); }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) { #ui .path-col { display: grid; } }
+#ui .unit-band { margin-top: var(--g4); padding: var(--g3) var(--g4); gap: var(--g3); }
+#ui .trail { margin-top: 0; padding: var(--g5) 0; gap: var(--g5); }
+#ui .trail-chest { margin: 0 auto; }
+#ui .path-play { margin: 0; }
+
+/* ---------- achievements / profile */
+#ui .stats { gap: var(--g3); }
+#ui .stat { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: var(--g3); row-gap: 0; align-items: center; padding: var(--g3) var(--g4); }
+#ui .stat > svg, #ui .stat > img { grid-row: 1 / span 2; width: 32px; height: 32px; }
+#ui .stat b { grid-column: 2; } #ui .stat span { grid-column: 2; }
+#ui .quest-list { gap: var(--g3); margin: 0; }
+#ui .quest__body p { margin: 0 0 var(--g1); }
+#ui .profile-hero { flex-direction: row; align-items: center; gap: var(--g4); }
+#ui .profile-hero .mascot { width: 72px; height: 72px; }
+#ui .row-list { gap: var(--g3); padding: 0; }
+#ui .row-btn { min-height: 52px; padding: 0 var(--g4); gap: var(--g3); }
+
+/* ---------- question: landscape = question left, answers right; dock full width */
+#ui .dialog--q { padding: var(--g3) var(--side) 0; gap: var(--g2); max-width: var(--col); }
+#ui .q-top { gap: var(--g3); min-height: 48px; }
+#ui .q-body { gap: var(--g4); padding: var(--g2) 0 var(--g4); }
+#ui .q-dock { margin: 0 calc(-1 * var(--side)); padding: var(--g3) var(--side) max(var(--g3), env(safe-area-inset-bottom)); gap: var(--g3); }
+#ui .dialog--q .answers { gap: var(--g3); }
+#ui .dialog--q .q-text { font-size: var(--t-h); line-height: 1.35; }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  #ui .q-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--g5); align-items: safe center; align-content: safe center; }   /* 'safe': tall content never gets pushed above the scroll top */
+  #ui .q-body > :first-child { margin: 0 !important; }
+  #ui .q-body > :last-child { margin: 0 !important; }
+  #ui .dialog--q .q-text { text-align: left; }
+  #ui .dialog--q .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #ui .dialog--q .answers--col { grid-template-columns: 1fr; }
+  #ui .dialog--q .sequence--steps ol { font-size: var(--t-s); }
+}
+#ui .dialog--q .answers--col .answer { font-size: var(--t-s); line-height: 1.35; padding: var(--g2) var(--g3); min-height: 48px; }
+
+/* ---------- dialogs */
+#ui .dialog:not(.dialog--q) { padding: var(--g4); gap: var(--g3); border-radius: 10px; border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .dialog:not(.dialog--q) h3 { margin-top: var(--g2); }
+#ui .dialog:not(.dialog--q) .stack { padding: 0; gap: var(--g3); }
+#ui .state-box { padding: var(--g4); gap: var(--g3); }
+
+/* ---------- choose / welcome fixes */
+#ui main:has([data-act=learn]) .card .btn { margin-top: var(--g2); }
+#ui .welcome, #ui [data-welcome] { max-height: none; }
+
+/* ---------- summary */
+#ui .sum-hero { padding: var(--g4); gap: var(--g3); }
+#ui .sum-stars { margin: 0; }
+
+/* programmatic focus (screen titles with tabindex=-1) shows no ring; keyboard focus still does */
+#ui [tabindex="-1"]:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+#ui main[data-tab="routes"] [data-route] p { font-size: var(--t-s); }
+#ui .sum-hero .kv { width: 100%; text-align: left; justify-self: stretch; }
+#ui .sum-hero .mascot-row { justify-content: flex-start; text-align: left; }
+
+/* stray sizes → scale */
+#ui .stat-chip--course, #ui .stat-chip--course span { font-size: var(--t-s); }
+#ui .progress--quest em, #ui .node-body .badge--draft { font-size: 0.75rem; }
+#ui .unit-band__kicker { font-size: 0.75rem; }
+/* landscape: the card holding the primary action comes first so it is visible without scrolling */
+@media (orientation: landscape) and (max-height: 600px) {
+  #ui main[data-unit] .stack > .card:has(.btn--primary), #ui main[data-intro] .stack > .card:has(.btn--primary) { order: -1; }
+  #ui main[data-unit] .stack > .dev-pill, #ui main[data-intro] .stack > .dev-pill { order: -2; }
+}
+#ui .tabhead { margin: 0 auto; }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  #ui main[data-unit] .stack, #ui main[data-intro] .stack { align-items: stretch; }
+  /* intro: the three actions in one row at the top */
+  #ui main[data-intro] .stack > .stack { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; align-items: center; }
+  #ui main[data-intro] .stack > .stack > [role=status], #ui main[data-intro] .stack > .stack > p { grid-column: 1 / -1; }
+  /* route choices: short cards, description clamped */
+  #ui main[data-tab="routes"] [data-route] > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #ui main[data-tab="routes"] .stack > .mascot-row, #ui main[data-tab="routes"] .stack > .speech-row { display: none; }
+  /* summary: result left, review + actions right */
+  #ui main[data-libsum] .stack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  #ui main[data-libsum] .stack > .sum-hero { grid-row: 1 / span 4; }
+  #ui main[data-libsum] .stack > .row { order: -1; grid-column: 2; }
+  /* achievements: stats + quests side by side */
+  #ui main[data-tab="achieve"] .stack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+  #ui main[data-tab="achieve"] .stack > .stats { grid-column: 1; grid-template-columns: 1fr; }
+  #ui main[data-tab="achieve"] .stack > [data-quests] { grid-column: 2; grid-row: 1 / span 3; }
+  #ui main[data-tab="achieve"] .stack > .card:not([data-quests]) { grid-column: 1; }
+  #ui main[data-tab="achieve"] .stack > p { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  /* unit: action first, objective full width, explanation + example side by side (no empty grid cells) */
+  #ui main[data-unit] .stack > .card:has(.btn--primary) { order: -1; }
+  #ui main[data-unit] .stack > .dev-pill { order: -2; }
+  #ui main[data-unit] .stack > .card:not([data-unit-explain]):not([data-unit-example]):not(:has(.btn--primary)) { grid-column: 1 / -1; }
+  #ui main[data-tab="achieve"] .stack > p { grid-column: 2; }
+}

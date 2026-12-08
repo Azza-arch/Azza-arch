@@ -1,0 +1,294 @@
+{
+ "skill": {
+  "id": "RAT.RATIO",
+  "title": "Nisbah",
+  "prerequisite": "NUM.HCF.LCM",
+  "worked": {
+   "explanation": "Nisbah membandingkan kuantiti sejenis, ditulis a : b atau a : b : c mengikut urutan yang disebut. Nisbah setara diperoleh dengan mendarab atau membahagi semua sebutan dengan nombor yang sama. Bentuk termudah: bahagi dengan FSTB.",
+   "example": "Ungkapkan 18 : 24 dalam bentuk termudah. FSTB 18 dan 24 ialah 6. 18 ÷ 6 = 3 dan 24 ÷ 6 = 4. Nisbah termudah 3 : 4.",
+   "source": "DENAI.zip content/t1_bab03.json units[3.1]"
+  }
+ },
+ "_note": "Adapted read-only from the zip (sha256 of source file below). status=candidate: owner bulk approval in the zip is not teacher verification (Reconciliation note, zip approved -> candidate). Bands = the zip author's draft difficulty, not calibrated.",
+ "source_sha256": "06d61c5d79bfaa30a4f3aa1b4167982ab47248c47d06572b7cf5a3ab720c1705",
+ "items": [
+  {
+   "id": "T1B3-3.1.1-01",
+   "type": "choose",
+   "q": "Ali ada RM20, Bala RM30 dan Chong RM50. Nyatakan nisbah wang Ali : Bala : Chong.",
+   "options": [
+    "50 : 30 : 20",
+    "20 : 30 : 50",
+    "2 : 3 : 5 : 10",
+    "20 : 50 : 30"
+   ],
+   "answer": "20 : 30 : 50",
+   "hints": [
+    "Ikut urutan Ali, Bala, Chong.",
+    "Setiap nama mewakili satu sebutan."
+   ],
+   "why": "Tulis mengikut urutan nama: Ali 20, Bala 30, Chong 50.",
+   "skill": "RAT.RATIO",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.1-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.1-02",
+   "type": "choose",
+   "q": "Dalam sebuah beg ada 4 bola merah, 6 bola biru dan 10 bola hijau. Nisbah bola merah : biru : hijau ialah …",
+   "options": [
+    "4 : 6 : 10",
+    "10 : 6 : 4",
+    "4 : 10 : 6",
+    "6 : 4 : 10"
+   ],
+   "answer": "4 : 6 : 10",
+   "hints": [
+    "Baca urutan dalam soalan.",
+    "Merah dahulu, biru kedua, hijau ketiga."
+   ],
+   "why": "Merah 4, biru 6, hijau 10.",
+   "skill": "RAT.RATIO",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.1-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.1-03",
+   "type": "truefalse",
+   "q": "Jika A : B : C = 1 : 2 : 3, maka C ialah dua kali A.",
+   "answer": false,
+   "hints": [
+    "Bandingkan bahagian C dengan bahagian A.",
+    "3 ÷ 1 = 3."
+   ],
+   "why": "C ialah 3 bahagian dan A ialah 1 bahagian: C ialah tiga kali A.",
+   "skill": "RAT.RATIO",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.1-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.1-04",
+   "type": "choose",
+   "q": "Dalam satu kelas ada 12 murid Melayu, 8 murid Cina dan 4 murid India. Nisbah Melayu : Cina : India dalam bentuk termudah ialah …",
+   "options": [
+    "12 : 8 : 4",
+    "1 : 2 : 3",
+    "6 : 4 : 1",
+    "3 : 2 : 1"
+   ],
+   "answer": "3 : 2 : 1",
+   "hints": [
+    "Cari FSTB ketiga-tiga nombor.",
+    "FSTB ialah 4."
+   ],
+   "why": "FSTB 12, 8 dan 4 ialah 4: 12 ÷ 4 = 3, 8 ÷ 4 = 2, 4 ÷ 4 = 1.",
+   "skill": "RAT.RATIO",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.1-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-01",
+   "type": "choose",
+   "q": "Yang manakah nisbah setara dengan 3 : 5?",
+   "options": [
+    "6 : 8",
+    "3 : 15",
+    "5 : 3",
+    "9 : 15"
+   ],
+   "answer": "9 : 15",
+   "hints": [
+    "Nisbah setara: darab atau bahagi kedua-dua sebutan dengan nombor sama.",
+    "Cuba darab dengan 3."
+   ],
+   "why": "Darab kedua-dua sebutan dengan 3: 3 × 3 = 9 dan 5 × 3 = 15.",
+   "skill": "RAT.RATIO",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-02",
+   "type": "choose",
+   "q": "Ungkapkan 18 : 24 dalam bentuk termudah.",
+   "options": [
+    "9 : 12",
+    "6 : 8",
+    "2 : 3",
+    "3 : 4"
+   ],
+   "answer": "3 : 4",
+   "hints": [
+    "Bahagi kedua-dua sebutan dengan FSTB.",
+    "FSTB 18 dan 24 ialah 6."
+   ],
+   "why": "FSTB 18 dan 24 ialah 6. 18 ÷ 6 = 3 dan 24 ÷ 6 = 4.",
+   "skill": "RAT.RATIO",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-03",
+   "type": "choose",
+   "q": "Ungkapkan 0.5 : 2 dalam bentuk termudah.",
+   "options": [
+    "1 : 2",
+    "5 : 20",
+    "2 : 1",
+    "1 : 4"
+   ],
+   "answer": "1 : 4",
+   "hints": [
+    "Tukarkan kepada nombor bulat dengan mendarab.",
+    "0.5 × 2 = 1."
+   ],
+   "why": "Darab dengan 2: 1 : 4. (5 : 20 setara tetapi bukan bentuk termudah.)",
+   "skill": "RAT.RATIO",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-04",
+   "type": "choose",
+   "q": "Ungkapkan 1/2 : 3/4 dalam bentuk termudah.",
+   "options": [
+    "1 : 3",
+    "2 : 3",
+    "3 : 2",
+    "4 : 6"
+   ],
+   "answer": "2 : 3",
+   "hints": [
+    "Tukar kepada penyebut sama, 4.",
+    "2/4 : 3/4."
+   ],
+   "why": "Samakan penyebut: 2/4 : 3/4 = 2 : 3.",
+   "skill": "RAT.RATIO",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-05",
+   "type": "choose",
+   "q": "Ungkapkan 24 : 36 : 60 dalam bentuk termudah.",
+   "options": [
+    "2 : 3 : 5",
+    "12 : 18 : 30",
+    "4 : 6 : 10",
+    "1 : 2 : 3"
+   ],
+   "answer": "2 : 3 : 5",
+   "hints": [
+    "Cari FSTB ketiga-tiga nombor.",
+    "FSTB ialah 12."
+   ],
+   "why": "FSTB 24, 36 dan 60 ialah 12. 24 ÷ 12 = 2, 36 ÷ 12 = 3, 60 ÷ 12 = 5.",
+   "skill": "RAT.RATIO",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-05",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B3-3.1.2-06",
+   "type": "truefalse",
+   "q": "4 : 6 dan 10 : 15 ialah nisbah setara.",
+   "answer": true,
+   "hints": [
+    "Termudahkan kedua-dua nisbah.",
+    "4 : 6 = 2 : 3 dan 10 : 15 = 2 : 3."
+   ],
+   "why": "Kedua-duanya = 2 : 3 dalam bentuk termudah.",
+   "skill": "RAT.RATIO",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "3.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab03.json",
+    "id": "T1B3-3.1.2-06",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  }
+ ]
+}

@@ -10,3 +10,7 @@
 # Not part of the website: internal audit notes and Worker source. Send visitors to the home page.
 /audits/*   /  302
 /workers/*  /  302
+
+# DENAI unified game (/denai/game/): its test files and package.json are not part of the website.
+/denai/game/tests/*      /  302
+/denai/game/package.json /  302

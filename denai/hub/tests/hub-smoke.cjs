@@ -54,12 +54,13 @@ async function answer(page, cur, right, alsoTryInvalid = false) {
 async function shell(page, mobile) {
   console.log('Shell and navigation');
   await go(page, '#/');
-  ok((await h1(page)).includes('Fahami Add Math'), 'Landing page on #/');
+  ok(new URL(page.url()).pathname === '/denai/' && /seronok belajar matematik/.test(await page.locator('h1').first().innerText()), 'The Hub landing (#/) now opens the DENAI landing page at /denai/', page.url());
+  await go(page, '#/hub');
   const labels = await page.$$eval(mobile ? '#tabbar [data-nav]' : '.navlinks [data-nav]', (as) => as.map((a) => `${a.textContent.trim()}→${a.getAttribute('href')}`));
   ok(JSON.stringify(labels) === JSON.stringify(['Utama→#/hub', 'Belajar→#/bab', 'Game→#/main', 'Kemajuan→#/kemajuan']), `Exactly four tabs: ${labels.join(', ')}`);
   ok(await page.locator('.nav-cta').count() === 0, 'No competing call-to-action in the navigation bar');
-  ok(await page.locator('[data-nav][aria-current]').count() === 0, 'Landing: no tab marked current');
-  ok(await page.locator('.brand-sub').getAttribute('href') === '#/', 'Learning Hub label leads to the Hub landing page');
+  ok(await page.locator(`${mobile ? '#tabbar' : '.navlinks'} [data-nav][aria-current]`).count() === 1, 'Utama: one tab marked current');
+  ok(await page.locator('.brand-sub').getAttribute('href') === '#/hub', 'Learning Hub label leads to the Hub home (#/hub)');
   ok(await page.locator('.brand-mark').getAttribute('href') === '/denai/', 'DENAI wordmark leads to DENAI Home');
   const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement)[innerWidth < 960 ? 'scrollPaddingBottom' : 'scrollPaddingTop']));
   ok(pad >= 56, `Scroll padding keeps focused content clear of the fixed bar (${pad}px)`);
@@ -67,7 +68,7 @@ async function shell(page, mobile) {
 
 async function journey(page, mobile) {
   console.log('Fresh learner journey');
-  await page.click('a:has-text("Mula Belajar")'); await settle(page);
+  await go(page, '#/hub');   // the Hub landing that held "Mula Belajar" is now the DENAI landing at /denai/
   ok(page.url().endsWith('#/hub') && (await h1(page)).includes('Selamat datang'), 'Utama (#/hub): new learner view from an empty record');
   ok(await page.locator('#view .btn-primary').count() === 1, 'Utama: exactly one primary action');
   ok(await page.locator('#modebar').isHidden() && await page.locator('[data-persona]').count() === 0, 'No demo banner or demo switch in real mode');
@@ -258,7 +259,7 @@ async function contrast(page) {
 
 async function allLinks(page) {
   console.log('Every internal link');
-  const seen = new Set(), queue = ['#/'];
+  const seen = new Set(), queue = ['#/hub'];
   while (queue.length) {
     const hash = queue.shift();
     if (seen.has(hash)) continue; seen.add(hash);

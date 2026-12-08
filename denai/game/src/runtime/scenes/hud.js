@@ -1,0 +1,79 @@
+// HUD in its own scene/camera so it stays pinned whatever the world zoom is.
+// Ported from zip src/scenes/HUDScene.js. Changes: ES module; co-op pill removed (D7). P2a restored the two key slots, the
+// Guardian bar and the results card; "Kembali ke menu" goes to the title screen (the prototype has no Laluan screen).
+import { W, H, R } from '../../config.js';
+import { DenaiIcons } from '../../ui/icons.js';
+import { mount } from '../../ui/dom.js';
+import { results } from '../../ui/results-dialog.js';
+import { RM } from '../motion.js';
+
+export class HUDScene extends Phaser.Scene {
+  constructor() { super('HUD'); }
+  create() {
+    const FB = '"Nunito Sans", system-ui, sans-serif', FH = '"Baloo 2", "Nunito Sans", system-ui, sans-serif'; this.fontTexts = []; this.resShown = false;
+    const tx = (x, y, str, st) => { const t = this.add.text(x, y, str, st).setResolution(2); this.fontTexts.push(t); return t; };
+    // M4: two corners, no panels. Gems (and the keys, once one is found) top left; hearts, air and pause top right.
+    const HX = W - 64 - 4 * 46;
+    this.hearts = [0, 1, 2, 3].map(i => this.add.image(HX + i * 46, 6, 'tiles', 'hud_heart').setOrigin(0).setScale(R * 0.75));
+    this.airLbl = tx(HX + 4, 60, 'UDARA', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 4 });
+    this.airX = this.add.image(HX + 82, 62, 'tiles', 'hud_character_multiply').setOrigin(0).setScale(R * 0.4);
+    this.airN = this.add.image(HX + 106, 56, 'tiles', 'hud_character_3').setOrigin(0).setScale(R * 0.52);
+    this.help = tx(W / 2, H - 14, 'A/D gerak · Space lompat · J tembak (tahan ↓ di udara = lonjak) · K libas · Shift pecut', { fontFamily: FB, fontSize: '17px', fontStyle: '600', color: '#ffffff', backgroundColor: '#233B2CCC', padding: { x: 12, y: 5 } }).setOrigin(0.5, 1);
+    this.help.setVisible(!window.IS_TOUCH); this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });
+    this.gemIcon = this.add.image(12, 8, 'tiles', 'gem_blue').setOrigin(0).setScale(R * 0.7);
+    this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
+    this.runeSlots = [['runeA', 'hud_key_blue'], ['runeB', 'hud_key_yellow']].map(([k, f], i) => ({ k, img: this.add.image(14 + i * 46, 50, 'tiles', f).setOrigin(0).setScale(R * 0.62).setTint(0x8a8a8a).setAlpha(0.35) }));
+    this.toast = tx(W / 2, 96, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
+    this.bossBar = this.add.container(0, 0).setVisible(false);
+    this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
+    this.bbName = tx(W / 2, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
+    this.bbHint = tx(W / 2, 60, '', { fontFamily: FB, fontSize: '17px', fontStyle: '700', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
+    this.bbTick = [1 / 3, 2 / 3].map(f => this.add.rectangle(W / 2 - 198 + 396 * f, 34, 2, 16, 0xffffff, 0.9));
+    this.bossBar.add([this.bbBack, this.bbFill, this.bbName, this.bbHint, ...this.bbTick]);
+    if (document.fonts && document.fonts.load) Promise.all(['800 16px "Baloo 2"', '800 16px "Nunito Sans"', '600 16px "Nunito Sans"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { this.fontTexts.forEach(t => { if (t.active) t.updateText(); }); }).catch(() => {});
+    const r = this.registry, upd = () => {
+      const hp = r.get('hp') ?? 8, ch = r.get('charges') ?? 3;
+      this.hearts.forEach((h, i) => h.setFrame(hp - i * 2 >= 2 ? 'hud_heart' : hp - i * 2 === 1 ? 'hud_heart_half' : 'hud_heart_empty'));
+      const n = Math.max(0, Math.min(9, ch | 0)); this.airN.setFrame('hud_character_' + n); [this.airLbl, this.airX, this.airN].forEach(o => o.setAlpha(n ? 1 : 0.45));
+      const anyKey = this.runeSlots.some(q => r.get(q.k));   // M4: the key slots appear once the first key is found
+      this.runeSlots.forEach(q => { const on = !!r.get(q.k); q.img.setVisible(anyKey); if (on) q.img.clearTint(); else q.img.setTint(0x8a8a8a); q.img.setAlpha(on ? 1 : 0.35); });
+      const tot = (window.__arena && window.__arena.cfg.gemTotal) || 0; this.gemTxt.setText((r.get('gems') || 0) + (tot ? ' / ' + tot : ''));
+      const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
+      const bo = r.get('boss'); this.bossBar.setVisible(!!bo);
+      if (bo) { this.bbFill.setSize(396 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.'); }
+      const gf = r.get('gemFly'); if (gf) { r.set('gemFly', null); this.flyGem(gf); }
+      const c = r.get('complete'); if (c && !this.resShown) this.showResults(c);
+    };
+    r.events.on('changedata', upd); this.events.once('shutdown', () => r.events.off('changedata', upd)); upd();
+    const old = document.getElementById('pausebtn'); if (old) old.remove();
+    const pb = this.pauseBtn = document.createElement('button'); pb.type = 'button'; pb.id = 'pausebtn'; pb.className = 'pausebtn'; pb.dataset.act = 'pause'; pb.setAttribute('aria-label', 'Jeda permainan');
+    pb.appendChild(DenaiIcons.make('pause', { fill: true }));
+    pb.addEventListener('click', () => { const lv = this.scene.get('Arena'); if (lv && lv.requestPause) lv.requestPause(); });
+    document.body.appendChild(pb);
+    const placePause = () => {
+      const cv = this.game.canvas.getBoundingClientRect(), z = Math.min(cv.width / W, cv.height / H), s = 44;
+      pb.style.left = Math.round(cv.left + cv.width / 2 + (W - 32 - W / 2) * z - s / 2) + 'px';   // M4: far top right, next to the hearts
+      pb.style.top = Math.round(Math.max(cv.top + 4, cv.top + cv.height / 2 + (8 - H / 2) * z)) + 'px';
+    };
+    const fit = () => { const z = Math.min(this.scale.width / W, this.scale.height / H); this.cameras.main.setZoom(z).centerOn(W / 2, H / 2); placePause(); };
+    fit(); this.scale.on('resize', fit);
+    this.events.once('shutdown', () => { this.scale.off('resize', fit); pb.remove(); if (this.pauseBtn === pb) this.pauseBtn = null; });
+  }
+
+  flyGem(g) {   // M5: the collected gem flies from where it was to the counter, then the counter pops (reduced motion: just the count)
+    this.gemsFlown = (this.gemsFlown || 0) + 1;
+    if (RM()) return;
+    const p = this.cameras.main.getWorldPoint(g.sx, g.sy), tx = this.gemIcon.x + this.gemIcon.displayWidth / 2, ty = this.gemIcon.y + this.gemIcon.displayHeight / 2;
+    const im = this.add.image(p.x, p.y, 'tiles', g.red ? 'gem_red' : 'gem_blue').setScale(R * 0.9).setDepth(30), mx = (p.x + tx) / 2, my = Math.min(p.y, ty) - 80;
+    this.tweens.addCounter({ from: 0, to: 1, duration: 520, ease: 'Sine.easeIn', onUpdate: tw => { const k = tw.getValue(), u = 1 - k; im.x = u * u * p.x + 2 * u * k * mx + k * k * tx; im.y = u * u * p.y + 2 * u * k * my + k * k * ty; im.setScale(R * (0.9 - 0.25 * k)); },
+      onComplete: () => { im.destroy(); this.tweens.killTweensOf([this.gemIcon, this.gemTxt]); this.gemIcon.setScale(R * 0.7); this.gemTxt.setScale(1);
+        this.tweens.add({ targets: this.gemIcon, scale: R * 0.95, duration: 110, yoyo: true }); this.tweens.add({ targets: this.gemTxt, scale: 1.2, duration: 110, yoyo: true }); } });
+  }
+
+  showResults(c) {   // zip HUDScene.showResults: the results card is the app's DOM dialog
+    this.resShown = true; if (this.pauseBtn) this.pauseBtn.hidden = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.help && this.help.setVisible(false); this.toast.setAlpha(0);
+    mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain() });
+  }
+  playAgain() { this.help && this.help.setVisible(!window.IS_TOUCH); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
+  toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('Arena'); this.scene.start('Title'); }
+}

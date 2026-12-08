@@ -1,0 +1,306 @@
+{
+ "skill": {
+  "id": "ALG.EXPR",
+  "title": "Ungkapan algebra",
+  "prerequisite": null,
+  "worked": {
+   "explanation": "Huruf seperti x atau n mewakili kuantiti yang nilainya belum diketahui. 3b bermaksud 3 × b. Sebutan serupa mempunyai huruf yang sama dan boleh dicantum: 2a + 3a = 5a. Untuk kurungan, darab setiap sebutan di dalamnya: 2(x + 5) = 2x + 10.",
+   "example": "Permudahkan 4a + 3 − a + 7. Kumpulkan sebutan a: 4a − a = 3a. Kumpulkan nombor: 3 + 7 = 10. Jawapan: 3a + 10.",
+   "source": "DENAI.zip content/t1_bab04.json units[4.1]"
+  }
+ },
+ "_note": "Adapted read-only from the zip (sha256 of source file below). status=candidate: owner bulk approval in the zip is not teacher verification (Reconciliation note, zip approved -> candidate). Bands = the zip author's draft difficulty, not calibrated.",
+ "source_sha256": "f5371afd7588a01ae7d64fffbc2f35f2a7fccbbbbeae17370509d9cf103d7306",
+ "items": [
+  {
+   "id": "T1B4-4.1.1-01",
+   "type": "choose",
+   "q": "Harga sebatang pen ialah RMp, tetapi p belum diketahui. Apakah maksud p?",
+   "options": [
+    "Nombor tetap 5",
+    "Simbol penolakan",
+    "Unit ringgit",
+    "Huruf yang mewakili harga yang belum diketahui"
+   ],
+   "answer": "Huruf yang mewakili harga yang belum diketahui",
+   "hints": [
+    "Huruf boleh menggantikan nombor yang belum diketahui.",
+    "p ialah harga."
+   ],
+   "why": "Huruf digunakan untuk mewakili kuantiti yang nilainya belum diketahui atau boleh berubah.",
+   "skill": "ALG.EXPR",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.1-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.2-01",
+   "type": "choose",
+   "q": "Harga sebuah buku ialah RMb. Berapakah harga 3 buah buku?",
+   "options": [
+    "3b",
+    "b + 3",
+    "b³",
+    "3 + b"
+   ],
+   "answer": "3b",
+   "hints": [
+    "Harga bagi beberapa buah ialah darab.",
+    "3 × b."
+   ],
+   "why": "3 buku × RMb = 3b.",
+   "skill": "ALG.EXPR",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.2-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.3-01",
+   "type": "choose",
+   "q": "Permudahkan 3x + 5x.",
+   "options": [
+    "15x",
+    "8x²",
+    "35x",
+    "8x"
+   ],
+   "answer": "8x",
+   "hints": [
+    "Tambah pekali kerana x sama.",
+    "3 + 5 = 8."
+   ],
+   "why": "Sebutan serupa: 3x + 5x = (3 + 5)x = 8x.",
+   "skill": "ALG.EXPR",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.3-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.3-04",
+   "type": "choose",
+   "q": "Nilai 3x − 4 apabila x = 5 ialah …",
+   "options": [
+    "−1",
+    "1",
+    "11",
+    "19"
+   ],
+   "answer": "11",
+   "hints": [
+    "Gantikan x dengan 5.",
+    "3 × 5 dahulu."
+   ],
+   "why": "3 × 5 − 4 = 15 − 4 = 11.",
+   "skill": "ALG.EXPR",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.3-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.2-02",
+   "type": "choose",
+   "q": "Umur Ali ialah x tahun. Umur adiknya 4 tahun lebih muda. Ungkapan umur adik ialah …",
+   "options": [
+    "x + 4",
+    "4x",
+    "x − 4",
+    "4 − x"
+   ],
+   "answer": "x − 4",
+   "hints": [
+    "Lebih muda bermaksud kurang.",
+    "Tolak 4 daripada x."
+   ],
+   "why": "Lebih muda 4 tahun bermakna tolak 4: x − 4.",
+   "skill": "ALG.EXPR",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.2-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.3-02",
+   "type": "choose",
+   "q": "Permudahkan 4a + 3 − a + 7.",
+   "options": [
+    "3a + 4",
+    "5a + 10",
+    "3a + 10",
+    "4a + 10"
+   ],
+   "answer": "3a + 10",
+   "hints": [
+    "Kumpulkan sebutan a dan nombor berasingan.",
+    "4a − a = 3a."
+   ],
+   "why": "4a − a = 3a dan 3 + 7 = 10.",
+   "skill": "ALG.EXPR",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.3-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.3-03",
+   "type": "choose",
+   "q": "Kembangkan 2(x + 5).",
+   "options": [
+    "2x + 5",
+    "x + 10",
+    "7x",
+    "2x + 10"
+   ],
+   "answer": "2x + 10",
+   "hints": [
+    "Darab 2 dengan setiap sebutan dalam kurungan.",
+    "2 × 5 = 10."
+   ],
+   "why": "2 × x + 2 × 5 = 2x + 10.",
+   "skill": "ALG.EXPR",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.3-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.4-02",
+   "type": "choose",
+   "q": "Ali ada RMx. Bala ada RM20 lebih banyak daripada Ali. Jumlah wang mereka (RM) ialah …",
+   "options": [
+    "2x + 20",
+    "2x + 2",
+    "x + 20",
+    "20x"
+   ],
+   "answer": "2x + 20",
+   "hints": [
+    "Tulis wang Bala dahulu.",
+    "Jumlahkan wang Ali dan Bala."
+   ],
+   "why": "Bala = x + 20. Jumlah = x + (x + 20) = 2x + 20.",
+   "skill": "ALG.EXPR",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.4"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.4-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.4-01",
+   "type": "choose",
+   "q": "Sebuah segi empat tepat berpanjang (x + 3) cm dan berlebar 4 cm. Ungkapan perimeternya (cm) ialah …",
+   "options": [
+    "x + 14",
+    "2x + 7",
+    "2x + 14",
+    "8x + 24"
+   ],
+   "answer": "2x + 14",
+   "hints": [
+    "Perimeter = 2 × (panjang + lebar).",
+    "x + 3 + 4 = x + 7."
+   ],
+   "why": "Perimeter = 2 × (panjang + lebar) = 2(x + 3 + 4) = 2x + 14.",
+   "skill": "ALG.EXPR",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.4"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.4-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B4-4.1.4-04",
+   "type": "choose",
+   "q": "Sebuah kedai menjual pen pada harga RMp sebatang dan buku pada harga RM(p + 3) sebuah. Jumlah harga 2 pen dan 1 buku (RM) ialah …",
+   "options": [
+    "3p + 3",
+    "2p + 3",
+    "3p + 6",
+    "2p + p + 3p"
+   ],
+   "answer": "3p + 3",
+   "hints": [
+    "Harga 2 pen = 2p.",
+    "Tambah harga satu buku (p + 3)."
+   ],
+   "why": "2p + (p + 3) = 3p + 3.",
+   "skill": "ALG.EXPR",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "4.1.4"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab04.json",
+    "id": "T1B4-4.1.4-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  }
+ ]
+}

@@ -1,0 +1,188 @@
+/* =====================================================================
+   DENAI V7 — soft Denai palette (2026-12-06, user: "guna colour denai tapi lembut" — Denai forest/wood/river/gold, softened; smoother, brighter, no dark outlines).
+   Loaded LAST. Keeps V6 spacing/type/layout; replaces V4's dark outlines + parchment with:
+   - bright sky canvas, white rounded cards (16px) with soft coloured shadows, no dark outlines;
+   - smooth 3D buttons: flat fill + inner highlight + solid lip (no outline);
+   - fresh green / sky blue / sunny yellow / orange accents; dark navy ink for text.
+   Contrast stays WCAG AA: white on #2A8417 = 4.8:1, ink #1B3A57 on sky #E9F8FF = 10.7:1.
+   ===================================================================== */
+:root {
+  --d-ink: #233B2C; --d-ink-2: #3A5444; --d-muted: #5C6E63; --d-outline: transparent;
+  --d-paper: #F4FAF1; --d-paper-2: #FAFDF8; --d-line: #D7EBD3; --d-card: #FFFFFF;
+  --d-forest: #2A8417; --d-forest-lip: #1F6410; --d-forest-soft: #E3F4DD;
+  --d-river: #2471A8; --d-river-soft: #E1F0FA; --d-meadow: #DDF2CC; --d-gold: #F7C44F;
+  --d-wood-soft: #F6E6D3; --d-wood-ink: #6B3B17; --d-wood-line: #E9CFAF;
+  --c-sun: #F7C44F; --c-orange: #F29B4B;
+  --sh-card: 0 6px 18px rgba(42, 132, 23, .08), 0 2px 0 rgba(42, 132, 23, .06);
+  --r-c: 16px; --r-b: 14px;
+}
+/* ---------- canvas: bright sky with soft light at the top */
+#ui .screen--canvas, #ui .screen--tab, #ui .scrim--q, #ui .screen--splash { background: linear-gradient(180deg, #E6F4FA 0, var(--d-paper) 240px) var(--d-paper); }
+#ui .screen--tab::after { background: #fff; box-shadow: 0 -4px 16px rgba(42,132,23,.10); }
+#ui .appbar { background: rgba(244, 250, 241, .94); backdrop-filter: blur(6px); border-bottom: 0; box-shadow: 0 2px 12px rgba(42,132,23,.08); }
+#ui .appbar h1, #ui .tabhead h1 { color: var(--d-ink); }
+
+/* ---------- cards: white, rounded, soft shadow, no outline */
+#ui .card, #ui .stat, #ui .speech, #ui .card--mist, #ui .node-card, #ui li[data-chapter], #ui .trail-chest, #ui .celebrate, #ui .row-btn, #ui .dialog:not(.dialog--q) {
+  background: var(--d-card); border: 0; border-radius: var(--r-c); box-shadow: var(--sh-card); }
+#ui .row-btn { color: var(--d-ink); }
+#ui .row-btn:active { transform: translateY(2px); box-shadow: 0 2px 8px rgba(42,132,23,.12); }
+#ui .speech { box-shadow: 0 3px 10px rgba(42,132,23,.10); }
+
+/* ---------- buttons: smooth 3D, no outline */
+#ui .btn { border-radius: var(--r-b); border: 0; }
+#ui .btn--primary { background: var(--d-forest); color: #fff; border: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 4px 0 var(--d-forest-lip); }
+#ui .btn--primary:hover { background: #2F8F1A; }
+#ui .btn--secondary { background: #fff; color: var(--d-river); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); }
+#ui .btn--gold { background: var(--c-sun); color: #3A2A00; border: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 4px 0 #E0A600; }
+#ui .btn--primary:active, #ui .btn--secondary:active, #ui .btn--gold:active { transform: translateY(4px); box-shadow: none; }
+#ui .btn--icon.topbar__back, #ui .tabhead .btn--icon, #ui .appbar .btn--icon { border: 2px solid var(--d-line); background: #fff; color: var(--d-river); box-shadow: 0 3px 0 var(--d-line); border-radius: 12px; }
+
+/* ---------- dashboard: sunny unit band, bright meadow path */
+#ui .unit-band { background: var(--d-wood-soft); border: 0; border-radius: var(--r-c); box-shadow: 0 5px 0 var(--d-wood-line); }
+#ui .unit-band::before, #ui .unit-band::after { background: #D9B892; }
+#ui .unit-band__kicker, #ui .unit-band__title { color: var(--d-wood-ink) !important; }
+#ui .unit-band__btn { background: var(--d-forest); color: #fff; border: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 4px 0 var(--d-forest-lip); }
+#ui .trail { background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/terrain_grass_block_center.png") center top / 64px 64px repeat-y, linear-gradient(180deg, #E8F7DC, var(--d-meadow)); border: 0; border-radius: 24px; box-shadow: inset 0 0 0 4px rgba(255,255,255,.6); }
+#ui .node__body { background: #fff; border: 0; border-radius: var(--r-c); box-shadow: 0 8px 24px rgba(42,132,23,.18); }
+#ui .node__body::before { background: #fff; border: 0; }
+#ui .node__body .progress { background: #E6F1E2; border: 0; }
+#ui .node__body .progress > span { background: linear-gradient(90deg, var(--c-sun), var(--c-orange)); }
+#ui .stat-chip--xp { color: var(--d-river); }
+#ui .trail-chest { background: #fff; }
+
+/* ---------- navigation: white bar / rail, active = soft sky pill */
+#ui .fnav { background: #fff; border: 0; box-shadow: 0 -4px 16px rgba(42,132,23,.10); }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 1024px) { #ui .fnav { box-shadow: 4px 0 16px rgba(42,132,23,.10); } }
+#ui .fnav .fnav__item { border: 2px solid transparent; border-radius: 14px; }
+#ui .fnav .fnav__item.is-active { background: var(--d-forest-soft); border-color: #A9D9A0; box-shadow: none; }
+#ui .fnav .fnav__item:not(.is-active) svg { opacity: .9; }
+#ui .fnav .fnav__item[data-act=nav-home] { color: #2F8F1A; } #ui .fnav .fnav__item[data-act=nav-routes] { color: #2471A8; }
+#ui .fnav .fnav__item[data-act=nav-achieve] { color: #D99A12; } #ui .fnav .fnav__item[data-act=nav-profile] { color: #8C6AD6; }
+
+/* ---------- unit cards and lists */
+#ui .node-disc { border: 0; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+#ui .node-card[data-state="available"] .node-disc, #ui .node-card[data-state="progress"] .node-disc { background: #2471A8; }
+#ui .node-card[data-state="full"] .node-disc { background: var(--c-sun); color: #3A2A00; }
+#ui .node-go { box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 3px 0 var(--d-forest-lip); }
+#ui li[data-chapter]::before { border: 0; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+#ui .progress { background: #E6F1E2; border: 0; }
+#ui .progress > span { background: linear-gradient(90deg, #6CCB2B, #3FAF1E); }
+
+/* ---------- questions */
+#ui .dialog--q .answer { background: #fff; border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); border-radius: var(--r-b); color: var(--d-ink); }
+#ui .dialog--q .answer[data-state="right"] { background: var(--d-forest-soft); border-color: #7CCB52; box-shadow: 0 4px 0 #7CCB52; color: #1F5A10; }
+#ui .dialog--q .answer[data-state="selected"] { border-color: #9CCBEA; box-shadow: 0 4px 0 #9CCBEA; background: #EEF6FC; }
+#ui .q-prog { background: #E2F0DC; border: 0; height: 16px; }
+#ui .q-prog > span { background: linear-gradient(90deg, #6CCB2B, #3FAF1E); box-shadow: inset 0 -3px 0 rgba(0,0,0,.1); }
+#ui .q-dock[data-kind="right"] { background: #DDF7CF; }
+#ui .q-dock[data-kind="wrong"], #ui .q-dock[data-kind="hint"], #ui .q-dock[data-kind="tip"] { background: #FFF1CC; }
+#ui .sequence { background: #fff; border: 2px solid var(--d-line); }
+
+/* ---------- achievements / quests / celebrations */
+#ui .quest__icon { background: var(--d-river-soft); color: var(--d-river); }
+#ui .progress--quest { background: #E6F1E2; border: 0; }
+#ui .progress--quest > span { background: linear-gradient(90deg, var(--c-sun), var(--c-orange)); }
+#ui .quest.is-done .progress--quest > span { background: linear-gradient(90deg, #6CCB2B, #3FAF1E); }
+#ui .celebrate { background: linear-gradient(180deg, #FFF6D6, #FFE9A8); }
+#ui .xp-chip, #ui .xp-earned { background: var(--d-river-soft); color: #1D5C8A; }
+#ui .dev-pill, #ui .splash__pill { background: #fff; color: var(--d-muted); box-shadow: 0 2px 6px rgba(42,132,23,.10); }
+#ui .sum-star.on { color: var(--c-sun); }
+/* softer focus ring (keyboard focus stays clearly visible) */
+#ui :is(button, a, [tabindex]):focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #5FB83F !important; }
+#ui .q-tipbtn { background: #fff; color: var(--d-river); border: 2px solid var(--d-line); box-shadow: 0 3px 0 var(--d-line); border-radius: 12px; }
+
+/* ---------- weekly league (PlayFab) */
+#ui .league-name-row { display: flex; gap: var(--g2); }
+#ui .league-name { flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--g3); border: 2px solid var(--d-line); border-radius: 12px; font: inherit; font-size: var(--t-b); color: var(--d-ink); background: #fff; }
+#ui .league-name:focus { outline: none; border-color: #5FB83F; box-shadow: 0 0 0 3px #E3F4DD; }
+#ui [data-league-name-msg][data-ok="0"] { color: #A3470F; }
+#ui .league-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--g1); }
+#ui .league-row { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--g3); min-height: 44px; padding: 0 var(--g3); border-radius: 12px; }
+#ui .league-row:nth-child(odd) { background: #F6FBF3; }
+#ui .league-row.is-me { background: var(--d-forest-soft); font-weight: 800; }
+#ui .league-rank { text-align: center; color: var(--d-muted); }
+#ui .league-row[data-rank="1"] .league-rank { color: #B8860B; } #ui .league-row[data-rank="2"] .league-rank { color: #7A8794; } #ui .league-row[data-rank="3"] .league-rank { color: #B4643C; }
+#ui .league-val { display: inline-flex; align-items: center; gap: var(--g1); font-weight: 800; color: var(--d-river); }
+#ui .league-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) { #ui main[data-tab="achieve"] .stack > .league { grid-column: 2; } }
+/* chapter picker */
+#ui .ch-pick { padding: 0; gap: var(--g2); max-height: 60vh; overflow-y: auto; }
+#ui .ch-pick .row-btn { min-height: 52px; }
+#ui .ch-pick .row-btn.is-current { background: var(--d-forest-soft); }
+#ui .ch-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--d-wood-soft); color: var(--d-wood-ink); font-family: var(--font-head); flex: none; }
+#ui .node__disc { font-size: 1.5rem; }
+@media (orientation: landscape) and (max-height: 600px) { #ui .ch-pick { display: grid; grid-template-columns: 1fr 1fr; } }
+/* co-op lobby (Main bersama rakan) */
+#ui .coop-status { text-align: center; }
+#ui .coop-bigcode { font-family: var(--font-head); font-size: 2.5rem; line-height: 1.1; letter-spacing: .3em; padding-left: .3em; color: #8a4b00; margin: var(--g1) 0; }
+#ui .coop-ok { color: #1F5A10; font-weight: 800; }
+#ui [data-coop-error] { color: #A3470F; font-weight: 700; }
+#ui .coop-code { text-transform: uppercase; letter-spacing: .25em; font-weight: 800; text-align: center; max-width: 160px; }
+#ui .path-coop { color: #9a5a00; }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) { #ui .stack.coop { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } #ui .stack.coop > .mascot-row, #ui .stack.coop > .coop-status, #ui .stack.coop > .coop-safe, #ui .stack.coop > [data-act=coop-cancel] { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 900px) {
+  #ui .path-col > .path-coop { grid-column: 1; grid-row: 4; }
+  #ui .path-col > .draft-note { grid-row: 5; } #ui .path-col > #path-msg { grid-row: 6; }
+  #ui .path-col > .trail { grid-row: 1 / span 7; }
+}
+/* ---------- Isu 01: end-of-level results (DOM, V7 palette; replaces the old canvas card) */
+#ui .scrim--res { background: rgba(35, 59, 44, .38); align-items: center; }
+#ui .dialog--res { width: min(560px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 24px); padding: var(--g5); gap: var(--g4); background: #fff; border-radius: 20px; box-shadow: 0 12px 32px rgba(42,132,23,.18); display: grid; grid-template-columns: 1fr; grid-template-areas: "head" "body" "actions"; }
+#ui .dialog--res:focus, #ui .dialog--res:focus-visible { outline: none; box-shadow: 0 12px 32px rgba(42,132,23,.18) !important; }   /* the dialog itself takes focus on open: no ring (buttons keep theirs) */
+#ui .res-head { grid-area: head; display: flex; align-items: center; gap: var(--g4); }
+#ui .res-hero { width: 72px; height: auto; flex: none; transform-origin: 50% 100%; }
+#ui .res-titles { min-width: 0; }
+#ui .res-kicker { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: .08em; color: var(--d-muted); }
+#ui #res-title { margin: 0; font-family: var(--font-head); font-size: 1.875rem; line-height: 1.1; color: var(--d-ink); }
+#ui .res-sub { margin: var(--g1) 0 0; font-size: var(--t-b); font-weight: 600; color: var(--d-ink-2); }
+#ui .res-stars { display: flex; gap: var(--g1); margin: var(--g2) 0 0; }
+#ui .res-stars img { width: 28px; height: 28px; filter: grayscale(1); opacity: .3; }
+#ui .res-stars img.on { filter: none; opacity: 1; }
+#ui .res-body { grid-area: body; display: grid; gap: var(--g2); align-content: start; }
+#ui .res-time { display: flex; align-items: baseline; justify-content: space-between; padding: var(--g2) var(--g4); border-radius: 12px; background: var(--d-forest-soft); }
+#ui .res-time span { font-size: var(--t-s); font-weight: 700; color: #1F5A10; }
+#ui .res-time strong { font-family: var(--font-head); font-size: 1.5rem; line-height: 1.2; color: var(--d-ink); }
+#ui .res-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--g2); }
+#ui .res-stat { display: grid; grid-template-columns: 28px 1fr; column-gap: var(--g2); align-items: center; padding: var(--g2) var(--g3); border-radius: 12px; background: #F6FBF3; min-width: 0; }
+#ui .res-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#ui .res-stat img { grid-row: 1 / span 2; width: 28px; height: 28px; object-fit: contain; }
+#ui .res-stat__label { font-size: 0.8125rem; font-weight: 700; color: var(--d-muted); min-width: 0; overflow-wrap: anywhere; }
+#ui .res-stat__value { font-family: var(--font-head); font-size: 1.25rem; line-height: 1.15; color: var(--d-ink); }
+#ui .res-note { margin: 0; padding: var(--g2) var(--g3); border-radius: 12px; background: #FFF6DC; color: #7A5A12; font-weight: 800; text-align: center; }
+#ui .res-actions { grid-area: actions; display: grid; gap: var(--g2); }
+#ui .res-actions .btn { min-height: 48px; font-family: var(--font-head); font-size: 1.0625rem; }
+@media (max-width: 380px) { #ui .dialog--res { padding: var(--g4); gap: var(--g3); } #ui .res-hero { width: 56px; } #ui #res-title { font-size: 1.625rem; } }
+@media (orientation: landscape) and (max-height: 600px) {
+  #ui .dialog--res { width: min(760px, calc(100vw - 32px)); padding: var(--g4) var(--g5); column-gap: var(--g5); row-gap: var(--g3); grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "head body" "actions body"; align-items: start; }
+  #ui .res-head { flex-direction: column; align-items: flex-start; gap: var(--g2); }
+  #ui .res-hero { width: 56px; }
+  #ui .res-actions { align-self: end; }
+}
+@media (orientation: landscape) and (max-height: 400px) {   /* 667x375-class phones: tighter rhythm so the whole card fits without scrolling */
+  #ui .dialog--res { padding: var(--g3) var(--g4); row-gap: var(--g2); }
+  #ui .res-hero { width: 48px; } #ui #res-title { font-size: 1.5rem; } #ui .res-sub { font-size: var(--t-s); } #ui .res-stars img { width: 24px; height: 24px; }
+  #ui .res-body { gap: var(--g1); } #ui .res-stats { gap: var(--g1); } #ui .res-stat { padding: var(--g1) var(--g3); } #ui .res-time { padding: var(--g1) var(--g4); } #ui .res-note { padding: var(--g1) var(--g3); }
+}
+/* motion (spec 01 §6): panel 220 ms up 12 px; hero hop 180 ms up + 260 ms settle with squash 0.94 / stretch 1.04; stats fade 180 ms. Once per showing. */
+#ui .dialog--res.res-anim { animation: res-in 220ms cubic-bezier(.33, 1, .68, 1) both; }
+#ui .dialog--res.res-anim .res-hero { animation: res-hop 600ms 160ms both; }
+#ui .dialog--res.res-anim .res-body { animation: res-fade 180ms 380ms both; }
+@keyframes res-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes res-hop { 0% { transform: scale(1, .94); animation-timing-function: cubic-bezier(.33,1,.68,1); } 27% { transform: translateY(-14px) scale(1, 1.04); animation-timing-function: cubic-bezier(.32,0,.67,0); } 70% { transform: translateY(0) scale(1, .94); animation-timing-function: cubic-bezier(.33,1,.68,1); } 100% { transform: none; } }
+@keyframes res-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #ui .dialog--res.res-anim, #ui .dialog--res.res-anim .res-hero, #ui .dialog--res.res-anim .res-body { animation: none; } }
+
+/* U1: pause control (HUD, outside #ui so it sits over the canvas; below #ui so any dialog covers it) and the pause overlay */
+.pausebtn { position: fixed; z-index: 30; width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px solid rgba(255,255,255,.9); background: rgba(35,59,44,.78); color: #fff; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pausebtn[hidden] { display: none; }
+.pausebtn .ic { width: 22px; height: 22px; }
+.pausebtn:hover { background: rgba(35,59,44,.92); }
+.pausebtn:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
+#ui .scrim--pause { align-items: center; }
+#ui .dialog--pause { max-width: 380px; gap: var(--sp-3); }
+#ui .dialog--pause h2 { margin: 0; text-align: center; }
+#ui .dialog--pause .pause-sub { margin: 0; text-align: center; color: var(--color-muted); font-size: var(--fs-sm); }
+#ui .dialog--pause .pause-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
+#ui .dialog--pause .btn { min-height: 44px; }
+@media (max-height: 420px) { #ui .dialog--pause { padding: var(--sp-4); gap: var(--sp-2); } #ui .dialog--pause .btn--lg { min-height: 44px; padding-top: 6px; padding-bottom: 6px; } }

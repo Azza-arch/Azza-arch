@@ -7,7 +7,8 @@ import { store, isDemoMode } from './core/store.js';
 import { HUB } from './core/keys.js';
 
 const PAGES = {
-  '': () => import('./pages/home.js'),
+  // The Hub's own landing page (#/) is replaced by the DENAI landing page at /denai/ (owner, landing redesign).
+  '': () => Promise.resolve({ render: () => ({ redirect: '/denai/' }) }),
   hub: () => import('./pages/hub.js'),
   bab: () => import('./pages/chapters.js'), // #/bab and #/bab/<id>
   nota: () => import('./pages/note.js'),
@@ -38,7 +39,7 @@ export function parseRoute(hash = location.hash) {
 function shell() {
   const links = (cls) => NAV.map(([key, label, href, ico]) => `<li><a class="${cls}" href="${href}" data-nav="${key}">${icon(ico)}<span>${label}</span></a></li>`).join('');
   document.getElementById('topnav').innerHTML = `<div class="wrap topnav-in">
-      <span class="brand"><a class="brand-mark" href="/denai/" aria-label="DENAI, halaman utama">DENAI</a><a class="brand-sub" href="#/" aria-label="Learning Hub, halaman pengenalan">Learning Hub</a></span>
+      <span class="brand"><a class="brand-mark" href="/denai/" aria-label="DENAI, halaman utama">DENAI</a><a class="brand-sub" href="#/hub" aria-label="Learning Hub, halaman utama">Learning Hub</a></span>
       <nav aria-label="Navigasi utama"><ul class="navlinks">${links('')}</ul></nav>
     </div>`;
   document.getElementById('tabbar').innerHTML = `<ul>${links('')}</ul>`;

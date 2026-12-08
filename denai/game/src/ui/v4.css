@@ -1,0 +1,186 @@
+/* =====================================================================
+   DENAI V4 identity layer — "denai di hutan" (2026-12-06). Loaded after v3.css.
+   Goal: keep V3's clarity but stop looking like Duolingo. Denai's own language:
+   - parchment canvas (explorer's map), not white;
+   - Kenney-style dark outline on every actionable thing (Kenney art has dark outlines; Duolingo has none);
+   - smaller radius (10px) and a thin 3px lip;
+   - wood, forest green, river blue palette;
+   - Baloo 2 for headings/buttons/numbers + Nunito Sans for reading text (both OFL, self-hosted);
+   - the path is a dirt trail with wooden SIGNPOSTS as nodes, the mascot stands at the current sign with a flag;
+   - currency is RUNE (the collectible of the Lost Grove level), streak is HARI MENEROKA (footprints).
+   ===================================================================== */
+@font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap; src: url("../../assets/fonts/baloo-2/baloo-2-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 700; font-display: swap; src: url("../../assets/fonts/baloo-2/baloo-2-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("../../assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 600; font-display: swap; src: url("../../assets/fonts/nunito-sans/nunito-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 700; font-display: swap; src: url("../../assets/fonts/nunito-sans/nunito-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 800; font-display: swap; src: url("../../assets/fonts/nunito-sans/nunito-sans-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+  --d-ink: #2F2A26; --d-ink-2: #4A433C; --d-muted: #6B6158; --d-outline: #34303A;
+  --d-paper: #FBF7EE; --d-paper-2: #F3EBDA; --d-line: #E2D7C2; --d-card: #FFFDF8;
+  --d-forest: #1F7A3D; --d-forest-lip: #34303A; --d-forest-soft: #E1F0DF;
+  --d-wood: #8B4A25; --d-wood-2: #A65D2E; --d-river: #1B6AAE; --d-river-soft: #DDEBF7;
+  --d-meadow: #E4F0D2; --d-gold: #F5B82E;
+  --font-head: "Baloo 2", "Nunito Sans", system-ui, sans-serif;
+  --font-sans: "Nunito Sans", system-ui, sans-serif;
+  --r-d: 10px;
+}
+#ui, #ui button, #ui input { font-family: var(--font-sans); }
+#ui { color: var(--d-ink); }
+#ui h1, #ui h2, #ui h3, #ui .btn, #ui .stat b, #ui .stat-chip b, #ui .node__disc, #ui .unit-band__title, #ui .fnav__item span { font-family: var(--font-head); }
+#ui h1, #ui h2, #ui h3 { color: var(--d-ink); font-weight: 800; letter-spacing: 0; }
+#ui p, #ui li, #ui dd { font-weight: 600; }
+#ui .muted { color: var(--d-muted); }
+
+/* ---------- surfaces: parchment canvas, warm hairline cards */
+#ui .screen--canvas, #ui .screen--splash, #ui .scrim--q { background: var(--d-paper); }
+#ui .screen--tab::after { background: var(--d-paper); }
+#ui .card, #ui .stat, #ui .speech, #ui .card--mist { background: var(--d-card); border: 2px solid var(--d-line); border-radius: var(--r-d); box-shadow: none; }
+#ui .row-btn { background: var(--d-card); border: 3px solid var(--d-outline); border-radius: var(--r-d); box-shadow: 0 3px 0 var(--d-outline); color: var(--d-ink); }
+
+/* ---------- buttons: Kenney-style dark outline + 3px lip, 10px radius */
+#ui .btn { border-radius: var(--r-d); font-weight: 800; letter-spacing: .01em; font-size: 1.0625rem; }
+#ui .btn--primary { background: var(--d-forest); color: #fff; border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .btn--primary:hover { background: #196833; }
+#ui .btn--secondary { background: var(--d-card); color: var(--d-river); border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .btn--secondary:hover { background: #fff; }
+#ui .btn--gold { background: var(--d-gold); color: #2F2412; border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .btn--primary:active, #ui .btn--secondary:active, #ui .btn--gold:active, #ui .row-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--d-outline); }
+#ui .btn--icon.topbar__back, #ui .tabhead .btn--icon, #ui .appbar .btn--icon { border: 3px solid var(--d-outline); background: var(--d-card); color: var(--d-ink); box-shadow: 0 3px 0 var(--d-outline); border-radius: var(--r-d); }
+
+/* ---------- splash */
+#ui .splash__tag { color: var(--d-ink-2); font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; }
+#ui .splash__pill { background: var(--d-paper-2); color: var(--d-muted); }
+
+/* ---------- top bar: compass course · footprints (hari meneroka) · rune */
+#ui .stat-chip { font-family: var(--font-head); font-weight: 800; color: var(--d-ink-2); }
+#ui .stat-chip--course { color: var(--d-muted); } #ui .stat-chip--course svg { color: var(--d-river); }
+#ui .stat-chip[data-act=stat-streak] svg { color: var(--d-wood-2); fill: none; stroke-width: 2.4; }
+#ui .stat-chip[data-act=stat-streak].is-lit { color: var(--d-wood); } #ui .stat-chip[data-act=stat-streak].is-lit svg { color: var(--d-wood); fill: #F2C9A8; }
+#ui .stat-chip[data-act=stat-streak]:not(.is-lit) svg { color: #B9AE9F; fill: none; }
+#ui .stat-chip--xp { color: var(--d-river); }
+.rune-img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.rune-img--lg { width: 34px; height: 34px; }
+
+/* ---------- unit header = hanging wooden board */
+#ui .unit-band { position: relative; margin-top: 14px; background: var(--d-wood); border: 3px solid var(--d-outline); border-radius: var(--r-d); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .unit-band::before, #ui .unit-band::after { content: ""; position: absolute; top: -17px; width: 6px; height: 14px; background: var(--d-outline); border-radius: 3px; }
+#ui .unit-band::before { left: 22%; } #ui .unit-band::after { right: 22%; }
+#ui .unit-band__btn { background: var(--d-forest); color: #fff; border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); border-radius: var(--r-d); }
+#ui .unit-band__btn:active { transform: translateY(3px); box-shadow: none; }
+#ui .unit-band__title { font-weight: 800; font-size: 1.375rem; }
+
+/* ---------- the trail: meadow + dirt road (Kenney dirt tile), wooden signposts as nodes */
+#ui .trail { position: relative; margin-top: 22px; padding: 26px 0 30px; gap: 26px; border-radius: var(--r-d);
+  background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/terrain_grass_block_center.png") center top / 64px 64px repeat-y, var(--d-meadow);
+  border: 2px solid #CFE0B6; }
+#ui .node[data-side="l"] .node__row { transform: translateX(-92px); } #ui .node[data-side="r"] .node__row { transform: translateX(92px); }
+#ui .node[data-side="c"] .node__row { transform: translateX(-92px); }
+#ui .trail > .node:nth-child(3n+2) .node__row { transform: translateX(92px); }
+#ui .node__disc { width: 96px; height: 96px; border: 0; border-radius: 0; box-shadow: none; background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/sign.png") center / contain no-repeat; color: #3A1E0C;
+  padding-bottom: 26px; font-size: 2rem; font-weight: 800; transition: transform 90ms ease, filter 120ms ease; }
+#ui .node__disc svg { width: 30px; height: 30px; }
+#ui .node__disc:active { transform: translateY(3px); box-shadow: none; }
+#ui .node__disc:hover { filter: brightness(1.06); }
+#ui .node[data-status="locked"] .node__disc { background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/sign.png") center / contain no-repeat; filter: grayscale(1) brightness(1.12); opacity: .8; color: #3B3B3B; box-shadow: none; }
+#ui .node[data-status="practiced"] .node__disc, #ui .node[data-status="mastery"] .node__disc, #ui .node[data-status="review"] .node__disc { background-color: transparent; color: #3A1E0C; box-shadow: none; }
+#ui .node[data-open] .node__disc { outline: 3px dashed transparent; filter: drop-shadow(0 0 0 transparent); }
+#ui .node[data-open] .node__disc::after { content: ""; position: absolute; }
+#ui .node[data-open] .node__row::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 84px; height: 14px; transform: translateX(-50%); border-radius: 50%; background: rgba(52,48,58,.18); }
+#ui .node__badge-flag { position: absolute; top: -6px; right: -20px; width: 40px; height: 40px; pointer-events: none; }
+#ui .node__guide { position: absolute; top: 50%; left: calc(100% + 6px); transform: translateY(-50%); width: 92px; height: 80px; pointer-events: none; }
+#ui .trail > .node:nth-child(3n+2) .node__guide { left: auto; right: calc(100% + 6px); }
+#ui .node__guide .mascot { position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; }
+#ui .node__flag { position: absolute; left: 44px; bottom: 8px; width: 48px; height: 48px; transform-origin: 20% 100%; animation: d-flag 2.4s ease-in-out infinite; }
+@keyframes d-flag { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
+#ui .node__start { display: none; }
+#ui .node__body { background: var(--d-card); border: 3px solid var(--d-outline); border-radius: var(--r-d); box-shadow: 0 3px 0 var(--d-outline); z-index: 2; }
+#ui .node__body::before { background: var(--d-card); border-left: 3px solid var(--d-outline); border-top: 3px solid var(--d-outline); }
+#ui .node__body h2 { font-size: 1.25rem; }
+#ui .node__status { color: var(--d-forest); }
+#ui .node__body .progress { background: var(--d-paper-2); border: 2px solid var(--d-line); height: 16px; }
+#ui .node__body .progress > span { background: var(--d-river); }
+#ui .trail-chest { color: var(--d-muted); }
+
+/* ---------- navigation: explorer's kit (Kenney sign / flag / rune gem + mascot) */
+#ui .fnav { background: var(--d-paper); border-top: 3px solid var(--d-line); }
+#ui .fnav .fnav__item { border: 3px solid transparent; border-radius: var(--r-d); }
+.fnav__img { width: 36px; height: 36px; object-fit: contain; }
+#ui .fnav .fnav__item.is-active { background: var(--d-paper-2); border-color: var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); }
+#ui .fnav .fnav__item:not(.is-active) .fnav__img { filter: saturate(.55); opacity: .8; }
+#ui .fnav .fnav__item:hover:not(.is-active) { background: var(--d-paper-2); }
+@media (orientation: landscape) and (max-height: 600px), (min-width: 1024px) {
+  #ui .fnav { border-top: 0; border-right: 3px solid var(--d-line); }
+}
+@media (min-width: 1024px) { #ui .fnav .fnav__item span { color: var(--d-ink-2); font-weight: 800; letter-spacing: .02em; text-transform: none; font-size: 1.0625rem; } }
+
+/* ---------- tabs */
+#ui .tabhead h1 { font-size: 1.75rem; }
+#ui .stat b { font-size: 1.75rem; }
+#ui .stat[data-streak] svg { color: var(--d-wood); fill: #F2C9A8; }
+#ui .quest__icon { background: var(--d-paper-2); color: var(--d-river); }
+#ui .quest.is-done .quest__icon { background: var(--d-forest); }
+#ui .progress--quest { background: var(--d-paper-2); border: 2px solid var(--d-line); }
+#ui .progress--quest > span { background: var(--d-river); } #ui .progress--quest em { color: var(--d-ink); }
+#ui .quest.is-done .progress--quest > span { background: var(--d-forest); } #ui .quest.is-done .progress--quest em { color: #fff; }
+#ui .xp-chip, #ui .xp-earned { background: var(--d-river-soft); color: #134C7D; }
+
+/* ---------- question / summary */
+#ui .dialog--q .answer { background: var(--d-card); border: 3px solid var(--d-outline); box-shadow: 0 3px 0 var(--d-outline); border-radius: var(--r-d); color: var(--d-ink); font-family: var(--font-head); }
+#ui .dialog--q .answer:active:not([aria-disabled="true"]) { transform: translateY(3px); box-shadow: none; }
+#ui .dialog--q .answer[data-state="right"] { background: var(--d-forest-soft); border-color: var(--d-forest); box-shadow: 0 3px 0 var(--d-forest); color: #124A25; }
+#ui .q-prog { background: var(--d-paper-2); border: 2px solid var(--d-line); } #ui .q-prog > span { background: var(--d-forest); }
+#ui .q-dock[data-kind="right"] { background: var(--d-forest-soft); }
+#ui .sequence { background: var(--d-paper-2); border-color: var(--d-line); }
+
+@media (prefers-reduced-motion: reduce) { #ui .node__flag { animation: none; } }
+/* nav icons: familiar glyphs (home / list / trophy / person), coloured; inactive slightly muted */
+#ui .fnav .fnav__item svg { width: 32px; height: 32px; }
+#ui .fnav .fnav__item[data-act=nav-home] { color: var(--d-forest); } #ui .fnav .fnav__item[data-act=nav-routes] { color: var(--d-river); }
+#ui .fnav .fnav__item[data-act=nav-achieve] { color: #C98A00; } #ui .fnav .fnav__item[data-act=nav-profile] { color: #7A5BC4; }
+#ui .fnav .fnav__item:not(.is-active) svg { opacity: .75; }
+
+/* =========================== V5 motion layer =========================== */
+/* 1. screen transitions (forward slides in from the right, back from the left) */
+/* animate the content, never the screen box itself: a transform there would re-anchor the fixed navigation for the duration */
+#ui .screen--enter > :not(.fnav) { animation: d-enter 240ms cubic-bezier(.2,.8,.2,1) both; }
+#ui .screen--enter-back > :not(.fnav) { animation: d-enter-back 240ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes d-enter { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes d-enter-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+/* 2. rune flying to the counter */
+.rune-fly { position: fixed; left: 0; top: 0; width: 34px; height: 34px; z-index: 9999; pointer-events: none; will-change: transform, opacity; }
+#ui [data-rune-count] { display: inline-block; min-width: 2ch; }
+/* 3. signpost unlock + guide walking to the new sign */
+#ui .node[data-just-unlocked] .node__disc { animation: d-unlock 900ms cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes d-unlock { 0% { filter: grayscale(1) brightness(1.12); transform: translateY(0) rotate(0); } 30% { transform: translateY(-10px) rotate(-6deg); } 55% { transform: translateY(0) rotate(4deg); } 100% { filter: none; transform: none; } }
+#ui .node[data-just-unlocked] .node__row::after { content: ""; position: absolute; left: 50%; top: 18px; width: 26px; height: 26px; margin-left: -13px;
+  background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/lock_yellow.png") center / contain no-repeat; animation: d-lock-drop 800ms ease-in both; pointer-events: none; }
+@keyframes d-lock-drop { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(70px) rotate(40deg); } }
+#ui .node[data-guide-moved] .node__guide { animation: d-walk 700ms cubic-bezier(.3,.9,.4,1) both; }
+@keyframes d-walk { 0% { opacity: 0; transform: translateY(calc(-50% - 120px)); } 60% { opacity: 1; } 80% { transform: translateY(calc(-50% + 4px)); } 100% { transform: translateY(-50%); } }
+/* 4. hari meneroka bump: footprints step */
+#ui .stat-chip.is-bump svg { animation: d-step 900ms ease-out both; }
+#ui .stat-chip.is-bump b { animation: pop var(--dur-pop, 360ms) var(--ease-pop, ease) 500ms both; }
+@keyframes d-step { 0% { transform: translateY(6px) scale(.6); opacity: 0; } 40% { transform: translateY(-4px) scale(1.15); opacity: 1; } 70% { transform: rotate(-8deg); } 100% { transform: none; } }
+/* 5. milestone celebration (unit / chapter / unlock) */
+#ui .celebrate { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #FFF6DC; border: 3px solid var(--d-outline); border-radius: var(--r-d); box-shadow: 0 3px 0 var(--d-outline); overflow: hidden; animation: d-cele 520ms cubic-bezier(.3,1.5,.5,1) both; }
+#ui .celebrate strong { font-family: var(--font-head); font-size: 1.375rem; color: var(--d-ink); display: block; }
+#ui .celebrate p { margin: 0; color: var(--d-ink-2); }
+#ui .celebrate__img { width: 64px; height: 64px; flex: none; animation: d-flag 1.6s ease-in-out 520ms infinite; transform-origin: 20% 100%; }
+#ui .celebrate__burst { position: absolute; left: 46px; top: 50%; width: 0; height: 0; pointer-events: none; }
+#ui .celebrate__burst i { position: absolute; width: 8px; height: 14px; border-radius: 3px; background: var(--d-gold); transform: rotate(var(--a)) translateY(0); animation: d-burst 700ms ease-out var(--d) both; }
+#ui .celebrate__burst i:nth-child(3n) { background: var(--d-forest); } #ui .celebrate__burst i:nth-child(3n+1) { background: var(--d-river); }
+@keyframes d-burst { from { opacity: 1; transform: rotate(var(--a)) translateY(0); } to { opacity: 0; transform: rotate(var(--a)) translateY(-70px); } }
+@keyframes d-cele { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+#ui .celebrate--chapter { background: #FFE9A8; }
+
+@media (prefers-reduced-motion: reduce) {
+  #ui .screen--enter > :not(.fnav), #ui .screen--enter-back > :not(.fnav), #ui .node[data-just-unlocked] .node__disc, #ui .node[data-guide-moved] .node__guide, #ui .stat-chip.is-bump svg, #ui .stat-chip.is-bump b, #ui .celebrate, #ui .celebrate__img { animation: none; }
+  #ui .node[data-just-unlocked] .node__row::after { display: none; }
+}
+/* fixes after motion review */
+#ui .node[data-status="practiced"] .node__disc, #ui .node[data-status="mastery"] .node__disc, #ui .node[data-status="review"] .node__disc, #ui .node[data-status="available"] .node__disc {
+  background: url("../../assets/kenney/new-platformer-pack/Sprites/Tiles/Double/sign.png") center / contain no-repeat; color: #3A1E0C; box-shadow: none; border: 0; }
+#ui .q-prog { background: #E6DAC2; border: 2px solid #CDBF a3; }
+#ui .q-prog { border: 2px solid #CDBFA3; height: 18px; border-radius: 99px; }

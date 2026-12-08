@@ -1,0 +1,300 @@
+{
+ "skill": {
+  "id": "ALG.LIN.EQ1",
+  "title": "Persamaan linear dalam satu pemboleh ubah",
+  "prerequisite": "ALG.EXPR",
+  "worked": {
+   "explanation": "Persamaan linear mempunyai tanda sama dengan dan satu pemboleh ubah berkuasa 1. Selesaikan dengan melakukan operasi songsang yang sama pada kedua-dua belah supaya pemboleh ubah tinggal berseorangan.",
+   "example": "Selesaikan 3x − 4 = 11. Tambah 4 pada kedua-dua belah: 3x = 15. Bahagi dengan 3: x = 5. Semak: 3 × 5 − 4 = 11.",
+   "source": "DENAI.zip content/t1_bab05.json units[5.1]"
+  }
+ },
+ "_note": "Adapted read-only from the zip (sha256 of source file below). status=candidate: owner bulk approval in the zip is not teacher verification (Reconciliation note, zip approved -> candidate). Bands = the zip author's draft difficulty, not calibrated.",
+ "source_sha256": "f2bc5dc9f7b49140f7d93909191180ab6cc84d8ffed22fcbb62ba25e0ab73227",
+ "items": [
+  {
+   "id": "T1B5-5.1.1-01",
+   "type": "choose",
+   "q": "Yang manakah persamaan linear dalam satu pemboleh ubah?",
+   "options": [
+    "x² = 9",
+    "2x + 3 = 11",
+    "x + y = 5",
+    "2x + 3"
+   ],
+   "answer": "2x + 3 = 11",
+   "hints": [
+    "Perlu ada tanda =.",
+    "Hanya satu huruf dan kuasa 1."
+   ],
+   "why": "Ada tanda sama dengan, satu pemboleh ubah dan kuasa x ialah 1.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.1-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.1-02",
+   "type": "truefalse",
+   "q": "x + 7 ialah persamaan linear.",
+   "answer": false,
+   "hints": [
+    "Persamaan mesti ada =.",
+    "Adakah ada tanda sama dengan?"
+   ],
+   "why": "x + 7 ialah ungkapan kerana tiada tanda sama dengan.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.1-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.2-01",
+   "type": "choose",
+   "q": "Satu nombor ditambah 8 menjadi 20. Persamaan yang mewakili situasi ini ialah …",
+   "options": [
+    "n − 8 = 20",
+    "8n = 20",
+    "n + 8 = 20",
+    "n + 20 = 8"
+   ],
+   "answer": "n + 8 = 20",
+   "hints": [
+    "Tulis n + 8 dahulu.",
+    "Hasilnya 20."
+   ],
+   "why": "Nombor n ditambah 8 sama dengan 20.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.2-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.2-02",
+   "type": "choose",
+   "q": "Harga 3 batang pen ialah RM12. Jika harga sebatang pen RMp, persamaan ialah …",
+   "options": [
+    "3p = 12",
+    "p + 3 = 12",
+    "p = 36",
+    "3 + p = 12"
+   ],
+   "answer": "3p = 12",
+   "hints": [
+    "Harga 3 batang = 3 × harga sebatang.",
+    "3p."
+   ],
+   "why": "3 × p = 12.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.2-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.3-03",
+   "type": "choose",
+   "q": "Selesaikan 3x − 4 = 11.",
+   "options": [
+    "7/3",
+    "15",
+    "−5",
+    "5"
+   ],
+   "answer": "5",
+   "hints": [
+    "Tambah 4 pada kedua-dua belah.",
+    "Kemudian bahagi dengan 3."
+   ],
+   "why": "3x = 15, maka x = 5.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.3-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.4-01",
+   "type": "choose",
+   "q": "Umur Ali ialah x tahun. Dua kali umurnya ditambah 3 ialah 27. Berapakah umur Ali?",
+   "options": [
+    "24",
+    "12",
+    "10",
+    "15"
+   ],
+   "answer": "12",
+   "hints": [
+    "Bentuk persamaan 2x + 3 = 27.",
+    "Selesaikan langkah demi langkah."
+   ],
+   "why": "2x + 3 = 27, 2x = 24, x = 12.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.4"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.4-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.1-03",
+   "type": "choose",
+   "q": "Yang manakah BUKAN persamaan linear dalam satu pemboleh ubah?",
+   "options": [
+    "x + 2 = 9",
+    "x + y = 8",
+    "3x = 12",
+    "5 = x − 1"
+   ],
+   "answer": "x + y = 8",
+   "hints": [
+    "Kira bilangan huruf berbeza.",
+    "Persamaan linear satu pemboleh ubah ada satu huruf sahaja."
+   ],
+   "why": "x + y = 8 mempunyai dua pemboleh ubah.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.1-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.3-04",
+   "type": "choose",
+   "q": "Selesaikan x/3 + 2 = 6.",
+   "options": [
+    "12",
+    "4",
+    "24",
+    "10"
+   ],
+   "answer": "12",
+   "hints": [
+    "Tolak 2 dahulu.",
+    "Darab dengan 3."
+   ],
+   "why": "x/3 = 4, maka x = 12.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.3-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.3-05",
+   "type": "choose",
+   "q": "Selesaikan 2(x − 3) = 10.",
+   "options": [
+    "2",
+    "13",
+    "5",
+    "8"
+   ],
+   "answer": "8",
+   "hints": [
+    "Bahagi kedua-dua belah dengan 2.",
+    "Kemudian tambah 3."
+   ],
+   "why": "x − 3 = 5, maka x = 8.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.3-05",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B5-5.1.4-02",
+   "type": "choose",
+   "q": "Sebuah segi empat tepat berlebar 5 cm mempunyai perimeter 34 cm. Berapakah panjangnya (cm)?",
+   "options": [
+    "24",
+    "17",
+    "7",
+    "12"
+   ],
+   "answer": "12",
+   "hints": [
+    "Perimeter = 2(panjang + lebar).",
+    "Bahagi 34 dengan 2."
+   ],
+   "why": "2(p + 5) = 34, p + 5 = 17, p = 12.",
+   "skill": "ALG.LIN.EQ1",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "5.1.4"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab05.json",
+    "id": "T1B5-5.1.4-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  }
+ ]
+}

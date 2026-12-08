@@ -1,0 +1,300 @@
+{
+ "skill": {
+  "id": "NUM.HCF.LCM",
+  "title": "FSTB dan GSTK",
+  "prerequisite": null,
+  "worked": {
+   "explanation": "Faktor ialah nombor yang membahagi sesuatu nombor dengan tepat. Nombor perdana hanya ada dua faktor: 1 dan dirinya. Untuk FSTB, senaraikan faktor setiap nombor, pilih yang sepunya, kemudian ambil yang terbesar. Gandaan ialah hasil darab nombor itu dengan 1, 2, 3 dan seterusnya. Gandaan sepunya ialah gandaan yang sama bagi beberapa nombor. GSTK ialah gandaan sepunya yang paling kecil.",
+   "example": "FSTB bagi 12 dan 18. Faktor 12: 1, 2, 3, 4, 6, 12. Faktor 18: 1, 2, 3, 6, 9, 18. Faktor sepunya: 1, 2, 3, 6. Yang terbesar ialah 6. GSTK bagi 4 dan 6. Gandaan 4: 4, 8, 12, 16. Gandaan 6: 6, 12, 18. Gandaan sepunya terkecil: 12.",
+   "source": "DENAI.zip content/t1_bab02.json units[2.1, 2.2]"
+  }
+ },
+ "_note": "Adapted read-only from the zip (sha256 of source file below). status=candidate: owner bulk approval in the zip is not teacher verification (Reconciliation note, zip approved -> candidate). Bands = the zip author's draft difficulty, not calibrated.",
+ "source_sha256": "0c30ab651c98a0c92df6d3761381ec67d2a598e9e126e82283f8fab3456986df",
+ "items": [
+  {
+   "id": "T1B2-2.1.3-01",
+   "type": "choose",
+   "q": "Berapakah FSTB bagi 12 dan 18?",
+   "options": [
+    "3",
+    "2",
+    "6",
+    "36"
+   ],
+   "answer": "6",
+   "hints": [
+    "Senaraikan faktor kedua-dua nombor.",
+    "Pilih faktor sepunya yang terbesar."
+   ],
+   "why": "Faktor 12: 1,2,3,4,6,12. Faktor 18: 1,2,3,6,9,18. Faktor sepunya terbesar ialah 6.",
+   "skill": "NUM.HCF.LCM",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "2.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.1.3-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.1.3-02",
+   "type": "choose",
+   "q": "Berapakah FSTB bagi 24, 36 dan 60?",
+   "options": [
+    "6",
+    "12",
+    "4",
+    "360"
+   ],
+   "answer": "12",
+   "hints": [
+    "Cari faktor perdana yang ada pada ketiga-tiga nombor.",
+    "Ambil kuasa terkecil bagi setiap faktor sepunya."
+   ],
+   "why": "24 = 2³×3, 36 = 2²×3², 60 = 2²×3×5. Faktor perdana sepunya: 2² × 3 = 12.",
+   "skill": "NUM.HCF.LCM",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "2.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.1.3-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.1.3-03",
+   "type": "choose",
+   "q": "Yang manakah semua faktor sepunya bagi 8 dan 12?",
+   "options": [
+    "2, 4",
+    "1, 2, 4, 8",
+    "1, 2, 4",
+    "1, 2, 3, 4"
+   ],
+   "answer": "1, 2, 4",
+   "hints": [
+    "Senaraikan faktor kedua-duanya.",
+    "Pilih yang muncul dalam kedua-dua senarai."
+   ],
+   "why": "Faktor 8: 1,2,4,8. Faktor 12: 1,2,3,4,6,12. Sepunya: 1, 2, 4.",
+   "skill": "NUM.HCF.LCM",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "2.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.1.3-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.1.3-04",
+   "type": "truefalse",
+   "q": "FSTB bagi 7 dan 15 ialah 1.",
+   "answer": true,
+   "hints": [
+    "Faktor 7: 1, 7. Faktor 15: 1, 3, 5, 15.",
+    "Hanya 1 yang sama."
+   ],
+   "why": "7 dan 15 tiada faktor sepunya selain 1; ia ko-perdana.",
+   "skill": "NUM.HCF.LCM",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "2.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.1.3-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.1.3-05",
+   "type": "choose",
+   "q": "Yang manakah pasangan nombor ko-perdana?",
+   "options": [
+    "8 dan 12",
+    "8 dan 15",
+    "9 dan 15",
+    "14 dan 21"
+   ],
+   "answer": "8 dan 15",
+   "hints": [
+    "Ko-perdana: FSTB ialah 1.",
+    "Semak faktor sepunya setiap pasangan."
+   ],
+   "why": "FSTB 8 dan 15 ialah 1. Pasangan lain berkongsi faktor 4, 3 dan 7.",
+   "skill": "NUM.HCF.LCM",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "2.1.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.1.3-05",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.2.2-01",
+   "type": "choose",
+   "q": "Berapakah GSTK bagi 6 dan 8?",
+   "options": [
+    "24",
+    "48",
+    "2",
+    "14"
+   ],
+   "answer": "24",
+   "hints": [
+    "Senaraikan gandaan kedua-dua nombor.",
+    "Cari yang pertama sama."
+   ],
+   "why": "Gandaan 6: 6,12,18,24. Gandaan 8: 8,16,24. Yang terkecil sepunya ialah 24.",
+   "skill": "NUM.HCF.LCM",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "2.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.2.2-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.2.2-02",
+   "type": "choose",
+   "q": "Berapakah GSTK bagi 4, 6 dan 10?",
+   "options": [
+    "120",
+    "60",
+    "20",
+    "30"
+   ],
+   "answer": "60",
+   "hints": [
+    "Ambil setiap faktor perdana dengan kuasa tertinggi.",
+    "2² × 3 × 5."
+   ],
+   "why": "4 = 2², 6 = 2×3, 10 = 2×5. GSTK = 2² × 3 × 5 = 60.",
+   "skill": "NUM.HCF.LCM",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "2.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.2.2-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.2.2-03",
+   "type": "choose",
+   "q": "Berapakah GSTK bagi 9 dan 12?",
+   "options": [
+    "108",
+    "36",
+    "3",
+    "72"
+   ],
+   "answer": "36",
+   "hints": [
+    "Senaraikan gandaan kedua-duanya.",
+    "Mula daripada gandaan terkecil."
+   ],
+   "why": "Gandaan 9: 9,18,27,36. Gandaan 12: 12,24,36. GSTK = 36.",
+   "skill": "NUM.HCF.LCM",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "2.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.2.2-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.2.2-04",
+   "type": "choose",
+   "q": "Cari GSTK bagi 4, 6 dan 8.",
+   "options": [
+    "12",
+    "48",
+    "24",
+    "8"
+   ],
+   "answer": "24",
+   "hints": [
+    "Senaraikan gandaan nombor terbesar.",
+    "Semak setiap gandaan dengan 4 dan 6."
+   ],
+   "why": "Gandaan 8: 8, 16, 24. 24 dibahagi tepat oleh 4 dan 6.",
+   "skill": "NUM.HCF.LCM",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "2.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.2.2-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B2-2.2.3-01",
+   "type": "choose",
+   "q": "Bas A bertolak setiap 12 minit dan bas B setiap 18 minit. Kedua-duanya bertolak bersama pada pukul 8.00 pagi. Selepas berapa minit mereka bertolak bersama lagi?",
+   "options": [
+    "6",
+    "36",
+    "216",
+    "72"
+   ],
+   "answer": "36",
+   "hints": [
+    "Masa bersama lagi ialah gandaan sepunya terkecil.",
+    "GSTK 12 dan 18."
+   ],
+   "why": "Cari GSTK 12 dan 18 = 36 minit.",
+   "skill": "NUM.HCF.LCM",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "2.2.3"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab02.json",
+    "id": "T1B2-2.2.3-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  }
+ ]
+}

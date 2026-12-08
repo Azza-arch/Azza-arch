@@ -1,0 +1,300 @@
+{
+ "skill": {
+  "id": "NUM.RAT.OP",
+  "title": "Operasi nombor nisbah",
+  "prerequisite": null,
+  "worked": {
+   "explanation": "Hukum tukar tertib: a + b = b + a dan a × b = b × a. Hukum sekutuan: (a + b) + c = a + (b + c). Hukum kalis agihan: a × (b + c) = a × b + a × c. Tolak dan bahagi tidak mematuhi hukum tukar tertib. Dalam satu ayat, buat kurungan dahulu, kemudian darab/bahagi, akhir sekali tambah/tolak.",
+   "example": "Kira 4 × 25 + 4 × 15 dengan cepat. Guna hukum kalis agihan: 4 × (25 + 15) = 4 × 40 = 160.",
+   "source": "DENAI.zip content/t1_bab01_tambahan.json units[1.2]"
+  }
+ },
+ "_note": "Adapted read-only from the zip (sha256 of source file below). status=candidate: owner bulk approval in the zip is not teacher verification (Reconciliation note, zip approved -> candidate). Bands = the zip author's draft difficulty, not calibrated.",
+ "source_sha256": "1fdcbb304c70b2fccb289e32be739463028db48bfad65d57852756234bd7916a",
+ "items": [
+  {
+   "id": "T1B1-1.2.1-01",
+   "type": "choose",
+   "q": "Kira dengan cara cekap: 25 × 7 × 4",
+   "options": [
+    "720",
+    "170",
+    "700",
+    "350"
+   ],
+   "answer": "700",
+   "hints": [
+    "Cari dua nombor yang mudah didarab, 25 dan 4.",
+    "25 × 4 = 100."
+   ],
+   "why": "Tukar tertib dan kumpulkan: (25 × 4) × 7 = 100 × 7 = 700.",
+   "skill": "NUM.RAT.OP",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.1-02",
+   "type": "choose",
+   "q": "Guna hukum agihan: 6 × (10 + 3) = ?",
+   "options": [
+    "63",
+    "60",
+    "18",
+    "78"
+   ],
+   "answer": "78",
+   "hints": [
+    "Darab 6 dengan 10 dan juga dengan 3.",
+    "Jumlahkan dua hasil darab itu."
+   ],
+   "why": "6 × 10 + 6 × 3 = 60 + 18 = 78.",
+   "skill": "NUM.RAT.OP",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.1-03",
+   "type": "choose",
+   "q": "Yang manakah menunjukkan hukum tukar tertib bagi penambahan?",
+   "options": [
+    "3 + 8 = 8 + 3",
+    "3 − 8 = 8 − 3",
+    "(3 + 8) + 2 = 3 + (8 + 2)",
+    "3 × (8 + 2) = 3 × 8 + 3 × 2"
+   ],
+   "answer": "3 + 8 = 8 + 3",
+   "hints": [
+    "Tukar tertib bermaksud menukar kedudukan dua nombor.",
+    "Pilihan yang menukar tempat dua nombor dengan jawapan sama."
+   ],
+   "why": "Hukum tukar tertib: a + b = b + a. Pilihan kedua ialah hukum kumpulan; pilihan keempat ialah hukum agihan.",
+   "skill": "NUM.RAT.OP",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.1-04",
+   "type": "truefalse",
+   "q": "6 − 2 = 2 − 6",
+   "answer": false,
+   "hints": [
+    "Kira kedua-dua belah.",
+    "4 dan −4 tidak sama."
+   ],
+   "why": "6 − 2 = 4 tetapi 2 − 6 = −4. Penolakan tidak mematuhi hukum tukar tertib.",
+   "skill": "NUM.RAT.OP",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.1-05",
+   "type": "choose",
+   "q": "Kira dengan cekap: 99 × 12",
+   "options": [
+    "1288",
+    "1188",
+    "1200",
+    "1176"
+   ],
+   "answer": "1188",
+   "hints": [
+    "Tulis 99 sebagai 100 − 1.",
+    "100 × 12 − 1 × 12."
+   ],
+   "why": "99 × 12 = (100 − 1) × 12 = 1200 − 12 = 1188.",
+   "skill": "NUM.RAT.OP",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-05",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.1-06",
+   "type": "choose",
+   "q": "Kira dengan cekap: 1/4 + 3/7 + 3/4",
+   "options": [
+    "7/10",
+    "5/4",
+    "10/7",
+    "3/7"
+   ],
+   "answer": "10/7",
+   "hints": [
+    "Kumpulkan pecahan yang penyebutnya sama.",
+    "1/4 + 3/4 = 1."
+   ],
+   "why": "(1/4 + 3/4) + 3/7 = 1 + 3/7 = 10/7.",
+   "skill": "NUM.RAT.OP",
+   "band": 3,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.1"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.1-06",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.2-01",
+   "type": "choose",
+   "q": "Ali ada RM120. Dia membelanjakan 1/4 untuk buku, kemudian 1/3 daripada bakinya untuk makanan. Berapakah wang yang tinggal (RM)?",
+   "options": [
+    "30",
+    "60",
+    "90",
+    "40"
+   ],
+   "answer": "60",
+   "hints": [
+    "Cari 1/4 daripada 120 dahulu.",
+    "Kemudian ambil 1/3 daripada baki, bukan daripada 120."
+   ],
+   "why": "Buku RM30, baki RM90. Makanan 1/3 × 90 = RM30. Baki RM60.",
+   "skill": "NUM.RAT.OP",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.2-01",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.2-02",
+   "type": "choose",
+   "q": "Harga sehelai baju ialah RM45. Diskaun 20%. Harga selepas diskaun (RM)?",
+   "options": [
+    "36",
+    "9",
+    "25",
+    "54"
+   ],
+   "answer": "36",
+   "hints": [
+    "Cari 20% daripada 45.",
+    "Tolak diskaun daripada harga asal."
+   ],
+   "why": "Diskaun = 20% × 45 = 9. Harga baharu = 45 − 9 = 36.",
+   "skill": "NUM.RAT.OP",
+   "band": 1,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.2-02",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.2-03",
+   "type": "choose",
+   "q": "Suhu pagi −3°C. Tengah hari naik 5°C. Malam turun 8°C. Berapakah suhu malam (°C)?",
+   "options": [
+    "0",
+    "−6",
+    "−16",
+    "10"
+   ],
+   "answer": "−6",
+   "hints": [
+    "Kira dari kiri ke kanan.",
+    "−3 + 5 = 2."
+   ],
+   "why": "−3 + 5 − 8 = 2 − 8 = −6.",
+   "skill": "NUM.RAT.OP",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.2-03",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  },
+  {
+   "id": "T1B1-1.2.2-04",
+   "type": "choose",
+   "q": "Siti beli 3 kg beras (RM2.50 sekilogram) dan 2 kg gula (RM4.20 sekilogram). Jumlah bayaran (RM)?",
+   "options": [
+    "14.9",
+    "16.9",
+    "15.9",
+    "12.6"
+   ],
+   "answer": "15.9",
+   "hints": [
+    "Kira kos beras dan kos gula secara berasingan.",
+    "Jumlahkan kedua-duanya."
+   ],
+   "why": "3 × 2.50 = 7.50; 2 × 4.20 = 8.40; jumlah 15.90.",
+   "skill": "NUM.RAT.OP",
+   "band": 2,
+   "status": "candidate",
+   "standard_codes": [
+    "1.2.2"
+   ],
+   "source": {
+    "file": "DENAI.zip content/t1_bab01_tambahan.json",
+    "id": "T1B1-1.2.2-04",
+    "zip_review_status": "approved",
+    "zip_curriculum_mapping": "candidate"
+   }
+  }
+ ]
+}

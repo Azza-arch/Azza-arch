@@ -32,3 +32,6 @@
 
 /denai/*
   Cache-Control: no-cache
+
+/denai/game/src/*
+  Cache-Control: no-cache

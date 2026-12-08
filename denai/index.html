@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DENAI: Pengembaraan Add Math | haziqbuilds</title>
-  <meta name="description" content="DENAI: belajar Matematik Tambahan KSSM Tingkatan 4 dan 5 melalui nota, latihan dan game platform pixel. 10 level dalam 3 dunia, main solo atau berdua. Percuma, terus dalam pelayar, tanpa daftar.">
+  <title>DENAI: Belajar matematik sambil meneroka | haziqbuilds</title>
+  <meta name="description" content="DENAI: pengembaraan platform untuk belajar matematik, Taman Nombor untuk si kecil, serta nota dan latihan Add Math Tingkatan 4 dan 5. Percuma, terus dalam pelayar, tanpa daftar.">
   <link rel="canonical" href="https://haziqbuilds.com/denai/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="haziqbuilds">
@@ -15,68 +15,331 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#FBF6EA">
+  <meta name="theme-color" content="#cfeefc">
   <link rel="icon" href="/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/denai/shared/fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/denai/shared/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/denai/shared/tokens.css">
-  <link rel="stylesheet" href="/denai/shared/components.css">
-  <link rel="stylesheet" href="home.css">
-  <script type="module" src="home.js"></script>
+<style>
+/* VOICE occasion, playful but tidy: a game's front door for pupils and parents
+   IDEA the game's own world: Kenney sky, grass tiles and the green explorer, like Duolingo's mascot-led page
+   PICTURE hero scene built from the game's tiles: explorer jumping a ladybug, a gem arc, a grass hill with the goal flag (8 x 5 tile grid)
+   COLOUR sky #cfeefc, game green #58b52a for shapes, text-safe green #2e7d12 (5.2:1 with white), ink #1f3b2c, gem blue #1cb0f6, coin gold #ffc72c
+   TYPE Baloo 2 800 (game titles) + Nunito Sans
+   LAYOUT laptop: scene left 55%, headline and two buttons right; phone: headline, scene, buttons */
+@font-face{font-family:"Baloo 2";font-weight:700;src:url(/denai/game/assets/fonts/baloo-2/baloo-2-latin-700-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(/denai/game/assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Nunito Sans";font-weight:600;src:url(/denai/game/assets/fonts/nunito-sans/nunito-sans-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Nunito Sans";font-weight:800;src:url(/denai/game/assets/fonts/nunito-sans/nunito-sans-latin-800-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--sky:#cfeefc;--bg:#fff;--ink:#1f3b2c;--mute:#4a6354;--green:#58b52a;--lip:#3f8a1c;--go:#2e7d12;--golip:#1d5a08;--link:#0f6e9e;--blue:#1cb0f6;--gold:#ffc72c;--line:#e3ece6;--soft:#f3f9f0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.in{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+/* header */
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:68px}
+.mark{font:800 32px/1 "Baloo 2",sans-serif;color:var(--go);text-decoration:none;letter-spacing:-.01em}
+.top nav{display:flex;gap:18px;align-items:center}
+.top nav a{text-decoration:none;font-weight:800;font-size:15px;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+.mark{min-height:44px;display:inline-flex;align-items:center}
+.top nav a:hover{color:var(--ink)}
+.top nav a.btn{color:#fff}
+/* buttons: solid colour with a darker lip that presses in */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:16px;font:800 17px/1 "Nunito Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border:2px solid transparent;transition:transform .08s,box-shadow .08s;cursor:pointer}
+.btn--go{background:var(--go);color:#fff;box-shadow:0 5px 0 var(--golip)}
+.btn--alt{background:#fff;color:var(--link);border-color:#d8e6ee;box-shadow:0 5px 0 #d8e6ee}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 transparent}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn--sm{min-height:42px;padding:0 18px;font-size:14px;border-radius:12px;box-shadow:0 4px 0 var(--golip)}
+/* hero */
+.hero{background:var(--sky) url(/denai/img/k/background_clouds.png) repeat-x center top/auto 100%;position:relative;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:clamp(20px,4vw,56px);padding-block:clamp(28px,5vw,64px) 0}
+.copy{padding-bottom:calc(var(--gh) + 28px)}
+.copy h1{font-size:clamp(38px,5.2vw,60px);margin-bottom:14px}
+.copy p{font-size:19px;color:var(--mute);max-width:30ch;margin:0 0 26px}
+.ctas{display:flex;flex-direction:column;gap:14px;max-width:340px}
+.next{margin:-4px 0 0;font-size:15px;color:var(--ink);text-align:center}
+.next b{color:var(--go)}
+.fine{font-size:14px;color:var(--mute);margin:16px 0 0}
+/* hero scene: a strict tile grid, 8 columns x 5 rows of --t. Every sprite sits on a tile line:
+   ground = 2 rows (grass + dirt), a 1-tile grass hill on columns 6-8, the explorer mid-jump over a ladybug,
+   a gem arc leading onto the hill, and the goal flag on top. */
+.scene{position:relative;width:calc(var(--t)*8);height:calc(var(--t)*5);align-self:end;justify-self:center}
+.scene img{position:absolute;width:var(--t);height:auto;left:calc(var(--t)*var(--x));bottom:calc(var(--t)*var(--y))}
+.scene .hero-s{width:calc(var(--t)*1.5);left:calc(var(--t)*var(--x) - var(--t)*.25)}
+.scene .gem{width:calc(var(--t)*.6);left:calc(var(--t)*var(--x) + var(--t)*.2)}
+.ground{position:absolute;left:-50vw;right:-50vw;bottom:0;height:var(--gh);background:url(/denai/img/k/terrain_grass_block_top.png) repeat-x left top/var(--t) var(--t),url(/denai/img/k/terrain_grass_block_center.png) repeat left top/var(--t) var(--t);background-position:calc(50vw) 0,calc(50vw) 0}
+.hero{--t:64px;--gh:calc(var(--t)*2)}
+@media(min-width:1140px){.hero{--t:80px}}
+.sign-txt{position:absolute;font:800 clamp(13px,1.6vw,18px)/1.05 "Baloo 2",sans-serif;color:#5b3a1a;text-align:center;transform:translate(-50%,-50%)}
+.float{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.float{animation:none}.btn{transition:none}}
+/* facts strip */
+.facts{background:var(--go);color:#fff}
+.facts ul{list-style:none;margin:0;padding-block:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;text-align:center}
+.facts b{display:block;font:800 30px/1 "Baloo 2",sans-serif}
+.facts span{font-size:14px;opacity:.95}
+/* feature rows */
+.row{padding-block:clamp(48px,7vw,96px);border-bottom:2px solid var(--line)}
+.row .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.row.flip .art{order:2}
+.row h2{font-size:clamp(32px,4vw,46px);color:var(--go);margin-bottom:14px}
+.row p{color:var(--mute);max-width:46ch;margin:0 0 12px}
+.row ul{padding-left:20px;color:var(--mute);margin:0}
+.art{position:relative}
+.card{margin:0;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:clamp(16px,2.4vw,26px)}
+.qtag{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.q{margin:0 0 14px;font:800 clamp(19px,2vw,23px)/1.2 "Baloo 2",sans-serif}
+.opts{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts li{border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:10px;text-align:center;font:800 18px/1.2 "Baloo 2",sans-serif}
+.opts li.ok{background:#e2f5d6;border-color:var(--green);color:var(--go)}
+.fb{background:#e2f5d6;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;color:var(--ink)}
+.fb b{color:var(--go)}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:14px}
+.skill b{font-size:16px}
+.skill i{grid-column:1/-1;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--green) var(--p),var(--line) var(--p))}
+.lvl{font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.l1{background:#fff2cc;color:#6b4e00}.l2{background:#dff1fb;color:#0f5f88}.l3{background:#e2f5d6;color:var(--go)}
+.pnote{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.shot{border-radius:20px;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);overflow:hidden;background:#000}
+.pal{position:absolute;width:clamp(64px,8vw,96px);right:-10px;top:-44px}
+.pal.l{right:-10px;left:auto}
+.art .card{padding-top:clamp(40px,4vw,52px)}
+/* zones */
+.zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.zone{border:2px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+.zone i{display:block;height:44px;background-size:44px 44px;background-repeat:repeat-x}
+.zone div{padding:10px 10px 12px}
+.zone b{display:block;font:800 16px/1.15 "Baloo 2",sans-serif}
+.zone span{font-size:13px;color:var(--mute);line-height:1.3;display:block;margin-top:4px}
+.wide .in{grid-template-columns:minmax(0,1fr)}
+.wide .head{max-width:640px}
+/* kids */
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0}
+.game{border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:12px;text-align:center;background:#fff}
+.game img{width:56px;height:56px;margin:0 auto 6px;object-fit:contain}
+.game b{font:800 16px/1.1 "Baloo 2",sans-serif;display:block}
+.game span{font-size:13px;color:var(--mute);display:block;line-height:1.3;margin-top:4px}
+/* own progress */
+.own{background:var(--soft)}
+.ticks{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+.ticks li{display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+.ticks img{width:28px;height:28px;flex:none;margin-top:1px}
+/* final cta */
+.end{overflow:hidden;background:var(--sky) url(/denai/img/k/background_clouds.png) repeat-x center bottom/auto 100%;position:relative;text-align:center;padding-top:clamp(48px,7vw,88px);--t:56px;--gh:84px}
+.end h2{font-size:clamp(34px,4.6vw,54px);margin-bottom:22px}
+.end .btn{min-width:260px}
+.end .walk{position:relative;height:200px;margin-top:12px}
+.end .walk img{position:absolute;bottom:var(--gh)}
+.end .ground{z-index:0}
+.end .walk img{z-index:1}
+footer{background:#1f3b2c;color:#d7e6dc;font-size:15px}
+footer .in{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;padding-block:28px calc(28px + env(safe-area-inset-bottom,0px))}
+footer nav{display:flex;flex-wrap:wrap;gap:10px 22px}
+footer a{color:#fff;text-decoration:none;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
+footer a:hover{text-decoration:underline}
+@media(max-width:860px){
+  .top nav a.hide{display:none}
+  .hero .in{grid-template-columns:minmax(0,1fr);padding-top:24px}
+  .copy{order:-1;padding-bottom:0;text-align:center}
+  .copy p{margin-inline:auto}
+  .ctas{margin:0 auto}
+  .hero{--t:48px}
+  .row .in{grid-template-columns:minmax(0,1fr)}
+  .row.flip .art{order:0}
+  .zones{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .facts ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+  .hero .in{padding-top:14px;gap:6px}
+  .hero{--t:40px}
+  .copy h1{font-size:32px;margin-bottom:8px}
+  .copy p{font-size:16px;margin-bottom:16px}
+  .ctas{gap:12px}
+  .btn{min-height:48px}
+  .fine{display:none}
+}
+@media(max-width:480px){.games{grid-template-columns:minmax(0,1fr)}.game{display:flex;gap:12px;align-items:center;text-align:left}.game img{margin:0;width:48px;height:48px}.top nav{gap:10px}}
+</style>
 </head>
-<body class="dn-has-tabbar">
-  <header class="dn-site" id="dn-site"><div class="dn-site-in"><a class="dn-wordmark" href="/denai/">DENAI</a></div></header>
+<body>
+<header class="top"><div class="in">
+  <a class="mark" href="/denai/">DENAI</a>
+  <nav aria-label="Utama">
+    <a class="hide" href="#taman">Taman Nombor</a>
+    <a class="hide" href="/denai/hub/#/hub">Nota Add Math</a>
+    <a class="btn btn--go btn--sm" href="/denai/game/">Main</a>
+  </nav>
+</div></header>
 
-  <main class="home" aria-labelledby="logo">
-    <!-- the scene: World 1's forest, the grass Chill Boy stands on (the current Solo character), three coins -->
-    <section class="scene" aria-label="Dunia DENAI">
-      <div class="sky-copy">
-        <h1 class="logo" id="logo">DENAI</h1>
-        <p class="tagline">Pengembaraan Add Math</p>
+<main>
+<section class="hero" aria-labelledby="h1">
+  <div class="in">
+    <div class="scene" aria-hidden="true">
+      <div class="ground"></div>
+      <!-- built from the game's Kenney tiles, on an 8 x 5 tile grid (x, y in tiles from bottom left) -->
+      <img src="/denai/img/k/bush.png" alt="" style="--x:0;--y:2">
+      <img src="/denai/img/k/sign_right.png" alt="" style="--x:1;--y:2">
+      <img src="/denai/img/k/ladybug_rest.png" alt="" style="--x:3;--y:2">
+      <img class="hero-s" src="/denai/img/k/hero_jump.png" alt="" style="--x:3;--y:2.9">
+      <img class="gem float" src="/denai/img/k/gem_blue.png" alt="" style="--x:4.3;--y:3.7">
+      <img class="gem float" src="/denai/img/k/gem_green.png" alt="" style="--x:5.2;--y:3.9;animation-delay:.3s">
+      <img class="gem float" src="/denai/img/k/gem_yellow.png" alt="" style="--x:6.1;--y:3.5;animation-delay:.6s">
+      <img src="/denai/img/k/terrain_grass_block_top_left.png" alt="" style="--x:5;--y:2">
+      <img src="/denai/img/k/terrain_grass_block_top.png" alt="" style="--x:6;--y:2">
+      <img src="/denai/img/k/terrain_grass_block_top_right.png" alt="" style="--x:7;--y:2">
+      <img src="/denai/img/k/flag_green_a.png" alt="" style="--x:7;--y:3">
+    </div>
+    <div class="copy">
+      <h1 id="h1">Cara paling seronok belajar matematik.</h1>
+      <p>Jawab soalan untuk buka jalan dalam pengembaraan platform. Percuma, terus dalam pelayar.</p>
+      <div class="ctas">
+        <a class="btn btn--go" id="play" href="/denai/game/">Mula main</a>
+        <p class="next" id="play-sub" hidden></p>
+        <a class="btn btn--alt" href="/denai/game/tadika.html">Taman Nombor</a>
       </div>
-      <div class="forest dn-px" aria-hidden="true"></div>
-      <div class="ground dn-px" aria-hidden="true"></div>
-      <svg class="trail-line" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 80 52, 120 18, 200 20 S 330 46, 400 34" fill="none" stroke="#B4472F" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="square" vector-effect="non-scaling-stroke"/></svg>
-      <div class="stage" aria-hidden="true">
-        <span class="prop pine"></span><span class="prop bush"></span><span class="prop sign"></span>
-        <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span>
-        <div class="chillboy"></div>
+      <p class="fine">Tanpa daftar. Kemajuan disimpan dalam pelayar ini.</p>
+    </div>
+  </div>
+</section>
+
+<section class="facts" aria-label="Ringkasan">
+  <ul class="in">
+    <li><b>5</b><span>zon pengembaraan</span></li>
+    <li><b>8</b><span>cabaran matematik</span></li>
+    <li><b>16</b><span>permata tersembunyi</span></li>
+    <li><b>3</b><span>permainan Taman Nombor</span></li>
+  </ul>
+</section>
+
+<section class="row" aria-labelledby="h-jawab">
+  <div class="in">
+    <div class="art">
+      <figure class="card qcard" aria-label="Contoh soalan dari permainan">
+        <p class="qtag">Soalan gerbang · Integer</p>
+        <p class="q">Kira dengan cara cekap: <b>25 × 7 × 4</b></p>
+        <ul class="opts"><li>720</li><li>170</li><li class="ok">✓ 700</li><li>350</li></ul>
+        <div class="fb"><b>Betul!</b> Tukar tertib dan kumpulkan: (25 × 4) × 7 = 100 × 7 = 700.</div>
+      </figure>
+      <img class="pal" src="/denai/img/k/mascot_green_happy.png" alt="" width="164" height="193">
+    </div>
+    <div>
+      <h2 id="h-jawab">jawab, dan jalan terbuka</h2>
+      <p>Pintu gerbang, jambatan dan air pancut di setiap zon hanya bergerak bila jawapanmu betul. Matematik jadi alat untuk meneroka, bukan latihan di atas kertas.</p>
+      <p>Setiap jawapan betul disertai cara kerjanya, supaya kamu faham kenapa.</p>
+    </div>
+  </div>
+</section>
+
+<section class="row wide" aria-labelledby="h-zon">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-zon">lima zon, satu pengembaraan</h2>
+      <p>Setiap zon membawa satu idea matematik, dari integer hingga persamaan, dan berakhir dengan Penjaga di takhtanya.</p>
+    </div>
+    <div class="zones">
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b>Pinggir Hutan</b><span>Integer dan paras air</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_dirt_block_top.png)"></i><div><b>Gaung Kayu</b><span>FSTB untuk jambatan papan</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b>Kanopi</b><span>GSTK dan platform tergantung</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_sand_block_top.png)"></i><div><b>Pasar Lama</b><span>Skala peta dan nisbah</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_purple_block_top.png)"></i><div><b>Takhta Penjaga</b><span>Ungkapan dan persamaan</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="row flip" aria-labelledby="h-salah">
+  <div class="in">
+    <div class="art">
+      <figure class="card pcard" aria-label="Contoh halaman Kemajuan saya">
+        <p class="qtag">Kemajuan saya · contoh</p>
+        <div class="skill"><b>Integer</b><span class="lvl l3">Mahir</span><i style="--p:100%"></i></div>
+        <div class="skill"><b>Faktor dan gandaan</b><span class="lvl l2">Faham</span><i style="--p:66%"></i></div>
+        <div class="skill"><b>Nisbah dan kadar</b><span class="lvl l1">Mencuba</span><i style="--p:33%"></i></div>
+        <p class="pnote">Soalan yang tersilap akan kembali dalam beberapa hari.</p>
+      </figure>
+      <img class="pal l" src="/denai/img/k/mascot_green_oops.png" alt="" width="167" height="193">
+    </div>
+    <div>
+      <h2 id="h-salah">salah pun tak apa</h2>
+      <p>Tersilap? Cuba lagi, minta petunjuk, atau lihat contoh jalan kerja. Soalan yang kamu tersilap akan kembali kemudian, sampai kamu betul-betul faham.</p>
+      <p>Kemajuan saya menunjukkan kemahiran yang sedang dicuba, difahami dan dikuasai.</p>
+    </div>
+  </div>
+</section>
+
+<section class="row" id="taman" aria-labelledby="h-taman">
+  <div class="in">
+    <div class="art">
+      <div class="shot"><img src="/denai/img/shots/desktop-13-taska-katak-main.webp" alt="Katak makan lalat: beri katak makan ikut nombor pada papan tanda" width="1600" height="1000"></div>
+    </div>
+    <div>
+      <h2 id="h-taman">Taman Nombor untuk si kecil</h2>
+      <p>Tiga permainan sentuh untuk kanak-kanak yang baru mengenal nombor. Tiada bacaan panjang.</p>
+      <div class="games">
+        <div class="game"><img src="/denai/img/k/frog_idle.png" alt=""><div><b>Katak makan lalat</b><span>Kira, banding, tambah, tolak</span></div></div>
+        <div class="game"><img src="/denai/img/k/bee_a.png" alt=""><div><b>Tangkap Lebah</b><span>Kenal nombor 1 hingga 9</span></div></div>
+        <div class="game"><img src="/denai/img/k/ladybug_rest.png" alt=""><div><b>Ketik dan Kira</b><span>Kira satu demi satu</span></div></div>
       </div>
-    </section>
+      <p style="margin-top:18px"><a class="btn btn--alt" href="/denai/game/tadika.html">Buka Taman Nombor</a></p>
+    </div>
+  </div>
+</section>
 
-    <section class="menu" aria-label="Pilih apa hendak dibuat">
-      <p class="hello" id="hello">Belajar konsep, kemudian gunakan untuk buka jalan.</p>
+<section class="row own flip" aria-labelledby="h-own">
+  <div class="in">
+    <div class="art" aria-hidden="true" style="display:flex;justify-content:center;gap:4%;align-items:flex-end">
+      <img src="/denai/img/k/gem_blue.png" alt="" class="float" style="width:18%;margin-bottom:24%">
+      <img src="/denai/img/k/hero_front.png" alt="" style="width:40%">
+      <img src="/denai/img/k/key_yellow.png" alt="" class="float" style="width:20%;margin-bottom:30%">
+    </div>
+    <div>
+      <h2 id="h-own">kemajuanmu, milikmu</h2>
+      <ul class="ticks">
+        <li><img src="/denai/img/k/star.png" alt="">Tiada akaun, tiada e-mel, tiada nama diminta.</li>
+        <li><img src="/denai/img/k/star.png" alt="">Kemajuan disimpan dalam pelayar ini sahaja, dan boleh dimuat turun sebagai fail.</li>
+        <li><img src="/denai/img/k/star.png" alt="">Pernah main DENAI lama? Kemajuanmu dibawa masuk secara automatik.</li>
+      </ul>
+    </div>
+  </div>
+</section>
 
-      <div class="next" id="next">
-        <a class="dn-btn dn-btn--gold dn-btn--lg choice" id="play" href="/app/addmath/denai/main.html?mula=1">MULA MAIN</a>
-        <p class="next-sub" id="play-sub" aria-live="polite">Level 1-1 · Jejak Taman Fungsi</p>
-      </div>
+<section class="row wide" id="nota" aria-labelledby="h-nota">
+  <div class="in">
+    <div class="head">
+      <h2 id="h-nota">nota &amp; latihan Add Math</h2>
+      <p>Untuk Tingkatan 4 dan 5: nota ringkas, rumus penting dan soalan interaktif dengan penyelesaian penuh, bab demi bab mengikut DSKP KSSM.</p>
+      <p style="margin-top:18px"><a class="btn btn--alt" id="notes" href="/denai/hub/#/bab">Buka nota</a></p>
+    </div>
+  </div>
+</section>
 
-      <nav class="doors" aria-label="Pengalaman DENAI">
-        <a class="door choice" id="learn" href="/denai/hub/#/hub">
-          <span class="plank plank-learn" aria-hidden="true"></span>
-          <span class="door-text"><b>Belajar</b><small id="learn-sub">Nota &amp; latihan · Tingkatan 4 &amp; 5</small></span>
-          <span class="door-go" aria-hidden="true"></span>
-        </a>
-        <a class="door choice" id="solo" href="/app/addmath/denai/main.html">
-          <span class="plank plank-solo" aria-hidden="true"></span>
-          <span class="door-text"><b>Main solo</b><small id="tally">Pengembaraan pixel</small>
-            <ol class="dn-trail" id="solo-trail" hidden></ol></span>
-          <span class="door-go" aria-hidden="true"></span>
-        </a>
-        <a class="door choice" id="coop" href="/denai/coop/">
-          <span class="plank plank-duo" aria-hidden="true"></span>
-          <span class="door-text"><b>Main berdua <span class="dn-chip dn-chip--beta">BETA</span></b><small id="coop-sub">2 pemain · 2 peranti · perlu internet</small></span>
-          <span class="door-go" aria-hidden="true"></span>
-        </a>
-      </nav>
+<section class="end" aria-labelledby="h-end">
+  <div class="in">
+    <h2 id="h-end">Sedia meneroka denai?</h2>
+    <a class="btn btn--go" href="/denai/game/">Mula main</a>
+  </div>
+  <div class="walk" aria-hidden="true">
+    <div class="ground"></div>
+    <img src="/denai/img/k/hero_walk_a.png" alt="" style="left:calc(50% - 170px);width:120px">
+    <img src="/denai/img/k/flag_green_a.png" alt="" style="left:calc(50% + 70px);width:72px">
+    <img src="/denai/img/k/coin_gold.png" alt="" class="float" style="left:calc(50% - 20px);width:48px;bottom:calc(var(--gh) + 70px)">
+  </div>
+</section>
+</main>
 
-      <p class="more"><a id="map" href="/app/addmath/denai/main.html?peta=1">Peta dunia</a><span aria-hidden="true">·</span><a href="/denai/main/">Banding solo &amp; berdua</a><span aria-hidden="true">·</span><a href="/denai/tentang/">Guru &amp; ibu bapa</a></p>
-      <p class="fine">Percuma · terus dalam pelayar · tanpa daftar. Kemajuan disimpan dalam pelayar ini sahaja.</p>
-    </section>
-  </main>
-
-  <nav class="dn-tabbar" id="dn-tabbar"></nav>
+<footer><div class="in">
+  <span>DENAI oleh haziqbuilds. Grafik permainan: Kenney (CC0).</span>
+  <nav aria-label="Pautan lain">
+    <a href="/denai/hub/#/hub">Learning Hub</a>
+    <a href="/denai/coop/">Main berdua</a>
+    <a href="/denai/tentang/">Tentang</a>
+    <a href="/">haziqbuilds</a>
+  </nav>
+</div></footer>
+<script type="module" src="/denai/landing.js"></script>
 </body>
 </html>

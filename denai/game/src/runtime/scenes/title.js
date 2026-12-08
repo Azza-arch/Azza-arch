@@ -1,0 +1,66 @@
+// Title screen. The canvas backdrop is ported from zip src/scenes/MenuScene.js (grove strip, hero, ladybug);
+// the DOM card follows zip shell.js buildMenu(). Changes: the logo image is replaced by a text wordmark until its provenance
+// is verified (P1 Spec §5, R10); one Play button goes straight to the Grove (no route screen in P1). P2c: Kemajuan saya.
+import { W, H, R, BAKE } from '../../config.js';
+import { GameAssets } from '../assets.js';
+import { UI } from '../ui.js';
+import { h, svg, mount, S } from '../../ui/dom.js';
+import { Hooks } from '../hooks.js';
+import { progressScreen } from '../../ui/progress-screen.js';
+
+export class TitleScene extends Phaser.Scene {
+  constructor() { super('Title'); }
+  preload() {
+    const t = this.add.text(window.innerWidth / 2, window.innerHeight / 2, 'Memuatkan…', { fontFamily: 'system-ui,sans-serif', fontSize: '22px', color: '#cfe6d8' }).setOrigin(0.5);
+    this.load.on('progress', v => t.setText('Memuatkan… ' + Math.round(v * 100) + '%')); this.load.once('complete', () => t.destroy());
+    GameAssets.load(this);
+  }
+  create() {
+    window.TOUCH_SHOW && window.TOUCH_SHOW(false);
+    this.cameras.main.setBackgroundColor('#c3e3ff'); this.fx = GameAssets.emitters(this);
+    const G = 352;
+    ['background_clouds', 'background_fade_trees'].forEach((k, b) => { for (let i = -2; i < 9; i++) this.add.image(i * 257.5, b ? 150 : -40, b ? k : UI.smoothClouds(this)).setOrigin(0).setScale(0.503).setDepth(-9 + b); });
+    this.add.rectangle(-3000, 80, 7000, 80, 0xffffff).setOrigin(0).setDepth(-10);
+    // M1: no sky wash; Kenney's opaque sky, clouds and pale tree band, the same as the level
+    for (let x = -576; x < 1600; x += 64) { this.add.image(x - 0.64, G - 0.64, 'tiles', 'terrain_grass_block_top').setOrigin(0).setScale(R * 1.02).setDepth(1); for (let r = 1; r < 8; r++) this.add.image(x - 0.64, G + r * 64 - 0.64, 'tiles', 'terrain_grass_block_center').setOrigin(0).setScale(R * 1.02).setDepth(1); }
+    this.add.image(123, G, 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(R).setDepth(2);
+    this.torch = this.add.image(766, G, 'tiles', 'torch_on_a').setOrigin(0.5, 1).setScale(R).setDepth(2); this.time.addEvent({ delay: 220, loop: true, callback: () => this.torch.setFrame(this.torch.frame.name === 'torch_on_a' ? 'torch_on_b' : 'torch_on_a') });
+    [[40, 'bush'], [225, 'bush'], [700, 'bush'], [829, 'mushroom_red'], [905, 'bush']].forEach(([x, f]) => this.add.image(x, G, 'tiles', f).setOrigin(0.5, 1).setScale(R).setDepth(2));
+    this.hero = this.add.sprite(339, G, 'chars', 'character_green_idle').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+    this.tweens.add({ targets: this.hero, scaleY: R * 1.31, scaleX: R * 1.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const foe = this.add.sprite(570, G, 'enemies', 'ladybug_walk_a').setOrigin(0.5, 1).setScale(R).setDepth(3); this.tweens.add({ targets: foe, x: 500, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => foe.setFlipX(true), onRepeat: () => foe.setFlipX(false) });
+    this.time.addEvent({ delay: 170, loop: true, callback: () => foe.setFrame(foe.frame.name === 'ladybug_walk_a' ? 'ladybug_walk_b' : 'ladybug_walk_a') });
+    [[10, 3.6, 0x9fd8ac], [105, 2.7, 0xffffff], [950, 3.6, 0x9fd8ac], [855, 2.7, 0xffffff]].forEach(([x, k, c]) => this.add.image(x, 552, 'tiles', 'bush').setOrigin(0.5, 1).setScale(R * k).setTint(c).setDepth(8));
+    const fit = () => { this.cameras.main.setZoom(Math.min(this.scale.width / W, this.scale.height / H)).centerOn(W / 2, H / 2); }; fit(); this.scale.on('resize', fit);
+    this.events.once('shutdown', () => { this.scale.off('resize', fit); this.card && this.card.remove(); S.current = null; if (S.root) S.root.hidden = true; });
+    this.showCard();
+  }
+  exportProgress() {   // the whole local profile as a file the player keeps (no upload anywhere)
+    const blob = new Blob([window.DENAI.exportJSON()], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'denai-kemajuan.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  showProgress() {   // P2c: Kemajuan saya replaces the card; Back returns to it with focus on the same button
+    const scr = progressScreen(Hooks.learning.summary(), () => { scr.remove(); this.showCard(); const b = this.card.querySelector('[data-act=progress]'); b && b.focus({ preventScroll: true }); });
+    this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
+    const t = scr.querySelector('#scr-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
+  }
+  showCard() {
+    mount(this);
+    const cp = Hooks.progress.loadCheckpoint(Hooks.map);   // Phase 4: the save area of the map that will open
+    const go = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
+    this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
+      h('div', { class: 'splash' },
+        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark', text: 'DENAI' }), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
+        h('div', { class: 'splash__cta' },
+          h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
+          cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
+          h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'MAIN']),
+          h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, 'Kemajuan saya'),
+          h('a', { class: 'btn btn--secondary btn--block', href: 'tadika.html', 'data-act': 'tadika' }, 'Taman Nombor'),   // D4: the early-learner area (no age or form question)
+          window.DENAI ? h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'export', onclick: () => this.exportProgress() }, 'Muat turun kemajuan (JSON)') : null,
+          h('span', { class: 'pill splash__pill', text: 'Prototaip' }))));
+    this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // M5: buttons rise one after another (the card covers the canvas, so the title animations are CSS: tadika-style drop, jump-in, drifting clouds)
+    S.root.replaceChildren(this.card); S.current = 'title'; S.root.hidden = false;
+    const f = this.card.querySelector('button'); f && f.focus({ preventScroll: true });
+  }
+}

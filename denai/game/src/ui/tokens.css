@@ -1,0 +1,67 @@
+/* DENAI design tokens (Phase 1). One source of truth for the DOM UI layer (menu, route, questions, dialogs).
+   Contrast of every text/background pair used below was measured (WCAG 2.x ratio) and is recorded in DENAI_DESIGN_SYSTEM.md. */
+:root {
+  /* palette (from the Phase 1 brief, unchanged) */
+  --color-forest-deep: #1F6FB5;   /* sky-deep blue: app bars, headings (name kept so components do not change) */
+  --color-trail-green: #3CC46E;   /* grass: primary actions, correct, progress */
+  --color-adventure-gold: #FFC83D;   /* gold: highlights, rewards, recommended */
+  --color-warm-canvas: #FFFBF0;   /* cream paper */
+  --color-mist-green: #DDF1FF;
+  --color-river-blue: #1F6FB5;   /* sky-deep: info, focus ring */
+  --color-clay-red: #E8505B;
+  --color-text: #22304A;
+  --color-muted: #52607A;
+  --color-surface: #FFFFFF;
+  --color-on-primary: #0A3320;   /* dark wood text on bright grass / sun-orange (6.4:1; white would be ~2.2:1) */
+  --color-sky: #8FD8F7; --color-sky-soft: #DDF1FF; --color-lavender: #DDF1FF; --color-meadow: #FFFBF0; --color-sun: #FF9A1F; --color-pink: #FF4B91;
+  /* derived tints/shades (used only for state fills; text on them is always --color-text or --color-forest-deep) */
+  --color-trail-green-dark: #26A055;   /* pressed / shadow lip of primary buttons */
+  --color-gold-dark: #E0A100;          /* lip of gold elements */
+  --color-clay-tint: #FFE3E3;
+  --color-correct-tint: #DCF6E6;
+  --color-locked-tint: #E9EEF5;
+  --color-border: #CFE0F0;             /* decorative borders only; never the sole carrier of meaning */
+
+  /* typography: system fonts only (no web-font download); rounded UI fonts are used where the OS has them */
+  --font-sans: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-math: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --fs-xs: 0.8125rem;  /* 13 */
+  --fs-sm: 0.9375rem;  /* 15 */
+  --fs-base: 1.0625rem;/* 17 */
+  --fs-lg: 1.25rem;    /* 20 */
+  --fs-xl: 1.5rem;     /* 24 */
+  --fs-2xl: 2rem;      /* 32 */
+  --lh-tight: 1.25; --lh-base: 1.5;
+  --fw-regular: 500; --fw-bold: 700; --fw-black: 800;
+
+  /* spacing (4 px scale), radii, borders */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-pill: 999px;
+  --bw: 2px; --bw-strong: 3px;
+
+  /* elevation: restrained */
+  --shadow-1: 0 1px 2px rgba(20,50,90,.16);
+  --shadow-2: 0 4px 12px rgba(20,50,90,.18);
+  --shadow-3: 0 12px 32px rgba(20,50,90,.28);
+
+  /* focus ring: dark ring + white halo so it is visible on light, green and dark backgrounds (>= 3:1 against both) */
+  --focus-ring: 0 0 0 3px var(--color-surface), 0 0 0 6px var(--color-river-blue);
+
+  /* motion */
+  --dur-fast: 120ms; --dur: 200ms; --ease: cubic-bezier(.2,.7,.3,1);
+
+  /* layout */
+  --tap-min: 48px;           /* minimum interactive size (WCAG 2.2 target size is 24; the brief asks 44+) */
+  --content-max: 640px;
+  --z-ui: 40; --z-dialog: 60;
+
+  /* component state tokens: each state = fill + text + border + a non-colour cue (icon and/or text label) */
+  --state-active-bg: var(--color-lavender);      --state-active-fg: var(--color-forest-deep);
+  --state-selected-border: var(--color-river-blue);
+  --state-correct-bg: var(--color-correct-tint);   --state-correct-fg: var(--color-forest-deep);   --state-correct-border: var(--color-trail-green);
+  --state-incorrect-bg: var(--color-clay-tint);    --state-incorrect-fg: #6E2A24;                  --state-incorrect-border: var(--color-clay-red);
+  --state-locked-bg: var(--color-locked-tint);     --state-locked-fg: var(--color-muted);
+  --state-completed-bg: var(--color-adventure-gold); --state-completed-fg: var(--color-on-primary);
+  --state-disabled-bg: #E6ECF3;                    --state-disabled-fg: #52607A;
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur-fast: 0ms; --dur: 0ms; } }

@@ -1,0 +1,18 @@
+{
+  "name": "denai-game",
+  "private": true,
+  "type": "module",
+  "description": "DENAI unified game, served at /denai/game/. Tests: npm test, npm run e2e*, and DENAI_SUBPATH=1 to serve the whole site with the live _headers CSP.",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "e2e": "node tests/e2e/route.cjs --runs 3 && node tests/e2e/route.cjs --touch --runs 3",
+    "serve": "node tests/e2e/server.cjs 8765",
+    "e2e:p2": "node tests/e2e/p2a-level.cjs && node tests/e2e/p2b-support.cjs && node tests/e2e/p2c-progress.cjs",
+    "e2e:phase1": "node tests/e2e/m1-backdrop.cjs && node tests/e2e/k1-katak.cjs",
+    "e2e:phase2": "node tests/e2e/k2-taman.cjs && node tests/e2e/k1-katak.cjs",
+    "e2e:phase3": "node tests/e2e/m5-motion.cjs",
+    "e2e:phase4": "node tests/e2e/m2m6-zones.cjs",
+    "e2e:phase5": "node tests/e2e/d4-kids.cjs",
+    "e2e:site": "DENAI_SUBPATH=1 node tests/e2e/i4-site.cjs"
+  }
+}

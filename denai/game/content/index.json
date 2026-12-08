@@ -1,0 +1,12 @@
+{
+ "packs": [
+  "num-rat-op.json",
+  "num-hcf-lcm.json",
+  "rat-ratio.json",
+  "alg-expr.json",
+  "alg-lin-eq1.json"
+ ],
+ "adventure": {
+  "gate": "ALG.LIN.EQ1"
+ }
+}

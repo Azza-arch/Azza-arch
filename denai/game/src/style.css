@@ -1,0 +1,5 @@
+html,body{margin:0;height:100%;background:#10151c;overflow:hidden;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#rotate-hint{display:none;position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font:600 13px system-ui,sans-serif;color:#cfe6d8;pointer-events:none}
+@media (orientation:portrait){#rotate-hint{display:block}}
