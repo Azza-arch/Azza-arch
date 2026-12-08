@@ -18,10 +18,8 @@ import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch, RootGate } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { GroveGuardian } from '../../world/grove/guardian.js';
-import { planSkala, skalaVerdict } from '../../ui/plan-dialog.js';
-import { planLift, liftVerdict, planSaw, sawVerdict, planKstk, kstkVerdict, planTank, tankVerdict, planKey, keyVerdict } from '../../ui/plans.js';
-import { mount } from '../../ui/dom.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankBridge, Fountain, Balance, DrawBridge, label } from '../../world/zones/mechanics.js';
+import { LIFT, liftMove, fmtInt, SAW, sawLine, sawCut, KSTK, kstkCheck, SKALA, skalaCheck, TANK, tankCheck, KEY, keyCheck } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankBridge, Fountain, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -92,7 +90,7 @@ export class ZonesScene extends GroveScene {
   get zoneList() { return ZZONES; }
   get zoneWord() { return 'Zon'; }
 
-  create(data) { this.lay = LAY; this.solved = new Set(); this.planTries = {}; this.t0 = 0; super.create(data); this.t0 = this.time.now; }
+  create(data) { this.lay = LAY; this.solved = new Set(); this.t0 = 0; super.create(data); this.t0 = this.time.now; }
 
   buildWorld() {
     const S = this.solids = this.physics.add.staticGroup(), { parts, runs } = this.lay;
@@ -144,19 +142,6 @@ export class ZonesScene extends GroveScene {
   }
 
   // V2 (L7): the canopy beam. A stone beam over the chasm on two stone posts (one per bank); the platforms' chains hang from it.
-  // Every world puzzle is a work plan: open the sheet, then let the world show what the plan does. A plan that does not work
-  // leaves the puzzle unsolved and re-arms the switch, so the child changes the plan and tries again (no lives lost).
-  work(key, sw, open, judge, onOk, onFail) {
-    if (Ask.busy || this.solved.has(key)) return;
-    Ask.busy = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.pause(); mount(this);
-    const tries = (this.planTries[key] = (this.planTries[key] || 0) + 1);
-    open(r => {
-      Ask.busy = false; this.scene.resume(); window.TOUCH_SHOW && window.IS_TOUCH && window.TOUCH_SHOW(true);
-      const v = judge(r); this.lastPlan = { key, ...r, ...v, tries };
-      if (v.ok) { onOk(v, r, tries); this.registry.set('toast', v.text); return; }
-      onFail && onFail(v, r); this.registry.set('toast', v.text); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
-    });
-  }
   canopyBeam(ch, ay) {
     const n = (ch.x1 - ch.x0) / TILE + 2, x0 = ch.x0 - TILE;
     for (let i = 0; i < n; i++) this.tile(x0 + i * TILE, ay, 'terrain_stone_horizontal_' + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle'), 2.7);
@@ -241,11 +226,23 @@ export class ZonesScene extends GroveScene {
     const { id } = this.lay, s = this, P = this.pickups;
     const done = n => { this.solved.add(n); };
     this.solve = {};
-    // Zone 1a: integer gate. The question comes from the zone's own skill (integers) and is recorded as mastery evidence.
+    // Zone 1a: the mine lift (integers), worked in the world. The floors 0 to −6 stand on a board; the lift starts at 0 and the key
+    // is on −4. Two levers: ▼ 3 and ▲ 2. Each hit moves the lift at once; when it stops on −4 the key comes up and the gate opens.
     const gt = id.gate;
     this.gate1 = new LockGate(this, gt.x0 + 256, Y(1), 4, 'lock_red');   // V2 (L1): one gate style, a column of lock blocks
-    this.switch1 = new PulseSwitch(this, gt.x0 + 128, Y(1), () => this.work('gate1', this.switch1, planLift, r => liftVerdict(r.moves), () => this.solve.gate1()));   // work plan: the mine lift
-    this.solve.gate1 = q => { this.gate1.open(q); done('gate1'); };
+    this.floor = LIFT.start; const fx = gt.x0 + 96, fy = f => Y(1) - 210 + -f * 24;   // the floor board stands between the two levers
+    this.floors = []; for (let f = LIFT.top; f >= LIFT.bottom; f--) this.floors.push(label(this, fx, fy(f), f ? fmtInt(f) : '0', 18, 2.5));
+    this.keyMark = label(this, fx + 52, fy(LIFT.key), 'kunci', 16, 2.5).setColor('#ffd36b');
+    this.car = label(this, fx - 26, fy(0), '▶', 18, 2.5).setColor('#ffd36b');
+    const showFloor = () => { this.floors.forEach((t, i) => { const on = LIFT.top - i === this.floor; t.setColor(on ? '#ffd36b' : '#ffffff').setScale(on ? 1.3 : 1); }); this.tweens.add({ targets: this.car, y: fy(this.floor), duration: RM() ? 0 : 300, ease: 'Quad.easeOut' }); };
+    const move = d => { if (this.solved.has('gate1')) return; const v = liftMove(this.floor, d); this.registry.set('toast', v.text); if (v.floor === this.floor) { this.gate1.shake(); return; } this.floor = v.floor; showFloor(); if (v.ok) this.solve.gate1(); };
+    this.liftLevers = [new Lever(this, gt.x0 + 32, Y(1), '▼ 3', () => move(LIFT.down)), new Lever(this, gt.x0 + 160, Y(1), '▲ 2', () => move(LIFT.up))];
+    this.solve.gate1 = q => {
+      this.floor = LIFT.key; showFloor(); this.liftLevers.forEach(l => l.disable());
+      if (!q && !RM()) { const k = this.add.image(fx, fy(LIFT.key), 'tiles', 'key_red').setScale(R).setDepth(6); this.tweens.add({ targets: k, x: this.gate1.x + 32, y: Y(1) - 140, duration: 600, ease: 'Quad.easeOut', onComplete: () => { k.destroy(); this.gate1.open(false); } }); this.registry.set('toast', `0 − 3 − 3 + 2 = −4. Kunci diambil!`); }
+      else this.gate1.open(q);
+      done('gate1');
+    };
     // Zone 1b: the river gauge. Start at −6 m; levers +2 and −3; the raft is level with the banks at 0 m. The sign shows the level.
     const lv = id.levers, pool = id.pool;
     this.gauge = new WaterGauge(this, pool.x0, pool.x1, Y(2), -6, L => this.onLevel(L)); P.push(this.gauge);
@@ -256,41 +253,77 @@ export class ZonesScene extends GroveScene {
     this.spring = new Spring(this, id.spring.x1 - 40, Y(1)); P.push(this.spring);
     // Zone 2: FSTB bridge. Two piles of Kenney log tiles (12 m and 18 m); the pack's own item "FSTB bagi 12 dan 18" (recorded).
     const rv = id.river, logs = id.logs;
-    [[logs.x0 + 64, '12 m', 2], [logs.x0 + 160, '18 m', 3]].forEach(([x, t, n]) => { for (let i = 0; i < n; i++) this.tile(x - 32, Y(3) - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); label(this, x, Y(3) - 26 - (n - 1) * 22 - 18, t, 22, 1.6); });   // V2 (L5): a stacked pile on the ground
+    [[logs.x0 + 40, '12 m', 2], [logs.x0 + 112, '18 m', 3]].forEach(([x, t, n]) => { for (let i = 0; i < n; i++) this.tile(x - 32, Y(3) - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); label(this, x, Y(3) - 26 - (n - 1) * 22 - 18, t, 22, 1.6); });   // V2 (L5): a stacked pile on the ground
     this.bridge = new PlankBridge(this, rv.x0, rv.x1, Y(3)); P.push(this.bridge);
-    this.switch2 = new PulseSwitch(this, logs.x0 + 320, Y(3), () => this.work('bridge', this.switch2, planSaw, r => sawVerdict(r.L), (v, r, tries) => {   // work plan: the saw
-      this.solve.bridge(); const it = Hooks.items.byId('T1B2-2.1.3-01');   // the pack's own FSTB 12 and 18 item: the plan applies exactly it, so it still counts as evidence
-      if (it) try { Ask.onResult && Ask.onResult(it, { ok: !!v.best && tries === 1, tries, hints: r.hints, asked: r.hints > 0 }); } catch (e) { console.warn('[denai] recording failed', e); } }));
-    this.solve.bridge = q => { this.bridge.build(q); done('bridge'); };
+    // Worked in the world: the lever sets the plank length; above the logs, each log shows what it would turn into
+    // ("12 m = 4 + 4 + 4 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"). The switch cuts. Any length with nothing left over builds the bridge.
+    const lines = SAW.logs.map((len, i) => label(this, logs.x0 + 110, Y(3) - 150 + i * 26, '', 18, 2.5));
+    const showCut = L => SAW.logs.forEach((len, i) => { const t = sawLine(len, L); lines[i].setText(t).setColor(t.endsWith('✓') ? '#b9f6a0' : '#ffb4a0'); });
+    this.sawDial = new Dial(this, logs.x0 + 192, Y(3), { min: 1, max: SAW.max, value: 1, fmt: L => `${L} m`, onChange: showCut }); showCut(1);
+    label(this, logs.x0 + 320, Y(3) - 84, 'Potong', 20);
+    this.sawTries = 0;
+    this.switch2 = new PulseSwitch(this, logs.x0 + 320, Y(3), sw => {
+      const L = this.sawDial.value, v = sawCut(L); this.sawTries++; this.registry.set('toast', v.text); this.lastPlan = { key: 'bridge', L, ...v };
+      if (!v.ok) { this.bridge.fall(2); this.time.delayedCall(RM() ? 600 : 1600, () => sw.rearm()); return; }
+      this.solve.bridge(); this.sawDial.disable();
+      const it = Hooks.items.byId('T1B2-2.1.3-01');   // the pack's own "FSTB 12 and 18" item: cutting at 6 m on the first try counts as evidence
+      if (it) try { Ask.onResult && Ask.onResult(it, { ok: !!v.best && this.sawTries === 1, tries: this.sawTries, hints: 0, asked: false }); } catch (e) { console.warn('[denai] recording failed', e); }
+    });
+    this.solve.bridge = q => { this.bridge.build(q); if (q) { this.sawDial.to(SAW.best); showCut(SAW.best); this.sawDial.disable(); } done('bridge'); };
     // Zone 3: KSTK platforms over the chasm, each hanging on whole chain tiles from its own floating ledge.
     const ch = id.chasm, top = Y(6), k = id.kstk;
     this.hang = [new HangPlatform(this, ch.x0 + 104, top, top - 228, 4000, 'A · 4 s'), new HangPlatform(this, ch.x0 + 272, top, top - 228, 6000, 'B · 6 s')]; P.push(...this.hang);
     this.canopyBeam(ch, top - 228);   // V2 (L7): both chains hang from one beam on two stone posts
     this.board3 = new Sign(this, k.x0 + 160, Y(6), '? s');   // V2 (L8): one countdown board; A and B carry their period on the platform
-    this.switch3 = new PulseSwitch(this, id.step5.x0 + 96, Y(5), () => this.work('kstk', this.switch3, planKstk, r => kstkVerdict(r.T), (v, r) => { this.kstkT = r.T; this.solve.kstk(); }, (v, r) => { this.kstkT = r.T; this.kstkClock = true; }));   // work plan: the timetable; a wrong plan still sets the clock, so the board calls the wrong moment
-    this.solve.kstk = () => { this.kstkClock = true; done('kstk'); };
+    // Worked in the world: the lever sets the jump clock. The board counts down to that second and says "Lompat!"; at a common multiple
+    // of 4 and 6 both platforms are down together, so the jump works. A wrong second still sets the clock (it calls the wrong moment).
+    this.kstkDial = new Dial(this, id.step5.x0 + 96, Y(5), { min: 1, max: KSTK.max, value: 1, fmt: T => `${T} s`, onChange: T => {
+      this.kstkT = T; this.kstkClock = true; const v = kstkCheck(T); this.registry.set('toast', v.text); if (v.ok) this.solve.kstk(); else this.solved.delete('kstk'); } });
+    this.solve.kstk = q => { if (q) { this.kstkT = KSTK.best; this.kstkDial.to(KSTK.best); } this.kstkClock = true; done('kstk'); };
     // Zone 4a: scale map. The signs show the map's scale and the gap on the map; the answer lays 4 planks of 1 m over the spikes.
     const m = id.market, sc = id.scale;
-    // Planning prototype: no multiple choice. The switch opens a work plan (measure the gap on the map, take planks from the stall);
-    // the world then shows what the plan does: too few planks fall into the spikes, extra planks are left over as waste.
-    this.signScale = new Sign(this, m.x0 + 248, Y(3), '1 cm :\n2 m'); this.signMap = new Sign(this, m.x0 + 320, Y(3), 'jurang\n? m');
+    // Worked in the world: the map sign gives the gap on the map (2 cm) and the scale; the lever sets how many 1 m planks to take;
+    // the switch builds. Too few planks fall into the spikes; too many leave waste on the spikes.
+    this.signScale = new Sign(this, m.x0 + 248, Y(3), '1 cm :\n2 m'); this.signMap = new Sign(this, m.x0 + 320, Y(3), 'jurang\n2 cm');
     this.scaleBridge = new PlankBridge(this, sc.x0, sc.x1, Y(3)); P.push(this.scaleBridge);
-    this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), () => this.work('scale', this.switchS, planSkala, r => skalaVerdict(r.planks), v => this.solve.scale(false, v.waste || 0), (v, r) => this.scaleBridge.fall(r.planks)));
-    this.solve.scale = (q, k = 0) => { this.scaleBridge.build(q); if (k) this.scaleBridge.waste(k); this.signMap.set('4 m ✓'); done('scale'); };
+    this.plankDial = new Dial(this, m.x0 + 120, Y(3), { min: 1, max: SKALA.max, value: 1, fmt: n => `${n} papan` });
+    label(this, m.x0 + 424, Y(3) - 84, 'Bina', 20);
+    this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), sw => {
+      const n = this.plankDial.value, v = skalaCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'scale', planks: n, ...v };
+      if (v.ok) { this.solve.scale(false, v.waste || 0); return; }
+      this.scaleBridge.fall(n); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
+    });
+    this.solve.scale = (q, k = 0) => { this.scaleBridge.build(q); if (k) this.scaleBridge.waste(k); this.plankDial.disable(); if (q) this.plankDial.to(4); this.signMap.set('4 m ✓'); done('scale'); };
     // Zone 4b: the ratio fountain opens the stone gate.
     const f = id.fountain;
     this.signRatio = new Sign(this, f.x0 + 48, Y(3), '1 : 4');
     this.fountain = new Fountain(this, f.x0 + 304, Y(3)); P.push(this.fountain);
-    this.board4 = new Sign(this, f.x0 + 432, Y(3), '3 : ?');
+    this.board4 = new Sign(this, f.x0 + 432, Y(3), '3 : 0');
     this.gate4 = new LockGate(this, f.x1 - 64, Y(3), 4, 'lock_blue');   // V2 (L13)
-    this.switch4 = new PulseSwitch(this, f.x0 + 176, Y(3), () => this.work('fountain', this.switch4, planTank, r => tankVerdict(r.w), () => this.solve.fountain(), () => this.fountain.sputter()));   // work plan: the mixing tank
-    this.solve.fountain = q => { this.fountain.start(q); this.board4.set('3 : 12'); this.gate4.open(q); done('fountain'); };
-    // Zone 5a: the key price 3x + 2 opens the gate of Kenney lock blocks.
+    // Worked in the world: 3 buckets of dye are in the basin; the lever pours water buckets (the board shows dye : water);
+    // the switch on the basin turns the fountain on. Only 3 : 12 (= 1 : 4) makes it rise.
+    this.waterDial = new Dial(this, f.x0 + 176, Y(3), { min: 0, max: TANK.max, value: 0, fmt: w => `${w} baldi`, onChange: w => this.board4.set(`3 : ${w}`) });
+    label(this, f.x0 + 304, Y(3) - 84, 'Hidupkan', 20);
+    this.switch4 = new PulseSwitch(this, f.x0 + 304, Y(3), sw => {
+      const w = this.waterDial.value, v = tankCheck(w); this.registry.set('toast', v.text); this.lastPlan = { key: 'fountain', w, ...v };
+      if (v.ok) { this.solve.fountain(); return; }
+      this.fountain.sputter(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
+    });
+    this.solve.fountain = q => { this.fountain.start(q); this.waterDial.disable(); this.waterDial.to(12); this.board4.set('3 : 12 ✓'); this.gate4.open(q); done('fountain'); };
+    // Zone 5a: the key. A key with x teeth costs 3x + 2 coins; the lock gate shows it needs a 4-tooth key. The lever counts the coins
+    // to pay; the switch pays. Too little: the gate rattles. Exact or more: the gate opens (more gives change back).
     const z5 = id.z5;
-    this.signKey = new Sign(this, z5.x0 + 136, Y(3), '3x + 2'); this.signX = new Sign(this, z5.x0 + 208, Y(3), 'x = ?');
-    this.keyGate = new LockGate(this, z5.x1 - 128, Y(3), 3, 'lock_yellow');   // V2 (L17): ground on both sides of the gate
-    this.switchK = new PulseSwitch(this, z5.x0 + 320, Y(3), () => this.work('key', this.switchK, planKey, r => keyVerdict(r.n, r.pay), () => this.solve.key(), () => this.keyGate.shake && this.keyGate.shake()));   // work plan: order the key
-    this.solve.key = q => { this.keyGate.open(q); this.signX.set('14 ✓'); done('key'); };
+    this.signKey = new Sign(this, z5.x0 + 136, Y(3), '3x+2');
+    this.keyGate = new LockGate(this, z5.x1 - 96, Y(3), 3, 'lock_yellow');   // V2 (L17): ground on both sides of the gate
+    label(this, this.keyGate.x + 32, Y(3) - 3 * 64 - 22, `kunci: x = ${KEY.teeth} gigi`, 18, 2.5);
+    this.payDial = new Dial(this, z5.x0 + 232, Y(3), { min: 0, max: KEY.max, value: 0, fmt: n => `${n} syiling` });
+    label(this, z5.x0 + 368, Y(3) - 84, 'Bayar', 20);
+    this.switchK = new PulseSwitch(this, z5.x0 + 368, Y(3), sw => {
+      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v };
+      if (v.ok) { this.solve.key(); return; }
+      this.keyGate.shake(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
+    });
+    this.solve.key = q => { this.keyGate.open(q); this.payDial.disable(); if (q) this.payDial.to(14); done('key'); };
     // Zone 5b: the balance lowers the drawbridge over the moat
     const bl = id.balance, mt = id.moat;
     // worked in the world: tap a weight (or hit a side) to take it off; the switch puts every weight back
@@ -300,7 +333,9 @@ export class ZonesScene extends GroveScene {
     this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), sw => { this.balance.reset(); this.time.delayedCall(RM() ? 300 : 700, () => sw.rearm()); });
     label(this, bl.x1 - 32, Y(4) - 84, '↺', 26);
     this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); if (!q) this.registry.set('toast', `x + 3 − 3 = 8 − 3, jadi x = 5. Neraca seimbang!`); done('balance'); };
-    this.switches = { gate1: this.switch1, bridge: this.switch2, kstk: this.switch3, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
+    this.switches = { bridge: this.switch2, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
+    Object.values(this.switches).forEach(sw => tap(sw.spr, () => sw.hit(1, 0, 'tap')));   // a tap works like a hit
+    this.dials = [...this.liftLevers, this.sawDial.lever, this.kstkDial.lever, this.plankDial.lever, this.waterDial.lever, this.payDial.lever];
   }
 
   levelText(L) { return (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m'; }

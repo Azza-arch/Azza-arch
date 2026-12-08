@@ -6,7 +6,10 @@ import { RM } from '../../runtime/motion.js';
 
 export const FH = '"Baloo 2", "Nunito Sans", system-ui, sans-serif';
 const T = (s, x, y, f, d = 2) => s.add.image(x - 0.64, y - 0.64, 'tiles', f).setOrigin(0).setScale(R * 1.02).setDepth(d);   // one 64 px tile, top-left at (x, y)
-export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6, resolution: 2 }).setOrigin(0.5).setDepth(d);
+export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6, resolution: 2, padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(d);
+
+// Tap (or click) a world object: the same as hitting it. The tap does not reach the game behind it.
+export const tap = (o, fn) => o.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); fn(); });
 
 // A Kenney wooden sign with a short text on its board.
 export class Sign {
@@ -48,6 +51,7 @@ export class Lever {
     Object.assign(this, { s, x, y: gy, dead: false, onHit, at: -1e9, enabled: true, flip: false, hits: 0 });
     this.spr = s.add.image(x, gy, 'tiles', 'lever_left').setOrigin(0.5, 1).setScale(R).setDepth(6);
     this.tag = label(s, x, gy - 84, text);
+    tap(this.spr, () => this.hit()); tap(this.tag, () => this.hit());   // a tap works as well as a bolt or a melee hit
     s.targets.push(this); s.pickups.push(this);
   }
   rect() { return this._r || (this._r = new Phaser.Geom.Rectangle(this.x - 30, this.y - 70, 60, 74)); }
@@ -58,6 +62,19 @@ export class Lever {
   }
   disable() { this.enabled = false; this.spr.setFrame('lever'); this.tag.setAlpha(0.45); }
   update() {}
+}
+
+// A lever that sets a number: every hit or tap moves it one step up (after the last value it goes back to the first).
+// Its label shows the value, so the child sees the plan before trying it.
+export class Dial {
+  constructor(s, x, gy, { min = 0, max = 9, value = min, fmt = String, onChange } = {}) {
+    Object.assign(this, { min, max, value, fmt, onChange, set: false });
+    this.lever = new Lever(s, x, gy, fmt(value), () => { this.value = this.value >= this.max ? this.min : this.value + 1; this.set = true; this.show(); this.onChange && this.onChange(this.value); });
+    this.x = x;
+  }
+  show() { this.lever.tag.setText(this.fmt(this.value)); }
+  to(v) { this.value = v; this.show(); }
+  disable() { this.lever.disable(); }
 }
 
 // A gate of Kenney lock blocks (as in the Kenney sample). Same interface as RootGate: light(), open(quiet), close(), isOpen.
@@ -180,6 +197,7 @@ export class PlankBridge {
   setSolid(on) { const w = this.s.physics.world, b = this.r.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
   build(quiet) {
     if (this.built) return; this.built = true; this.setSolid(true); const s = this.s;
+    if (this.fallT) this.fallT.remove(false); this.planks.forEach(p => { s.tweens.killTweensOf(p); p.setAngle(0).setAlpha(1); p.y = this.y - 1 - 0.64; });   // a failed try may still be falling
     this.planks.forEach((p, i) => {
       if (quiet || RM()) { p.setVisible(true); return; }
       s.time.delayedCall(i * 260, () => { const y = p.y; p.setVisible(true).setAlpha(0); p.y = y - 40; s.tweens.add({ targets: p, y, alpha: 1, duration: 240, ease: 'Back.easeOut' }); s.sfx('bump', 0.4); s.fx.dust.explode(3, p.x + 32, this.y); });
@@ -189,10 +207,10 @@ export class PlankBridge {
   fall(n) {
     const s = this.s, ps = this.planks.slice(0, Math.min(n, this.planks.length - 1)), y0 = this.y - 1 - 0.64;
     ps.forEach(p => { s.tweens.killTweensOf(p); p.setVisible(true).setAlpha(1).setAngle(0); p.y = y0; });
-    if (RM()) { s.time.delayedCall(900, () => ps.forEach(p => p.setVisible(false))); return; }
+    if (RM()) { this.fallT = s.time.delayedCall(900, () => ps.forEach(p => p.setVisible(false))); return; }
     ps.forEach((p, i) => { const y = p.y; p.setAlpha(0); p.y = y - 40; s.tweens.add({ targets: p, y, alpha: 1, duration: 220, delay: i * 200, ease: 'Back.easeOut' }); });
-    s.time.delayedCall(ps.length * 200 + 600, () => { s.sfx('bump', 0.5); s.shake(0.004, 160);
-      ps.forEach((p, i) => s.tweens.add({ targets: p, y: p.y + 150, angle: (i % 2 ? 1 : -1) * (20 + i * 8), alpha: 0, duration: 520, delay: (ps.length - 1 - i) * 90, ease: 'Quad.easeIn', onComplete: () => { p.setVisible(false).setAngle(0).setAlpha(1); p.y = y0; } })); });
+    this.fallT = s.time.delayedCall(ps.length * 200 + 600, () => { s.sfx('bump', 0.5); s.shake(0.004, 160);
+      ps.forEach((p, i) => s.tweens.add({ targets: p, y: p.y + 150, angle: (i % 2 ? 1 : -1) * (20 + i * 8), alpha: 0, duration: 520, delay: (ps.length - 1 - i) * 90, ease: 'Quad.easeIn', onComplete: () => { if (this.built) return; p.setVisible(false).setAngle(0).setAlpha(1); p.y = y0; } })); });
   }
   // Planning prototype: planks left over after an over-sized plan tumble off the far end and lie on the spikes below: waste you can see.
   waste(k) {

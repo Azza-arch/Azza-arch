@@ -25,12 +25,10 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
     await page.waitForSelector('.dialog--q [data-act=next]', { timeout: 10000 }); await page.click('.dialog--q [data-act=next]');
     await until(() => !document.querySelector('.dialog--q')); return qid;
   };
-  // work plans: hit the switch, wait for the sheet, press the plan's buttons, build; returns once the sheet is closed
-  const work = async (sw, id, acts) => {
-    await ev(n => window.__arena[n].hit(1, 1, 'blast'), sw); await page.waitForSelector(`.dialog--plan[data-plan=${id}]`, { timeout: 10000 });
-    for (const [act, n] of acts) for (let i = 0; i < n; i++) await page.click(`.dialog--plan [data-act="${act}"]`);
-    await page.click('.dialog--plan [data-act=build]'); await until(() => !document.querySelector('.dialog--plan'));
-  };
+  // world puzzles (no dialogs): a dial lever steps its value on every hit; set it to v, then press the puzzle's switch
+  const dial = async (d, v) => { for (let i = 0; i < 30 && (await ev(n => window.__arena[n].value, d)) !== v; i++) { await ev(n => { const l = window.__arena[n].lever; l.at = -1e9; l.hit(); }, d); await page.waitForTimeout(20); } return ev(n => window.__arena[n].value, d); };
+  const press = sw => ev(n => window.__arena[n].hit(1, 1, 'blast'), sw);
+  const noDialog = () => ev(() => !document.querySelector('.dialog--plan, .dialog--q'));
   const rearmed = sw => until(n => !window.__arena[n].lit, sw, 5000);
   const profile = () => ev(() => JSON.parse(localStorage.getItem('denai-unified-v1') || '{}'));
 
@@ -74,21 +72,22 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(marks === 'lookout,bridge,canopy,stall,arch arch 15', 'rule 6: one landmark per zone, from Kenney tiles (lookout, river crossing, canopy, market stall, throne arch)', marks);
   ok(L.parts.find(p => p.id === 'arena').x0 <= 8700, 'rule C: the map is shorter (about 8,600 px to the arena, was 9,500)', String(L.parts.find(p => p.id === 'arena').x0));
   const spc = await ev(() => { const a = window.__arena, touch = [], signs = [];
-    Object.entries(a.switches).forEach(([k, s]) => touch.push(['switch ' + k, s.x])); a.levers.forEach((l, i) => touch.push(['lever ' + i, l.x]));
+    Object.entries(a.switches).forEach(([k, s]) => touch.push(['switch ' + k, s.x])); a.levers.forEach((l, i) => touch.push(['lever ' + i, l.x])); a.dials.forEach((l, i) => touch.push(['dial ' + i, l.x]));
     touch.push(['spring', a.spring.x], ['ladder', a.ladder.x], ['gate1', a.gate1.x + 32], ['gate4', a.gate4.x + 32], ['keyGate', a.keyGate.x + 32]); a.cps.forEach((c, i) => touch.push(['cp ' + i, c.x]));
-    ['board1', 'board3', 'signScale', 'signMap', 'signRatio', 'board4', 'signKey', 'signX'].forEach(k => signs.push([k, a[k].spr.x]));
+    ['board1', 'board3', 'signScale', 'signMap', 'signRatio', 'board4', 'signKey'].forEach(k => signs.push([k, a[k].spr.x]));
     touch.sort((p, q) => p[1] - q[1]); const close = [];
     touch.forEach((t, i) => { const n = touch[i + 1]; if (n && n[1] - t[1] < 128) close.push(t[0] + '~' + n[0] + ' ' + Math.round(n[1] - t[1])); });
     signs.forEach(([k, x]) => touch.forEach(t => { if (Math.abs(t[1] - x) < 96) close.push(k + '~' + t[0] + ' ' + Math.round(Math.abs(t[1] - x))); }));
     return { n: touch.length, close }; });
   ok(spc.close.length === 0, 'rule E: things the player touches stand at least 2 tiles (128 px) apart; signs at least 96 px from them', spc.close.length ? spc.close.join(', ') : spc.n + ' objects');
 
-  // ---- Zone 1: integer gate (pack item, recorded)
-  await put(await ev(() => window.__arena.switch1.x - 60), 340);
-  await work('switch1', 'lift', [['down', 1]]);
-  ok(!(await ev(() => window.__arena.gate1.isOpen)) && await rearmed('switch1'), 'M6 Zone 1 lift: a trip that stops at −3 does not reach the key; the switch re-arms');
-  await work('switch1', 'lift', [['down', 2], ['up', 1]]);
-  ok(await until(() => window.__arena.gate1.isOpen, null, 3000) && (await ev(() => window.__arena.lastPlan.moves.join(','))) === '-3,-3,2', 'M6 Zone 1 lift: −3 −3 +2 = −4 fetches the key and the gate opens');
+  // ---- Zone 1: the mine lift (integers), worked in the world: ▼ 3 and ▲ 2 levers, the key is on floor −4
+  await put(await ev(() => window.__arena.liftLevers[0].x + 60), 340);
+  const lift = async i => { await ev(i => { const l = window.__arena.liftLevers[i]; l.at = -1e9; l.hit(); }, i); await page.waitForTimeout(120); return ev(() => window.__arena.floor); };
+  let fl = await lift(1); ok(fl === 0 && !(await ev(() => window.__arena.gate1.isOpen)), 'M6 Zone 1 lift: it cannot go above floor 0 (it stays there)', String(fl));
+  fl = await lift(0); ok(fl === -3 && !(await ev(() => window.__arena.gate1.isOpen)) && await noDialog(), 'M6 Zone 1 lift: ▼ 3 takes it to −3, in the world (no dialog); the gate stays shut', String(fl));
+  fl = await lift(0); fl = await lift(1);
+  ok(fl === -4 && await until(() => window.__arena.gate1.isOpen, null, 3000), 'M6 Zone 1 lift: 0 − 3 − 3 + 2 = −4 fetches the key and the gate opens', String(fl));
   // ---- Zone 1: water gauge
   const lv = await ev(() => window.__arena.levers.map(l => l.x));
   await put(lv[0] + 60, 260);
@@ -118,10 +117,12 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const rv = L.parts.find(p => p.id === 'river');
   ok(!(await ev(() => window.__arena.bridge.r.body.enable)), 'M6 Zone 2: no bridge before the answer');
   await put(await ev(() => window.__arena.switch2.x - 50), 200);
-  await work('switch2', 'saw', []);   // 4 m: 18 m leaves 2 m
-  ok(!(await ev(() => window.__arena.bridge.built)) && await rearmed('switch2'), 'M6 Zone 2 saw: 4 m planks leave an offcut, so no bridge yet');
-  await work('switch2', 'saw', [['len-plus', 2]]); const q2 = 'T1B2-2.1.3-01';
-  ok(q2 === 'T1B2-2.1.3-01' && await until(() => window.__arena.bridge.built && window.__arena.bridge.planks.every(p => p.visible), null, 4000), 'M6 Zone 2 saw: 6 m planks, no offcut: the bridge of 5 equal planks', q2);
+  await dial('sawDial', 4); const lines4 = await ev(() => window.__arena.children.list.filter(o => o.type === 'Text' && /^1[28] m = /.test(o.text)).map(o => o.text).sort());
+  ok(JSON.stringify(lines4) === JSON.stringify(['12 m = 4 + 4 + 4 ✓', '18 m = 4 + 4 + 4 + 4 + baki 2 ✗']), 'M6 Zone 2 saw: the logs show what 4 m pieces leave (18 m has 2 m over)', lines4.join(' | '));
+  await press('switch2');
+  ok(!(await ev(() => window.__arena.bridge.built)) && await noDialog() && await rearmed('switch2'), 'M6 Zone 2 saw: cutting with an offcut builds no bridge; the switch re-arms');
+  await dial('sawDial', 6); await press('switch2'); const q2 = 'T1B2-2.1.3-01';
+  ok(await until(() => window.__arena.bridge.built && window.__arena.bridge.planks.every(p => p.visible), null, 4000), 'M6 Zone 2 saw: 6 m pieces, no offcut: the bridge is built');
   ok(((await profile()).mastery['NUM.HCF.LCM'] || { evidence: [] }).evidence.some(e => e.item === q2), 'M6 Zone 2: the plan is recorded as evidence for the pack item (NUM.HCF.LCM)');
   await put((rv.x0 + rv.x1) / 2, rv.bank - 80); await page.waitForTimeout(900);
   const onBr = await ev(() => { const P = window.__arena.player; return { dead: P.dead, bottom: Math.round(P.b.bottom), x: Math.round(P.b.center.x) }; });
@@ -139,10 +140,10 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   await until(d => { const a = window.__arena; return a.hang[0].p.y === d || a.player.dead; }, A.down, 6000); await page.waitForTimeout(300);
   const ride1 = await ev(() => { const a = window.__arena; return { bottom: a.player.b.bottom, py: a.hang[0].p.y, top: a.hang[0].p.top, dead: a.player.dead }; });
   ok(Math.abs(ride0 - A.y) < 6 && !ride1.dead && Math.abs(ride1.bottom - ride1.top) < 6 && ride1.py === A.down, 'M6 Zone 3: platform A carries the player down to the bank level', `${Math.round(ride0)} -> ${Math.round(ride1.bottom)}`);
-  await put(await ev(() => window.__arena.switch3.x - 50), 80); await work('switch3', 'kstk', [['jump-plus', 7]]);
-  ok(!(await ev(() => window.__arena.solved.has('kstk'))) && (await ev(() => window.__arena.kstkT)) === 8 && await rearmed('switch3'), 'M6 Zone 3 timetable: jumping at 8 s is not together (only A); unsolved, switch re-arms');
-  await work('switch3', 'kstk', [['jump-plus', 11]]); const q3 = 'DUNIA-KSTK';
-  ok(q3 === 'DUNIA-KSTK' && await until(() => /^(\d+ s|Lompat!)$/.test(window.__arena.board3.txt.text) && window.__arena.solved.has('kstk') && window.__arena.kstkT === 12, null, 3000), 'M6 Zone 3 timetable: 12 s (LCM of 4 and 6) sets the jump clock', await ev(() => window.__arena.board3.txt.text));
+  await put(await ev(() => window.__arena.kstkDial.x - 50), 80); await dial('kstkDial', 8);
+  ok(!(await ev(() => window.__arena.solved.has('kstk'))) && (await ev(() => window.__arena.kstkT)) === 8 && await noDialog(), 'M6 Zone 3 jump clock: 8 s is not together (only A); the board counts to the wrong moment', String(await ev(() => window.__arena.kstkT)));
+  await dial('kstkDial', 12);
+  ok(await until(() => /^(\d+ s|Lompat!)$/.test(window.__arena.board3.txt.text) && window.__arena.solved.has('kstk') && window.__arena.kstkT === 12, null, 3000), 'M6 Zone 3 jump clock: 12 s, A and B together; the board counts down to it');
   ok(!JSON.stringify((await profile()).mastery).includes('DUNIA-'), 'M6: world questions are not recorded as mastery evidence');
   // water: falling in sends the player back to the checkpoint
   const d0 = await ev(() => window.__arena.registry.get('deaths') || 0);
@@ -152,39 +153,35 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   // ---- Zone 4: scale map lays 4 planks over the spikes
   await page.waitForTimeout(1500);
   ok(!(await ev(() => window.__arena.scaleBridge.r.body.enable)), 'M6 Zone 4: no planks over the scale gap before the answer');
-  // planning prototype: the switch opens a work plan (ruler on the map, planks from the stall), not a multiple-choice question
-  const plan = async n => {
-    await put(await ev(() => window.__arena.switchS.x - 40), 200); await ev(() => window.__arena.switchS.hit(1, 1, 'blast'));
-    await page.waitForSelector('.dialog--plan[data-plan=skala]', { timeout: 10000 });
-    await page.focus('[data-ruler]'); for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');   // line the ruler up with the gap (0 at 3 cm)
-    for (let i = 1; i < n; i++) await page.click('[data-act=plus]');
-    const shown = await page.getAttribute('[data-planks]', 'data-planks'); await page.click('[data-act=build]');
-    await until(() => !document.querySelector('.dialog--plan')); return +shown;
-  };
-  const short = await plan(3);
-  ok(short === 3 && !(await ev(() => window.__arena.scaleBridge.built)) && await until(() => window.__arena.scaleBridge.planks.every(p => !p.visible), null, 5000) && !(await ev(() => window.__arena.scaleBridge.r.body.enable)),
-    'M6 Zone 4 plan: 3 planks (3 m) is too short; they fall and there is still no bridge', String(short));
-  await until(() => !window.__arena.switchS.lit, null, 4000);
-  const exact = await plan(4);
-  ok(exact === 4 && await until(() => window.__arena.scaleBridge.built && window.__arena.scaleBridge.planks.length === 4 && window.__arena.scaleBridge.planks.every(p => p.visible), null, 4000) && (await ev(() => window.__arena.lastPlan.tries)) === 2,
-    'M6 Zone 4 plan: measure 2 cm, 1 cm : 2 m → 4 m; four planks build the bridge', String(exact));
-  const sg = L.parts.find(p => p.id === 'scale'); await put((sg.x0 + sg.x1) / 2, sg.bank - 80); await page.waitForTimeout(900);
+  await put(await ev(() => window.__arena.switchS.x - 40), 200);
+  await dial('plankDial', 3); await press('switchS');
+  ok(!(await ev(() => window.__arena.scaleBridge.built)) && await noDialog() && await until(() => window.__arena.scaleBridge.planks.every(p => !p.visible), null, 5000) && !(await ev(() => window.__arena.scaleBridge.r.body.enable)),
+    'M6 Zone 4 scale: 3 planks (3 m) is too short; they fall and there is still no bridge');
+  await rearmed('switchS'); await dial('plankDial', 4); await press('switchS');
+  ok(await until(() => window.__arena.scaleBridge.built && window.__arena.scaleBridge.planks.length === 4 && window.__arena.scaleBridge.planks.every(p => p.visible), null, 4000),
+    'M6 Zone 4 scale: 2 cm × 2 = 4 m; four planks build the bridge');
+  const sg = L.parts.find(p => p.id === 'scale'); await put((sg.x0 + sg.x1) / 2, sg.bank - 80); await page.waitForTimeout(1500);
   ok(await ev(b => { const P = window.__arena.player; return !P.dead && Math.abs(P.b.bottom - b) < 4; }, sg.bank), 'M6 Zone 4: the player stands on the planks over the spikes');
   // ---- Zone 4: ratio fountain opens the stone gate
-  await put(await ev(() => window.__arena.switch4.x - 30), 200); await work('switch4', 'tank', [['water-plus', 4]]);
-  ok(!(await ev(() => window.__arena.fountain.on)) && await rearmed('switch4'), 'M6 Zone 4 tank: 3 : 4 is too thick; the fountain sputters and the gate stays shut');
-  await work('switch4', 'tank', [['water-plus', 12]]); const q4 = 'DUNIA-NISBAH';
-  ok(q4 === 'DUNIA-NISBAH' && await until(() => window.__arena.fountain.on && window.__arena.gate4.isOpen, null, 3000), 'M6 Zone 4 tank: 3 : 12 = 1 : 4; the fountain runs and the gate opens');
+  await put(await ev(() => window.__arena.waterDial.x - 30), 200); await dial('waterDial', 4);
+  ok((await ev(() => window.__arena.board4.txt.text)) === '3 : 4', 'M6 Zone 4 tank: the board shows dye : water as the lever pours', await ev(() => window.__arena.board4.txt.text));
+  await press('switch4');
+  ok(!(await ev(() => window.__arena.fountain.on)) && await noDialog() && await rearmed('switch4'), 'M6 Zone 4 tank: 3 : 4 is too thick; the fountain sputters and the gate stays shut');
+  await dial('waterDial', 12); await press('switch4');
+  ok(await until(() => window.__arena.fountain.on && window.__arena.gate4.isOpen, null, 3000), 'M6 Zone 4 tank: 3 : 12 = 1 : 4; the fountain runs and the gate opens');
   // ---- Zone 5: the key price 3x + 2 opens the lock gate
   ok(!(await ev(() => window.__arena.keyGate.isOpen)), 'M6 Zone 5: the lock gate is shut before the answer');
-  await put(await ev(() => window.__arena.switchK.x - 40), 200); await work('switchK', 'key', [['teeth-plus', 2], ['pay-plus', 20]]);
-  ok(!(await ev(() => window.__arena.keyGate.isOpen)) && await rearmed('switchK'), 'M6 Zone 5 key: a 3-tooth key does not fit the 4 pins; the gate stays shut');
-  await work('switchK', 'key', [['teeth-plus', 3], ['pay-plus', 14]]); const qk = 'DUNIA-HARGA';
-  ok(qk === 'DUNIA-HARGA' && await until(() => window.__arena.keyGate.isOpen && !window.__arena.keyGate.r.body.enable, null, 3000), 'M6 Zone 5 key: 4 teeth for 4 pins, pay 3(4) + 2 = 14; the lock gate opens', qk);
+  await put(await ev(() => window.__arena.switchK.x - 40), 200); await dial('payDial', 12); await press('switchK');
+  ok(!(await ev(() => window.__arena.keyGate.isOpen)) && await noDialog() && await rearmed('switchK'), 'M6 Zone 5 key: 12 coins is not enough for 3(4) + 2; the gate stays shut');
+  await dial('payDial', 14); await press('switchK');
+  ok(await until(() => window.__arena.keyGate.isOpen && !window.__arena.keyGate.r.body.enable, null, 3000), 'M6 Zone 5 key: pay 3(4) + 2 = 14; the lock gate opens');
   // ---- Zone 5: balance lowers the drawbridge
   ok(!(await ev(() => window.__arena.drawbridge.r.body.enable)), 'M6 Zone 5: the drawbridge is up before the answer');
   // worked in the world: no dialog; take weights off the seesaw (a side hit = a tap), the switch puts them back
-  const take = async k => { await ev(k => window.__arena.balance.sides[k === 'l' ? 0 : 1].hit(), k); await page.waitForTimeout(300); };
+  const take = async k => {   // one weight off side k (a side hit = a tap); retries if the hit landed inside the 250 ms cooldown
+    const n0 = await ev(k => window.__arena.balance[k], k);
+    for (let i = 0; i < 6 && (await ev(k => window.__arena.balance[k], k)) === n0; i++) { await ev(k => { const B = window.__arena.balance; B.at = -1e9; B.sides[k === 'l' ? 0 : 1].hit(); }, k); await page.waitForTimeout(80); }
+  };
   await put(await ev(() => window.__arena.balance.x - 150), 140); await take('l');
   const tip = await ev(() => { const B = window.__arena.balance; return { l: B.l, r: B.r, angle: B.c.angle, eq: B.eq.text, dialog: !!document.querySelector('.dialog--plan') }; });
   ok(tip.l === 2 && tip.r === 8 && !tip.dialog && !(await ev(() => window.__arena.drawbridge.down)) && await until(() => window.__arena.balance.c.angle > 1, null, 2000), 'M6 Zone 5 balance: taking from one side tips it, in the world (no dialog); the drawbridge stays up', JSON.stringify(tip));
