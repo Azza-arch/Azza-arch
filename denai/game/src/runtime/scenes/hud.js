@@ -24,14 +24,14 @@ export class HUDScene extends Phaser.Scene {
     this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
     this.runeSlots = [['runeA', 'hud_key_blue'], ['runeB', 'hud_key_yellow']].map(([k, f], i) => ({ k, img: this.add.image(14 + i * 46, 50, 'tiles', f).setOrigin(0).setScale(R * 0.62).setTint(0x8a8a8a).setAlpha(0.35) }));
     this.toast = tx(W / 2, 96, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
-    // Mission card (DENAI map): what the puzzle here wants, how to work it, where the plan stands, the stars still to win, a hint
+    // Mission card (DENAI map): what the puzzle here wants, how to work it, where the plan stands, a hint
     const MW = 500; this.mis = this.add.container(W / 2 - 34, 6).setVisible(false).setDepth(5); this.misData = undefined;
     // same look as the zone name card: cream paper, rounded corners, a border and a bottom lip in the zone's colour, dark ink
     this.misG = this.add.graphics(); this.misBg = this.add.rectangle(0, 0, MW, 100, 0x000000, 0).setOrigin(0.5, 0);   // misBg: the tap area
     const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 16, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
-    this.misTitle = mt(7, 19, '#2F2A26', '800', FH); this.misStars = tx(MW / 2 - 14, 5, '', { fontFamily: FH, fontSize: '21px', fontStyle: '800', color: '#F5B82E', stroke: '#8B4A25', strokeThickness: 2 }).setOrigin(1, 0);
+    this.misTitle = mt(7, 19, '#2F2A26', '800', FH);
     this.misGoal = mt(0, 18, '#4A433C', '700'); this.misHow = mt(0, 16, '#6B6158', '700'); this.misNow = mt(0, 20, '#1B6AAE', '800', FH); this.misHint = mt(0, 16, '#8B4A25', '800');
-    this.mis.add([this.misG, this.misBg, this.misTitle, this.misStars, this.misGoal, this.misHow, this.misNow, this.misHint]);
+    this.mis.add([this.misG, this.misBg, this.misTitle, this.misGoal, this.misHow, this.misNow, this.misHint]);
     this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openMission(); });
     this.bossBar = this.add.container(0, 0).setVisible(false);
     this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
@@ -71,7 +71,7 @@ export class HUDScene extends Phaser.Scene {
   }
 
   // Mission card: full (goal + state + hint) when the player arrives, when a hint appears or when tapped; after 5 s it folds to
-  // one line (title · state · stars) so the screen stays clear.
+  // one line (title · state) so the screen stays clear.
   showMission(m) {
     const prev = this.misShown; this.misShown = m;
     if (!m) { this.misOpenUntil = 0; this.layMission(); return; }
@@ -82,7 +82,7 @@ export class HUDScene extends Phaser.Scene {
   layMission() {
     const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
     const open = this.time.now < this.misOpenUntil;
-    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}`); this.misStars.setText(m.stars || '');
+    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}`);
     let y = this.misTitle.y + this.misTitle.height + 2;
     [this.misGoal, this.misNow, this.misHint].forEach(t => t.setVisible(open)); this.misHow.setVisible(false);
     if (open) {

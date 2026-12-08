@@ -239,7 +239,7 @@ export class ZonesScene extends GroveScene {
     this.liftLevers = [new Lever(this, gt.x0 + 32, Y(1), '▼ 3', () => move(LIFT.down)), new Lever(this, gt.x0 + 160, Y(1), '▲ 2', () => move(LIFT.up))];
     this.solve.gate1 = q => {
       this.floor = LIFT.key; showFloor(); this.liftLevers.forEach(l => l.disable());
-      if (!q && !RM()) { const k = this.add.image(fx, fy(LIFT.key), 'tiles', 'key_red').setScale(R).setDepth(6); this.tweens.add({ targets: k, x: this.gate1.x + 32, y: Y(1) - 140, duration: 600, ease: 'Quad.easeOut', onComplete: () => { k.destroy(); this.gate1.open(false); } }); this.registry.set('toast', `Tingkat −4: kunci diambil! ${this.starText('gate1')}`); }
+      if (!q && !RM()) { const k = this.add.image(fx, fy(LIFT.key), 'tiles', 'key_red').setScale(R).setDepth(6); this.tweens.add({ targets: k, x: this.gate1.x + 32, y: Y(1) - 140, duration: 600, ease: 'Quad.easeOut', onComplete: () => { k.destroy(); this.gate1.open(false); } }); this.registry.set('toast', `Tingkat −4: kunci diambil!`); }
       else this.gate1.open(q);
       done('gate1');
     };
@@ -263,7 +263,7 @@ export class ZonesScene extends GroveScene {
     label(this, logs.x0 + 320, Y(3) - 84, 'Potong', 20);
     this.sawTries = 0;
     this.switch2 = new PulseSwitch(this, logs.x0 + 320, Y(3), sw => {
-      const L = this.sawDial.value, v = sawCut(L); this.sawTries++; this.registry.set('toast', v.ok ? `${v.text} ${this.starText('bridge')}` : v.text); this.lastPlan = { key: 'bridge', L, ...v };
+      const L = this.sawDial.value, v = sawCut(L); this.sawTries++; this.registry.set('toast', v.text); this.lastPlan = { key: 'bridge', L, ...v };
       if (!v.ok) { this.miss('bridge'); this.bridge.fall(2); this.time.delayedCall(RM() ? 600 : 1600, () => sw.rearm()); return; }
       this.solve.bridge(); this.sawDial.disable();
       const it = Hooks.items.byId('T1B2-2.1.3-01');   // the pack's own "FSTB 12 and 18" item: cutting at 6 m on the first try counts as evidence
@@ -289,7 +289,7 @@ export class ZonesScene extends GroveScene {
     this.plankDial = new Dial(this, m.x0 + 120, Y(3), { min: 1, max: SKALA.max, value: 1, fmt: n => `${n} papan` });
     label(this, m.x0 + 424, Y(3) - 84, 'Bina', 20);
     this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), sw => {
-      const n = this.plankDial.value, v = skalaCheck(n); this.registry.set('toast', v.ok ? `${v.text} ${this.starText('scale')}` : v.text); this.lastPlan = { key: 'scale', planks: n, ...v };
+      const n = this.plankDial.value, v = skalaCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'scale', planks: n, ...v };
       if (v.ok) { this.solve.scale(false, v.waste || 0); return; }
       this.miss('scale'); this.scaleBridge.fall(n); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
     });
@@ -305,7 +305,7 @@ export class ZonesScene extends GroveScene {
     this.waterDial = new Dial(this, f.x0 + 176, Y(3), { min: 0, max: TANK.max, value: 0, fmt: w => `${w} baldi`, onChange: w => this.board4.set(`3 : ${w}`) });
     label(this, f.x0 + 304, Y(3) - 84, 'Hidupkan', 20);
     this.switch4 = new PulseSwitch(this, f.x0 + 304, Y(3), sw => {
-      const w = this.waterDial.value, v = tankCheck(w); this.registry.set('toast', v.ok ? `${v.text} ${this.starText('fountain')}` : v.text); this.lastPlan = { key: 'fountain', w, ...v };
+      const w = this.waterDial.value, v = tankCheck(w); this.registry.set('toast', v.text); this.lastPlan = { key: 'fountain', w, ...v };
       if (v.ok) { this.solve.fountain(); return; }
       this.miss('fountain'); this.fountain.sputter(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
     });
@@ -319,7 +319,7 @@ export class ZonesScene extends GroveScene {
     this.payDial = new Dial(this, z5.x0 + 232, Y(3), { min: 0, max: KEY.max, value: 0, fmt: n => `${n} syiling` });
     label(this, z5.x0 + 368, Y(3) - 84, 'Bayar', 20);
     this.switchK = new PulseSwitch(this, z5.x0 + 368, Y(3), sw => {
-      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.ok ? `${v.text} ${this.starText('key')}` : v.text); this.lastPlan = { key: 'key', pay: n, ...v };
+      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v };
       if (v.ok) { this.solve.key(); return; }
       this.miss('key'); this.keyGate.shake(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
     });
@@ -332,7 +332,7 @@ export class ZonesScene extends GroveScene {
     for (let k = 1; k <= 5; k++) this.tile(mt.x1, Y(4) - k * 64, k === 5 ? 'terrain_stone_vertical_top' : 'terrain_stone_vertical_middle', 2.1);   // V2 (L18): the gatehouse post the raised bridge stands against
     this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), sw => { this.miss('balance'); this.balance.reset(); this.time.delayedCall(RM() ? 300 : 700, () => sw.rearm()); });
     label(this, bl.x1 - 32, Y(4) - 84, '↺', 26);
-    this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); if (!q) this.registry.set('toast', `x + 3 − 3 = 8 − 3, jadi x = 5 ${this.starText('balance')}`); done('balance'); };
+    this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); if (!q) this.registry.set('toast', `x + 3 − 3 = 8 − 3, jadi x = 5`); done('balance'); };
     this.switches = { bridge: this.switch2, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
     Object.values(this.switches).forEach(sw => tap(sw.spr, () => sw.hit(1, 0, 'tap')));   // a tap works like a hit
     this.dials = [...this.liftLevers, this.sawDial.lever, this.kstkDial.lever, this.plankDial.lever, this.waterDial.lever, this.payDial.lever];
@@ -341,7 +341,7 @@ export class ZonesScene extends GroveScene {
     // After two tries that did not work, a hint line appears.
     const B = this.balance, pv = id.pool;
     this.missions = [
-      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong', goal: 'Bawa lif ke tingkat −4 untuk ambil kunci.', how: 'Tuil ▼ turun 3 · tuil ▲ naik 2 · kurang gerakan, lebih ★', hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'} · gerakan: ${this.liftMoves || 0}` },
+      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong', goal: 'Bawa lif ke tingkat −4 untuk ambil kunci.', how: 'Tuil ▼ turun 3 · tuil ▲ naik 2', hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'} · gerakan: ${this.liftMoves || 0}` },
       { key: 'pool', x0: lv.x0, x1: pv.x1, title: 'Paras air', goal: 'Naikkan air ke 0 m supaya rakit sama tinggi dengan tebing.', how: 'Tuil +2 naik 2 m · tuil −3 turun 3 m', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
       { key: 'bridge', x0: logs.x0, x1: rv.x1, title: 'Jambatan kayu', goal: 'Potong kayu 12 m & 18 m jadi papan SAMA panjang, tiada baki. Papan paling panjang!', how: 'Tuil: panjang papan · suis Potong: cuba', hint: 'Cari nombor terbesar yang membahagi 12 dan 18 tanpa baki (FSTB).', now: () => `Panjang papan: ${this.sawDial.value} m` },
       { key: 'kstk', x0: id.step5.x0, x1: ch.x1, title: 'Platform gaung', goal: 'A turun setiap 4 s, B setiap 6 s. Lompat bila kedua-duanya turun serentak.', how: 'Tuil: set jam · tunggu "Lompat!" pada papan', hint: 'Gandaan 4: 4, 8, 12 … Gandaan 6: 6, 12 … Mana yang sama?', now: () => this.kstkClock ? `Jam lompat: ${this.kstkT} s` : 'Jam lompat belum diset', done: () => false },
@@ -355,12 +355,10 @@ export class ZonesScene extends GroveScene {
 
   levelText(L) { return (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m'; }
   miss(k) { this.wrong[k] = (this.wrong[k] || 0) + 1; }
-  stars(k) { const w = k === 'gate1' ? Math.max(0, Math.ceil(((this.liftMoves || 3) - 3) / 2)) : (this.wrong[k] || 0); return Math.max(1, 3 - w); }
-  starText(k) { const n = this.stars(k); return '★'.repeat(n) + '☆'.repeat(3 - n); }
   missionTick() {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
-    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, how: m.how, now: m.now(), stars: m.key === 'pool' || m.key === 'kstk' ? '' : this.starText(m.key), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
+    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
   onLevel(L) {
