@@ -275,7 +275,8 @@ async function allLinks(page) {
 async function storageKeys(page) {
   const keys = await page.evaluate(() => Object.keys(localStorage));
   const game = ['denai-save-v14', 'denai-profile-v1', 'denai-records-v14', 'denai-campaign-v1', 'denai-l3-campaign-v1'];
-  ok(keys.every((k) => k.startsWith('denai-hub-')), `Only hub keys written: ${keys.join(', ')}`);
+  // denai.energy.v1: correct practice answers give back game energy (denai/game/src/learn/energy.js), the one shared key
+  ok(keys.every((k) => k.startsWith('denai-hub-') || k === 'denai.energy.v1'), `Only hub keys (and the energy key) written: ${keys.join(', ')}`);
   ok(!keys.some((k) => game.includes(k)), 'No game save key created or changed');
 }
 

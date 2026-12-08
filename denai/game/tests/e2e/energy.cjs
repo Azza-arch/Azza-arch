@@ -1,0 +1,28 @@
+// Energy (learn/energy.js): play time empties the bar, the game pauses with the "Tenaga habis" dialog, MAIN is blocked
+// below one unit, and correct practice answers give energy back without being overwritten by the running game.
+// Usage: node tests/e2e/energy.cjs
+const { chromium } = require('playwright');
+const { start } = require('./server.cjs');
+let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
+const KEY = 'denai.energy.v1', put = u => `localStorage.setItem('${KEY}', JSON.stringify({ units: ${u}, at: Date.now(), correct: 0 }))`;
+
+(async () => {
+  const { srv, url } = await start(); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  await p.goto(url); await p.evaluate(`localStorage.clear(); ${put(3.4)}`); await p.reload(); await p.waitForSelector('[data-act=play]');
+  ok(/Tenaga 3\/5 · penuh dalam 1 j 3\d min/.test(await p.textContent('[data-act=energy]')), 'title shows the energy and the time to full', await p.textContent('[data-act=energy]'));
+  await p.click('[data-act=play]'); await p.waitForFunction(() => window.__arena && window.__arena.missions, null, { timeout: 20000 }); await p.waitForTimeout(1500);
+  const lv = await p.evaluate(() => window.__arena.registry.get('energy'));
+  ok(lv > 3.3 && lv < 3.41, 'the HUD gets the energy level', lv);
+  await p.evaluate(put(0.001)); await p.waitForSelector('[data-energy]', { timeout: 15000 });
+  ok(await p.evaluate(() => window.__arena.paused), 'empty bar: the game pauses with the dialog');
+  ok(!(await p.isVisible('[data-act=energy-play]')) && await p.isVisible('[data-act=energy-practice]') && await p.isVisible('[data-act=energy-menu]'), 'no Main button until a unit is back; practice and menu are there');
+  await p.evaluate(async () => { const m = await import('./src/learn/energy.js'); for (let i = 0; i < 5; i++) m.earnCorrect(); });
+  await p.click('[data-act=energy-menu]'); await p.waitForSelector('[data-act=play]');
+  ok(/Tenaga 1\/5/.test(await p.textContent('[data-act=energy]')), '5 correct answers give one unit, and leaving the game keeps it', await p.textContent('[data-act=energy]'));
+  await p.evaluate(put(0.5)); await p.click('[data-act=play]'); await p.waitForTimeout(400);
+  ok(!!(await p.$('[data-energy]')) && !(await p.evaluate(() => !!(window.__arena && window.__arena.scene.isActive()))), 'MAIN with less than one unit opens the dialog instead of the game');
+  ok(errors.length === 0, 'no page errors', errors.join(' | '));
+  await b.close(); srv.close(); console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
+})();

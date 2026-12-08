@@ -21,6 +21,7 @@ import { attempt, setDone, hintUsed } from '../core/events.js';
 import { outcomes, evidence, poolOf } from '../core/mastery.js';
 import { written } from './written.js';
 import { pickSet, mulberry32 } from '../core/practice.js';
+import { earnCorrect } from '/denai/game/src/learn/energy.js';   // every 5 correct answers give back one unit of game energy
 
 const KEYS = 'ABCDEF';
 const TYPE = { mcq: 'Objektif', numeric: 'Jawapan nombor', expression: 'Jawapan ungkapan' };
@@ -191,6 +192,7 @@ export async function render(route) {
       }
       const tryNo = set.cur.try;
       store.append(attempt({ ch: id, sub: sub.id, q: qq, set: set.id, tryNo, ok, misc }));
+      if (ok && !store.demo) earnCorrect();   // demo answers are not saved, so they give no energy either
       if (!ok && tryNo === 1) {
         // First mistake: targeted feedback only, no answer, no solution.
         set.cur = { try: 2, wrong: qq.type === 'mcq' ? [ui.pick] : [], text: '', hints: 0 };

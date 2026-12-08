@@ -24,6 +24,8 @@ import { mount } from '../../ui/dom.js';
 import { pause as pauseDialog } from '../../ui/pause-dialog.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
+import { load as energyLoad, save as energySave, spend, level as energyLevel, ENERGY } from '../../learn/energy.js';
+import { energyOut } from '../../ui/energy-dialog.js';
 const SKY = 0xc3e3ff;
 export const ZOOM = 1.4;   // M3   // M1: Kenney's sky colour (top of background_clouds = bottom of background_fade_trees)
 
@@ -69,6 +71,8 @@ export class GroveScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.requestPause());
     this.scene.launch('HUD');
     window.__arena = this;
+    this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', energyLevel(this.energy, Date.now()));   // play-time energy (learn/energy.js)
+    this.events.once('shutdown', () => this.flushEnergy());
     if (resume) this.registry.set('toast', 'Sambung dari titik semak');
     this.zoneShown = -1; this.time.delayedCall(400, () => this.showZone(this.zoneAt(this.player.b.center.x)));
     this.events.once('shutdown', () => { clearTimeout(this.zoneT); const c = document.getElementById('zone-card'); if (c) c.remove(); });
@@ -303,6 +307,31 @@ export class GroveScene extends Phaser.Scene {
     if (kind === 'restart') { this.restartRun(); return; }
     window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('HUD'); this.scene.start('Title');
   }
+  // Energy: active play time empties the bar (the scene does not update while paused or while a question is open).
+  // Play time is added up and taken from the stored bar once a second, so energy earned meanwhile (Hub practice in another
+  // tab, questions in the game) is never overwritten.
+  drainEnergy(dt) {
+    if (this.done || this.energyOut || this.registry.get('complete')) return;
+    this.energyMs = (this.energyMs || 0) + Math.min(dt || 0, 100);
+    const now = Date.now(), lv = energyLevel(this.energy, now) - this.energyMs / ENERGY.playMs;
+    if (now - (this.energySavedAt || 0) > 1000 || lv <= 0) this.flushEnergy(now);
+    const v = energyLevel(this.energy, now);
+    if (!this.energyWarned && v <= 0.2 && v > 0) { this.energyWarned = true; this.registry.set('toast', 'Tenaga tinggal 2 minit'); }
+    if (v <= 0) this.outOfEnergy();
+  }
+  flushEnergy(now = Date.now()) {
+    this.energySavedAt = now; this.energy = spend(energyLoad(now), this.energyMs || 0, now); this.energyMs = 0;
+    energySave(this.energy); this.registry.set('energy', energyLevel(this.energy, now));
+  }
+  outOfEnergy() {
+    if (this.energyOut || this.paused || this.leaving) return;
+    this.energyOut = true; this.paused = true; this.pausedAt = this.game.loop.time; this.scene.pause(); window.TOUCH_SHOW && window.TOUCH_SHOW(false);
+    mount(this);
+    energyOut({
+      play: () => { this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', energyLevel(this.energy, Date.now())); this.resumeGame(); },
+      menu: () => this.leavePause('exit'),
+    });
+  }
   runProgress() {
     const r = this.registry, sp = this.cfg.spawn, p = this.player;
     return (r.get('gems') || 0) > 0 || !!r.get('runeA') || !!r.get('runeB') || !!r.get('restored') || this.enemies.some(e => e.dead) || this.checkpoint.x !== sp.x || this.checkpoint.y !== sp.y || (!!p && Math.abs(p.b.center.x - sp.x) > 400);
@@ -314,6 +343,7 @@ export class GroveScene extends Phaser.Scene {
 
   update(_, dt) {
     if (this.frozen) return;
+    this.drainEnergy(dt);
     const now = this.time.now, p = this.player, cam = this.cameras.main;
     p.update(now, dt); this.projectiles.update(now); this.pickups.forEach(o => o.update(now, dt));
     this.enemies.forEach(e => e.update(now, dt)); this.spores.update(now, dt); this.hazards.forEach(h => h.update(now, dt));

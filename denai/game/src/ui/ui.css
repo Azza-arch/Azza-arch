@@ -363,6 +363,8 @@ li[data-chapter] { border-radius: var(--r-xl); }
 .splash__cta { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
 .splash__tag { margin: 0; color: var(--color-forest-deep); font-weight: var(--fw-bold); }
 .splash__pill { padding: 2px var(--sp-3); border-radius: var(--r-pill); background: rgba(255,255,255,.8); color: var(--color-muted); font-size: var(--fs-xs); }
+.splash__energy { margin: 0; align-self: center; padding: 2px var(--sp-3); border-radius: var(--r-pill); background: #233B2C; color: #F5B82E; font-weight: 800; font-size: var(--fs-sm, .875rem); }
+.splash__energy::before { content: "\26A1  "; }
 @media (orientation: landscape) and (max-height: 520px) {
   .screen--splash { padding: var(--sp-3) var(--sp-6); }
   .splash { max-width: 820px; flex-direction: row; gap: var(--sp-6); align-items: center; }

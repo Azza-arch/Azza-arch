@@ -22,7 +22,9 @@ export class HUDScene extends Phaser.Scene {
     this.help.setVisible(!window.IS_TOUCH); this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });
     this.gemIcon = this.add.image(12, 8, 'tiles', 'gem_blue').setOrigin(0).setScale(R * 0.7);
     this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
-    this.runeSlots = [['runeA', 'hud_key_blue'], ['runeB', 'hud_key_yellow']].map(([k, f], i) => ({ k, img: this.add.image(14 + i * 46, 50, 'tiles', f).setOrigin(0).setScale(R * 0.62).setTint(0x8a8a8a).setAlpha(0.35) }));
+    // Energy (learn/energy.js): a bolt and five pills under the gems; the last pill fills part way, low energy turns orange
+    this.enG = this.add.graphics(); this.enAt = -1;
+    this.runeSlots = [['runeA', 'hud_key_blue'], ['runeB', 'hud_key_yellow']].map(([k, f], i) => ({ k, img: this.add.image(14 + i * 46, 88, 'tiles', f).setOrigin(0).setScale(R * 0.62).setTint(0x8a8a8a).setAlpha(0.35) }));
     this.toast = tx(W / 2, 96, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
     // Mission card (DENAI map): what the puzzle here wants, how to work it, where the plan stands, a hint
     const MW = 500; this.mis = this.add.container(W / 2 - 34, 6).setVisible(false).setDepth(5); this.misData = undefined;
@@ -46,6 +48,7 @@ export class HUDScene extends Phaser.Scene {
       const n = Math.max(0, Math.min(9, ch | 0)); this.airN.setFrame('hud_character_' + n); [this.airLbl, this.airX, this.airN].forEach(o => o.setAlpha(n ? 1 : 0.45));
       const anyKey = this.runeSlots.some(q => r.get(q.k));   // M4: the key slots appear once the first key is found
       this.runeSlots.forEach(q => { const on = !!r.get(q.k); q.img.setVisible(anyKey); if (on) q.img.clearTint(); else q.img.setTint(0x8a8a8a); q.img.setAlpha(on ? 1 : 0.35); });
+      const en = r.get('energy'); if (en != null && en !== this.enAt) { this.enAt = en; this.drawEnergy(en); }
       const tot = (window.__arena && window.__arena.cfg.gemTotal) || 0; this.gemTxt.setText((r.get('gems') || 0) + (tot ? ' / ' + tot : ''));
       const mi = r.get('mission'); if (mi !== this.misData) { this.misData = mi; this.showMission(mi); }
       const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
@@ -72,6 +75,16 @@ export class HUDScene extends Phaser.Scene {
 
   // Mission card: full (goal + state + hint) when the player arrives, when a hint appears or when tapped; after 5 s it folds to
   // one line (title · state) so the screen stays clear.
+  drawEnergy(v) {
+    const g = this.enG.clear(), x0 = 16, y0 = 52, low = v <= 1, fill = low ? 0xE07A45 : 0xF5B82E;
+    g.fillStyle(0x233B2C, 1).fillRoundedRect(x0 - 6, y0 - 4, 30 + 5 * 22 + 8, 30, 15);
+    g.fillStyle(fill, 1).fillPoints([{ x: x0 + 11, y: y0 }, { x: x0 + 2, y: y0 + 13 }, { x: x0 + 9, y: y0 + 13 }, { x: x0 + 6, y: y0 + 22 }, { x: x0 + 16, y: y0 + 8 }, { x: x0 + 9, y: y0 + 8 }], true);
+    for (let i = 0; i < 5; i++) {
+      const x = x0 + 26 + i * 22, f = Math.max(0, Math.min(1, v - i));
+      g.fillStyle(0xffffff, 0.22).fillRoundedRect(x, y0 + 3, 18, 16, 5);
+      if (f > 0) g.fillStyle(fill, 1).fillRoundedRect(x, y0 + 3, Math.max(6, 18 * f), 16, 5);
+    }
+  }
   showMission(m) {
     const prev = this.misShown; this.misShown = m;
     if (!m) { this.misOpenUntil = 0; this.layMission(); return; }

@@ -6,6 +6,8 @@ import { GameAssets } from '../assets.js';
 import { UI } from '../ui.js';
 import { h, svg, mount, S } from '../../ui/dom.js';
 import { Hooks } from '../hooks.js';
+import { load as energyLoad, level as energyLevel, untilFull, fmtWait, ENERGY } from '../../learn/energy.js';
+import { energyOut } from '../../ui/energy-dialog.js';
 import { progressScreen } from '../../ui/progress-screen.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -47,12 +49,15 @@ export class TitleScene extends Phaser.Scene {
   showCard() {
     mount(this);
     const cp = Hooks.progress.loadCheckpoint(Hooks.map);   // Phase 4: the save area of the map that will open
-    const go = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
+    const es = energyLoad(), ev = energyLevel(es, Date.now()), full = untilFull(es, Date.now());
+    const go = fresh => { if (energyLevel(energyLoad(), Date.now()) < 1) { energyOut({ play: () => go(fresh), menu: () => {}, menuLabel: 'Kembali' }); return; } start(fresh); };
+    const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
       h('div', { class: 'splash' },
         h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark', text: 'DENAI' }), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
         h('div', { class: 'splash__cta' },
           h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
+          h('p', { class: 'splash__energy', 'data-act': 'energy', text: `Tenaga ${Math.floor(ev)}/${ENERGY.max}` + (full ? ` · penuh dalam ${fmtWait(full)}` : ' · penuh') }),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
           h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'MAIN']),
           h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, 'Kemajuan saya'),
