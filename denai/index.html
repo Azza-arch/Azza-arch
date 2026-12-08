@@ -164,6 +164,14 @@ footer a:hover{text-decoration:underline}
   .fine{display:none}
 }
 @media(max-width:480px){.games{grid-template-columns:minmax(0,1fr)}.game{display:flex;gap:12px;align-items:center;text-align:left}.game img{margin:0;width:48px;height:48px}.top nav{gap:10px}}
+.duo-link{text-align:center;font-weight:800;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.duo-link b{color:var(--go)}
+.duo-link:hover{text-decoration:underline}
+.duo{display:flex;justify-content:center;align-items:flex-end;gap:2%}
+.duo img{width:40%;max-width:220px}
+.duo .p2{filter:hue-rotate(190deg) saturate(1.2);margin-bottom:10%}
+#berdua .games{grid-template-columns:repeat(2,minmax(0,1fr))}
+.beta{font:800 13px/1 "Nunito Sans",system-ui,sans-serif;letter-spacing:.06em;vertical-align:middle;background:#fff3a0;border:2px solid var(--ink);border-radius:999px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -171,6 +179,7 @@ footer a:hover{text-decoration:underline}
   <a class="mark" href="/denai/">DENAI</a>
   <nav aria-label="Utama">
     <a class="hide" href="#taman">Taman Nombor</a>
+    <a class="hide" href="#berdua">Main berdua</a>
     <a class="hide" href="/denai/hub/#/hub">Nota Add Math</a>
     <a class="btn btn--go btn--sm" href="/denai/game/">Main</a>
   </nav>
@@ -201,6 +210,7 @@ footer a:hover{text-decoration:underline}
         <a class="btn btn--go" id="play" href="/denai/game/">Mula main</a>
         <p class="next" id="play-sub" hidden></p>
         <a class="btn btn--alt" href="/denai/game/tadika.html">Taman Nombor</a>
+        <a class="duo-link" href="/denai/coop/">Ada kawan? <b>Main berdua</b> →</a>
       </div>
       <p class="fine">Tanpa daftar. Kemajuan disimpan dalam pelayar ini.</p>
     </div>
@@ -289,7 +299,26 @@ footer a:hover{text-decoration:underline}
   </div>
 </section>
 
-<section class="row own flip" aria-labelledby="h-own">
+<section class="row flip" id="berdua" aria-labelledby="h-berdua">
+  <div class="in">
+    <div class="art duo" aria-hidden="true">
+      <img src="/denai/img/k/hero_front.png" alt="">
+      <img src="/denai/img/k/hero_jump.png" alt="" class="p2 float">
+    </div>
+    <div>
+      <h2 id="h-berdua">main berdua <span class="beta">BETA</span></h2>
+      <p>Dua murid, dua peranti, satu kod bilik. Seorang tekan suis, seorang lagi melintas: level ini hanya boleh diselesaikan bersama, jadi kamu perlu berbincang dulu.</p>
+      <div class="games">
+        <div class="game"><img src="/denai/img/k/sign_right.png" alt=""><div><b>Jambatan Berkembar</b><span>Level 1-2</span></div></div>
+        <div class="game"><img src="/denai/img/k/flag_green_a.png" alt=""><div><b>Lembah Puncak</b><span>Level 2-2</span></div></div>
+      </div>
+      <p style="margin-top:18px"><a class="btn btn--alt" href="/denai/coop/">Main berdua</a></p>
+      <p class="fine">Setiap pemain perlu peranti sendiri dan internet. Bilik dipadam selepas 10 minit tanpa pemain.</p>
+    </div>
+  </div>
+</section>
+
+<section class="row own" aria-labelledby="h-own">
   <div class="in">
     <div class="art" aria-hidden="true" style="display:flex;justify-content:center;gap:4%;align-items:flex-end">
       <img src="/denai/img/k/gem_blue.png" alt="" class="float" style="width:18%;margin-bottom:24%">
