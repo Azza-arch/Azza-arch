@@ -14,7 +14,8 @@ export class Enemy {
   get ground() { return this.b.blocked.down || this.b.touching.down; }
   toward() { const P = this.s.player; return Math.sign(P.b.center.x - this.b.center.x) || this.face; }
   dist() { const P = this.s.player; return { dx: P.b.center.x - this.b.center.x, dy: Math.abs(P.b.center.y - this.b.center.y), on: !P.dead }; }
-  walkFrame(now, a, b, ms) { if (now > this.nextAnim) { this.nextAnim = now + ms; this.animI ^= 1; } return this.animI ? a : b; }
+  // V3 (A7): the walk frame changes with distance walked (one step per ~12 px), so the feet never slide; `ms` is kept for callers
+  walkFrame(now, a, b, ms) { const dt = Math.min(now - (this.walkAt || now), 50); this.walkAt = now; this.walkD = (this.walkD || 0) + Math.abs(this.b.velocity.x) * dt / 1000; if (this.walkD >= 12) { this.walkD %= 12; this.animI ^= 1; } return this.animI ? a : b; }
   clampPatrol() { const x = this.b.center.x; if (x < this.x0) this.face = 1; else if (x > this.x1) this.face = -1; }
   attackRect() { return null; }
   update(now, dtMs) {

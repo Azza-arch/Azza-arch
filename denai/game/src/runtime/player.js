@@ -25,7 +25,8 @@ export class Player {
 
   reset(x, y) {
     this.hp = PL.hp; this.dead = false; this.charges = PL.airCharges; this.face = 1;
-    this.b.reset(x, y); this.spr.setVisible(true).setAlpha(1).clearTint();
+    this.b.reset(x, y); this.s.tweens.killTweensOf(this.spr); this.spr.setVisible(true).setAlpha(1).setAngle(0).clearTint();
+    if (this.spawnedOnce && !RM()) { this.spr.setAlpha(0); this.s.tweens.add({ targets: this.spr, alpha: 1, duration: 220 }); } this.spawnedOnce = true;   // V3 (A4): respawn fades in
     Object.assign(this, { tGround: 0, tJumpPress: -1e9, jumping: false, wasGround: true, fireAt: -1e9, meleeAt: -1e9, dashAt: -1e9, dashUntil: 0, dashDir: 1,
       airDash: true, stunUntil: 0, invulnUntil: 0, landUntil: 0, takeoffUntil: 0, turnUntil: 0, kick: 0, lastVy: 0, runPhase: 0, ghostAt: 0, hitSet: null, state: 'idle', sx: 1, sy: 1, ang: 0 });
     this.s.registry.set('hp', this.hp); this.s.registry.set('charges', this.charges);
@@ -55,9 +56,10 @@ export class Player {
     // ---- landing ----
     if (grounded && !this.wasGround && this.lastVy > 220) {
       this.landUntil = now + 110; this.s.fx.dust.explode(5, b.center.x, b.bottom - 2); this.s.sfx('bump', 0.35);
+      if (!RM()) { const k = Math.min(1, (this.lastVy - 220) / 500); this.sx = 1.12 + 0.12 * k; this.sy = 0.9 - 0.1 * k; }   // V3 (A3): squash on impact, bigger for a harder landing
     }
     // M5: small dust puffs behind the feet while running on the ground (not with reduced motion)
-    if (grounded && Math.abs(b.velocity.x) > 170 && now - (this.dustAt || 0) > 210 && !RM()) { this.dustAt = now; this.runDust = (this.runDust || 0) + 1; this.s.fx.dust.explode(2, b.center.x - Math.sign(b.velocity.x) * 14, b.bottom - 2); }
+    // (V3: run dust now comes from each foot step in animate())
     this.wasGround = grounded;
 
     // ---- dash ----
@@ -91,6 +93,7 @@ export class Player {
       // ---- jump (buffer + coyote) ----
       if (now - this.tJumpPress <= PL.buffer && now - this.tGround <= PL.coyote && b.velocity.y >= -50) {
         b.velocity.y = PL.jumpV; this.jumping = true; this.tJumpPress = -1e9; this.tGround = -1e9; this.takeoffUntil = now + 90;
+        if (!RM()) { this.sx = 0.84; this.sy = 1.18; }   // V3 (A3): the stretch is set at once on takeoff, then eases back
         this.s.fx.dust.explode(4, b.center.x, b.bottom - 2); this.s.fx.debris.explode(2, b.center.x, b.bottom - 2); this.s.sfx('jump', 0.4);
       }
     }
@@ -150,35 +153,46 @@ export class Player {
   die(fell) {
     if (this.dead) return; this.dead = true; this.s.registry.set('deaths', (this.s.registry.get('deaths') || 0) + 1); this.b.setVelocity(0, 0);
     this.s.fx.sparks.explode(14, this.b.center.x, Math.min(this.b.center.y, 560)); this.s.fx.ring.emitParticleAt(this.b.center.x, Math.min(this.b.center.y, 560));
-    this.spr.setVisible(false); this.s.shake(0.01, 200);
+    this.s.shake(0.01, 200);
+    // V3 (A4): a short knock-out instead of vanishing: the hit frame pops up, tips over and falls out of view as it fades
+    if (RM() || fell) this.spr.setVisible(false);
+    else { const sp = this.spr; sp.setFrame('character_green_hit').clearTint().setAlpha(1); this.s.tweens.killTweensOf(sp);
+      this.s.tweens.add({ targets: sp, y: sp.y - 46, angle: -this.face * 25, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.s.tweens.add({ targets: sp, y: sp.y + 140, angle: -this.face * 80, alpha: 0, duration: 420, ease: 'Quad.easeIn' }) }); }
     this.s.time.delayedCall(fell ? 500 : 900, () => this.reset(this.s.checkpoint.x, this.s.checkpoint.y));
   }
 
   // ---- state-driven animation (real frames: idle, walk_a/b, jump, duck, hit; everything else is procedural) ----
   animate(now, dt, grounded, I) {
     const b = this.b, vx = b.velocity.x, vy = b.velocity.y; let frame = 'character_green_idle', tsx = 1, tsy = 1, ang = 0, state = 'idle';
-    const breathe = 1 + 0.02 * Math.sin(now * 0.004);
+    let bob = 0;
     if (now < this.stunUntil) { state = 'hurt'; frame = 'character_green_hit'; }
     else if (now < this.dashUntil) { state = 'dash'; frame = 'character_green_jump'; tsx = 1.18; tsy = 0.88; }
     else if (!grounded) {
       frame = 'character_green_jump';
       if (now < this.takeoffUntil) { state = 'takeoff'; frame = 'character_green_duck'; tsx = 0.92; tsy = 1.1; }
-      else if (vy < -120) { state = 'jump'; tsx = 0.95; tsy = 1.07; }
+      else if (vy < -120) { state = 'jump'; tsx = 0.96; tsy = 1.05; }
       else if (vy < 120) { state = 'apex'; }
       else { state = 'fall'; tsx = 0.97; tsy = 1.04; ang = Math.min(vy / 600, 1) * 5 * this.face; }
     } else if (now < this.landUntil) { state = 'land'; frame = 'character_green_duck'; tsx = 1.1; tsy = 0.92; }
     else if (Math.abs(vx) > 30) {
-      state = now < this.turnUntil ? 'turn' : 'run'; this.runPhase += Math.abs(vx) * dt * 0.045;
-      frame = Math.floor(this.runPhase) % 2 ? 'character_green_walk_b' : 'character_green_walk_a';
-      ang = (state === 'turn' ? -this.face * 6 : this.face * 2); tsy = 1 + 0.015 * Math.sin(this.runPhase * Math.PI * 2);
-    } else { tsx = 1 - (breathe - 1) * 0.6; tsy = breathe; }
+      // V3 (A2): a step every 26 px travelled (two Kenney frames); the body rises 2 px on each step and leans into the run;
+      // a puff of dust leaves the back foot on every other step at running speed. No body stretch while running.
+      state = now < this.turnUntil ? 'turn' : 'run'; const step0 = Math.floor(this.runPhase); this.runPhase += Math.abs(vx) * dt / 26;
+      const step = Math.floor(this.runPhase), ph = this.runPhase - step;
+      frame = step % 2 ? 'character_green_walk_b' : 'character_green_walk_a';
+      bob = -2 * Math.sin(ph * Math.PI); ang = (state === 'turn' ? -this.face * 6 : this.face * 3 * Math.min(1, Math.abs(vx) / PL.run));
+      if (step !== step0 && step % 2 === 0 && Math.abs(vx) > 170 && !RM()) { this.runDust = (this.runDust || 0) + 1; this.s.fx.dust.explode(2, b.center.x - Math.sign(vx) * 14, b.bottom - 2); }
+    } else {
+      // V3 (A1): standing still is still (no breathing stretch); every few seconds the explorer looks at the player for a moment
+      if (!RM() && (now % 4200) > 3600) frame = 'character_green_front';
+    }
     if (now - this.meleeAt < PL.meleeEnd) { state = 'melee'; tsx *= 1.12; tsy *= 0.95; ang += this.face * 6; }
     else if (now - this.fireAt < 90 && state !== 'hurt') state = state === 'run' ? 'run' : state;  // firing is shown as recoil kick + muzzle flash
     this.state = state;
     const k = 1 - Math.pow(0.001, dt * 6); this.sx += (tsx - this.sx) * k; this.sy += (tsy - this.sy) * k; this.ang += (ang - this.ang) * k;
     this.kick *= Math.pow(0.0005, dt);
     const blink = now < this.invulnUntil && now >= this.stunUntil && Math.floor(now / 80) % 2;
-    this.spr.setFrame(frame).setPosition(b.center.x + this.kick, b.bottom + 1).setFlipX(this.face < 0).setScale(this.sx * R, this.sy * R).setAngle(this.ang).setAlpha(blink ? 0.4 : 1);
+    this.spr.setFrame(frame).setPosition(b.center.x + this.kick, b.bottom + 1 + bob).setFlipX(this.face < 0).setScale(this.sx * R, this.sy * R).setAngle(this.ang).setAlpha(blink ? 0.4 : 1);
     if (now - this.invulnUntil + PL.invuln < 70) this.spr.setTintFill(0xffffff); else this.spr.clearTint();
   }
 }

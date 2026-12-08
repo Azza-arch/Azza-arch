@@ -273,7 +273,7 @@ export class ZonesScene extends GroveScene {
     this.solve.key = q => { this.keyGate.open(q); this.signX.set('14 ✓'); if (!q) s.registry.set('toast', '3(4) + 2 = 14 syiling: pintu terbuka'); done('key'); };
     // Zone 5b: the balance lowers the drawbridge over the moat
     const bl = id.balance, mt = id.moat;
-    this.balance = new Balance(this, bl.x0 + 256, Y(4)); P.push(this.balance);
+    this.balance = new Balance(this, bl.x0 + 232, Y(4)); P.push(this.balance);
     this.drawbridge = new DrawBridge(this, mt.x0, mt.x1, Y(4)); P.push(this.drawbridge);
     for (let k = 1; k <= 5; k++) this.tile(mt.x1, Y(4) - k * 64, k === 5 ? 'terrain_stone_vertical_top' : 'terrain_stone_vertical_middle', 2.1);   // V2 (L18): the gatehouse post the raised bridge stands against
     this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), () => Ask.ask(this, WORLD_ITEMS.balance, () => this.solve.balance(), { label: 'Cabaran dunia · Persamaan' }));

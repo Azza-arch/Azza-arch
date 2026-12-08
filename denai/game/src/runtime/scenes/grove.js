@@ -60,7 +60,7 @@ export class GroveScene extends Phaser.Scene {
     this.populate();
     if (resume) this.resumeAt(resume);
     this.physics.add.collider(this.player.zone, this.solids);
-    const cam = this.cameras.main; cam.setBounds(0, c.top, c.w, c.h).startFollow(this.player.zone, true, 0.12, 0.12);
+    const cam = this.cameras.main; cam.setBounds(0, c.top, c.w, c.h).startFollow(this.player.zone, true, 0.14, 0.1).setDeadzone(24, 96).setFollowOffset(0, 64);   // the player stands below centre: more room above for jumps and puzzles, less solid ground below   // V3 (A6): small hops do not move the camera up and down
     this.fit(); this.scale.on('resize', this.fitBound = () => this.fit()); this.events.once('shutdown', () => this.scale.off('resize', this.fitBound));
     this.input.keyboard.on('keydown-R', () => this.restartRun());
     // Pause clock (zip U1): the scene clock is game-loop time minus time spent in the pause menu, so timers resume where they stopped.

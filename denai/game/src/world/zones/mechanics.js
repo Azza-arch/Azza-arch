@@ -71,10 +71,20 @@ export class LockGate {
   light() { this.litCount++; if (this.litCount >= this.need) this.open(false); }
   open(quiet) {
     if (this.isOpen) return; this.isOpen = true; this.solid(false); const s = this.s;
-    if (!quiet) { s.sfx('disappear', 0.6); s.shake(0.005, 220); s.fx.stars.explode(10, this.x + 32, this.gy - this.h / 2); }
-    s.tweens.add({ targets: this.tiles, y: -this.h - 40, alpha: 0, duration: quiet ? 1 : 650, ease: 'Sine.easeIn' });
+    if (quiet || RM()) { this.tiles.setAlpha(0); return; }
+    s.sfx('disappear', 0.6); s.shake(0.005, 220);
+    // V3 (A5): the lock blocks pop one at a time from the top (grow a little, then shrink away with a puff), not fly off as one piece
+    const blocks = [...this.tiles.list].sort((p, q) => p.y - q.y);
+    blocks.forEach((im, i) => s.time.delayedCall(i * 110, () => {
+      if (!this.isOpen) return; const cx = im.x + im.displayWidth / 2, cy = im.y + im.displayHeight / 2, sc = im.scaleX;
+      im.setOrigin(0.5).setPosition(cx, cy); s.fx.stars.explode(4, cx, cy); s.fx.dust.explode(3, cx, cy + 20); s.sfx('bump', 0.25);
+      s.tweens.add({ targets: im, scale: sc * 1.18, duration: 90, ease: 'Quad.easeOut', onComplete: () => s.tweens.add({ targets: im, scale: 0, alpha: 0, angle: 25, duration: 180, ease: 'Back.easeIn' }) });
+    }));
   }
-  close() { if (!this.isOpen) return; this.isOpen = false; this.solid(true); this.s.tweens.killTweensOf(this.tiles); this.tiles.setY(0).setAlpha(1); }
+  close() {
+    if (!this.isOpen) return; this.isOpen = false; this.solid(true); this.s.tweens.killTweensOf(this.tiles); this.tiles.setY(0).setAlpha(1);
+    this.tiles.list.forEach(im => { this.s.tweens.killTweensOf(im); if (im.originX === 0.5) im.setPosition(im.x - im.displayWidth / 2, im.y - im.displayHeight / 2); im.setOrigin(0).setScale(R * 1.02).setAngle(0).setAlpha(1); });
+  }
   update() {}
 }
 
@@ -195,22 +205,24 @@ export class Fountain {
 export class Balance {
   constructor(s, x, gy) {
     Object.assign(this, { s, x, gy, level: false });
-    for (let k = 1; k <= 3; k++) T(s, x - 32, gy - k * 64, k === 3 ? 'terrain_stone_vertical_top' : 'terrain_stone_vertical_middle', 1.6);
-    ['left', 'middle', 'middle', 'middle', 'right'].forEach((k, i) => T(s, x - 160 + i * 64, gy - 256, 'terrain_stone_horizontal_' + k, 1.7));
-    // V2 (L15): each pan hangs on a whole chain tile below the beam; the box sits fully on its pan; the equation is on a sign
-    [-128, 128].forEach(dx => {
-      // two chains per pan, both under the beam (the beam spans x ± 160), two whole chain tiles each, from the beam to the pan
-      [-28, 28].forEach(cx => [0, 1].forEach(k => s.add.image(x + dx + cx, gy - 204 + k * 50, 'tiles', 'chain').setOrigin(0.5, 0).setScale(R).setDepth(1.65)));
-      ['left', 'right'].forEach((k, i) => T(s, x + dx - 64 + i * 64, gy - 104, 'terrain_stone_horizontal_' + k, 1.7));
-    });
-    this.box = T(s, x - 186, gy - 160, 'block_empty', 1.8); this.boxTxt = label(s, x - 154, gy - 128, 'x', 28, 1.9);
-    this.w3 = s.add.image(x - 92, gy - 96, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x - 92, gy - 118, '3', 22, 1.9);
-    this.w8 = s.add.image(x + 128, gy - 96, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x + 128, gy - 118, '8', 22, 1.9);
-    this.sign = new Sign(s, x - 224, gy, 'x + 3 = 8');
+    // A low seesaw that fits the play camera (about 190 px of world shows above the ground): a stone post, a 7-plank beam
+    // pivoting on it, the x box and the 3 weight on the left end, the 8 weight on the right. It leans toward 8 until x = 5.
+    T(s, x - 32, gy - 64, 'terrain_stone_vertical_middle', 1.6); T(s, x - 32, gy - 104, 'terrain_stone_vertical_top', 1.61);
+    const c = this.c = s.add.container(x, gy - 112).setDepth(1.7);   // plank underside at gy - 96: the player walks beneath it
+    for (let i = 0; i < 7; i++) c.add(s.add.image(-224 + i * 64 - 0.64, -16, 'tiles', 'bridge').setOrigin(0).setScale(R * 1.02));
+    this.box = s.add.image(-208 - 0.64, -80, 'tiles', 'block_empty').setOrigin(0).setScale(R * 1.02);
+    this.boxTxt = label(s, -176, -48, 'x', 28);
+    this.w3 = s.add.image(-104, -8, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R); const t3 = label(s, -104, -30, '3', 22);
+    this.w8 = s.add.image(168, -8, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R); const t8 = label(s, 168, -30, '8', 22);
+    c.add([this.box, this.boxTxt, this.w3, t3, this.w8, t8]);
+    c.setAngle(RM() ? 0 : 4);   // right side down: 8 is heavier than "x + 3" until x is known
+    this.eq = label(s, x + 8, gy - 158, 'x + 3 = 8', 26, 1.9);
   }
   settle(quiet) {
-    if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.sign.set('x = 5');
-    if (!quiet && !RM()) { this.s.fx.stars.explode(10, this.x - 154, this.gy - 128); this.s.tweens.add({ targets: this.boxTxt, scale: 1.4, yoyo: true, duration: 220 }); }
+    if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.eq.setText('x = 5  ✓');
+    if (quiet || RM()) { this.c.setAngle(0); return; }
+    this.s.tweens.add({ targets: this.c, angle: 0, duration: 900, ease: 'Back.easeOut' });
+    this.s.fx.stars.explode(10, this.x - 176, this.gy - 168); this.s.tweens.add({ targets: [this.boxTxt, this.eq], scale: 1.3, yoyo: true, duration: 220 });
   }
   update() {}
 }
