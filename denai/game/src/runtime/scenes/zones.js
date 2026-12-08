@@ -360,7 +360,7 @@ export class ZonesScene extends GroveScene {
   missionTick() {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
-    const d = on ? { title: m.title, goal: m.goal, how: m.how, now: m.now(), stars: m.key === 'pool' || m.key === 'kstk' ? '' : this.starText(m.key), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
+    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, how: m.how, now: m.now(), stars: m.key === 'pool' || m.key === 'kstk' ? '' : this.starText(m.key), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
   onLevel(L) {

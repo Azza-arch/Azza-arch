@@ -26,11 +26,12 @@ export class HUDScene extends Phaser.Scene {
     this.toast = tx(W / 2, 96, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
     // Mission card (DENAI map): what the puzzle here wants, how to work it, where the plan stands, the stars still to win, a hint
     const MW = 500; this.mis = this.add.container(W / 2 - 34, 6).setVisible(false).setDepth(5); this.misData = undefined;
-    this.misBg = this.add.rectangle(0, 0, MW, 100, 0x233B2C, 0.9).setOrigin(0.5, 0).setStrokeStyle(2, 0xffd36b, 0.9);
-    const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 14, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
-    this.misTitle = mt(6, 19, '#ffd36b', '800', FH); this.misStars = tx(MW / 2 - 14, 4, '', { fontFamily: FH, fontSize: '20px', fontStyle: '800', color: '#ffd36b' }).setOrigin(1, 0);
-    this.misGoal = mt(0, 19, '#ffffff', '700'); this.misHow = mt(0, 16, '#cfe6d8', '700'); this.misNow = mt(0, 20, '#9fe3ff', '800', FH); this.misHint = mt(0, 16, '#ffd36b', '800');
-    this.mis.add([this.misBg, this.misTitle, this.misStars, this.misGoal, this.misHow, this.misNow, this.misHint]);
+    // same look as the zone name card: cream paper, rounded corners, a border and a bottom lip in the zone's colour, dark ink
+    this.misG = this.add.graphics(); this.misBg = this.add.rectangle(0, 0, MW, 100, 0x000000, 0).setOrigin(0.5, 0);   // misBg: the tap area
+    const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 16, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
+    this.misTitle = mt(7, 19, '#2F2A26', '800', FH); this.misStars = tx(MW / 2 - 14, 5, '', { fontFamily: FH, fontSize: '21px', fontStyle: '800', color: '#F5B82E', stroke: '#8B4A25', strokeThickness: 2 }).setOrigin(1, 0);
+    this.misGoal = mt(0, 18, '#4A433C', '700'); this.misHow = mt(0, 16, '#6B6158', '700'); this.misNow = mt(0, 20, '#1B6AAE', '800', FH); this.misHint = mt(0, 16, '#8B4A25', '800');
+    this.mis.add([this.misG, this.misBg, this.misTitle, this.misStars, this.misGoal, this.misHow, this.misNow, this.misHint]);
     this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openMission(); });
     this.bossBar = this.add.container(0, 0).setVisible(false);
     this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
@@ -81,7 +82,7 @@ export class HUDScene extends Phaser.Scene {
   layMission() {
     const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
     const open = this.time.now < this.misOpenUntil;
-    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title} · ${m.now}`); this.misStars.setText(m.stars || '');
+    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}`); this.misStars.setText(m.stars || '');
     let y = this.misTitle.y + this.misTitle.height + 2;
     [this.misGoal, this.misNow, this.misHint].forEach(t => t.setVisible(open)); this.misHow.setVisible(false);
     if (open) {
@@ -89,8 +90,12 @@ export class HUDScene extends Phaser.Scene {
       this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
       if (m.hint) { this.misHint.setY(y).setText(m.hint).setVisible(true); y += this.misHint.height + 2; } else this.misHint.setVisible(false);
     }
-    this.misBg.setSize(this.misBg.width, y + 4); this.misBg.input && this.misBg.input.hitArea.setSize(this.misBg.width, y + 4);
-    this.toast.setY(6 + y + 4 + 24).setX(W / 2);
+    const h = y + 6, w = this.misBg.width, zc = Phaser.Display.Color.HexStringToColor(m.color || '#233B2C').color, g = this.misG.clear();
+    g.fillStyle(zc, 1).fillRoundedRect(-w / 2, 4, w, h, 14);   // the lip under the card
+    g.fillStyle(0xFFFDF8, 1).fillRoundedRect(-w / 2, 0, w, h, 14).lineStyle(3, zc, 1).strokeRoundedRect(-w / 2, 0, w, h, 14);
+    if (m.hint && open) { const hy = this.misHint.y - 3; g.fillStyle(0xF5B82E, 0.22).fillRoundedRect(-w / 2 + 8, hy, w - 16, this.misHint.height + 6, 8); }
+    this.misBg.setSize(w, h + 4); this.misBg.input && this.misBg.input.hitArea.setSize(w, h + 4); y = h;
+    this.toast.setY(6 + y + 8 + 24).setX(W / 2);
   }
   flyGem(g) {   // M5: the collected gem flies from where it was to the counter, then the counter pops (reduced motion: just the count)
     this.gemsFlown = (this.gemsFlown || 0) + 1;
