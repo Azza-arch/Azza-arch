@@ -24,6 +24,13 @@ export class HUDScene extends Phaser.Scene {
     this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
     this.runeSlots = [['runeA', 'hud_key_blue'], ['runeB', 'hud_key_yellow']].map(([k, f], i) => ({ k, img: this.add.image(14 + i * 46, 50, 'tiles', f).setOrigin(0).setScale(R * 0.62).setTint(0x8a8a8a).setAlpha(0.35) }));
     this.toast = tx(W / 2, 96, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setAlpha(0);
+    // Mission card (DENAI map): what the puzzle here wants, how to work it, where the plan stands, the stars still to win, a hint
+    const MW = 500; this.mis = this.add.container(W / 2 - 34, 6).setVisible(false).setDepth(5); this.misData = undefined;
+    this.misBg = this.add.rectangle(0, 0, MW, 100, 0x233B2C, 0.9).setOrigin(0.5, 0).setStrokeStyle(2, 0xffd36b, 0.9);
+    const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 14, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
+    this.misTitle = mt(5, 17, '#ffd36b', '800', FH); this.misStars = tx(MW / 2 - 14, 4, '', { fontFamily: FH, fontSize: '20px', fontStyle: '800', color: '#ffd36b' }).setOrigin(1, 0);
+    this.misGoal = mt(28, 19, '#ffffff', '700'); this.misHow = mt(0, 16, '#cfe6d8', '700'); this.misNow = mt(0, 20, '#9fe3ff', '800', FH); this.misHint = mt(0, 16, '#ffd36b', '800');
+    this.mis.add([this.misBg, this.misTitle, this.misStars, this.misGoal, this.misHow, this.misNow, this.misHint]);
     this.bossBar = this.add.container(0, 0).setVisible(false);
     this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
     this.bbName = tx(W / 2, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
@@ -38,6 +45,7 @@ export class HUDScene extends Phaser.Scene {
       const anyKey = this.runeSlots.some(q => r.get(q.k));   // M4: the key slots appear once the first key is found
       this.runeSlots.forEach(q => { const on = !!r.get(q.k); q.img.setVisible(anyKey); if (on) q.img.clearTint(); else q.img.setTint(0x8a8a8a); q.img.setAlpha(on ? 1 : 0.35); });
       const tot = (window.__arena && window.__arena.cfg.gemTotal) || 0; this.gemTxt.setText((r.get('gems') || 0) + (tot ? ' / ' + tot : ''));
+      const mi = r.get('mission'); if (mi !== this.misData) { this.misData = mi; this.showMission(mi); }
       const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
       const bo = r.get('boss'); this.bossBar.setVisible(!!bo);
       if (bo) { this.bbFill.setSize(396 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.'); }
@@ -60,6 +68,15 @@ export class HUDScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.scale.off('resize', fit); pb.remove(); if (this.pauseBtn === pb) this.pauseBtn = null; });
   }
 
+  showMission(m) {
+    this.mis.setVisible(!!m); this.toast.setY(m ? 0 : 96);
+    if (!m) return;
+    this.misTitle.setText('MISI · ' + m.title); this.misStars.setText(m.stars || ''); this.misGoal.setText(m.goal);
+    let y = this.misGoal.y + this.misGoal.height + 4; this.misHow.setY(y).setText(m.how); y += this.misHow.height + 4;
+    this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
+    this.misHint.setY(y).setText(m.hint || '').setVisible(!!m.hint); if (m.hint) y += this.misHint.height + 2;
+    this.misBg.height = y + 6; this.misBg.setSize(this.misBg.width, y + 6); this.toast.setY(8 + y + 6 + 24).setX(W / 2);
+  }
   flyGem(g) {   // M5: the collected gem flies from where it was to the counter, then the counter pops (reduced motion: just the count)
     this.gemsFlown = (this.gemsFlown || 0) + 1;
     if (RM()) return;

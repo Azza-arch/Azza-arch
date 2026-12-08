@@ -258,7 +258,7 @@ export class Balance {
     for (let i = 0; i < 7; i++) c.add(s.add.image(-224 + i * 64 - 0.64, -16, 'tiles', 'bridge').setOrigin(0).setScale(R * 1.02));
     this.box = s.add.image(-188, -10, 'tiles', 'block_empty').setOrigin(0.5, 1).setScale(R * 1.02);
     this.boxTxt = label(s, -188, -42, 'x', 30); c.add([this.box, this.boxTxt]);
-    this.eq = label(s, x, gy - 30, '', 26, 1.9);   // on the post under the beam, clear of the HUD
+    this.eq = label(s, x - 188, gy - 172, '', 22, 1.9);   // above the x box (the mission card shows it too)
     // the two sides are also hit targets (bolt or melee), like a lever
     this.sides = ['l', 'r'].map(k => { const t = { x: x + (k === 'l' ? -112 : 112), y: gy - 60, dead: false, rect: () => t._r || (t._r = new Phaser.Geom.Rectangle(t.x - 112, gy - 210, 224, 194)), hit: () => this.take(k), update() {} }; s.targets.push(t); return t; });
     this.fill(left, right); this.tilt(true);

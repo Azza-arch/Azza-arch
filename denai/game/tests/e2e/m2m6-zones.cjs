@@ -182,7 +182,9 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
     const n0 = await ev(k => window.__arena.balance[k], k);
     for (let i = 0; i < 6 && (await ev(k => window.__arena.balance[k], k)) === n0; i++) { await ev(k => { const B = window.__arena.balance; B.at = -1e9; B.sides[k === 'l' ? 0 : 1].hit(); }, k); await page.waitForTimeout(80); }
   };
-  await put(await ev(() => window.__arena.balance.x - 150), 140); await take('l');
+  await put(await ev(() => window.__arena.balance.x - 150), 140);
+  ok(await until(() => { const m = window.__arena.registry.get('mission'); return m && m.title === 'Neraca' && /x \+ 3 = 8/.test(m.now) && m.stars === '★★★'; }, null, 3000), 'mission card: at a puzzle the HUD says what it wants and where the plan stands', JSON.stringify(await ev(() => window.__arena.registry.get('mission'))));
+  await take('l');
   const tip = await ev(() => { const B = window.__arena.balance; return { l: B.l, r: B.r, angle: B.c.angle, eq: B.eq.text, dialog: !!document.querySelector('.dialog--plan') }; });
   ok(tip.l === 2 && tip.r === 8 && !tip.dialog && !(await ev(() => window.__arena.drawbridge.down)) && await until(() => window.__arena.balance.c.angle > 1, null, 2000), 'M6 Zone 5 balance: taking from one side tips it, in the world (no dialog); the drawbridge stays up', JSON.stringify(tip));
   await ev(() => window.__arena.switch5.hit(1, 1, 'blast'));
