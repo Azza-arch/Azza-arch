@@ -85,7 +85,7 @@ export class GroveScene extends Phaser.Scene {
 
   zoneAt(x) { let z = 0; this.zoneList.forEach(([x0], i) => { if (x >= x0) z = i; }); return z; }
   showZone(i) {   // M5: "Bahagian N: name" slides down from the top for 1.5 s (reduced motion: a short fade)
-    this.zoneShown = i; let card = document.getElementById('zone-card');
+    this.zoneShown = i; this.zoneCardUntil = this.time.now + 1900; let card = document.getElementById('zone-card');
     if (!card) { card = document.createElement('div'); card.id = 'zone-card'; card.className = 'zone-card'; card.setAttribute('role', 'status'); document.body.appendChild(card); }
     card.innerHTML = ''; const sm = document.createElement('small'), b = document.createElement('b'); sm.textContent = this.zoneWord + ' ' + (i + 1); b.textContent = this.zoneList[i][1]; card.append(sm, b);
     card.dataset.zone = String(i + 1); card.dataset.map = this.mapKey; if (this.zoneList[i][2]) card.style.setProperty('--zc', this.zoneList[i][2]); else card.style.removeProperty('--zc'); card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in');
@@ -324,6 +324,10 @@ export class GroveScene extends Phaser.Scene {
     }
     if (this.checkpoint !== this.savedCp) { this.savedCp = this.checkpoint; Hooks.progress.saveCheckpoint({ ...this.checkpoint, run: this.snapshot() }, this.mapKey); }   // a Checkpoint object replaced it
     this.updateBossGate(); this.mapUpdate && this.mapUpdate(now, dt);
+    if (window.TOUCH_NEAR && now - (this.nearAt || 0) > 120) {   // touch: show HIT only when a hittable thing is within melee reach
+      this.nearAt = now; const b = p.b, reach = new Phaser.Geom.Rectangle(b.center.x - 130, b.top - 50, 260, b.height + 90);
+      window.TOUCH_NEAR(!p.dead && this.targets.some(t => !t.dead && !t.lit && t.enabled !== false && t.rect && Phaser.Geom.Intersects.RectangleToRectangle(t.rect(), reach)));
+    }
     if (this.zoneShown >= 0 && !p.dead) { const z = this.zoneAt(p.b.center.x); if (z > this.zoneShown) this.showZone(z); }   // only forward: walking back does not repeat the card
     const mp = this.pickups.find(o => o instanceof MovingPlatform); if (mp && this.mpChains) this.mpChains.flat().forEach(c => c.im.x = mp.r.x + c.dx);
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, -p.face * 70, 0.04);

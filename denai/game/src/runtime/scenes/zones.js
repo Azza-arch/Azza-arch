@@ -253,7 +253,7 @@ export class ZonesScene extends GroveScene {
     this.spring = new Spring(this, id.spring.x1 - 40, Y(1)); P.push(this.spring);
     // Zone 2: FSTB bridge. Two piles of Kenney log tiles (12 m and 18 m); the pack's own item "FSTB bagi 12 dan 18" (recorded).
     const rv = id.river, logs = id.logs;
-    [[logs.x0 + 40, '12 m', 2], [logs.x0 + 112, '18 m', 3]].forEach(([x, t, n]) => { for (let i = 0; i < n; i++) this.tile(x - 32, Y(3) - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); label(this, x, Y(3) - 26 - (n - 1) * 22 - 18, t, 22, 1.6); });   // V2 (L5): a stacked pile on the ground
+    [[logs.x0 + 40, '12 m', 2], [logs.x0 + 112, '18 m', 3]].forEach(([x, t, n]) => { for (let i = 0; i < n; i++) this.tile(x - 32, Y(3) - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); });   // the lines above say which log is which   // V2 (L5): a stacked pile on the ground
     this.bridge = new PlankBridge(this, rv.x0, rv.x1, Y(3)); P.push(this.bridge);
     // Worked in the world: the lever sets the plank length; above the logs, each log shows what it would turn into
     // ("12 m = 4 + 4 + 4 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"). The switch cuts. Any length with nothing left over builds the bridge.
@@ -359,7 +359,7 @@ export class ZonesScene extends GroveScene {
   starText(k) { const n = this.stars(k); return '★'.repeat(n) + '☆'.repeat(3 - n); }
   missionTick() {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
-    const on = m && !(m.done ? m.done() : this.solved.has(m.key));
+    const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
     const d = on ? { title: m.title, goal: m.goal, how: m.how, now: m.now(), stars: m.key === 'pool' || m.key === 'kstk' ? '' : this.starText(m.key), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }

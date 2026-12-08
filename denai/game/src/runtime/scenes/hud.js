@@ -28,9 +28,10 @@ export class HUDScene extends Phaser.Scene {
     const MW = 500; this.mis = this.add.container(W / 2 - 34, 6).setVisible(false).setDepth(5); this.misData = undefined;
     this.misBg = this.add.rectangle(0, 0, MW, 100, 0x233B2C, 0.9).setOrigin(0.5, 0).setStrokeStyle(2, 0xffd36b, 0.9);
     const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 14, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
-    this.misTitle = mt(5, 17, '#ffd36b', '800', FH); this.misStars = tx(MW / 2 - 14, 4, '', { fontFamily: FH, fontSize: '20px', fontStyle: '800', color: '#ffd36b' }).setOrigin(1, 0);
-    this.misGoal = mt(28, 19, '#ffffff', '700'); this.misHow = mt(0, 16, '#cfe6d8', '700'); this.misNow = mt(0, 20, '#9fe3ff', '800', FH); this.misHint = mt(0, 16, '#ffd36b', '800');
+    this.misTitle = mt(6, 19, '#ffd36b', '800', FH); this.misStars = tx(MW / 2 - 14, 4, '', { fontFamily: FH, fontSize: '20px', fontStyle: '800', color: '#ffd36b' }).setOrigin(1, 0);
+    this.misGoal = mt(0, 19, '#ffffff', '700'); this.misHow = mt(0, 16, '#cfe6d8', '700'); this.misNow = mt(0, 20, '#9fe3ff', '800', FH); this.misHint = mt(0, 16, '#ffd36b', '800');
     this.mis.add([this.misBg, this.misTitle, this.misStars, this.misGoal, this.misHow, this.misNow, this.misHint]);
+    this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openMission(); });
     this.bossBar = this.add.container(0, 0).setVisible(false);
     this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
     this.bbName = tx(W / 2, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
@@ -68,14 +69,28 @@ export class HUDScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.scale.off('resize', fit); pb.remove(); if (this.pauseBtn === pb) this.pauseBtn = null; });
   }
 
+  // Mission card: full (goal + state + hint) when the player arrives, when a hint appears or when tapped; after 5 s it folds to
+  // one line (title · state · stars) so the screen stays clear.
   showMission(m) {
-    this.mis.setVisible(!!m); this.toast.setY(m ? 0 : 96);
-    if (!m) return;
-    this.misTitle.setText('MISI · ' + m.title); this.misStars.setText(m.stars || ''); this.misGoal.setText(m.goal);
-    let y = this.misGoal.y + this.misGoal.height + 4; this.misHow.setY(y).setText(m.how); y += this.misHow.height + 4;
-    this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
-    this.misHint.setY(y).setText(m.hint || '').setVisible(!!m.hint); if (m.hint) y += this.misHint.height + 2;
-    this.misBg.height = y + 6; this.misBg.setSize(this.misBg.width, y + 6); this.toast.setY(8 + y + 6 + 24).setX(W / 2);
+    const prev = this.misShown; this.misShown = m;
+    if (!m) { this.misOpenUntil = 0; this.layMission(); return; }
+    if (!prev || prev.title !== m.title || (m.hint && !prev.hint)) this.openMission();
+    else this.layMission();
+  }
+  openMission() { this.misOpenUntil = this.time.now + 5000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(5050, () => this.layMission()); }
+  layMission() {
+    const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
+    const open = this.time.now < this.misOpenUntil;
+    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title} · ${m.now}`); this.misStars.setText(m.stars || '');
+    let y = this.misTitle.y + this.misTitle.height + 2;
+    [this.misGoal, this.misNow, this.misHint].forEach(t => t.setVisible(open)); this.misHow.setVisible(false);
+    if (open) {
+      this.misGoal.setY(y).setText(m.goal); y += this.misGoal.height + 2;
+      this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
+      if (m.hint) { this.misHint.setY(y).setText(m.hint).setVisible(true); y += this.misHint.height + 2; } else this.misHint.setVisible(false);
+    }
+    this.misBg.setSize(this.misBg.width, y + 4); this.misBg.input && this.misBg.input.hitArea.setSize(this.misBg.width, y + 4);
+    this.toast.setY(6 + y + 4 + 24).setX(W / 2);
   }
   flyGem(g) {   // M5: the collected gem flies from where it was to the counter, then the counter pops (reduced motion: just the count)
     this.gemsFlown = (this.gemsFlown || 0) + 1;

@@ -13,7 +13,9 @@ window.TOUCH = { left: 0, right: 0, down: 0, jump: 0, fire: 0, melee: 0, dash: 0
   #touch .act{right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   #touch .s{width:56px;height:56px;font-size:22px}
   #touch .j{width:76px;height:76px}
-  #touch .f{width:56px;height:56px;font-size:12px}`;
+  #touch .f{width:56px;height:56px;font-size:12px}
+  #touch .b{transition:opacity .18s ease,transform .18s ease}
+  #touch .b.gone{opacity:0;transform:scale(.6);pointer-events:none}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'touch'; document.body.appendChild(root);
   const defs = [   // key, label, offset from side edge, offset from bottom, size class, side
@@ -27,6 +29,9 @@ window.TOUCH = { left: 0, right: 0, down: 0, jump: 0, fire: 0, melee: 0, dash: 0
     e.style[side === 'pad' ? 'marginLeft' : 'marginRight'] = ox + 'px'; e.style.marginBottom = oy + 'px';
     root.appendChild(e); els[k] = e;
   });
+  // HIT shows only when something the melee swing can reach is near (a lever, a switch, an enemy, a balance side): fewer buttons on screen
+  window.TOUCH_NEAR = v => { const e = els.melee; if (!e || e.classList.contains('gone') === !v) return; e.classList.toggle('gone', !v); if (!v) { window.TOUCH.melee = 0; e.classList.remove('on'); } };
+  window.TOUCH_NEAR(false);
   const ptr = new Map();   // pointerId -> key
   let jumpAt = 0, jumpTimer = 0;   // a quick tap must still give a usable hop: a tap = a full jump (hold >= 400 ms; apex is ~390 ms)
   const set = (k, v) => {
