@@ -67,6 +67,10 @@ export class LockGate {
     this.r = s.add.rectangle(x + 32, gy - this.h / 2, 64, this.h).setVisible(false); s.physics.add.existing(this.r, true); s.solids.add(this.r);
     this.tiles = s.add.container(0, 0).setDepth(3); for (let i = 1; i <= rows; i++) this.tiles.add(T(s, x, gy - i * 64, frame, 3));
   }
+  shake() {   // a plan that did not open it: the blocks rattle
+    if (this.isOpen || RM()) return; this.s.sfx('bump', 0.4);
+    this.s.tweens.add({ targets: this.tiles, x: { from: -6, to: 0 }, duration: 360, ease: 'Elastic.easeOut' });
+  }
   solid(on) { const w = this.s.physics.world, b = this.r.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
   light() { this.litCount++; if (this.litCount >= this.need) this.open(false); }
   open(quiet) {
@@ -211,6 +215,11 @@ export class Fountain {
     T(s, x - 32, gy - 128, 'terrain_stone_vertical_top', 2.15);
     this.jet = [0, 1].map(k => T(s, x - 32, gy - 64 * (k + 3) + 24, k === 1 ? 'water_top' : 'water', 1.9).setVisible(false));
   }
+  sputter() {   // a wrong mix: a weak, short splash that dies away
+    if (this.on || RM()) return; const s = this.s, j = this.jet[0]; s.tweens.killTweensOf(j);
+    j.setVisible(true).setAlpha(0.8); const y = j.y; j.y = y + 40; s.sfx('bump', 0.3);
+    s.tweens.add({ targets: j, y: y + 24, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => { if (!this.on) { j.setVisible(false).setAlpha(1); j.y = y; } } });
+  }
   start(quiet) {
     if (this.on) return; this.on = true;
     this.jet.forEach((t, k) => { if (quiet || RM()) { t.setVisible(true); return; } this.s.time.delayedCall(k * 220, () => { t.setVisible(true); this.s.fx.dust.explode(3, this.x, t.y + 20); }); });
@@ -235,6 +244,10 @@ export class Balance {
     c.add([this.box, this.boxTxt, this.w3, t3, this.w8, t8]);
     c.setAngle(RM() ? 0 : 4);   // right side down: 8 is heavier than "x + 3" until x is known
     this.eq = label(s, x + 8, gy - 158, 'x + 3 = 8', 26, 1.9);
+  }
+  wobble() {   // a plan that tipped the balance: it rocks and settles back toward 8
+    if (this.level || RM()) return; this.s.tweens.killTweensOf(this.c); this.s.sfx('bump', 0.35);
+    this.s.tweens.add({ targets: this.c, angle: { from: -8, to: 4 }, duration: 900, ease: 'Elastic.easeOut' });
   }
   settle(quiet) {
     if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.eq.setText('x = 5  ✓');

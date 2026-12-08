@@ -25,6 +25,13 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
     await page.waitForSelector('.dialog--q [data-act=next]', { timeout: 10000 }); await page.click('.dialog--q [data-act=next]');
     await until(() => !document.querySelector('.dialog--q')); return qid;
   };
+  // work plans: hit the switch, wait for the sheet, press the plan's buttons, build; returns once the sheet is closed
+  const work = async (sw, id, acts) => {
+    await ev(n => window.__arena[n].hit(1, 1, 'blast'), sw); await page.waitForSelector(`.dialog--plan[data-plan=${id}]`, { timeout: 10000 });
+    for (const [act, n] of acts) for (let i = 0; i < n; i++) await page.click(`.dialog--plan [data-act="${act}"]`);
+    await page.click('.dialog--plan [data-act=build]'); await until(() => !document.querySelector('.dialog--plan'));
+  };
+  const rearmed = sw => until(n => !window.__arena[n].lit, sw, 5000);
   const profile = () => ev(() => JSON.parse(localStorage.getItem('denai-unified-v1') || '{}'));
 
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload(); await page.waitForSelector('[data-act=play]', { timeout: 30000 });
@@ -78,9 +85,10 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
 
   // ---- Zone 1: integer gate (pack item, recorded)
   await put(await ev(() => window.__arena.switch1.x - 60), 340);
-  await ev(() => window.__arena.switch1.hit(1, 1, 'blast')); const q1 = await answer();
-  ok(ITEMS.get(q1) && ITEMS.get(q1).skill === 'NUM.RAT.OP' && await until(() => window.__arena.gate1.isOpen, null, 3000), 'M6 Zone 1: integer gate asks an integer item, then opens', q1);
-  ok(((await profile()).mastery['NUM.RAT.OP'] || { evidence: [] }).evidence.some(e => e.item === q1), 'M6 Zone 1: that answer is recorded as mastery evidence');
+  await work('switch1', 'lift', [['down', 1]]);
+  ok(!(await ev(() => window.__arena.gate1.isOpen)) && await rearmed('switch1'), 'M6 Zone 1 lift: a trip that stops at −3 does not reach the key; the switch re-arms');
+  await work('switch1', 'lift', [['down', 2], ['up', 1]]);
+  ok(await until(() => window.__arena.gate1.isOpen, null, 3000) && (await ev(() => window.__arena.lastPlan.moves.join(','))) === '-3,-3,2', 'M6 Zone 1 lift: −3 −3 +2 = −4 fetches the key and the gate opens');
   // ---- Zone 1: water gauge
   const lv = await ev(() => window.__arena.levers.map(l => l.x));
   await put(lv[0] + 60, 260);
@@ -109,9 +117,12 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   // ---- Zone 2: FSTB bridge (the pack's own item, recorded)
   const rv = L.parts.find(p => p.id === 'river');
   ok(!(await ev(() => window.__arena.bridge.r.body.enable)), 'M6 Zone 2: no bridge before the answer');
-  await put(await ev(() => window.__arena.switch2.x - 50), 200); await ev(() => window.__arena.switch2.hit(1, 1, 'blast')); const q2 = await answer();
-  ok(q2 === 'T1B2-2.1.3-01' && await until(() => window.__arena.bridge.built && window.__arena.bridge.planks.every(p => p.visible), null, 4000), 'M6 Zone 2: "FSTB bagi 12 dan 18" builds a bridge of 5 equal planks', q2);
-  ok(((await profile()).mastery['NUM.HCF.LCM'] || { evidence: [] }).evidence.some(e => e.item === q2), 'M6 Zone 2: recorded as mastery evidence (NUM.HCF.LCM)');
+  await put(await ev(() => window.__arena.switch2.x - 50), 200);
+  await work('switch2', 'saw', []);   // 4 m: 18 m leaves 2 m
+  ok(!(await ev(() => window.__arena.bridge.built)) && await rearmed('switch2'), 'M6 Zone 2 saw: 4 m planks leave an offcut, so no bridge yet');
+  await work('switch2', 'saw', [['len-plus', 2]]); const q2 = 'T1B2-2.1.3-01';
+  ok(q2 === 'T1B2-2.1.3-01' && await until(() => window.__arena.bridge.built && window.__arena.bridge.planks.every(p => p.visible), null, 4000), 'M6 Zone 2 saw: 6 m planks, no offcut: the bridge of 5 equal planks', q2);
+  ok(((await profile()).mastery['NUM.HCF.LCM'] || { evidence: [] }).evidence.some(e => e.item === q2), 'M6 Zone 2: the plan is recorded as evidence for the pack item (NUM.HCF.LCM)');
   await put((rv.x0 + rv.x1) / 2, rv.bank - 80); await page.waitForTimeout(900);
   const onBr = await ev(() => { const P = window.__arena.player; return { dead: P.dead, bottom: Math.round(P.b.bottom), x: Math.round(P.b.center.x) }; });
   ok(!onBr.dead && Math.abs(onBr.bottom - rv.bank) < 4, 'M6 Zone 2: the player stands on the bridge over the river', JSON.stringify(onBr));
@@ -128,8 +139,10 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   await until(d => { const a = window.__arena; return a.hang[0].p.y === d || a.player.dead; }, A.down, 6000); await page.waitForTimeout(300);
   const ride1 = await ev(() => { const a = window.__arena; return { bottom: a.player.b.bottom, py: a.hang[0].p.y, top: a.hang[0].p.top, dead: a.player.dead }; });
   ok(Math.abs(ride0 - A.y) < 6 && !ride1.dead && Math.abs(ride1.bottom - ride1.top) < 6 && ride1.py === A.down, 'M6 Zone 3: platform A carries the player down to the bank level', `${Math.round(ride0)} -> ${Math.round(ride1.bottom)}`);
-  await put(await ev(() => window.__arena.switch3.x - 50), 80); await ev(() => window.__arena.switch3.hit(1, 1, 'blast')); const q3 = await answer();
-  ok(q3 === 'DUNIA-KSTK' && await until(() => /^(\d+ s|Serentak!)$/.test(window.__arena.board3.txt.text), null, 3000), 'M6 Zone 3: the GSTK question turns the sign into a countdown to the next "Serentak!"', await ev(() => window.__arena.board3.txt.text));
+  await put(await ev(() => window.__arena.switch3.x - 50), 80); await work('switch3', 'kstk', [['jump-plus', 7]]);
+  ok(!(await ev(() => window.__arena.solved.has('kstk'))) && (await ev(() => window.__arena.kstkT)) === 8 && await rearmed('switch3'), 'M6 Zone 3 timetable: jumping at 8 s is not together (only A); unsolved, switch re-arms');
+  await work('switch3', 'kstk', [['jump-plus', 11]]); const q3 = 'DUNIA-KSTK';
+  ok(q3 === 'DUNIA-KSTK' && await until(() => /^(\d+ s|Lompat!)$/.test(window.__arena.board3.txt.text) && window.__arena.solved.has('kstk') && window.__arena.kstkT === 12, null, 3000), 'M6 Zone 3 timetable: 12 s (LCM of 4 and 6) sets the jump clock', await ev(() => window.__arena.board3.txt.text));
   ok(!JSON.stringify((await profile()).mastery).includes('DUNIA-'), 'M6: world questions are not recorded as mastery evidence');
   // water: falling in sends the player back to the checkpoint
   const d0 = await ev(() => window.__arena.registry.get('deaths') || 0);
@@ -158,16 +171,22 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const sg = L.parts.find(p => p.id === 'scale'); await put((sg.x0 + sg.x1) / 2, sg.bank - 80); await page.waitForTimeout(900);
   ok(await ev(b => { const P = window.__arena.player; return !P.dead && Math.abs(P.b.bottom - b) < 4; }, sg.bank), 'M6 Zone 4: the player stands on the planks over the spikes');
   // ---- Zone 4: ratio fountain opens the stone gate
-  await put(await ev(() => window.__arena.switch4.x - 30), 200); await ev(() => window.__arena.switch4.hit(1, 1, 'blast')); const q4 = await answer();
-  ok(q4 === 'DUNIA-NISBAH' && await until(() => window.__arena.fountain.on && window.__arena.gate4.isOpen, null, 3000), 'M6 Zone 4: 1 : 4 with 3 cups → 12; the fountain runs and the gate opens');
+  await put(await ev(() => window.__arena.switch4.x - 30), 200); await work('switch4', 'tank', [['water-plus', 4]]);
+  ok(!(await ev(() => window.__arena.fountain.on)) && await rearmed('switch4'), 'M6 Zone 4 tank: 3 : 4 is too thick; the fountain sputters and the gate stays shut');
+  await work('switch4', 'tank', [['water-plus', 12]]); const q4 = 'DUNIA-NISBAH';
+  ok(q4 === 'DUNIA-NISBAH' && await until(() => window.__arena.fountain.on && window.__arena.gate4.isOpen, null, 3000), 'M6 Zone 4 tank: 3 : 12 = 1 : 4; the fountain runs and the gate opens');
   // ---- Zone 5: the key price 3x + 2 opens the lock gate
   ok(!(await ev(() => window.__arena.keyGate.isOpen)), 'M6 Zone 5: the lock gate is shut before the answer');
-  await put(await ev(() => window.__arena.switchK.x - 40), 200); await ev(() => window.__arena.switchK.hit(1, 1, 'blast')); const qk = await answer();
-  ok(qk === 'DUNIA-HARGA' && await until(() => window.__arena.keyGate.isOpen && !window.__arena.keyGate.r.body.enable, null, 3000), 'M6 Zone 5: key price 3x + 2 with x = 4 → 14; the lock gate opens', qk);
+  await put(await ev(() => window.__arena.switchK.x - 40), 200); await work('switchK', 'key', [['teeth-plus', 2], ['pay-plus', 20]]);
+  ok(!(await ev(() => window.__arena.keyGate.isOpen)) && await rearmed('switchK'), 'M6 Zone 5 key: a 3-tooth key does not fit the 4 pins; the gate stays shut');
+  await work('switchK', 'key', [['teeth-plus', 3], ['pay-plus', 14]]); const qk = 'DUNIA-HARGA';
+  ok(qk === 'DUNIA-HARGA' && await until(() => window.__arena.keyGate.isOpen && !window.__arena.keyGate.r.body.enable, null, 3000), 'M6 Zone 5 key: 4 teeth for 4 pins, pay 3(4) + 2 = 14; the lock gate opens', qk);
   // ---- Zone 5: balance lowers the drawbridge
   ok(!(await ev(() => window.__arena.drawbridge.r.body.enable)), 'M6 Zone 5: the drawbridge is up before the answer');
-  await put(await ev(() => window.__arena.switch5.x - 40), 140); await ev(() => window.__arena.switch5.hit(1, 1, 'blast')); const q5 = await answer();
-  ok(q5 === 'DUNIA-NERACA' && await until(() => window.__arena.drawbridge.down && window.__arena.drawbridge.r.body.enable && window.__arena.balance.boxTxt.text === '5', null, 3000), 'M6 Zone 5: x + 3 = 8 → x = 5; the box shows 5 and the drawbridge comes down');
+  await put(await ev(() => window.__arena.switch5.x - 40), 140); await work('switch5', 'balance', [['take-left', 1]]);
+  ok(!(await ev(() => window.__arena.drawbridge.down)) && await rearmed('switch5'), 'M6 Zone 5 balance: taking from one side tips it; the drawbridge stays up');
+  await work('switch5', 'balance', [['take-both', 3]]); const q5 = 'DUNIA-NERACA';
+  ok(q5 === 'DUNIA-NERACA' && await until(() => window.__arena.drawbridge.down && window.__arena.drawbridge.r.body.enable && window.__arena.balance.boxTxt.text === '5', null, 3000), 'M6 Zone 5 balance: take 3 from both sides, x = 5; the drawbridge comes down');
   const mt = L.parts.find(p => p.id === 'moat'); await put((mt.x0 + mt.x1) / 2, mt.bank - 80); await page.waitForTimeout(1500);
   ok(await ev(() => { const P = window.__arena.player; return !P.dead && P.b.bottom <= 222; }), 'M6 Zone 5: the player crosses the moat on the drawbridge');
 

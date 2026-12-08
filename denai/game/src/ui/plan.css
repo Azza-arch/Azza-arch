@@ -47,3 +47,69 @@
   .pbtn { width: 46px; height: 46px; }
   .phint { font-size: 14px; }
 }
+
+/* ---------- shared bits for the other work plans (plans.js) ---------- */
+.pnote { margin: 0; font-size: 15px; line-height: 1.35; color: var(--color-text); }
+.pstep__val { min-width: 7.5em; text-align: center; font: 800 20px/1.2 var(--font-math); color: var(--color-text); }
+
+/* lift: one row per floor, the car slides to the planned floor */
+.lift { --fl: 19px; position: relative; display: grid; border: 2px solid var(--color-border); border-radius: 10px; background: linear-gradient(90deg, #f6efe3 0 70%, #e9dfcc 70%); overflow: hidden; }
+.lift__floor { height: var(--fl); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 64px; border-top: 1px dashed #cdbf9f; font: 800 13px/1 var(--font-math); color: var(--color-muted); }
+.lift__floor:first-child { border-top: 0; }
+.lift__floor.is-ground { background: rgba(88, 181, 42, .18); color: var(--color-text); }
+.lift__floor.is-key { background: rgba(255, 199, 44, .35); color: var(--color-text); }
+.lift__key { font-style: normal; font: 800 13px/1 var(--font-sans); background: var(--color-adventure-gold); border: 2px solid var(--color-text); border-radius: 999px; padding: 2px 8px; }
+.lift__car { position: absolute; left: 10px; width: 44px; height: var(--fl); background: var(--color-river-blue); border: 2px solid var(--color-text); border-radius: 6px; transition: top .35s ease; }
+.lift__btns, .bal__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#ui .lift__btns .btn, #ui .bal__btns .btn { min-height: 44px; padding: 6px 14px; font-weight: 800; background: #fff; color: var(--color-text); border: 2px solid var(--color-text); box-shadow: 0 3px 0 var(--color-text); border-radius: 12px; }
+#ui .lift__btns .btn:active, #ui .bal__btns .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-text); }
+#ui .lift__btns .btn[aria-disabled="true"], #ui .bal__btns .btn[aria-disabled="true"] { opacity: .35; box-shadow: none; }
+.lift__plan { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 30px; }
+.lift__plan b { font: 800 17px/1 var(--font-math); padding: 6px 10px; border-radius: 8px; border: 2px solid var(--color-text); }
+.lift__plan b.dn { background: #ffd7cf; } .lift__plan b.upm { background: #d6f3c6; }
+.lift__plan span { color: var(--color-muted); font-size: 14px; align-self: center; }
+
+/* saw: two logs, cut into equal planks; offcuts are hatched red */
+.saw { display: grid; gap: 10px; }
+.saw__row { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; }
+.saw__len { font: 800 15px/1 var(--font-math); }
+.saw__log { width: calc(var(--w) * 100%); display: flex; gap: 3px; height: 28px; }
+.saw__log i { position: relative; background: #c97a3a; border: 2px solid #6b3d16; border-radius: 6px; min-width: 6px; }
+.saw__log i.is-waste { background: repeating-linear-gradient(45deg, #f4a3a3 0 6px, #fff 6px 12px); border-color: var(--color-clay-red); }
+.saw__log i em { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font: 800 12px/1.4 var(--font-sans); font-style: normal; color: var(--color-clay-red); white-space: nowrap; }
+
+/* timetable: seconds 1..24, rows A and B are the child's own marks */
+.tt { display: grid; grid-template-columns: auto repeat(var(--n), minmax(0, 1fr)); gap: 2px; overflow-x: auto; }
+.tt__lab { font: 800 12px/1 var(--font-sans); white-space: nowrap; padding-right: 6px; align-self: center; }
+.tt__n { font: 700 10px/1 var(--font-math); text-align: center; color: var(--color-muted); }
+.tt__c { min-width: 0; height: 26px; padding: 0; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); cursor: pointer; }
+.tt__c[aria-pressed="true"][data-row="A"] { background: #8fd16a; border-color: var(--color-text); }
+.tt__c[aria-pressed="true"][data-row="B"] { background: #7cc6f0; border-color: var(--color-text); }
+
+/* tank: the mix rises; buckets below show what went in */
+.tank__wrap { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: end; }
+.tank { position: relative; height: 120px; border: 3px solid var(--color-text); border-top: 0; border-radius: 0 0 14px 14px; background: #f3f9ff; overflow: hidden; }
+.tank__mix { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff9fc0, #e46b98); transition: height .3s; }
+.tank__buckets { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-end; }
+.tank__buckets i { width: 18px; height: 20px; border: 2px solid var(--color-text); border-radius: 3px 3px 6px 6px; background: #bfe6ff; }
+.tank__buckets i.is-syrup { background: #e0457b; }
+
+/* key: the lock's pins, and the coins paid */
+.keyhole { display: flex; gap: 10px; justify-content: center; padding: 10px; background: #5b6470; border-radius: 12px; }
+.keyhole i { width: 16px; height: 34px; border-radius: 4px; background: var(--color-adventure-gold); border: 2px solid var(--color-text); }
+.coins { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; min-height: 18px; }
+.coins i { width: 16px; height: 16px; border-radius: 50%; background: var(--color-adventure-gold); border: 2px solid var(--color-gold-dark); }
+
+/* balance: the beam tilts with the real weights (x is 5 inside) */
+.bal { position: relative; height: 130px; }
+.bal__post { position: absolute; left: 50%; bottom: 0; width: 16px; height: 70px; margin-left: -8px; background: #8a96a3; border: 2px solid var(--color-text); border-radius: 4px 4px 0 0; }
+.bal__beam { position: absolute; left: 6%; right: 6%; bottom: 70px; height: 10px; background: #6b3d16; border-radius: 6px; transform: rotate(var(--tilt, 0deg)); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); display: flex; justify-content: space-between; }
+.bal__pan { display: flex; flex-wrap: wrap-reverse; gap: 3px; align-items: flex-end; align-content: flex-start; width: 44%; transform: translateY(-100%); padding-bottom: 2px; min-height: 30px; }
+.bal__pan i { width: 18px; height: 18px; border-radius: 4px; background: #8a96a3; border: 2px solid var(--color-text); }
+.bal__x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; background: #e8834a; border: 2px solid var(--color-text); color: #fff; font: 800 20px/1 var(--font-math); }
+.bal__eq { margin: 0; text-align: center; font: 800 22px/1.2 var(--font-math); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .lift { --fl: 13px; } .lift__floor { font-size: 10px; } .lift__key { font-size: 10px; padding: 0 6px; } .lift__btns .btn, .bal__btns .btn { min-height: 40px; padding: 4px 10px; font-size: 14px; }
+  .dialog--plan .pnote { font-size: 13px; }
+  .tank { height: 90px; } .bal { height: 104px; } .bal__post { height: 54px; } .bal__beam { bottom: 54px; }
+}
