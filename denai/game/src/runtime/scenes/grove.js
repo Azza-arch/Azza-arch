@@ -26,6 +26,7 @@ import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
 import { load as energyLoad, save as energySave, spend, level as energyLevel, ENERGY } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
+import { hasPass } from '../../learn/shop.js';
 const SKY = 0xc3e3ff;
 export const ZOOM = 1.4;   // M3   // M1: Kenney's sky colour (top of background_clouds = bottom of background_fade_trees)
 
@@ -71,8 +72,9 @@ export class GroveScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.requestPause());
     this.scene.launch('HUD');
     window.__arena = this;
-    this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', energyLevel(this.energy, Date.now()));   // play-time energy (learn/energy.js)
-    this.events.once('shutdown', () => this.flushEnergy());
+    this.pass = hasPass();   // DENAI Penuh: unlimited energy
+    this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', this.pass ? Infinity : energyLevel(this.energy, Date.now()));   // play-time energy (learn/energy.js)
+    this.events.once('shutdown', () => { if (!this.pass) this.flushEnergy(); });
     if (resume) this.registry.set('toast', 'Sambung dari titik semak');
     this.zoneShown = -1; this.time.delayedCall(400, () => this.showZone(this.zoneAt(this.player.b.center.x)));
     this.events.once('shutdown', () => { clearTimeout(this.zoneT); const c = document.getElementById('zone-card'); if (c) c.remove(); });
@@ -311,7 +313,7 @@ export class GroveScene extends Phaser.Scene {
   // Play time is added up and taken from the stored bar once a second, so energy earned meanwhile (Hub practice in another
   // tab, questions in the game) is never overwritten.
   drainEnergy(dt) {
-    if (this.done || this.energyOut || this.registry.get('complete')) return;
+    if (this.pass || this.done || this.energyOut || this.registry.get('complete')) return;
     this.energyMs = (this.energyMs || 0) + Math.min(dt || 0, 100);
     const now = Date.now(), lv = energyLevel(this.energy, now) - this.energyMs / ENERGY.playMs;
     if (now - (this.energySavedAt || 0) > 1000 || lv <= 0) this.flushEnergy(now);

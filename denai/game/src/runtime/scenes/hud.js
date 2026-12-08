@@ -76,9 +76,10 @@ export class HUDScene extends Phaser.Scene {
   // Mission card: full (goal + state + hint) when the player arrives, when a hint appears or when tapped; after 5 s it folds to
   // one line (title · state) so the screen stays clear.
   drawEnergy(v) {
+    const inf = !Number.isFinite(v); if (inf) v = 5;   // DENAI Penuh: unlimited, drawn full with a white bolt
     const g = this.enG.clear(), x0 = 16, y0 = 52, low = v <= 1, fill = low ? 0xE07A45 : 0xF5B82E;
     g.fillStyle(0x233B2C, 1).fillRoundedRect(x0 - 6, y0 - 4, 30 + 5 * 22 + 8, 30, 15);
-    g.fillStyle(fill, 1).fillPoints([{ x: x0 + 11, y: y0 }, { x: x0 + 2, y: y0 + 13 }, { x: x0 + 9, y: y0 + 13 }, { x: x0 + 6, y: y0 + 22 }, { x: x0 + 16, y: y0 + 8 }, { x: x0 + 9, y: y0 + 8 }], true);
+    g.fillStyle(inf ? 0xffffff : fill, 1).fillPoints([{ x: x0 + 11, y: y0 }, { x: x0 + 2, y: y0 + 13 }, { x: x0 + 9, y: y0 + 13 }, { x: x0 + 6, y: y0 + 22 }, { x: x0 + 16, y: y0 + 8 }, { x: x0 + 9, y: y0 + 8 }], true);
     for (let i = 0; i < 5; i++) {
       const x = x0 + 26 + i * 22, f = Math.max(0, Math.min(1, v - i));
       g.fillStyle(0xffffff, 0.22).fillRoundedRect(x, y0 + 3, 18, 16, 5);

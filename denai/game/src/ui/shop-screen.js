@@ -1,0 +1,84 @@
+// Kedai (shop) screen, opened from the title card. The DENAI Penuh pass on top, then character colours and jump trails.
+// Buying always goes through a parent gate (hold a button for 3 s), then checkout() in learn/shop.js. Payment is not
+// built yet, so outside test mode the player sees "Bayaran belum dibuka" and nothing changes.
+import { h, modal } from './dom.js';
+import { DenaiIcons } from './icons.js';
+import { CATALOG, load, save, owns, equip, rm, checkout, testMode } from '../learn/shop.js';
+
+const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
+const HOLD_MS = 3000;
+
+/** Parent gate: hold the button for 3 s (pointer or Space/Enter). Calls ok() once, or nothing if cancelled. */
+export function parentGate(ok) {
+  let t = null, start = 0, raf = 0, done = false;
+  const bar = h('span', { class: 'gate-fill' });
+  const stop = () => { clearTimeout(t); cancelAnimationFrame(raf); t = null; bar.style.width = '0%'; };
+  const go = () => { if (t || done) return; start = performance.now(); const step = () => { bar.style.width = Math.min(100, (performance.now() - start) / HOLD_MS * 100) + '%'; raf = requestAnimationFrame(step); }; step(); t = setTimeout(() => { done = true; stop(); m.close(); ok(); }, HOLD_MS); };
+  const hold = h('button', { class: 'btn btn--primary btn--lg btn--block gate-hold', type: 'button', 'data-act': 'gate-hold' }, bar, h('span', { class: 'gate-label', text: 'Tekan dan tahan' }));
+  hold.addEventListener('pointerdown', e => { e.preventDefault(); go(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => hold.addEventListener(k, stop));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); go(); } });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+  hold.addEventListener('click', e => e.preventDefault());
+  const el = h('div', { class: 'dialog dialog--pause dialog--gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gate-title', 'aria-describedby': 'gate-sub', tabindex: '-1', 'data-gate': '1' },
+    h('h2', { id: 'gate-title', text: 'Untuk ibu bapa' }),
+    h('p', { id: 'gate-sub', class: 'pause-sub', text: 'Tekan dan tahan butang ini selama 3 saat untuk teruskan pembelian.' }),
+    h('div', { class: 'pause-actions' }, hold, h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'gate-cancel', onclick: () => { stop(); m.close(); } }, 'Batal')));
+  const m = modal(el, () => stop()); m.scrim.classList.add('scrim--pause'); hold.focus({ preventScroll: true });
+  return m;
+}
+
+function notice(title, text) {
+  const el = h('div', { class: 'dialog dialog--pause', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shop-n-title', tabindex: '-1', 'data-shop-notice': '1' },
+    h('h2', { id: 'shop-n-title', text: title }), h('p', { class: 'pause-sub', text }),
+    h('div', { class: 'pause-actions' }, h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'shop-ok', onclick: () => m.close() }, 'OK')));
+  const m = modal(el, () => {}); m.scrim.classList.add('scrim--pause'); el.querySelector('button').focus({ preventScroll: true });
+}
+
+/**
+ * art: data URL of the character's idle frame (drawn with each colour's hue turn in the cards).
+ * onBack: back to the title card.
+ */
+export function shopScreen(art, onBack) {
+  let s = load(); const test = testMode();
+  const root = h('main', { class: 'screen screen--canvas screen--tab', 'aria-labelledby': 'shop-title', 'data-screen': 'shop' });
+  const buy = it => parentGate(async () => {
+    const r = await checkout(it.id);
+    if (r.ok) { s = it.kind === 'pass' ? r.state : equip(r.state, it.id); save(s); render(it.id); notice('Terima kasih!', test ? `${it.name} diberi percuma (mod uji, tiada bayaran).` : `${it.name} kini milik kamu.`); }
+    else if (r.reason === 'closed') notice('Bayaran belum dibuka', 'Pembelian melalui FPX akan dibuka tidak lama lagi. Tiada bayaran dibuat.');
+  });
+  const wear = it => { s = equip(s, it.id); save(s); render(it.id); };
+  const action = it => {
+    if (it.kind === 'pass') return owns(s, it.id) ? h('span', { class: 'badge badge--mastery', 'data-state': 'owned' }, icon('check'), 'Dimiliki')
+      : h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, 'Beli ' + rm(it.price));
+    if (s[it.kind] === it.id) return h('span', { class: 'badge badge--progress', 'data-state': 'worn' }, icon('check'), 'Dipakai');
+    if (owns(s, it.id)) return h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'wear', 'data-item': it.id, onclick: () => wear(it) }, 'Pakai');
+    return h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, rm(it.price));
+  };
+  const look = it => it.kind === 'skin'
+    ? h('img', { class: 'shop-art', src: art, alt: '', style: `filter:hue-rotate(${it.hue}deg)` })
+    : h('div', { class: 'shop-trail', 'aria-hidden': 'true' }, h('img', { class: 'shop-art', src: art, alt: '' }),
+      it.css ? h('span', { class: 'shop-dots' }, [10, 7, 5].map(d => h('i', { style: `width:${d}px;height:${d}px;background:${it.css}` }))) : null);
+  const card = it => h('li', { class: 'card shop-item' + (s[it.kind] === it.id ? ' is-worn' : ''), 'data-item': it.id },
+    look(it), h('p', { class: 'shop-name', text: it.name }), action(it));
+  const grid = (kind, title) => h('section', { class: 'shop-sec', 'aria-labelledby': 'sec-' + kind },
+    h('h2', { id: 'sec-' + kind, text: title }), h('ul', { class: 'shop-grid' }, CATALOG.filter(c => c.kind === kind).map(card)));
+  function render(focusId) {
+    const pass = CATALOG.find(c => c.kind === 'pass');
+    root.replaceChildren(
+      h('header', { class: 'tabhead' },
+        h('button', { class: 'btn btn--ghost btn--icon', type: 'button', 'data-act': 'back', 'aria-label': 'Kembali ke skrin permulaan', onclick: onBack }, icon('arrow-left')),
+        h('h1', { id: 'shop-title', text: 'Kedai' })),
+      h('div', { class: 'stack shop' },
+        test ? h('p', { class: 'shop-test', 'data-act': 'shop-test', text: 'Mod uji: pembelian diberi percuma, hanya di preview.' }) : null,
+        h('section', { class: 'card shop-pass', 'data-item': pass.id },
+          h('div', {}, h('h2', { text: pass.name }), h('p', { class: 'muted', text: pass.desc })), action(pass)),
+        grid('skin', 'Warna watak'),
+        grid('trail', 'Jejak lompat'),
+        h('p', { class: 'muted shop-note', text: 'Warna dan jejak hanya untuk gaya. Ia tidak mengubah permainan atau jawapan.' }),
+        h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
+    const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
+  }
+  render();
+  return root;
+}

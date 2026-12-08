@@ -189,3 +189,26 @@
 /* Energy dialog: short phones in landscape get the buttons side by side so all of them fit */
 #ui .dialog--energy .energy-tip { color: var(--color-forest-deep, #1F7A3D); font-weight: 700; }
 @media (max-height: 420px) { #ui .dialog--energy { max-width: 560px; } #ui .dialog--energy .pause-actions { flex-direction: row; } #ui .dialog--energy .pause-actions > * { flex: 1; } }
+/* Kedai */
+#ui .shop { max-width: 720px; margin: 0 auto; gap: var(--sp-4); }
+#ui .shop-test { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: 12px; background: #FFF4D6; color: #8B4A25; font-weight: 800; text-align: center; }
+#ui .shop-pass { display: flex; align-items: center; gap: var(--sp-3); border: 3px solid #F5B82E; background: #FFFDF8; }
+#ui .shop-pass > div { flex: 1; } #ui .shop-pass h2 { margin: 0 0 4px; } #ui .shop-pass p { margin: 0; }
+#ui .shop-pass > .btn, #ui .shop-pass > .badge { flex: 0 0 auto; width: auto; min-width: 150px; justify-content: center; }
+#ui .shop-sec h2 { margin: 0 0 var(--sp-2); font-size: 1.125rem; }
+#ui .shop-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-2); }
+#ui .shop-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--sp-3); text-align: center; border-radius: 16px; }
+#ui .shop-item.is-worn { border: 3px solid #1F7A3D; }
+#ui .shop-item .btn, #ui .shop-item .badge { width: 100%; justify-content: center; min-height: 40px; }
+#ui .shop-art { width: 56px; height: 56px; object-fit: contain; image-rendering: auto; }
+#ui .shop-trail { position: relative; display: flex; align-items: center; } #ui .shop-dots { display: flex; align-items: center; gap: 3px; margin-left: -4px; }
+#ui .shop-dots i { display: block; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+#ui .shop-name { margin: 0; font-weight: 800; }
+#ui .shop-note { text-align: center; margin: 0; }
+#ui .gate-hold { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+#ui .gate-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(255,255,255,.35); }
+#ui .gate-label { position: relative; }
+#ui .card.shop-pass { flex-direction: row; align-items: center; text-align: left; }
+@media (max-width: 520px) { #ui .card.shop-pass { flex-direction: column; align-items: stretch; } #ui .shop-pass > .btn, #ui .shop-pass > .badge { width: 100%; } }
+/* short landscape phones: the tagline gives its room to the menu buttons (MAIN, Kedai, ...) */
+@media (orientation: landscape) and (max-height: 420px) { #ui .screen--splash .splash__tag { display: none; } }

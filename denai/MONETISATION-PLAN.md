@@ -1,6 +1,6 @@
 # DENAI monetisation plan (owner decisions, December 2026)
 
-Status: **energy is built on the preview branch only**. Purchases are **not built**. Nothing here is live, and the public
+Status: **energy and the shop screen are built on the preview branch only**. Real payment is **not built**. Nothing here is live, and the public
 pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change only when the owner approves going live.
 
 ## Decisions taken
@@ -27,6 +27,23 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 - It lives in this browser only, so clearing site data resets it. That is acceptable as a play rhythm; it is **not** a
   paywall until accounts exist.
 
+## Shop (M2, M3), as built
+
+- Title card → **Kedai**. DENAI Penuh (RM14.90) on top, then 5 character colours (Hijau asal free; Biru laut, Ungu senja,
+  Bara RM2.90; Emas RM3.90) and 4 jump trails (Tiada free; bintang, gelembung RM2.90; api RM3.90).
+- Colours are a hue turn of the existing green character (Phaser colour matrix in the game, CSS `hue-rotate` in the shop
+  preview), trails reuse the particle pack: no new art. Looks only, never play.
+- Every purchase passes a **parent gate** (hold a button for 3 s), then `checkout()` in `src/learn/shop.js`, the one place
+  FPX will plug in. Until then it answers "Bayaran belum dibuka" and grants nothing.
+- **Test mode** (`?kedai=uji`, only on localhost and `*.pages.dev` previews, never on the live domain) grants items free so
+  the flows can be tried.
+- DENAI Penuh: no energy drain, the HUD bar shows full with a white bolt, MAIN is never blocked.
+- Ownership is stored in this browser (`denai.shop.v1`) until accounts exist; the server's entitlement list will replace it.
+- Code: `src/learn/shop.js`, `src/ui/shop-screen.js`, `player.js` (colour + trail), `grove.js`/`hud.js`/`title.js`.
+  Tests: `tests/unit/shop.test.mjs`, `npm run e2e:shop`.
+- Not in this game yet: "every world" for Penuh applies to the Solo worlds in `app/addmath/denai`, which have no energy
+  or shop hook yet.
+
 ## Price research (public pages, December 2026; prices change, re-check before launch)
 
 | Product | What you get | Price |
@@ -46,6 +63,6 @@ RM14.90 once is below a single month of most of these, which suits a one-subject
 2. **Server**: Cloudflare Pages Functions + D1 (or KV) on the existing site: `POST /api/checkout`, the gateway's
    payment callback, and `GET /api/entitlements`. Gateway keys stay in Cloudflare secrets, never in the repo.
 3. **Gateway**: an FPX gateway account in the owner's name (e.g. ToyyibPay, Billplz or Stripe FPX); fees roughly 1–3% or a fixed fee per transaction.
-4. **Game**: `Penuh` → energy unlimited and worlds unlocked when the entitlement says so; a cosmetics shop screen; a
-   parent gate (simple adult check) before any payment screen.
+4. **Game**: replace the local ownership with the server's entitlements in `checkout()` / `load()`; unlock the Solo
+   worlds in `app/addmath/denai` for Penuh.
 5. **Legal pages**: price list, refund policy, terms, privacy update; then the "Percuma / tiada pembelian" wording changes.
