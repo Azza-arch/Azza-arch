@@ -6,13 +6,13 @@ import { RM } from '../../runtime/motion.js';
 
 export const FH = '"Baloo 2", "Nunito Sans", system-ui, sans-serif';
 const T = (s, x, y, f, d = 2) => s.add.image(x - 0.64, y - 0.64, 'tiles', f).setOrigin(0).setScale(R * 1.02).setDepth(d);   // one 64 px tile, top-left at (x, y)
-export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6 }).setOrigin(0.5).setDepth(d);
+export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6, resolution: 2 }).setOrigin(0.5).setDepth(d);
 
 // A Kenney wooden sign with a short text on its board.
 export class Sign {
   constructor(s, x, gy, text, { size = 17, frame = 'sign' } = {}) {
     this.s = s; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
-    this.size = size; this.txt = s.add.text(x, gy - 46, '', { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#4a2c14', align: 'center', lineSpacing: -6 }).setOrigin(0.5).setDepth(2.1); this.set(text);
+    this.size = size; this.txt = s.add.text(x, gy - 46, '', { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#4a2c14', align: 'center', lineSpacing: -6, resolution: 2 }).setOrigin(0.5).setDepth(2.1); this.set(text);
   }
   set(text) { let f = this.size; this.txt.setText(text).setFontSize(f); while ((this.txt.width > 52 || this.txt.height > 40) && f > 10) this.txt.setFontSize(--f); }   // shrink to stay on the sign's board
   update() {}

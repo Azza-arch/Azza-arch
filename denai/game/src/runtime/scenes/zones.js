@@ -101,12 +101,15 @@ export class ZonesScene extends GroveScene {
     // How far down a side wall shows its outline: to the neighbour's ground (a lower step), to a dry pit's floor, or to the bottom (water).
     const edgeTo = (y, n) => !n ? null : n.kind === 's' ? (n.y > y ? n.y : null) : n.kind === 'dry' ? n.floor : BOTTOM;
     const ground = (x0, x1, y, set, eL, eR, d = 1) => {   // one run of whole tiles; eL / eR: wall depth on that side, or null when closed
+      // V1 (R1): the plain body is ONE repeating texture (no overlapping tiles, so no stripes or seams); only the top row and the
+      // outlined wall columns are single tiles, drawn over the body with the usual 1-px overlap.
       const T = 'terrain_' + set + '_block_';
-      for (let x = x0; x < x1; x += TILE) {
-        const L = x === x0 && eL != null, Rt = x + TILE === x1 && eR != null;
-        tile(x, y, L ? T + 'top_left' : Rt ? T + 'top_right' : T + 'top', d);
-        for (let yy = y + TILE; yy < BOTTOM; yy += TILE) tile(x, yy, L && yy < eL ? T + 'left' : Rt && yy < eR ? T + 'right' : T + 'center', d);
-      }
+      const fill = this.add.tileSprite(x0, y + 32, (x1 - x0) / R, (BOTTOM + TILE - y - 32) / R, 'tiles', T + 'center').setOrigin(0).setScale(R).setDepth(d - 0.01); fill.tilePositionY = 32 / R;   // starts half a tile down (below the rounded corners), pattern on the tile grid
+      const ta = eL != null ? x0 + TILE : x0, tb = eR != null ? x1 - TILE : x1; if (tb > ta) this.add.tileSprite(ta, y, (tb - ta) / R, (TILE - 2) / R, 'tiles', T + 'top').setOrigin(0).setScale(R).setDepth(d);
+      // wall tiles: outer edge and top exact (their outline meets the strip's), the usual 1.02 overlap inward and downward to hide filtering seams
+      const edge = (x, yy, f, ox) => this.add.image(x, yy, 'tiles', f).setOrigin(ox, 0).setScale(R * 1.02).setDepth(d + 0.001);
+      if (eL != null) { edge(x0, y, T + 'top_left', 0); for (let yy = y + TILE; yy < eL && yy < BOTTOM; yy += TILE) edge(x0, yy, T + 'left', 0); }
+      if (eR != null) { edge(x1, y, T + 'top_right', 1); for (let yy = y + TILE; yy < eR && yy < BOTTOM; yy += TILE) edge(x1, yy, T + 'right', 1); }
       block(x0, y, x1 - x0, BOTTOM + 200 - y);
     };
     runs.forEach(r => ground(r.x0, r.x1, r.y, r.set, r.x0 > 0 ? edgeTo(r.y, r.prev) : null, r.x1 < this.lay.w ? edgeTo(r.y, r.next) : null));
@@ -123,7 +126,6 @@ export class ZonesScene extends GroveScene {
     });
     this.time.addEvent({ delay: 420, loop: true, callback: () => { this.waterT = !this.waterT; this.water.forEach(w => w.setFrame(this.waterT ? 'water_top_low' : 'water_top')); } });
     if (!RM()) {
-      this.time.addEvent({ delay: 50, loop: true, callback: () => this.water.forEach(w => { w.tilePositionX += 0.6; }) });
       this.fish = 0; this.time.addEvent({ delay: 2600, loop: true, callback: () => this.jumpFish() });
     }
     // two-tile step in Zone 2: a Kenney crate (one tile), so the climb is two ordinary jumps
@@ -281,6 +283,8 @@ export class ZonesScene extends GroveScene {
 
   mapUpdate(now) {
     const p = this.player;
+    // V1 (R2): the river surface drifts smoothly every frame (12 px/s), not in 50 ms steps
+    if (!RM()) { const dt = Math.min(now - (this.waterAt || now), 50); this.waterAt = now; const v = dt * 0.012; this.water.forEach(w => { if (w.tilePositionX !== undefined) w.tilePositionX += v; }); }
     // falling into water: a splash and back to the checkpoint (instead of sinking out of view)
     if (!p.dead) for (const w of this.waterPits) { const cx = p.b.center.x; if (cx > w.x0 && cx < w.x1 && p.b.bottom > w.wy() + 30) { this.fx.dust.explode(8, cx, w.wy() + 8); this.sfx('disappear', 0.5); p.die(true); break; } }
     if (this.kstkClock) { const t = (now - this.t0) % 12000, n = Math.ceil((12000 - t) / 1000), txt = t < 2000 ? 'Serentak!' : n + ' s'; if (this.board3.txt.text !== txt) this.board3.set(txt); }
