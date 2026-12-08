@@ -11,10 +11,16 @@ export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text,
 // A Kenney wooden sign with a short text on its board.
 export class Sign {
   constructor(s, x, gy, text, { size = 17, frame = 'sign' } = {}) {
-    this.s = s; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
+    this.s = s; this.gy = gy; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
     this.size = size; this.txt = s.add.text(x, gy - 46, '', { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#4a2c14', align: 'center', lineSpacing: -6, resolution: 2 }).setOrigin(0.5).setDepth(2.1); this.set(text);
   }
-  set(text) { let f = this.size; this.txt.setText(text).setFontSize(f); while ((this.txt.width > 52 || this.txt.height > 40) && f > 10) this.txt.setFontSize(--f); }   // shrink to stay on the sign's board
+  // shrink to stay on the sign's board; V2 (L10): if it does not fit at full size, the text stands above the sign as a label instead
+  set(text) {
+    let f = this.size; const t = this.txt; t.setText(text).setFontSize(f); while ((t.width > 52 || t.height > 40) && f > 17) t.setFontSize(--f);
+    const fits = !String(text).includes('\n') && t.width <= 52 && t.height <= 40;   // two-line texts are always too cramped on the board
+    if (fits) { t.setColor('#4a2c14').setStroke('#4a2c14', 0).setY(this.gy - 46).setDepth(2.1); return; }
+    t.setFontSize(20).setColor('#ffffff').setStroke('#233B2C', 6).setLineSpacing(-4).setY(this.gy - 84 - (t.height > 30 ? 12 : 0)).setDepth(7);
+  }
   update() {}
 }
 
@@ -22,7 +28,9 @@ export class Sign {
 export class Ladder {
   constructor(s, x, top, bottom) {
     Object.assign(this, { s, x, top, bottom, climbs: 0, on: false });
-    for (let y = top, i = 0; y < bottom; y += 64, i++) T(s, x - 32, y, i === 0 ? 'ladder_top' : y + 64 >= bottom ? 'ladder_bottom' : 'ladder_middle', 1.8);
+    // V2 (L4): the top and bottom ladder tiles are half empty, so the tiles are drawn half a tile lower: the rungs then run exactly
+    // from the ledge surface (top + 64) to the ground (bottom), with no gap under the ladder and nothing sticking up above the ledge
+    for (let y = top + 32, i = 0; y < bottom + 32; y += 64, i++) T(s, x - 32, y, i === 0 ? 'ladder_top' : y + 64 >= bottom + 32 ? 'ladder_bottom' : 'ladder_middle', 1.8);
   }
   update() {
     const P = this.s.player, b = P.b; if (P.dead) { this.on = false; return; }
@@ -132,7 +140,7 @@ export class WaterGauge {
 export class HangPlatform {
   constructor(s, cx, downY, anchorY, period, text, { up = 96, down = 2000, set = 'grass' } = {}) {
     Object.assign(this, { s, cx, downY, anchorY, period, up, down });
-    [-64, 0].forEach((dx, i) => T(s, cx + dx, anchorY, 'terrain_' + set + '_horizontal_' + (i ? 'right' : 'left'), 2.6));   // the ledge it hangs from
+    // V2 (L7): it hangs from the scene's canopy beam (ZonesScene.canopyBeam), no small floating ledge of its own
     this.chainTop = anchorY + 36;
     this.chains = [-32, 32].map(dx => Array.from({ length: 3 }, (_, k) => s.add.image(cx + dx, this.chainTop + k * 64, 'tiles', 'chain').setOrigin(0.5, 0).setScale(R).setDepth(2.5)));
     this.p = new LiftPlatform(s, cx, downY - up, 2, i => 'terrain_' + set + '_horizontal_' + (i ? 'right' : 'left'));
@@ -170,8 +178,10 @@ export class PlankBridge {
 export class Fountain {
   constructor(s, x, gy) {
     Object.assign(this, { s, x, gy, on: false });
-    ['left', 'right'].forEach((k, i) => T(s, x - 64 + i * 64, gy - 64, 'terrain_stone_horizontal_' + k, 2.2));
-    this.jet = [0, 1, 2].map(k => T(s, x - 32, gy - 64 * (k + 2) + 24, k === 2 ? 'water_top' : 'water', 1.9).setVisible(false));
+    // V2 (L11): a basin of three stone tiles and a stone spout in the middle; the water rises from the spout when it runs
+    ['left', 'middle', 'right'].forEach((k, i) => T(s, x - 96 + i * 64, gy - 64, 'terrain_stone_horizontal_' + k, 2.2));
+    T(s, x - 32, gy - 128, 'terrain_stone_vertical_top', 2.15);
+    this.jet = [0, 1].map(k => T(s, x - 32, gy - 64 * (k + 3) + 24, k === 1 ? 'water_top' : 'water', 1.9).setVisible(false));
   }
   start(quiet) {
     if (this.on) return; this.on = true;
@@ -187,18 +197,20 @@ export class Balance {
     Object.assign(this, { s, x, gy, level: false });
     for (let k = 1; k <= 3; k++) T(s, x - 32, gy - k * 64, k === 3 ? 'terrain_stone_vertical_top' : 'terrain_stone_vertical_middle', 1.6);
     ['left', 'middle', 'middle', 'middle', 'right'].forEach((k, i) => T(s, x - 160 + i * 64, gy - 256, 'terrain_stone_horizontal_' + k, 1.7));
+    // V2 (L15): each pan hangs on a whole chain tile below the beam; the box sits fully on its pan; the equation is on a sign
     [-128, 128].forEach(dx => {
-      s.add.image(x + dx, gy - 220, 'tiles', 'chain').setOrigin(0.5, 0).setScale(R).setDepth(1.65);
-      ['left', 'right'].forEach((k, i) => T(s, x + dx - 64 + i * 64, gy - 160, 'terrain_stone_horizontal_' + k, 1.7));
+      // two chains per pan, both under the beam (the beam spans x ± 160), two whole chain tiles each, from the beam to the pan
+      [-28, 28].forEach(cx => [0, 1].forEach(k => s.add.image(x + dx + cx, gy - 204 + k * 50, 'tiles', 'chain').setOrigin(0.5, 0).setScale(R).setDepth(1.65)));
+      ['left', 'right'].forEach((k, i) => T(s, x + dx - 64 + i * 64, gy - 104, 'terrain_stone_horizontal_' + k, 1.7));
     });
-    this.box = T(s, x - 192, gy - 216, 'block_empty', 1.8); this.boxTxt = label(s, x - 160, gy - 184, 'x', 28, 1.9);
-    this.w3 = s.add.image(x - 96, gy - 152, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x - 96, gy - 176, '3', 22, 1.9);
-    this.w8 = s.add.image(x + 128, gy - 152, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x + 128, gy - 176, '8', 22, 1.9);
-    this.sign = label(s, x, gy - 300, 'x + 3 = 8', 26, 1.9);
+    this.box = T(s, x - 186, gy - 160, 'block_empty', 1.8); this.boxTxt = label(s, x - 154, gy - 128, 'x', 28, 1.9);
+    this.w3 = s.add.image(x - 92, gy - 96, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x - 92, gy - 118, '3', 22, 1.9);
+    this.w8 = s.add.image(x + 128, gy - 96, 'tiles', 'weight').setOrigin(0.5, 1).setScale(R).setDepth(1.8); label(s, x + 128, gy - 118, '8', 22, 1.9);
+    this.sign = new Sign(s, x - 224, gy, 'x + 3 = 8');
   }
   settle(quiet) {
-    if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.sign.setText('x = 5');
-    if (!quiet && !RM()) { this.s.fx.stars.explode(10, this.x - 160, this.gy - 184); this.s.tweens.add({ targets: this.boxTxt, scale: 1.4, yoyo: true, duration: 220 }); }
+    if (this.level) return; this.level = true; this.boxTxt.setText('5'); this.sign.set('x = 5');
+    if (!quiet && !RM()) { this.s.fx.stars.explode(10, this.x - 154, this.gy - 128); this.s.tweens.add({ targets: this.boxTxt, scale: 1.4, yoyo: true, duration: 220 }); }
   }
   update() {}
 }

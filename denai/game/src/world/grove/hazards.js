@@ -8,7 +8,7 @@ export class Spikes {   // static spikes: always dangerous, always visible
 }
 export class TimedSpikes {   // safe 1400 -> warn 550 (shake + sparks + stub) -> active 700 -> retract 200
   constructor(s, x, y, offset = 0) { this.s = s; this.x = x + 32; this.y = y; this.dmg = 1; this.kb = 300; this.offset = offset; this.ext = 0; this.phase = 'safe'; this.r = new Phaser.Geom.Rectangle(x + 8, y - 40, 48, 40);
-    this.slot = s.add.rectangle(this.x, y - 2, 56, 5, 0x7a1f1f, 0.9).setDepth(5);
+    this.slot = s.add.rectangle(this.x, y - 2, 56, 5, 0x7a1f1f, 0).setDepth(5).setVisible(false);   // V2 (L14): no drawn red bar; the spikes shake and flash red to warn
     this.spr = s.add.image(this.x, y, 'tiles', 'spikes').setOrigin(0.5, 1).setScale(R).setDepth(7); }
   update(now) {
     const T = 2850, t = (now + this.offset) % T; let ph = 'safe', ext = 0;
@@ -16,7 +16,7 @@ export class TimedSpikes {   // safe 1400 -> warn 550 (shake + sparks + stub) ->
     if (ph === 'warn' && this.phase !== 'warn') this.s.fx.sparks.explode(3, this.x, this.y - 6);
     this.phase = ph; this.ext = ext; const h = this.spr.frame.realHeight;
     this.spr.setCrop(0, 0, this.spr.frame.realWidth, h * ext).setY(this.y + (1 - ext) * h * R).setVisible(ext > 0);
-    this.spr.x = this.x + (ph === 'warn' ? Math.sin(now * 0.12) * 1.5 : 0); this.slot.fillColor = ph === 'warn' ? (Math.floor(now / 80) % 2 ? 0xff3b30 : 0x7a1f1f) : 0x7a1f1f;
+    this.spr.x = this.x + (ph === 'warn' ? Math.sin(now * 0.12) * 1.5 : 0); if (ph === 'warn' && Math.floor(now / 80) % 2) this.spr.setTint(0xff8f8f); else this.spr.clearTint(); this.slot.fillColor = ph === 'warn' ? (Math.floor(now / 80) % 2 ? 0xff3b30 : 0x7a1f1f) : 0x7a1f1f;
   }
   hitbox() { return this.phase === 'active' ? this.r : null; }
 }

@@ -21,7 +21,7 @@ export class Gem {
   }
 }
 export class Checkpoint {
-  constructor(s, x, y) { this.s = s; this.x = x; this.y = y; this.on = false; this.spr = s.add.image(x, y, 'tiles', 'flag_off').setOrigin(0.5, 1).setScale(R).setDepth(4);
+  constructor(s, x, y) { this.s = s; this.x = x; this.y = y; this.on = false; this.spr = s.add.image(x, y, 'tiles', 'flag_blue_b').setOrigin(0.5, 1).setScale(R).setDepth(4);   // V2 (L2): a still blue flag (not a bare pole); it turns green and waves when reached
     if (!s.anims.exists('flag_on')) s.anims.create({ key: 'flag_on', frames: [{ key: 'tiles', frame: 'flag_green_a' }, { key: 'tiles', frame: 'flag_green_b' }], frameRate: 3, repeat: -1 }); }
   update() {
     const P = this.s.player; if (this.on || P.dead || Math.abs(P.b.center.x - this.x) > 55 || Math.abs(P.b.bottom - this.y) > 100) return;
@@ -49,9 +49,11 @@ export class MovingPlatform {   // horizontal mover; carries the player standing
   }
 }
 export class ExitDoor {   // stays shut until unlock() (the Grove Guardian restores it); completion fires once
-  constructor(s, x, y, locked = false) { this.s = s; this.x = x; this.y = y; this.locked = locked; this.spr = s.add.image(x, y, 'tiles', locked ? 'door_closed' : 'door_open').setOrigin(0.5, 1).setScale(R).setDepth(3); this.sign = s.add.image(x, y - 70, 'tiles', 'sign_exit').setOrigin(0.5, 1).setScale(R).setDepth(3).setAlpha(locked ? 0.35 : 1); }
-  unlock() { if (!this.locked) return; this.locked = false; this.spr.setFrame('door_open'); this.s.sfx('select', 0.5);
-    if (!RM()) { this.spr.setScale(R * 0.2, R); this.s.tweens.add({ targets: this.spr, scaleX: R, duration: 600, ease: 'Back.easeOut' }); }   // M5: the door swings open
+  constructor(s, x, y, locked = false) { this.s = s; this.x = x; this.y = y; this.locked = locked; this.spr = s.add.image(x, y, 'tiles', locked ? 'door_closed' : 'door_open').setOrigin(0.5, 1).setScale(R).setDepth(3);
+    this.top = s.add.image(x, y - 64, 'tiles', locked ? 'door_closed_top' : 'door_open_top').setOrigin(0.5, 1).setScale(R).setDepth(3);   // V2 (L21): a two-tile door, taller than the player
+    this.sign = s.add.image(x - 88, y, 'tiles', 'sign_exit').setOrigin(0.5, 1).setScale(R).setDepth(3).setAlpha(locked ? 0.45 : 1); }
+  unlock() { if (!this.locked) return; this.locked = false; this.spr.setFrame('door_open'); this.top.setFrame('door_open_top'); this.s.sfx('select', 0.5);
+    if (!RM()) { this.spr.setScale(R * 0.2, R); this.top.setScale(R * 0.2, R); this.s.tweens.add({ targets: [this.spr, this.top], scaleX: R, duration: 600, ease: 'Back.easeOut' }); }   // M5: the door swings open
     this.sign.setAlpha(1); this.s.fx.ring.emitParticleAt(this.x, this.y - 50); this.s.fx.stars.explode(14, this.x, this.y - 60); this.s.sfx('magic', 0.6); }
   update() { const P = this.s.player; if (!this.locked && !this.s.done && !P.dead && Math.abs(P.b.center.x - this.x) < 36 && Math.abs(P.b.bottom - this.y) < 20) this.s.complete(); }
 }

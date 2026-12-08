@@ -69,7 +69,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const spc = await ev(() => { const a = window.__arena, touch = [], signs = [];
     Object.entries(a.switches).forEach(([k, s]) => touch.push(['switch ' + k, s.x])); a.levers.forEach((l, i) => touch.push(['lever ' + i, l.x]));
     touch.push(['spring', a.spring.x], ['ladder', a.ladder.x], ['gate1', a.gate1.x + 32], ['gate4', a.gate4.x + 32], ['keyGate', a.keyGate.x + 32]); a.cps.forEach((c, i) => touch.push(['cp ' + i, c.x]));
-    ['board1', 'signA', 'signB', 'board3', 'signScale', 'signMap', 'signRatio', 'board4', 'signKey', 'signX'].forEach(k => signs.push([k, a[k].spr.x]));
+    ['board1', 'board3', 'signScale', 'signMap', 'signRatio', 'board4', 'signKey', 'signX'].forEach(k => signs.push([k, a[k].spr.x]));
     touch.sort((p, q) => p[1] - q[1]); const close = [];
     touch.forEach((t, i) => { const n = touch[i + 1]; if (n && n[1] - t[1] < 128) close.push(t[0] + '~' + n[0] + ' ' + Math.round(n[1] - t[1])); });
     signs.forEach(([k, x]) => touch.forEach(t => { if (Math.abs(t[1] - x) < 96) close.push(k + '~' + t[0] + ' ' + Math.round(Math.abs(t[1] - x))); }));
