@@ -12,7 +12,7 @@
 const { chromium, devices } = require('playwright');
 const S = process.argv[2] || require('os').tmpdir();
 const SERVE = process.env.NOTES_SMOKE_SERVER === '1' ? null : require('../../../denai/hub/tests/serve.cjs');
-const B = SERVE ? `${SERVE.ORIGIN}/app/addmath/` : 'http://127.0.0.1:8790/app/addmath/';
+const B = SERVE ? `${SERVE.ORIGIN}/app/addmath/legacy.html` : 'http://127.0.0.1:8790/app/addmath/legacy.html';
 (async () => {
   const b = await chromium.launch(); const R = [];
   const ok = (n, c, d) => { R.push(!!c); console.log(c ? 'PASS' : 'FAIL', n, d !== undefined ? JSON.stringify(d).slice(0, 300) : ''); };

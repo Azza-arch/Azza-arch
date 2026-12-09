@@ -11,7 +11,8 @@ import { esc, icon, crumbs, LEVEL, masteryTag, insufficientNote } from '../ui.js
 import { store } from '../core/store.js';
 import { noteOpen, noteDone } from '../core/events.js';
 import { getLearner } from '../core/learner.js';
-import { chapter, loadChapter, exerciseCount, writtenPool, gameLevelFor, NOTES_APP_URL, chapterLabel } from '../data.js';
+import { chapter, loadChapter, exerciseCount, writtenPool, gameLevelFor, chapterLabel } from '../data.js';
+import { hasLesson, lessonHref } from '../lessons/index.js';
 import { renderMath, tex, mountVisual, v3Of, sectionsOf, itemsOf } from '../core/content.js';
 
 const SECTIONS = [['fahami', 'FAHAMI', 'k-fahami'], ['contoh', 'CONTOH', 'k-contoh'], ['ulang', 'ULANG KAJI', 'k-ulang'], ['latihan', 'LATIHAN', 'k-latihan']];
@@ -79,6 +80,7 @@ export async function render(route) {
       ${v.lead ? `<p class="lead">${renderMath(v.lead)}</p>` : ''}
       <p class="read-meta">${masteryTag(lv)}<span>${examples.length} contoh · ${n} soalan latihan${w ? ` · ${w} soalan bertulis` : ''}</span></p>
     </header>
+    ${hasLesson(id, sub.id) ? `<a class="lesson-cta" href="${lessonHref(id, sub.id)}" data-lesson-cta><span class="lesson-cta-ic">${icon('play')}</span><span><b>Pelajaran interaktif ${esc(sub.id)}</b><small>Cabaran, visual, contoh berpandu dan kuiz, satu kad pada satu masa.</small></span>${icon('arrow')}</a>` : ''}
     <nav class="jump" aria-label="Bahagian nota">${SECTIONS.map(([key, label, k]) => `<a href="#/nota/${id}/${sub.id}?b=${key}" data-jump="${key}" class="${k}"><i></i>${label}</a>`).join('')}</nav>
 
     <section class="nsec k-fahami" id="fahami" aria-labelledby="h-fahami">
@@ -117,7 +119,7 @@ export async function render(route) {
       ${prev ? `<a href="#/nota/${id}/${prev.id}"><span>Sebelum</span>${esc(prev.id)} ${esc(prev.title)}</a>` : `<a href="#/bab/${id}"><span>Kembali</span>Laluan Bab ${c.number}</a>`}
       ${next ? `<a class="next" href="#/nota/${id}/${next.id}"><span>Seterusnya</span>${esc(next.id)} ${esc(next.title)}</a>` : `<a class="next" href="#/bab/${id}/ulang-kaji"><span>Tamat bab</span>Ulang kaji Bab ${c.number}</a>`}
     </nav>
-    <p class="source-line">Kandungan daripada nota Add Math yang ${c.preview ? 'sedang disemak' : 'telah diterbitkan'}. Paparan asal ada dalam <a href="${NOTES_APP_URL}#/nota/${id}/${sub.id}">Aplikasi Nota Add Math</a>.</p>
+    <p class="source-line">Kandungan daripada nota Add Math yang ${c.preview ? 'sedang disemak' : 'telah diterbitkan'}.</p>
   </div></div>`;
 
   const mount = (view, r) => {

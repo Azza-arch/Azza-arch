@@ -8,7 +8,7 @@
 // one question, the picker covers the chapter, and checking reveals the answer.
 const { chromium, devices } = require('playwright'); const fs = require('fs'); const path = require('path');
 const SERVE = process.env.NOTES_SMOKE_SERVER === '1' ? null : require('../../../denai/hub/tests/serve.cjs');
-const B = SERVE ? `${SERVE.ORIGIN}/app/addmath/` : 'http://127.0.0.1:8790/app/addmath/';
+const B = SERVE ? `${SERVE.ORIGIN}/app/addmath/legacy.html` : 'http://127.0.0.1:8790/app/addmath/legacy.html';
 const idx = fs.readFileSync(path.join(__dirname, '../src/content/notes/index.js'), 'utf8');
 const chapters = process.argv.slice(2).length ? process.argv.slice(2) : [...idx.matchAll(/'(t[45]-\d+)': \(\) => import\('\.\/t/g)].map((m) => m[1]);
 (async () => {

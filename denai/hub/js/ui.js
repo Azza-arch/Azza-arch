@@ -1,5 +1,6 @@
 // Shared view helpers for the DENAI Learning Hub. Pure string builders, so every
 // page stays plain HTML + ES modules (no framework, no build step).
+import { hasLesson, lessonHref } from './lessons/index.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -73,7 +74,8 @@ export const journeyCompact = (here) => {
 export const LEVEL = { mudah: 'Asas', sederhana: 'Sederhana', mencabar: 'Cabaran' };
 
 /** Where a recommended action leads, and what it is called (one vocabulary everywhere). */
-export const actionHref = (a) => (a.kind === 'note' ? `#/nota/${a.ch}/${a.sub}` : `#/latihan/${a.ch}/${a.sub}`);
+// A note step opens the interactive lesson where one exists (js/lessons), otherwise the note.
+export const actionHref = (a) => (a.kind === 'note' ? (hasLesson(a.ch, a.sub) ? lessonHref(a.ch, a.sub) : `#/nota/${a.ch}/${a.sub}`) : `#/latihan/${a.ch}/${a.sub}`);
 export const actionKind = (a) => ({ note: 'Nota', ex: 'Latihan', resume: 'Sambung latihan' }[a.kind]);
 
 /** Honest wording when a subtopic's question bank cannot evidence the next level (D13). */

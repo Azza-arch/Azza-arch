@@ -2,7 +2,7 @@
 // Hash routes keep refresh/Back working on static hosting with no rewrites.
 // Each page module exports `render(route)` → { title, nav, surface, html, mount? }.
 import { icon, emptyState, esc } from './ui.js';
-import { NOTES_APP_URL, GAME_LANDING_URL } from './data.js';
+import { GAME_LANDING_URL } from './data.js';
 import { store, isDemoMode } from './core/store.js';
 import { HUB } from './core/keys.js';
 
@@ -12,6 +12,7 @@ const PAGES = {
   hub: () => import('./pages/hub.js'),
   bab: () => import('./pages/chapters.js'), // #/bab and #/bab/<id>
   nota: () => import('./pages/note.js'),
+  belajar: () => import('./pages/lesson.js'), // #/belajar/<id>/<sub>: interactive card lesson (js/lessons)
   latihan: () => import('./pages/exercise.js'),
   main: () => import('./pages/game.js'),
   kemajuan: () => import('./pages/progress.js'),
@@ -45,7 +46,7 @@ function shell() {
   document.getElementById('tabbar').innerHTML = `<ul>${links('')}</ul>`;
   document.getElementById('foot').innerHTML = `<div class="wrap foot-in">
       <p><b>DENAI Learning Hub</b> · Matematik Tambahan KSSM Tingkatan 4 &amp; 5</p>
-      <p><a href="${NOTES_APP_URL}">Nota rujukan Add Math</a> · <a href="${GAME_LANDING_URL}">Laman utama DENAI</a> · <a href="/denai/tentang/">Guru &amp; ibu bapa</a> · <a href="/">haziqbuilds</a></p>
+      <p><a href="#/bab">Belajar Add Math</a> · <a href="${GAME_LANDING_URL}">Laman utama DENAI</a> · <a href="/denai/tentang/">Guru &amp; ibu bapa</a> · <a href="/">haziqbuilds</a></p>
       <p class="small">Senarai bab daripada DSKP KSSM Matematik Tambahan (KPM, 2018). Watak Chill Boy oleh Segel2D · Aset pixel oleh Kenney · Fon Baloo 2, Nunito Sans &amp; JetBrains Mono (SIL OFL).</p>
     </div>`;
 }

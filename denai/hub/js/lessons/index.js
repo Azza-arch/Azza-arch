@@ -1,0 +1,16 @@
+// Interactive lessons (#/belajar/<chapter>/<subtopic>): one card at a time, built on the verified note content.
+// Design (owner, Dec 2026, from the learning research in the hub docs):
+//   * a challenge before the explanation (problem first, then teach);
+//   * short idea + the note's own interactive visual + an immediate check on every learning card;
+//   * a full worked example, then a faded one (the learner writes the last step);
+//   * a short mixed quiz with feedback written for the common mistakes, then the existing 5-question practice set.
+// A lesson only says WHICH note sections, visuals and examples to show and adds the checks; the explanation text, the
+// visuals and the worked examples stay in the notes file, so the lesson never drifts from the verified content.
+// Register a lesson here; subtopics without one keep the plain note.
+const LOADERS = {
+  't4-1/1.1': () => import('./t4-1.js').then((m) => m.L1_1),
+};
+
+export const hasLesson = (ch, sub) => Object.hasOwn(LOADERS, `${ch}/${sub}`);
+export const lessonHref = (ch, sub) => `#/belajar/${ch}/${sub}`;
+export const loadLesson = (ch, sub) => (hasLesson(ch, sub) ? LOADERS[`${ch}/${sub}`]() : Promise.resolve(null));

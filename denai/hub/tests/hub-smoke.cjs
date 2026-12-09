@@ -95,7 +95,16 @@ async function journey(page, mobile) {
   ok(await page.locator('.path-sub .path-node').count() === 3 && await page.locator('.path-sub .mastery-belum').count() === 3, 'Chapter path: 3 subtopics at Belum mula');
   ok(await page.locator('.path-sub .path-node.is-current .btn-primary').count() === 1, 'Chapter path: current subtopic carries the one primary action');
   await page.click('.path-node.is-current .btn-primary'); await settle(page);
-  ok(page.url().endsWith('#/nota/t4-1/1.1'), 'Recommended step → note 1.1');
+  ok(page.url().endsWith('#/belajar/t4-1/1.1') && await page.locator('.lx-card--hook').count() === 1, 'Recommended step → interactive lesson 1.1 (opens on the challenge card)');
+  ok(await page.locator('[data-act="next"]').isDisabled(), 'Lesson: Teruskan waits for the answer');
+  await page.fill('.lx-in', '7'); await page.click('[data-check]');
+  ok(await page.locator('.lx-fb.is-wrong').count() === 1 && await page.locator('[data-act="next"]').isDisabled(), 'Lesson: a wrong answer explains the mistake and keeps the card');
+  await page.fill('.lx-in', '12'); await page.click('[data-check]');
+  ok(await page.locator('.lx-fb.is-right').count() === 1 && await page.locator('[data-act="next"]').isEnabled(), 'Lesson: the right answer opens Teruskan');
+  await page.click('[data-act="next"]');
+  ok(await page.locator('.lx-card--learn').count() === 1 && (await page.locator('.lx-count').innerText()).startsWith('2'), 'Lesson: next card');
+  await go(page, '#/nota/t4-1/1.1');
+  ok(await page.locator('[data-lesson-cta]').count() === 1, 'Note 1.1 offers the interactive lesson');
   // Count visits to THIS note only: the journey above also opened two published T5 notes.
   const opens11 = async () => (await record(page)).events.filter((e) => e.t === 'note-open' && e.ch === 't4-1' && e.sub === '1.1').length;
   ok(await opens11() === 1, 'Note visit recorded once');

@@ -5,7 +5,6 @@ import { CURRICULUM, chapterById, NOTE_STATUS, loadChapterNotes, visibleStatus }
 
 /** The real DENAI game route (served as main.html by Cloudflare Pages). */
 export const GAME_URL = '/app/addmath/denai/main';
-export const NOTES_APP_URL = '/app/addmath/';
 export const GAME_LANDING_URL = '/denai/';
 
 // The existing DENAI game, described for the hub. Names mirror the shipped game

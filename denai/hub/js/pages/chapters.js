@@ -6,7 +6,8 @@
 // published, under review (shown only in owner preview ?semak=1), or not written yet.
 // Nothing is locked: the path shows the recommended order, it never blocks.
 import { esc, icon, crumbs, tag, masteryTag, emptyState, actionHref, insufficientNote } from '../ui.js';
-import { chapter, chaptersOfForm, loadChapter, exerciseCount, writtenPool, chapterLabel, contentStats, STATUS_LABEL, gameLevelFor, NOTES_APP_URL } from '../data.js';
+import { chapter, chaptersOfForm, loadChapter, exerciseCount, writtenPool, chapterLabel, contentStats, STATUS_LABEL, gameLevelFor } from '../data.js';
+import { hasLesson, lessonHref } from '../lessons/index.js';
 import { getLearner } from '../core/learner.js';
 import { rank } from '../core/mastery.js';
 import { renderMath, tex, sectionsOf, itemsOf } from '../core/content.js';
@@ -123,8 +124,8 @@ async function overview(id) {
         <a class="path-link" href="#/nota/${id}/${s.id}"><span class="path-kicker">Subtopik ${esc(s.id)}</span><span class="path-title">${esc(s.title)}</span></a>
         <p class="path-meta">${cur ? tag('Anda di sini', 'progress') : ''}${masteryTag(lv)}<span>${esc(facts)}</span></p>
         ${insufficientNote(ev)}
-        ${cur ? `<div class="path-next"><p><b>Disyorkan: ${next.kind === 'note' ? 'baca nota' : next.kind === 'resume' ? 'sambung latihan' : 'latihan'}.</b> ${esc(next.why)}</p><a class="btn btn-primary" href="${actionHref(next)}">${l.last ? 'Sambung belajar' : 'Mula belajar'} ${icon('arrow')}</a></div>` : ''}
-        <p class="path-actions"><a href="#/nota/${id}/${s.id}">${icon('book')}Nota</a><a href="#/nota/${id}/${s.id}?b=contoh">${icon('bulb')}Contoh</a>${n ? `<a href="#/latihan/${id}/${s.id}">${icon('pencil')}Latihan</a>` : ''}${w ? `<a href="#/latihan/${id}/${s.id}?jenis=bertulis">${icon('list')}Soalan bertulis</a>` : ''}${game ? `<a href="#/main">${icon('gamepad')}Misi ${game.no}</a>` : ''}</p>
+        ${cur ? `<div class="path-next"><p><b>Disyorkan: ${next.kind === 'note' ? (hasLesson(id, s.id) ? 'pelajaran interaktif' : 'baca nota') : next.kind === 'resume' ? 'sambung latihan' : 'latihan'}.</b> ${esc(next.why)}</p><a class="btn btn-primary" href="${actionHref(next)}">${l.last ? 'Sambung belajar' : 'Mula belajar'} ${icon('arrow')}</a></div>` : ''}
+        <p class="path-actions">${hasLesson(id, s.id) ? `<a href="${lessonHref(id, s.id)}" data-lesson-link>${icon('play')}Pelajaran</a>` : ''}<a href="#/nota/${id}/${s.id}">${icon('book')}Nota</a><a href="#/nota/${id}/${s.id}?b=contoh">${icon('bulb')}Contoh</a>${n ? `<a href="#/latihan/${id}/${s.id}">${icon('pencil')}Latihan</a>` : ''}${w ? `<a href="#/latihan/${id}/${s.id}?jenis=bertulis">${icon('list')}Soalan bertulis</a>` : ''}${game ? `<a href="#/main">${icon('gamepad')}Misi ${game.no}</a>` : ''}</p>
       </div>
     </li>`;
   };
@@ -140,7 +141,6 @@ async function overview(id) {
     <ol class="path path-sub" aria-label="Laluan subtopik Bab ${c.number}">${ch.subtopics.map(node).join('')}</ol>
     <section class="path-extra" aria-label="Ulang kaji bab">
       <a class="row-link" href="#/bab/${id}/ulang-kaji">${icon('list')}<span><b>Ulang kaji Bab ${c.number}</b><small>Semua rumus, perkara penting dan kesilapan lazim dalam satu halaman</small></span>${icon('right')}</a>
-      <a class="row-link" href="${NOTES_APP_URL}#/bab/${id}">${icon('book')}<span><b>Nota penuh (rujukan)</b><small>Aplikasi Nota Add Math. Kemajuan tidak direkod di sana.</small></span>${icon('right')}</a>
     </section>
   </div>`;
   return { title: chapterLabel(c), nav: 'bab', surface: 'read', preview: c.preview, html };
