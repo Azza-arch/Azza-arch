@@ -11,7 +11,12 @@ import { load as energyLoad, level as energyLevel, untilNext, playMin, fmtWait, 
 import { energyOut } from '../../ui/energy-dialog.js';
 import { progressScreen } from '../../ui/progress-screen.js';
 import { shopScreen } from '../../ui/shop-screen.js';
-import { hasPass, looks } from '../../learn/shop.js';
+import { hasPass, looks, mergeOwned } from '../../learn/shop.js';
+import { accountScreen } from '../../ui/account-screen.js';
+import { boardScreen } from '../../ui/board-screen.js';
+import * as API from '../../net/api.js';
+
+let lastCloud = 0;   // the title card syncs with the cloud at most every 30 s
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -40,9 +45,29 @@ export class TitleScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.scale.off('resize', fit); this.card && this.card.remove(); S.current = null; if (S.root) S.root.hidden = true; });
     this.showCard();
   }
-  exportProgress() {   // the whole local profile as a file the player keeps (no upload anywhere)
-    const blob = new Blob([window.DENAI.exportJSON()], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'denai-kemajuan.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  async cloud() {   // M7: cloud save + items approved by the owner; a newer cloud copy (another device) restarts the game
+    if (!API.signedIn() || Date.now() - lastCloud < 30e3) return;
+    lastCloud = Date.now();
+    if ((await API.syncNow()) === 'pulled') { location.reload(); return; }
+    API.flushBoard();
+    const r = await API.me(); if (!r.ok) return;
+    const had = hasPass(); mergeOwned(r.data.owned);
+    if (!had && hasPass() && this.card && this.card.dataset.screen === 'title') this.showCard();
+  }
+  swap(scr, title, back) {   // a screen replaces the card; Back returns to it with focus on the same button
+    this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
+    const t = scr.querySelector(title); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
+    return () => { scr.remove(); this.showCard(); const b = this.card.querySelector(`[data-act=${back}]`); b && b.focus({ preventScroll: true }); };
+  }
+  showAccount() {
+    let back = null;
+    const scr = accountScreen({ onBack: () => back(), onReload: () => location.reload(), exportJSON: window.DENAI ? () => window.DENAI.exportJSON() : null });
+    back = this.swap(scr, '#acc-title', 'account');
+  }
+  showBoard() {
+    let back = null;
+    const scr = boardScreen({ onBack: () => back(), onAccount: () => { scr.remove(); this.showCard(); this.showAccount(); } });
+    back = this.swap(scr, '#lb-title', 'board');
   }
   showProgress() {   // P2c: Kemajuan saya replaces the card; Back returns to it with focus on the same button
     const scr = progressScreen(Hooks.learning.summary(), () => { scr.remove(); this.showCard(); const b = this.card.querySelector('[data-act=progress]'); b && b.focus({ preventScroll: true }); });
@@ -76,10 +101,13 @@ export class TitleScene extends Phaser.Scene {
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),
             h('a', { class: 'btn btn--secondary', href: 'tadika.html', 'data-act': 'tadika' }, svg('star'), 'Taman Nombor')),   // D4: the early-learner area (no age or form question)
-          window.DENAI ? h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'export', onclick: () => this.exportProgress() }, 'Muat turun kemajuan (JSON)') : null,
+          h('div', { class: 'splash__row splash__row--two' },   // M7/M8: the weekly board and the parent's account (cloud save)
+            h('button', { class: 'btn btn--ghost', type: 'button', 'data-act': 'board', onclick: () => this.showBoard() }, DenaiIcons.make('flag'), 'Papan mata'),
+            h('button', { class: 'btn btn--ghost', type: 'button', 'data-act': 'account', onclick: () => this.showAccount() }, DenaiIcons.make('user'), API.account() ? API.account().nick : 'Akaun')),
           h('span', { class: 'pill splash__pill', text: 'Prototaip' }))));
     this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // M5: buttons rise one after another (the card covers the canvas, so the title animations are CSS: tadika-style drop, jump-in, drifting clouds)
     S.root.replaceChildren(this.card); S.current = 'title'; S.root.hidden = false;
     const f = this.card.querySelector('button'); f && f.focus({ preventScroll: true });
+    this.cloud();
   }
 }

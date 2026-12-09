@@ -1,8 +1,9 @@
 // DENAI shop (owner decisions M2, M3 in denai/MONETISATION-PLAN.md): one "DENAI Penuh" pass bought once, plus cosmetics only.
 // Cosmetics never change play or answers. Characters are the five Kenney New Platformer Pack aliens (CC0; same frames and
 // body, only the art differs), trails reuse the particle pack.
-// Payment is not built: checkout() is the one place a real FPX payment will plug in. Until then only a test mode on
-// local and preview hosts can grant items, so nobody on the live site can get the pass for free.
+// Payment (owner decision M6): the parent transfers to the owner's account and uploads the receipt; the owner approves in
+// Telegram and the item comes back from the server (mergeOwned). The test mode on local and preview hosts still grants
+// items for free, so the shop can be checked without paying.
 export const CATALOG = [
   { id: 'penuh', kind: 'pass', name: 'DENAI Penuh', price: 1490, desc: 'Tenaga tanpa had, selamanya. Sekali bayar, tiada langganan.' },
   { id: 'watak-hijau', kind: 'skin', name: 'Hijau', price: 0, who: 'green' },
@@ -47,6 +48,13 @@ export const hasPass = () => owns(load(), 'penuh');
 /** What the game draws: { who (Kenney character colour), trail } */
 export function looks(s = load()) { return { who: item(s.skin).who, trail: s.trail === 'jejak-tiada' ? null : item(s.trail) }; }
 
+/** Items the server says this family owns are added to the device (never removed: test-mode items stay). */
+export function mergeOwned(ids, s = load()) {
+  let n = s; for (const id of Array.isArray(ids) ? ids : []) n = grant(n, id);
+  if (n !== s) save(n);
+  return n;
+}
+
 /** Test mode: only on local and preview hosts, never on the live domain. */
 export function testMode(loc = (typeof location !== 'undefined' ? location : null)) {
   if (!loc) return false;
@@ -55,8 +63,8 @@ export function testMode(loc = (typeof location !== 'undefined' ? location : nul
 }
 
 /**
- * Buy an item. Resolves { ok, state, reason }. Real payment (FPX) is not built: outside test mode it resolves
- * { ok: false, reason: 'closed' } and nothing changes.
+ * Test-mode purchase. Resolves { ok, state, reason }. Outside test mode it resolves { ok: false, reason: 'closed' } and
+ * nothing changes: real purchases go through the transfer dialog (ui/pay-dialog.js) and the owner's approval.
  */
 export async function checkout(id) {
   const s = load(); if (!BY[id]) return { ok: false, state: s, reason: 'unknown' };

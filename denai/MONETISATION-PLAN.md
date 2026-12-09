@@ -12,6 +12,11 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 | M3 | In-app purchases are **cosmetics only** (character skins, hats, jump trails, about RM2.90–4.90). No energy refills for sale, nothing that changes play or answers. |
 | M4 | Energy limits play time: it drains with active play and is full again in 5 hours. Notes and practice are never limited. |
 | M5 | Payments on the web first, through a Malaysian FPX gateway (no app store). |
+| M6 | (Dec 2026, replaces the gateway for now) **Manual transfer**: the parent transfers to the owner's own bank account (FPX, DuitNow or bank transfer) and uploads the receipt; the owner checks the bank and taps Lulus in Telegram. Money arrives at once, no gateway fee. A gateway (ToyyibPay) can be added later as an automatic option. |
+| M7 | Parent accounts with cloud save replace the "Muat turun kemajuan (JSON)" button. Registration: parent name + phone **or** email + consent, behind the parent gate; no password; a recovery code shown once moves the account to another device. Children only get a generated nickname. |
+| M8 | Weekly board (Papan mata) in the 2D game: correct answers this week, generated nicknames only, opt-out, resets Monday 00:00 MYT. |
+| M9 | Owner notifications and reports by a private Telegram bot: new registrations, receipts with Lulus/Tolak, `/laporan`, `/tunggu`, `/bayar`, `/daftar`, `/cari`, and a daily report. |
+| Hold | Teacher mode / class codes: on hold (owner, Dec 2026). |
 
 ## Energy (M4), as built
 
@@ -62,7 +67,38 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 
 RM14.90 once is below a single month of most of these, which suits a one-subject game with no live teacher.
 
-## What purchases need (not built; needs owner approval with scope before any work)
+## Accounts, cloud save, board, purchases and the Telegram bot (M6-M9), as built
+
+Server: `workers/denai-api` (Cloudflare Worker + D1, deployed by the owner; setup steps in its README). Game client:
+`denai/game/src/net/api.js`, screens `ui/account-screen.js`, `ui/board-screen.js`, `ui/pay-dialog.js`.
+
+- **Title card**: the JSON button is replaced by **Papan mata** and **Akaun** (the nickname once registered).
+- **Akaun**: Daftar (parent gate, then name + phone/email + consent, board choice) → recovery code shown once. Signed
+  in: nickname, last cloud save, Segerakkan sekarang, board on/off, purchase status, a file copy of progress, sign out,
+  delete account and data (parent gate).
+- **Cloud save**: on every visit to the title card (at most every 30 s). A newer cloud copy with no unsaved local change
+  replaces local progress (the game restarts); otherwise the device's copy is uploaded. Restoring with the code takes
+  the cloud copy and signs the old device out.
+- **Papan mata**: each correct answer in the game counts (queued on the device, sent in batches of up to 10). Top 20 and
+  the player's own place; equal scores share a place. Server caps: 30 a minute, 3000 a week.
+- **Kedai**: Beli → parent gate → (no account: "Perlu akaun ibu bapa") → transfer details from the server, receipt
+  upload, optional reference → code DN-XXXXX, "Menunggu kelulusan". After Lulus the item arrives on the next visit to
+  Kedai ("Pembelian diluluskan!"). Test mode `?kedai=uji` on previews still grants for free.
+- **Telegram**: see the bot commands in `workers/denai-api/README.md`.
+- Personal data kept: parent name and one contact, for the account, purchases and support. Receipts are not stored.
+
+Not live: the API is not deployed and the site is not pushed to `main`. Live needs the owner's setup (README) and an
+explicit "push … ke live".
+
+## Still needed before taking real money
+
+1. **Owner setup**: Telegram bot, D1, secrets, `wrangler deploy` (`workers/denai-api/README.md`).
+2. **Legal pages**: price list, refund policy, terms, privacy notice (parent name + contact, purpose, deletion, Telegram
+   as the receipt channel); then the "Percuma / tiada pembelian" wording on `denai/tentang` changes (owner's instruction).
+3. **Support contact** on the shop and the privacy page (email or WhatsApp).
+4. Optional later: ToyyibPay as an automatic option; the Solo worlds in `app/addmath/denai` unlocked for Penuh.
+
+## Original gateway plan (superseded by M6 for now)
 
 1. **Accounts**: parent sign-in (email link or Google), so a purchase follows the child to another device. Children's
    data: PDPA review first, collect the minimum (parent email only), no free text from children.

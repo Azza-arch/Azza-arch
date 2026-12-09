@@ -1,9 +1,12 @@
 // Kedai (shop) screen, opened from the title card. The DENAI Penuh pass on top, then character colours and jump trails.
-// Buying always goes through a parent gate (hold a button for 3 s), then checkout() in learn/shop.js. Payment is not
-// built yet, so outside test mode the player sees "Bayaran belum dibuka" and nothing changes.
+// Buying always goes through a parent gate (hold a button for 3 s). Then: test mode (preview, ?kedai=uji) grants for free;
+// otherwise the parent needs an account and pays by transfer with a receipt (ui/pay-dialog.js, owner decision M6). Items
+// the owner approved come back from the server each time Kedai opens. Without a server: "Bayaran belum dibuka".
 import { h, modal } from './dom.js';
 import { DenaiIcons } from './icons.js';
-import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks } from '../learn/shop.js';
+import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks, mergeOwned, item } from '../learn/shop.js';
+import * as API from '../net/api.js';
+import { payDialog } from './pay-dialog.js';
 
 const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
 const HOLD_MS = 3000;
@@ -40,15 +43,28 @@ function notice(title, text) {
  * onBack: back to the title card.
  */
 export function shopScreen(art, onBack) {
-  let s = load(); const test = testMode();
+  let s = load(); const test = testMode(), pending = new Set();
   const root = h('main', { class: 'screen screen--canvas screen--tab', 'aria-labelledby': 'shop-title', 'data-screen': 'shop' });
   const buy = it => parentGate(async () => {
+    if (!test && API.available() && !API.signedIn()) return notice('Perlu akaun ibu bapa', 'Daftar dulu di skrin Akaun (menu utama), kemudian kembali ke Kedai. Akaun juga menyimpan kemajuan di awan.');
+    if (!test && API.signedIn()) return payDialog(it, () => { pending.add(it.id); render(it.id); });
     const r = await checkout(it.id);
     if (r.ok) { s = it.kind === 'pass' ? r.state : equip(r.state, it.id); save(s); render(it.id); notice('Terima kasih!', test ? `${it.name} diberi percuma (mod uji, tiada bayaran).` : `${it.name} kini milik kamu.`); }
-    else if (r.reason === 'closed') notice('Bayaran belum dibuka', 'Pembelian melalui FPX akan dibuka tidak lama lagi. Tiada bayaran dibuat.');
+    else if (r.reason === 'closed') notice('Bayaran belum dibuka', 'Pembelian akan dibuka tidak lama lagi. Tiada bayaran dibuat.');
   });
+  const fromServer = async () => {   // items approved by the owner, and receipts still waiting
+    if (!API.signedIn()) return;
+    const r = await API.me(); if (!r.ok) return;
+    const before = new Set(s.owned); s = mergeOwned(r.data.owned, s);
+    pending.clear(); r.data.claims.filter(c => c.status === 'pending').forEach(c => pending.add(c.item));
+    if (!root.isConnected) return;
+    render(); const got = s.owned.filter(id => !before.has(id));
+    if (got.length) notice('Pembelian diluluskan!', got.map(id => item(id).name).join(', ') + ' kini milik kamu. Terima kasih!');
+  };
   const wear = it => { s = equip(s, it.id); save(s); render(it.id); };
+  const wait = () => h('span', { class: 'badge badge--review', 'data-state': 'pending' }, 'Menunggu kelulusan');
   const action = it => {
+    if (!owns(s, it.id) && pending.has(it.id)) return wait();
     if (it.kind === 'pass') return owns(s, it.id) ? h('span', { class: 'badge badge--mastery', 'data-state': 'owned' }, icon('check'), 'Dimiliki')
       : h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, 'Beli ' + rm(it.price));
     if (s[it.kind] === it.id) return h('span', { class: 'badge badge--progress', 'data-state': 'worn' }, icon('check'), 'Dipakai');
@@ -79,6 +95,6 @@ export function shopScreen(art, onBack) {
         h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
     const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
   }
-  render();
+  render(); setTimeout(fromServer, 0);
   return root;
 }

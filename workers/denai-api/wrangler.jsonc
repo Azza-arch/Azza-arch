@@ -1,0 +1,21 @@
+// DENAI API: deployed by the owner with `npx wrangler deploy` (see README.md). Secrets are never written here:
+// TG_TOKEN, TG_CHAT, TG_SECRET, PAY_BANK, PAY_NAME, PAY_ACCOUNT go in with `npx wrangler secret put <NAME>`.
+{
+  "name": "denai-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "d1_databases": [
+    // database_id: paste the id printed by `npx wrangler d1 create denai`
+    { "binding": "DB", "database_name": "denai", "database_id": "PASTE-D1-DATABASE-ID", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "RL_REGISTER", "namespace_id": "4301", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "4302", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "triggers": { "crons": ["0 13 * * *"] },   // 21:00 Malaysia time: the daily report to Telegram
+  "vars": {
+    "ALLOWED_ORIGINS": "https://haziqbuilds.com",          // the live site
+    "ALLOWED_ORIGIN_SUFFIX": ".ziqfolio.pages.dev"        // Cloudflare Pages previews of this site
+  }
+}

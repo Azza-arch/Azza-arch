@@ -227,3 +227,59 @@
 #ui .splash__row { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
 #ui .splash__row .btn { flex-direction: column; gap: 2px; min-height: 64px; padding: 6px 4px; font-size: var(--fs-sm, .875rem); line-height: 1.1; text-align: center; white-space: normal; }
 #ui .splash__row .btn svg { width: 22px; height: 22px; }
+
+/* ---- M7/M8: Papan mata + Akaun row on the title card ---- */
+#ui .splash__row--two { grid-template-columns: repeat(2, 1fr); }
+#ui .splash__row--two .btn { flex-direction: row; min-height: 44px; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ui .splash__row--two .btn svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+/* ---- forms (Daftar, Pulih, Pembayaran) ---- */
+#ui .dialog--form { max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto; text-align: left; }
+#ui .dialog--form h2 { text-align: center; }
+#ui .form { display: flex; flex-direction: column; gap: var(--sp-3); }
+#ui .field { display: flex; flex-direction: column; gap: 4px; }
+#ui .field__label { font-weight: 800; font-size: var(--fs-sm, .875rem); color: #2E2A26; }
+#ui .field__hint { font-size: var(--fs-xs, .75rem); color: #6B635B; }
+#ui .input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 2px solid #CFC6BC; border-radius: 10px; background: #fff; font-size: 1rem; color: #2E2A26; }
+#ui .input:focus { outline: 3px solid #8FD19E; outline-offset: 1px; border-color: #1F7A3D; }
+#ui .input--code { font-family: ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; text-align: center; font-size: 1.15rem; }
+#ui .check { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-sm, .875rem); line-height: 1.35; cursor: pointer; }
+#ui .check input { width: 22px; height: 22px; flex: 0 0 auto; margin: 0; accent-color: #1F7A3D; }
+#ui .form-err { margin: 0; min-height: 1.2em; color: #B42318; font-weight: 800; font-size: var(--fs-sm, .875rem); }
+#ui .form-err:empty { display: none; }
+#ui .rec-code { margin: 0; padding: var(--sp-3); border: 2px dashed #1F7A3D; border-radius: 12px; background: #F1F8EE; text-align: center; font: 800 1.4rem/1.2 ui-monospace, monospace; letter-spacing: .1em; color: #1F5F33; user-select: all; }
+
+/* ---- Akaun ---- */
+#ui .acc { max-width: 560px; margin: 0 auto; gap: var(--sp-3); }
+#ui .acc-card { display: flex; flex-direction: column; gap: var(--sp-2); }
+#ui .acc-card h2 { margin: 0; }
+#ui .acc-who { display: flex; align-items: center; gap: var(--sp-3); } #ui .acc-who > svg { width: 40px; height: 40px; color: #1F7A3D; } #ui .acc-who p { margin: 0; }
+#ui .acc-sync { margin: 0; font-weight: 700; color: #1F5F33; }
+#ui .acc-why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#ui .acc-why li { display: flex; align-items: center; gap: 8px; font-weight: 700; } #ui .acc-why svg { width: 20px; height: 20px; color: #1F7A3D; flex: 0 0 auto; }
+#ui .acc-lb { flex-direction: row; align-items: center; }
+#ui .acc-claims h2 { margin: 0 0 var(--sp-2); font-size: 1.05rem; } #ui .acc-claims ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#ui .acc-note { margin: 0; text-align: center; }
+#ui .acc-actions { display: flex; flex-direction: column; gap: var(--sp-1, 4px); }
+#ui .acc-danger { color: #B42318; }
+
+/* ---- Papan mata ---- */
+#ui .lb { max-width: 560px; margin: 0 auto; gap: var(--sp-2); }
+#ui .lb-how { margin: 0; text-align: center; font-weight: 700; color: #4A433C; }
+#ui .lb-me { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--sp-2); border: 3px solid #F5B82E; background: #FFFDF8; flex-wrap: wrap; }
+#ui .lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#ui .lb-row { display: flex; flex-direction: row; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); }
+#ui .lb-row.is-me { border: 3px solid #1F7A3D; background: #F1F8EE; }
+#ui .lb-rank { width: 2.4em; text-align: center; font-weight: 800; font-size: 1.1rem; }
+#ui .lb-nick { flex: 1; font-weight: 800; } #ui .lb-score { font-weight: 800; color: #1F5F33; }
+
+/* ---- Pembayaran ---- */
+#ui .pay-item { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: 12px; background: #FFF4D6; }
+#ui .pay-amount { font-size: 1.5rem; font-weight: 900; color: #8B4A25; }
+#ui .pay-steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: var(--sp-3); }
+#ui .pay-steps > li::marker { font-weight: 900; color: #1F7A3D; }
+#ui .pay-bank { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3); border: 2px solid #CFC6BC; border-radius: 12px; background: #fff; }
+#ui .pay-acc { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font-size: 1.15rem; letter-spacing: .04em; }
+#ui .pay-copy { min-height: 36px; padding: 4px 12px; }
+#ui .pay-note { margin: 0; font-size: var(--fs-sm, .875rem); }
+@media (max-height: 420px) { #ui .dialog--form { max-height: calc(100dvh - 12px); } }
