@@ -6,7 +6,7 @@ const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').m
 const KS = 'assets/kenney/new-platformer-pack/Sprites/';
 const okNum = v => Number.isFinite(v) && v >= 0;
 export function results(c, act) {
-  c = c || {}; const rec = c.rec || {}, Z = c.map === 'denai'; S.keepRoot = true; let busy = false;   // Z: Phase 4 five-zone map
+  c = c || {}; const rec = c.rec || {}, Z = c.map === 'denai' || !!c.coop; S.keepRoot = true; let busy = false;   // Z: Phase 4 five-zone map
   const go = (kind, btn) => { if (busy) return; busy = true; el.querySelectorAll('button').forEach(b => { b.disabled = true; }); btn.setAttribute('aria-busy', 'true'); m.close(); S.keepRoot = false; (kind === 'path' ? act.path : act.replay)(); };
   const stat = (key, icon, label, value) => value == null ? null : h('li', { class: 'res-stat', 'data-stat': key }, h('img', { src: KS + icon, alt: '', 'aria-hidden': 'true' }), h('span', { class: 'res-stat__label', text: label }), h('strong', { class: 'res-stat__value', text: value }));
   const frac = (a, b) => okNum(a) && okNum(b) && b > 0 ? `${a} / ${b}` : null;
@@ -18,8 +18,8 @@ export function results(c, act) {
     h('div', { class: 'res-head' },
       h('img', { class: 'res-hero', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' }),
       h('div', { class: 'res-titles' },
-        h('p', { class: 'res-kicker', text: Z ? 'DENAI · 5 ZON' : 'DENAI · LOST GROVE' }),
-        h('h2', { id: 'res-title', text: c.restored ? (Z ? 'Takhta Penjaga dipulihkan!' : 'Lost Grove dipulihkan!') : 'Denai diteruskan!' }),
+        h('p', { class: 'res-kicker', text: c.coop ? 'DENAI · MAIN BERDUA' : Z ? 'DENAI · 5 ZON' : 'DENAI · LOST GROVE' }),
+        h('h2', { id: 'res-title', text: c.coop ? 'Zon 1 selesai berdua!' : c.restored ? (Z ? 'Takhta Penjaga dipulihkan!' : 'Lost Grove dipulihkan!') : 'Denai diteruskan!' }),
         h('p', { id: 'res-sub', class: 'res-sub', text: 'Satu langkah lagi dalam pengembaraanmu.' }),
         stars == null ? null : h('p', { class: 'res-stars', 'data-stars': String(stars), 'aria-label': `${stars} daripada 3 bintang` }, [0, 1, 2].map(i => h('img', { class: i < stars ? 'on' : '', src: KS + 'Tiles/Default/star.png', alt: '', 'aria-hidden': 'true' }))))),
     h('div', { class: 'res-body' },

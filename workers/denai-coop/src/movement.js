@@ -155,7 +155,7 @@ export function validatePlatformerMove(prev, msg, now, level, m = DENAI_MOTION, 
   const fail = (code, detail) => ({ ok: false, code, detail, mover: mv, flags });
   const { x, y } = msg, W = level.world, hw = m.bodyWidth / 2, t = env.boundsTolPx;
 
-  if (x < hw - t || x > W.w - hw + t || y < m.bodyHeight - t || y > W.h + t) return fail('OUT_OF_BOUNDS', 'position outside the level bounds');
+  if (x < hw - t || x > W.w - hw + t || y < (W.top || 0) + m.bodyHeight - t || y > W.h + t) return fail('OUT_OF_BOUNDS', 'position outside the level bounds');
   const dx = Math.abs(x - prev.x), dy = y - prev.y;          // dy > 0 = down
   if (dx > mv.bud.x + env.slackPx) return fail('MOVE_TOO_FAR', `horizontal ${dx.toFixed(1)} px > allowance ${(mv.bud.x + env.slackPx).toFixed(1)}`);
   if (dy > 0 && dy > mv.bud.down + env.slackPx) return fail('FALL_TOO_FAST', `fall ${dy.toFixed(1)} px > allowance ${(mv.bud.down + env.slackPx).toFixed(1)}`);

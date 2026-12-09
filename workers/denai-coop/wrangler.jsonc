@@ -17,7 +17,7 @@
   ],
   "vars": {
     "ALLOWED_ORIGINS": "https://haziqbuilds.com",      // only the DENAI website may create rooms / open room sockets
-    "ENABLED_LEVELS": "hub,w1-l2-coop,w2-coop",        // released co-op levels only (no test levels)
+    "ENABLED_LEVELS": "hub,w1-l2-coop,w2-coop,z1-coop",        // released co-op levels only (no test levels)
     "HEARTBEAT_TIMEOUT_MS": "10000",                   // silent connection → seat held for the drop grace
     "GRACE_MS": "30000",                               // a dropped player keeps the seat for 30 s
     "TRANSITION_GRACE_MS": "60000",                    // time to load the next page (hub ↔ level)

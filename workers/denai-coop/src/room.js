@@ -162,7 +162,7 @@ export class Room extends DurableObject {
     this.game.completed = true; this.rev++;
     this.history[R.historyKey] = (this.history[R.historyKey] || 0) + 1;
     await this.persist();
-    this.broadcast({ t: 'LEVEL_COMPLETE', level: this.phase.level, run: this.phase.run, coins: Object.keys(this.game.coins).length });
+    this.broadcast({ t: 'LEVEL_COMPLETE', level: this.phase.level, run: this.phase.run, coins: Object.keys(this.game.coins || this.game.gems || {}).length });
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
   }
 
@@ -195,7 +195,7 @@ export class Room extends DurableObject {
       this.movers.delete(seat); this.lastMoveAt.delete(seat);
     }
     const s = this.seats[seat], now = Date.now();
-    s.connected = true; s.droppedAt = null; s.level = level;
+    s.connected = true; s.droppedAt = null; s.level = level; if (m.look) s.look = m.look;
     s.arrived = level === this.phase.level;
     if (s.arrived) {
       s.transitionUntil = null;
@@ -232,7 +232,7 @@ export class Room extends DurableObject {
       this.lastMoveAt.set(seat, now);
     } else {
       const mv0 = this.mover(seat, now), { clock, vt } = validationTime(mv0.clock, now, m.ms);   // M3A: client physics time, clamped
-      const r = validatePlatformerMove(mv0, m, vt, L.rules && this.game ? { ...L, map: L.rules.mapFor(this.game) } : L);
+      const r = validatePlatformerMove(mv0, m, vt, L.rules && this.game ? { ...L, map: L.rules.mapFor(this.game) } : L, L.motion);
       r.mover.clock = clock; this.movers.set(seat, r.mover);
       for (const f of Object.keys(r.flags)) if (f !== 'ladder') this.stats.flags[f] = (this.stats.flags[f] || 0) + 1;
       if (!r.ok) return this.correct(ws, seat, r.code, r.detail);
@@ -401,7 +401,7 @@ export class Room extends DurableObject {
   }
   mover(seat, now) {
     let mv = this.movers.get(seat);
-    if (!mv) { const s = this.seats[seat]; mv = createMover({ x: s.x, y: s.y }, now); this.movers.set(seat, mv); }
+    if (!mv) { const s = this.seats[seat]; mv = createMover({ x: s.x, y: s.y }, now, (this.phase && LEVELS[this.phase.level]?.motion) || undefined); this.movers.set(seat, mv); }
     return mv;
   }
   anyConnected() { return [1, 2].some((s) => this.seats[s]?.connected); }
@@ -412,7 +412,7 @@ export class Room extends DurableObject {
     return !s.arrived && s.transitionUntil > now ? 'transitioning' : 'disconnected';
   }
   publicSeats() {
-    return [1, 2].map((k) => { const s = this.seats[k]; return s ? { seat: k, x: s.x, y: s.y, seq: s.seq, connected: s.connected, status: this.seatStatus(k), level: s.level, arrived: !!s.arrived } : { seat: k, empty: true }; });
+    return [1, 2].map((k) => { const s = this.seats[k]; return s ? { seat: k, x: s.x, y: s.y, seq: s.seq, connected: s.connected, status: this.seatStatus(k), level: s.level, arrived: !!s.arrived, ...(s.look ? { look: s.look } : {}) } : { seat: k, empty: true }; });
   }
   phaseState() {
     if (!this.phase) return null;

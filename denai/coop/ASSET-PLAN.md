@@ -57,3 +57,39 @@ the next zones, once the owner picks which Form 1 topics suit two-player puzzles
 1. Keep co-op on Add Math T4 (its current levels), or should it follow the main game's Form 1 zones (option B)?
 2. Should co-op use energy? Today it does not.
 3. Should the Kedai character appear in co-op (option A, step 2)?
+
+## Owner decisions (9 Dec 2026) and what was built
+
+Decisions: co-op follows the **Form 1 zones** (option B), co-op **uses energy**, and each player's **Kedai character**
+is shown to the partner.
+
+Built (v1, on branch `claude/denai-unified`, not live):
+
+- **Page**: `/denai/game/berdua.html` (`src/coop/`). Same engine, tiles, player, HUD, pause, energy and results as the
+  solo game. Room screen in the Ekspedisi look: Cipta bilik (code + Salin pautan / Kongsi), or type a friend's code;
+  a link `berdua.html?bilik=KOD` joins directly. Energy is checked before a room, and drains while playing, on each device.
+- **Level**: Zone 1 Pinggir Hutan, cut at Zone 2. Each player owns one lever of each machine, so neither can finish alone:
+  - Lif lombong: P1 ▼ 3, P2 ▲ 2. 0 − 3 − 3 + 2 = −4 takes the key.
+  - Paras air: P2 +2, P1 −3, start −5 m. −5 + 2 + 2 + 2 + 2 − 3 = 0 lifts the raft.
+  - Gems and flags are shared (one player's flag is the team's respawn point); no enemies (they could not be shared).
+  - The exit opens after both machines; the level ends when both stand at the door. Gems become permata for Kedai.
+- **Server**: level `z1-coop` in `workers/denai-coop` (`src/coopz1.js`): lever roles, reach checks, the machines, gems,
+  team checkpoint, finish. Movement is checked with the new player's limits (`MOTION` in `src/coop/z1-map.js`: run,
+  dash, spring and recoil), against Zone 1's own collision map. JOIN may carry `look` (the Kedai character).
+  Map and maths live in one module shared by page and server (`denai/game/src/coop/z1-map.js`).
+- **Tests**: `workers/denai-coop/tests/z1-unit.test.mjs` (8, incl. real jump / dash / spring+recoil traces accepted and
+  teleports / flying refused); `denai/game/tests/e2e/berdua.cjs` (14 checks, two browsers on a local server).
+
+## To put it live (owner)
+
+1. Deploy the co-op server: `cd workers/denai-coop && npm ci && npx wrangler deploy`
+   (`wrangler.jsonc` now enables `z1-coop`; the old levels keep working).
+2. Publish the site (merge to `main`). Until step 1, `berdua.html` says "Main berdua belum dibuka di pelayan".
+3. Point "Main berdua" links (landing, Hub Game page `DENAI_GAME.coopUrl`) from `/denai/coop/` to
+   `/denai/game/berdua.html`. The old Add Math co-op can stay at `/denai/coop/` or be retired.
+
+## Next
+
+- More co-op zones (Zone 2 FSTB bridge: one player cuts, the other carries; Zone 3 GSTK: one sets the clock, the
+  other jumps).
+- A "Main berdua" button on the solo title card once the server is deployed.

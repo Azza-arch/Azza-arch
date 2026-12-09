@@ -12,6 +12,7 @@ export const LIMITS = {
   maxDtSec: 0.2,          // ...and never as if more than 200 ms apart: idle time does NOT bank movement (max step 72 px)
   maxMsgsPerSec: 30,      // token bucket per socket (client sends 15 Hz)
 };
+export const LOOKS = ['green', 'purple', 'pink', 'yellow', 'beige'];
 export const ROOM_RE = /^[A-HJ-NP-Z2-9]{6}$/;              // 6 chars, no 0/O/1/I
 export const TOKEN_RE = /^[a-f0-9]{32}$/;
 export const LEVEL_RE = /^[a-z0-9-]{1,24}$/;                // level / page id (N1)
@@ -22,7 +23,8 @@ export const S2C = ['WELCOME', 'PLAYER_JOINED', 'PLAYER_LEFT', 'ROOM_STATE', 'PL
 
 const SCHEMA = {   // allowed keys and their checks; anything else in a message is rejected
   JOIN: { token: (v) => v === undefined || (typeof v === 'string' && TOKEN_RE.test(v)),
-    level: isLevel, create: (v) => v === true, v: (v) => Number.isSafeInteger(v) && v > 0 },
+    level: isLevel, create: (v) => v === true, v: (v) => Number.isSafeInteger(v) && v > 0,
+    look: (v) => LOOKS.includes(v) },   // Dec 2026: the player's Kedai character (art only), shown to the partner
   MOVE: { seq: (v) => Number.isSafeInteger(v) && v > 0, x: isNum, y: isNum,
     vx: isVel, vy: isVel, grounded: isBool, climbing: isBool, e: (v) => Number.isSafeInteger(v) && v >= 0,
     ms: (v) => isNum(v) && v >= 0 },   // M3A: client simulation time (ms), see movement.js validationTime

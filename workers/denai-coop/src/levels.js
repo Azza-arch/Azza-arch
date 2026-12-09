@@ -11,6 +11,8 @@ import * as L12 from '../../../denai/coop/l12/l12-map.js';
 import * as L22 from '../../../denai/coop/l22/l22-map.js';
 import * as HUB from '../../../denai/coop/hub/hub-data.js';
 import { mapFromDenaiLevel } from './movement.js';
+import { RULES as Z1_RULES, mapFor as z1Map } from './coopz1.js';
+import * as Z1 from '../../../denai/game/src/coop/z1-map.js';
 
 export const DEFAULT_LEVEL = 'lobby';
 export const LEVELS = Object.freeze({
@@ -28,6 +30,8 @@ export const LEVELS = Object.freeze({
   'w2-coop': { mode: 'platformer', coop: true, rules: L22_RULES, world: { w: L22.WORLD.width, h: L22.WORLD.height }, spawn: L22.SPAWN, map: L22.collision({}) },
   // M3B: co-op Level 1-2 "Jambatan Berkembar" (solo V3 map unchanged; twin-station maths; rules in coop12.js)
   'w1-l2-coop': { mode: 'platformer', coop: true, rules: L12_RULES, world: { w: L12.WORLD.width, h: L12.WORLD.height }, spawn: L12.SPAWN, map: L12.collision({}) },
+  // Dec 2026: co-op Zone 1 on the new game (Form 1 integers). Its own movement limits (new player physics) and world top.
+  'z1-coop': { mode: 'platformer', coop: true, rules: Z1_RULES, world: { w: Z1.WORLD.w, h: Z1.WORLD.h, top: Z1.WORLD.top }, spawn: Z1.SPAWN, motion: Z1.MOTION, map: z1Map(null) },
   'test-b': { mode: 'platformer', synthetic: true, world: { w: 2400, h: 900 }, spawn: { 1: { x: 200, y: 260 }, 2: { x: 320, y: 260 } }, map: null },
 });
 export const levelSpawn = (level, seat) => ({ ...LEVELS[level].spawn[seat] });
