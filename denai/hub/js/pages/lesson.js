@@ -87,7 +87,7 @@ export async function render(route) {
       <span class="lx-wait small muted" aria-live="polite"></span>
       <button type="button" class="btn btn-primary btn-lg" data-act="next"><span data-next-label>Teruskan</span> ${icon('arrow')}</button>
     </footer>
-    <p class="lx-alt small muted">Lebih suka membaca? <a href="${noteHref}">Buka nota penuh ${esc(sub.id)}</a> (semua penerangan, visual dan contoh dalam satu halaman).</p>
+    <p class="lx-alt small muted">Lebih suka membaca? <a href="${noteHref}">Buka nota penuh ${esc(sub.id)}</a> (semua penerangan, visual dan contoh dalam satu halaman). <a href="#/rumus/${id}">Helaian rumus Bab ${c.number}</a>.</p>
   </div></div>`;
 
   const mount = async (view) => {
@@ -116,10 +116,13 @@ export async function render(route) {
     const stepsHtml = (e, upto) => `<ol class="wsteps">${e.steps.slice(0, upto).map((s) => `<li><div>${renderMath(s.do)}</div>${s.why ? `<div class="why"><b>Kenapa:</b> ${renderMath(s.why)}</div>` : ''}</li>`).join('')}</ol>`;
     const exHead = (e) => `<div class="example-q"><p class="eyebrow" style="margin-bottom:6px">${LEVEL[e.level] || ''}</p><div class="prose">${renderMath(e.question)}</div></div>`;
 
+    const quizAt = cards.findIndex((x) => x.kind === 'quiz');
+    let skipped = false;
+    const skipHtml = () => (quizAt > 0 && at < quizAt ? `<p class="lx-skip"><button type="button" class="btn btn-quiet btn-sm" data-act="skip">Saya dah tahu topik ini · terus ke kuiz ${icon('arrow')}</button></p>` : '');
     function cardHtml(cd) {
       const head = `<p class="lx-kind lx-kind--${cd.kind}">${KIND_LABEL[cd.kind] || ''}</p><h2 class="lx-h">${esc(cd.title)}</h2>`;
       const lead = cd.lead ? `<div class="prose">${renderMath(cd.lead)}</div>` : '';
-      if (cd.kind === 'hook') return `${head}<div class="prose">${renderMath(cd.html)}</div>${checkHtml(cd.ask, 'c0')}`;
+      if (cd.kind === 'hook') return `${head}<div class="prose">${renderMath(cd.html)}</div>${checkHtml(cd.ask, 'c0')}${skipHtml()}`;
       if (cd.kind === 'learn' || cd.kind === 'try') {
         const con = cd.concept && findBy(concepts, cd.concept), vis = cd.visual && findBy(visuals, cd.visual);
         return `${head}${lead}${con ? `<div class="prose">${renderMath(con.html)}</div>` : ''}${vis ? visualHtml(vis, visuals.indexOf(vis)) : ''}${checkHtml(cd.ask, 'c0')}`;
@@ -134,6 +137,7 @@ export async function render(route) {
         return `<div class="lx-done"><p class="lx-stars" aria-label="${stars} daripada 3 bintang">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')}</p>
           <h2 class="lx-h">Pelajaran ${esc(sub.id)} selesai!</h2>
           ${qn ? `<p class="lead">Kuiz: <b>${got} / ${qn}</b> betul pada cubaan pertama.</p>` : ''}
+          ${skipped && got < qn ? `<p class="notice lx-skip-note">${icon('info')}<span>Ada soalan kuiz yang tersilap. Lalui pelajaran dari awal dahulu sebelum latihan. <button type="button" class="btn btn-quiet btn-sm" data-act="restart">Mula dari kad pertama</button></span></p>` : ''}
           <p class="muted">Langkah seterusnya: latihan 5 soalan. Tahap penguasaan kamu dikira daripada latihan itu.</p>
           <div class="btn-row lx-done-actions">${n ? `<a class="btn btn-primary btn-lg" href="#/latihan/${id}/${sub.id}" data-act="practice">${icon('pencil')}Mula latihan</a>` : ''}
             ${next ? `<a class="btn btn-secondary" href="${hasLesson(id, next.id) ? lessonHref(id, next.id) : `#/nota/${id}/${next.id}`}">${esc(next.id)} ${esc(next.title)} ${icon('arrow')}</a>` : ''}
@@ -161,6 +165,8 @@ export async function render(route) {
           if (shown >= e.steps.length) { btn.hidden = true; $card.querySelector('.example-tail').hidden = false; gate -= 1; block(); } };
         btn.addEventListener('click', step); step();
       }
+      $card.querySelector('[data-act="skip"]')?.addEventListener('click', () => { skipped = true; for (let k = 0; k < quizAt; k += 1) passed.add(k); show(quizAt, true); });
+      $card.querySelector('[data-act="restart"]')?.addEventListener('click', () => { skipped = false; passed.clear(); quizScore.clear(); show(0, true); });
       if (passed.has(i)) gate = 0;   // a card already passed is not locked again when the learner comes back
       block();
       if (focus) { $card.focus({ preventScroll: true }); view.querySelector('.lx-top').scrollIntoView({ block: 'start', behavior: 'auto' }); }

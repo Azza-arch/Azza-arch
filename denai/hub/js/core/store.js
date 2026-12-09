@@ -76,7 +76,7 @@ export const store = {
   setActive(key, a) { const s = backend().read(); const clean = sanitizeActive(a); if (!clean) return; s.active[key] = clean; backend().write(s); },
   clearActive(key) { const s = backend().read(); delete s.active[key]; backend().write(s); },
   /** Erase the learner's record (real mode: the hub key only; demo: the sample). Game saves are never touched. */
-  reset() { if (demoState) { demoState = empty(); return; } memoryReal = empty(); quotaFailed = false; try { if (LOCAL) { localStorage.removeItem(HUB.progress); localStorage.removeItem(HUB.lessonPos); } } catch { /* blocked */ } },
+  reset() { if (demoState) { demoState = empty(); return; } memoryReal = empty(); quotaFailed = false; try { if (LOCAL) { localStorage.removeItem(HUB.progress); localStorage.removeItem(HUB.lessonPos); localStorage.removeItem(HUB.profile); } } catch { /* blocked */ } },
   /** The learner's record as a portable file body (no personal data: ids, codes, booleans, numbers, timestamps). */
   exportData() { return { app: 'denai-hub', kind: 'learning-record', v: 1, exportedAt: new Date().toISOString(), state: backend().read() }; },
   /**

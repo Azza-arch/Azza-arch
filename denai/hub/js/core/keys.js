@@ -6,6 +6,7 @@ export const HUB = Object.freeze({
   demoPersona: 'denai-hub-demo-v1',    // demo mode: which sample learner (localStorage)
   demoMode: 'denai-hub-demo-mode',     // demo mode on for this tab (sessionStorage, set by ?demo=1)
   lessonPos: 'denai-hub-lesson-v1',    // interactive lessons: card to resume at, per subtopic (localStorage; not in demo)
+  profile: 'denai-hub-profile-v1',     // Persediaan: form, school chapter, SPM date (localStorage; in memory in demo mode)
 });
 
 export const GAME_READ_ONLY = Object.freeze([

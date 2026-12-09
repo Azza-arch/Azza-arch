@@ -3,6 +3,8 @@
 import { store } from './store.js';
 import { outcomes, evidence, poolOf, rank } from './mastery.js';
 import { CHAPTERS, chapter, loadChapter, questionPool } from '../data.js';
+import { getProfile } from './profile.js';
+import { reviewSchedule, weakTopics } from './review.js';
 
 const NOTE_GRACE_MS = 30 * 60 * 1000;
 
@@ -20,6 +22,7 @@ export function whenText(iso) {
 
 export async function getLearner() {
   const { events, active } = store.state();
+  const profile = getProfile();
   const notesDone = new Map(), opened = new Map(), attemptsBy = new Map(), hintsBy = new Map();
   let last = null;
   for (const e of events) {
@@ -63,13 +66,17 @@ export async function getLearner() {
 
   function nextAction() {
     if (activeList.length) { const a = activeList[0]; return { kind: 'resume', ch: a.ch, sub: a.sub, why: `Anda berhenti di soalan ${a.results.length + 1} daripada ${a.qids.length}. Sambung dari situ.` }; }
-    if (!last) return { kind: 'note', ch: 't4-1', sub: '1.1', why: 'Mulakan dengan konsep paling asas: apa itu fungsi, objek dan imej.' };
+    const school = profile?.ch ? chapter(profile.ch) : null;
+    if (!last) {
+      if (school?.available) return { kind: 'note', ch: school.id, sub: school.standards[0].code, why: `Bab ${school.number} sedang dipelajari di sekolah anda. Mulakan dengan subtopik pertamanya.` };
+      return { kind: 'note', ch: 't4-1', sub: '1.1', why: school ? `Bab ${school.number} belum ada di DENAI. Sementara itu, kukuhkan asas: apa itu fungsi, objek dan imej.` : 'Mulakan dengan konsep paling asas: apa itu fungsi, objek dan imej.' };
+    }
     const c = chapter(last.ch);
     if (!noteDone(last.ch, last.sub)) return { kind: 'note', ch: last.ch, sub: last.sub, why: 'Sambung dari tempat anda berhenti kali terakhir.' };
     if (rank(level(last.ch, last.sub)) < rank('faham')) return { kind: 'ex', ch: last.ch, sub: last.sub, why: `Kukuhkan ${last.sub} dengan latihan sehingga tahap Faham.` };
     const nextSub = c.standards.find((s) => !noteDone(c.id, s.code) || rank(level(c.id, s.code)) < rank('faham'));
     if (nextSub) return { kind: noteDone(c.id, nextSub.code) ? 'ex' : 'note', ch: c.id, sub: nextSub.code, why: `Langkah seterusnya dalam Bab ${c.number}.` };
-    const nextCh = CHAPTERS.find((x) => x.available && chapterSummary(x).state !== 'done');
+    const nextCh = (school?.available && chapterSummary(school).state !== 'done' ? school : null) || CHAPTERS.find((x) => x.available && chapterSummary(x).state !== 'done');
     return nextCh ? { kind: 'note', ch: nextCh.id, sub: nextCh.standards[0].code, why: `Bab ${c.number} dikuasai. Teruskan ke Bab ${nextCh.number}.` } : { kind: 'ex', ch: last.ch, sub: last.sub, why: 'Semua bab yang tersedia dikuasai. Ulang latihan untuk kekal mahir.' };
   }
 
@@ -126,7 +133,10 @@ export async function getLearner() {
   };
 
   return {
-    demo: store.demo, persistent: store.persistent, hasActivity: events.length > 0,
+    demo: store.demo, persistent: store.persistent, hasActivity: events.length > 0, profile,
+    /** Spaced review (core/review.js): only subtopics whose chapter is published. */
+    schedule: () => { const r = reviewSchedule(events); const ok = (x) => chapter(x.ch)?.available; return { due: r.due.filter(ok), upcoming: r.upcoming.filter(ok) }; },
+    weak: (limit) => weakTopics(events.filter((e) => chapter(e.ch)?.available), limit),
     last, sets, recent, totals, level, evidenceOf, noteDone, chapterSummary, chapterNext, reviewList, nextAction,
     hints: (ch, sub) => hintsBy.get(key(ch, sub)) || 0, results: (ch, sub) => results.get(key(ch, sub)) || [],
     active: (ch, sub) => { const a = active[key(ch, sub)]; return a && (a.results.length > 0 || a.cur?.try === 2) ? a : null; },

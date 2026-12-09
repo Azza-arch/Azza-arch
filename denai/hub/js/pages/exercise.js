@@ -60,7 +60,7 @@ export async function render(route) {
   }
 
   const html = `<div class="wrap wrap-read"><div class="read">${top}<p class="small muted ex-bank-note">Set: ${Math.min(5, pool.length)} soalan · Bank: ${pool.length} soalan</p><p class="small muted" id="ex-resume" role="status" hidden></p><div id="ex-host" aria-live="polite"></div>
-    <p class="source-line">Soalan asal daripada bank soalan nota Add Math (bukan soalan SPM sebenar). Setiap soalan ada dua cubaan. Selepas kesilapan pertama anda boleh minta petunjuk; jawapan dan penyelesaian penuh ditunjuk selepas jawapan betul atau cubaan kedua.</p></div></div>`;
+    <p class="source-line">Soalan asal daripada bank soalan nota Add Math (bukan soalan SPM sebenar). Setiap soalan ada dua cubaan. Selepas kesilapan pertama anda boleh minta petunjuk; jawapan dan penyelesaian penuh ditunjuk selepas jawapan betul atau cubaan kedua. <a href="#/rumus/${id}">Helaian rumus Bab ${c.number}</a>.</p></div></div>`;
 
   const mount = (view) => {
     const host = view.querySelector('#ex-host');

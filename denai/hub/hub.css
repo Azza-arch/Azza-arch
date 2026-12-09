@@ -928,3 +928,39 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; height: 28px; 
 .level-more[open] > summary { margin-bottom: 4px; }
 .game-more { margin-top: var(--s6, 32px); }
 .prog-subs a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- Fasa B: setup, spaced review, formula sheet, lesson skip ---------- */
+.nav-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); border: 2px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 800; font-size: var(--fs-sm); background: var(--card); }
+.nav-tool svg { width: 18px; height: 18px; }
+.nav-tool:hover { border-color: var(--ink); color: var(--ink); }
+.nav-tool[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.spm-count { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--s3); padding: 6px 14px; border-radius: var(--r-pill); background: var(--gold-pale); font-size: var(--fs-sm); }
+.spm-count svg { width: 18px; height: 18px; }
+.spm-count a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 800; }
+.home-setup, .home-today { margin-top: var(--s4); padding: var(--s4); border: 2px dashed var(--line-strong); border-radius: 18px; background: var(--card); }
+.home-setup .btn-row { margin-top: var(--s3); }
+.home-today { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); border-style: solid; border-color: var(--sky, #7fb8e8); background: var(--sky-pale); }
+.home-today h2 { display: flex; align-items: center; gap: 8px; }
+.home-today h2 svg { width: 20px; height: 20px; }
+.home-today p { margin-top: 4px; }
+.setup-form { display: grid; gap: var(--s5); margin-top: var(--s5); }
+.setup-q { display: grid; gap: var(--s2); border: 0; padding: 0; margin: 0; min-width: 0; }
+.setup-q legend, .setup-q > label { font-weight: 800; margin-bottom: var(--s2); }
+.setup-q select, .setup-q input[type="date"] { min-height: 52px; width: 100%; max-width: 420px; padding: 0 var(--s3); border: 2px solid var(--line-strong); border-radius: var(--r-md); background: #fff; font: inherit; color: var(--ink); }
+.setup-q select:focus, .setup-q input[type="date"]:focus { border-color: var(--ink); outline: none; box-shadow: 0 0 0 3px #2b62d933; }
+.setup-q .hint { font-size: var(--fs-sm); color: var(--ink-faint); }
+.seg-choice label { position: relative; }
+.seg-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg-choice span { min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); font-weight: 800; font-size: var(--fs-sm); color: var(--ink-soft); display: inline-flex; align-items: center; }
+.seg-choice input:checked + span { background: var(--card); color: var(--ink); box-shadow: var(--shadow-1); }
+.seg-choice input:focus-visible + span { outline: 3px solid #2b62d9; outline-offset: 2px; }
+.sheet-jump { margin-top: var(--s4); }
+.sheet-ch { margin-top: var(--s6); scroll-margin-top: calc(var(--nav-h) + 16px); }
+.sheet-sub { margin-top: var(--s4); }
+.sheet-sub-h { font-size: var(--fs-md); margin-bottom: var(--s2); }
+.sheet-sub-h a { display: inline-flex; min-height: 44px; align-items: center; }
+.lx-skip { margin-top: var(--s4); text-align: center; }
+.lx-skip-note { margin-top: var(--s3); text-align: left; }
+@media (max-width: 420px) { .nav-tool span { display: none; } .nav-tool { padding: 0 11px; } }
+.icon-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.icon-link svg { width: 18px; height: 18px; flex: none; }

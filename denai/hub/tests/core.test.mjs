@@ -5,6 +5,8 @@ import { sanitizeEvent, attempt, noteDone, setDone, EVENT_VERSION } from '../js/
 import { sanitizeState } from '../js/core/store.js';
 import { outcomes, levelFor, evidence, poolOf, bySp } from '../js/core/mastery.js';
 import { pickSet, mulberry32 } from '../js/core/practice.js';
+import { reviewSchedule, weakTopics } from '../js/core/review.js';
+import { sanitizeProfile, daysToSpm } from '../js/core/profile.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`  ✓ ${name}`); };
@@ -116,5 +118,58 @@ test('within a difficulty, missed questions come before mastered ones', () => {
   assert.ok(ids.includes('c') && !(ids.includes('a') && ids.includes('b')), String(ids));
 });
 test('pool smaller than 5 → whole pool', () => assert.equal(pickSet(bank.slice(0, 3), [], [], mulberry32(5)).length, 3));
+
+console.log('spaced review');
+const local = (d) => new Date(2026, 10, d, 10).toISOString();   // local-day timestamps (review days are local)
+const R = (id, d, ok, tryNo = 1, extra = {}) => ({ ...A(q(id), `s${d}`, tryNo, ok, local(d)), ...extra });
+test('a first-try mistake is due after 1 day, not the same day', () => {
+  const ev = [R('a', 1, false), R('a', 1, true, 2)];
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 1, 20)).due.length, 0);
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 1, 20)).upcoming[0].inDays, 1);
+  assert.deepEqual(reviewSchedule(ev, new Date(2026, 10, 2, 8)).due.map((x) => [x.q, x.stage]), [['a', 0]]);
+});
+test('due recalls step 1 → 3 → 7 days, then the question leaves the queue', () => {
+  let ev = [R('a', 1, false), R('a', 2, true)];
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 4)).due.length, 0);
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 5)).due[0].stage, 1);
+  ev = [...ev, R('a', 5, true)];
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 11)).due.length, 0);
+  assert.equal(reviewSchedule(ev, new Date(2026, 10, 12)).due[0].stage, 2);
+  ev = [...ev, R('a', 12, true)];
+  const r = reviewSchedule(ev, new Date(2026, 10, 30));
+  assert.equal(r.due.length + r.upcoming.length, 0);
+});
+test('an early right answer does not advance; a new mistake restarts the steps', () => {
+  const early = [R('a', 1, false), R('a', 1, true)];
+  assert.equal(reviewSchedule(early, new Date(2026, 10, 2)).due[0].stage, 0);
+  const again = [R('a', 1, false), R('a', 2, true), R('a', 5, false)];
+  const r = reviewSchedule(again, new Date(2026, 10, 6));
+  assert.equal(r.due[0].stage, 0);
+});
+test('questions never missed on a first try are not scheduled; second tries are ignored', () => {
+  assert.equal(reviewSchedule([R('a', 1, true), R('b', 1, true, 2)], new Date(2026, 10, 9)).due.length, 0);
+});
+test('weak topics: subtopics whose latest first tries are still wrong, weakest first', () => {
+  const B = (id, d, ok, sub, misc) => ({ ...R(id, d, ok), sub, ...(misc ? { misc } : {}) });
+  const ev = [B('a', 1, false, '1.1', 'm1'), B('b', 1, false, '1.1', 'm1'), B('c', 1, true, '1.1'),
+    B('d', 1, false, '1.2'), B('e', 1, true, '1.2'), B('f', 1, true, '1.2'), B('g', 1, true, '1.2'),
+    B('h', 1, false, '1.3'), B('h', 3, true, '1.3')];
+  const w = weakTopics(ev);
+  assert.deepEqual(w.map((x) => [x.sub, x.missed, x.tried, x.misc]), [['1.1', 2, 3, 'm1']]);
+});
+
+console.log('profile');
+test('profile keeps only form, chapter id and date', () => {
+  assert.deepEqual(sanitizeProfile({ v: 1, form: 5, ch: 't5-6', spm: '2027-11-04', name: 'x' }), { v: 1, form: 5, ch: 't5-6', spm: '2027-11-04' });
+  assert.deepEqual(sanitizeProfile({ v: 1, form: 6, ch: '<b>', spm: 'esok' }), { v: 1, form: null, ch: null, spm: null });
+  assert.deepEqual(sanitizeProfile({ v: 1, skipped: true, form: 4 }), { v: 1, skipped: true });
+  assert.equal(sanitizeProfile({ form: 4 }), null);
+});
+test('days to SPM counts local calendar days and hides past dates', () => {
+  assert.equal(daysToSpm({ spm: '2026-12-19' }, new Date(2026, 11, 9, 23)), 10);
+  assert.equal(daysToSpm({ spm: '2026-12-09' }, new Date(2026, 11, 9, 8)), 0);
+  assert.equal(daysToSpm({ spm: '2026-12-01' }, new Date(2026, 11, 9)), null);
+  assert.equal(daysToSpm(null), null);
+});
 
 console.log(`\n${n} core tests passed`);

@@ -61,6 +61,7 @@ export async function render(route) {
   const gr = l.demo ? null : gameRecords();
   // A brand-new learner sees one friendly start card instead of 18 empty chapter rows (UX audit, Dec 2026).
   // "Fresh" = nothing finished and nothing to revisit yet (only opening a page does not count).
+  const weak = l.weak(5), dueN = Math.min(5, l.schedule().due.length);
   const fresh = !l.recent.length && !l.sets.length && !review.length;
   const played = gr && GAMES.some((g) => g.levels.some((lv) => gr[lv.no]?.done || gr[lv.no]?.running));
   const gameHtml = !gr ? '<p class="small muted">Mod demo: rekod game tidak dipaparkan.</p>'
@@ -78,7 +79,11 @@ export async function render(route) {
     </header>
 
     ${fresh ? `<section class="section-sm">${emptyState({ ico: 'flag', title: 'Kemajuan anda bermula di sini', text: 'Siapkan satu pelajaran atau satu set latihan, dan halaman ini akan tunjuk apa yang anda dah kuasai dan apa yang perlu diulang kaji.', actions: `<a class="btn btn-primary" href="${actionHref(next)}">Mula belajar ${icon('arrow')}</a>` })}</section>`
-    : `<section class="section-sm" aria-labelledby="h-rev"><h2 class="h3" id="h-rev">Perlu diulang kaji</h2>${reviewHtml}</section>`}
+    : `<section class="section-sm" aria-labelledby="h-rev"><h2 class="h3" id="h-rev">Perlu diulang kaji</h2>${reviewHtml}</section>
+    ${weak.length ? `<section class="section-sm" aria-labelledby="h-weak"><h2 class="h3" id="h-weak">Topik lemah</h2>
+      <p class="small muted">Subtopik dengan soalan yang masih salah pada cubaan terakhir. Mulakan dari atas.</p>
+      <ul class="review-rows weak-rows">${weak.map((w) => `<li><a href="#/latihan/${w.ch}/${w.sub}"><span><b>${esc(w.sub)} ${esc(subtopicTitle(w.ch, w.sub))}</b><small>${w.missed} daripada ${w.tried} soalan yang dicuba masih salah · Bab ${chapter(w.ch).number}</small></span>${icon('right')}</a></li>`).join('')}</ul>
+      ${dueN ? `<p class="small" style="margin-top:8px"><a class="icon-link" href="#/ulang-kaji">${icon('refresh')}${dueN} soalan sedia untuk ulang kaji hari ini</a></p>` : ''}</section>` : ''}`}
 
     ${fresh ? '' : `<section class="section-sm" aria-labelledby="h-mas">
       <h2 class="h3" id="h-mas">Penguasaan mengikut bab</h2>
@@ -107,6 +112,7 @@ export async function render(route) {
         ${l.demo ? '<p class="small muted" style="margin-top:12px">Mod demo: rekod contoh tidak disimpan.</p>'
           : `<div id="reset-area" style="margin-top:12px"><button type="button" class="btn btn-secondary" data-act="reset" ${l.hasActivity ? '' : 'disabled'}>${icon('x')}Padam kemajuan saya</button></div>`}
         <p class="small muted" style="margin-top:12px">Simpanan game tidak terjejas.</p>
+        <p class="small" style="margin-top:12px"><a class="icon-link" href="#/tetapan">${icon('user')}Persediaan: tingkatan, bab di sekolah dan tarikh SPM</a></p>
       </div></details>
     </section>
   </div>`;

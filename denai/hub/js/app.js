@@ -16,6 +16,9 @@ const PAGES = {
   latihan: () => import('./pages/exercise.js'),
   main: () => import('./pages/game.js'),
   kemajuan: () => import('./pages/progress.js'),
+  tetapan: () => import('./pages/setup.js'),       // Persediaan: form, school chapter, SPM date
+  'ulang-kaji': () => import('./pages/review.js'), // spaced review of past mistakes
+  rumus: () => import('./pages/formulas.js'),      // formula sheet, linked from the top bar
 };
 
 // Exactly four primary destinations (owner decision D12). The landing page #/
@@ -42,11 +45,12 @@ function shell() {
   document.getElementById('topnav').innerHTML = `<div class="wrap topnav-in">
       <span class="brand"><a class="brand-mark" href="/denai/" aria-label="DENAI, halaman utama">DENAI</a><a class="brand-sub" href="#/hub" aria-label="Learning Hub, halaman utama">Learning Hub</a></span>
       <nav aria-label="Navigasi utama"><ul class="navlinks">${links('')}</ul></nav>
+      <a class="nav-tool" href="#/rumus" data-tool="rumus">${icon('sigma')}<span>Rumus</span></a>
     </div>`;
   document.getElementById('tabbar').innerHTML = `<ul>${links('')}</ul>`;
   document.getElementById('foot').innerHTML = `<div class="wrap foot-in">
       <p><b>DENAI Learning Hub</b> · Matematik Tambahan KSSM Tingkatan 4 &amp; 5</p>
-      <p><a href="#/bab">Belajar Add Math</a> · <a href="${GAME_LANDING_URL}">Laman utama DENAI</a> · <a href="/denai/tentang/">Guru &amp; ibu bapa</a> · <a href="/">haziqbuilds</a></p>
+      <p><a href="#/bab">Belajar Add Math</a> · <a href="#/rumus">Helaian rumus</a> · <a href="${GAME_LANDING_URL}">Laman utama DENAI</a> · <a href="/denai/tentang/">Guru &amp; ibu bapa</a> · <a href="/">haziqbuilds</a></p>
       <p class="small">Senarai bab daripada DSKP KSSM Matematik Tambahan (KPM, 2018). Watak Chill Boy oleh Segel2D · Aset pixel oleh Kenney · Fon Baloo 2, Nunito Sans &amp; JetBrains Mono (SIL OFL).</p>
     </div>`;
 }
@@ -114,6 +118,7 @@ async function render() {
   document.title = `${page.title ? `${page.title} · ` : ''}DENAI Learning Hub`;
   document.body.classList.toggle('surface-read', page.surface === 'read');
   setActive(page.nav);
+  const tool = document.querySelector('[data-tool="rumus"]'); if (route.name === 'rumus') tool?.setAttribute('aria-current', 'page'); else tool?.removeAttribute('aria-current');
   $view.classList.remove('is-entering');
   $view.innerHTML = page.html;
   void $view.offsetWidth; // restart the entry animation

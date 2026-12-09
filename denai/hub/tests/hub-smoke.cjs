@@ -291,6 +291,79 @@ async function storageKeys(page) {
   ok(!keys.some((k) => game.includes(k)), 'No game save key created or changed');
 }
 
+// Fasa B: Persediaan + SPM countdown, "Ulang kaji hari ini" (spaced review), weak topics,
+// formula sheet from the top bar, and "Saya dah tahu" in lessons.
+async function phaseB(page, mobile) {
+  console.log('Persediaan, ulang kaji berjarak, topik lemah, helaian rumus, langkau ke kuiz');
+  await page.evaluate(() => localStorage.removeItem('denai-hub-profile-v1'));
+  await go(page, '#/hub');
+  ok(await page.locator('.home-setup').count() === 1, 'Utama: setup prompt shown when no profile');
+  await page.click('.home-setup a[href="#/tetapan"]'); await settle(page);
+  ok((await h1(page)).includes('Sesuaikan DENAI'), 'Persediaan page opens');
+  await page.click('.seg-choice label:has-text("Tingkatan 5")');
+  ok(await page.locator('#setup-ch option[value^="t5-"]').count() > 0 && await page.locator('#setup-ch option[value^="t4-"]').count() === 0, 'Persediaan: chapter list follows the chosen form');
+  await page.selectOption('#setup-ch', 't5-6');
+  const spm = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 30); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  await page.fill('#setup-spm', spm);
+  ok(/30 hari/.test(await page.locator('#setup-days').innerText()), 'Persediaan: days to SPM previewed');
+  await page.click('#setup button[type="submit"]'); await settle(page);
+  ok(page.url().endsWith('#/hub') && /30 hari/.test(await page.locator('.spm-count').innerText()), 'Utama: SPM countdown after setup');
+  ok(await page.locator('.home-setup').count() === 0 && await page.locator('#view .btn-primary').count() === 1, 'Utama: setup prompt gone, still one primary action');
+  const prof = await page.evaluate(() => JSON.parse(localStorage.getItem('denai-hub-profile-v1')));
+  ok(JSON.stringify(Object.keys(prof).sort()) === JSON.stringify(['ch', 'form', 'spm', 'v']) && prof.form === 5 && prof.ch === 't5-6', `Profile stores only form, chapter and date: ${JSON.stringify(prof)}`);
+
+  // Two first-try mistakes three days ago in 4.2 → due for review today, and 4.2 is a weak topic.
+  const qs = await page.evaluate(async () => { const { loadChapter, questionPool } = await import('/denai/hub/js/data.js'); return questionPool(await loadChapter('t4-4'), '4.2').slice(0, 3).map((q) => ({ id: q.id, type: q.type, diff: q.difficulty, right: q.type === 'mcq' ? q.options.findIndex((o) => o.correct) : String(q.answer) })); });
+  await page.evaluate(([k, qs]) => {
+    const s = JSON.parse(localStorage.getItem(k) || '{"v":1,"events":[],"active":{}}');
+    const at = new Date(Date.now() - 3 * 86400000).toISOString();
+    qs.slice(0, 2).forEach((q) => s.events.push({ v: 1, t: 'attempt', at, ch: 't4-4', sub: '4.2', q: q.id, set: 'sold1', try: 1, ok: false, sp: [], diff: q.diff, type: q.type }));
+    s.events.sort((a, b) => a.at.localeCompare(b.at));
+    localStorage.setItem(k, JSON.stringify(s));
+  }, [KEY, qs]);
+  await reload(page);   // already on #/hub: a same-hash goto would not re-render
+  ok(/2 soalan/.test(await page.locator('.home-today').innerText()), 'Utama: "Ulang kaji hari ini" card lists the 2 due questions');
+  ok(await page.locator('#view .btn-primary').count() === 1, 'Utama: review card does not add a second primary action');
+  await page.click('#review-today'); await settle(page);
+  ok((await h1(page)).includes('Ulang kaji hari ini') && /1 daripada 2/.test(await page.locator('.ex-count').innerText()), 'Review page: 2 due questions, one at a time');
+  for (let i = 0; i < 2; i++) {
+    // Answer the first question right, the second wrong.
+    const ev0 = await count(page, 'attempt');
+    const isMcq = await page.locator('[data-opt]').count() > 0;
+    // The page shows the due list in order, so the first question still due is the one on screen.
+    const due = await page.evaluate(async () => { const { getLearner } = await import('/denai/hub/js/core/learner.js'); return (await getLearner()).schedule().due.map((d) => d.q); });
+    const qq = qs.find((x) => x.id === due[0]);
+    if (isMcq) await page.click(`[data-opt="${i === 0 ? qq.right : (qq.right === 0 ? 1 : 0)}"]`); else await page.fill('#ans', i === 0 ? qq.right : '987654');
+    await page.click('[data-act="submit"]');
+    ok(await count(page, 'attempt') === ev0 + 1 && await page.locator('.feedback').count() === 1, `Review answer ${i + 1}: one attempt recorded, feedback shown at once`);
+    await page.click('[data-act="next"]');
+  }
+  const rk = (await record(page)).events.filter((e) => e.t === 'attempt' && /^rk/.test(e.set));
+  ok(rk.length === 2 && rk.every((e) => e.try === 1), 'Review attempts use a review set id, one try each');
+  ok((await page.locator('#h-done').innerText()).includes('Ulang kaji selesai'), 'Review: completion card');
+  await go(page, '#/hub');
+  ok(await page.locator('.home-today').count() === 0, 'Utama: nothing more due today after the review');
+
+  await go(page, '#/kemajuan');
+  ok(await page.locator('#h-weak').count() === 1 && /4\.2/.test(await page.locator('.weak-rows').innerText()), 'Kemajuan: weak topics list shows 4.2');
+
+  await page.click('.nav-tool'); await settle(page);
+  ok((await h1(page)).includes('Helaian rumus') && await page.locator('.sheet .formula').count() > 10, 'Top bar Rumus opens the formula sheet');
+  ok(await page.locator('.nav-tool[aria-current="page"]').count() === 1, 'Rumus marked current on the sheet');
+  await go(page, '#/rumus/t4-4');
+  ok(await page.locator('#rumus-t4-4 .formula').count() > 0, 'Formula sheet: chapter section (Bab 4)');
+
+  await page.evaluate(() => localStorage.removeItem('denai-hub-lesson-v1'));
+  await go(page, '#/belajar/t4-4/4.1');
+  ok(await page.locator('[data-act="skip"]').count() === 1, 'Lesson: "Saya dah tahu" on the first card');
+  ok(await page.locator('.lx-alt a[href="#/rumus/t4-4"]').count() === 1, 'Lesson links to the chapter formula sheet');
+  await page.click('[data-act="skip"]');
+  ok(await page.locator('.lx-card--quiz').count() === 1, 'Lesson: skip jumps to the quiz');
+  await page.click('[data-act="back"]');
+  ok(await page.locator('[data-act="next"]').getAttribute('aria-disabled') === 'false', 'Lesson: cards before the quiz are not locked after a skip');
+  await page.evaluate(() => localStorage.removeItem('denai-hub-lesson-v1'));
+}
+
 // Every subtopic of every chapter visible in `mode` ('' public, '?semak=1' owner preview).
 async function contentAudit(browser, mode) {
   console.log(`Content integration and answer checking (${mode ? 'owner preview: content still in review, if any' : 'published content'})`);
@@ -421,6 +494,7 @@ async function realGame(browser) {
     if (scope === 'full') {
       await exercise(page);
       await dashboard(page, mobile);
+      await phaseB(page, mobile);
       await hints(page);
       await demo(page);
       await gameTab(page, mobile);
