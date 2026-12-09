@@ -13,6 +13,7 @@ import { getLearner, whenText } from '../core/learner.js';
 import { store } from '../core/store.js';
 import { GAMES } from '../data.js';
 import { gameRecords, timeText } from '../core/game-records.js';
+import { hasLesson } from '../lessons/index.js';
 
 export async function render(route) {
   const l = await getLearner(), t = l.totals;
@@ -20,9 +21,9 @@ export async function render(route) {
   const review = l.reviewList(6);
 
   const next = l.nextAction();
-  const nextLabel = next.kind === 'note' ? 'Teruskan nota' : next.kind === 'resume' ? 'Sambung latihan' : 'Buat latihan';
+  const nextLabel = next.kind === 'note' ? (hasLesson(next.ch, next.sub) ? 'Teruskan pelajaran' : 'Teruskan nota') : next.kind === 'resume' ? 'Sambung latihan' : 'Buat latihan';
   const reviewHtml = review.length
-    ? `<ul class="review-rows">${review.map((r) => `<li><a href="${actionHref(r)}"><span><b>${esc(r.sub)} ${esc(subtopicTitle(r.ch, r.sub))}</b><small>Bab ${chapter(r.ch).number} · ${esc(r.why)}</small></span><span class="review-act">${r.kind === 'note' ? 'Habiskan nota' : r.kind === 'resume' ? 'Sambung' : 'Latih semula'}${icon('right')}</span></a></li>`).join('')}</ul>`
+    ? `<ul class="review-rows">${review.map((r) => `<li><a href="${actionHref(r)}"><span><b>${esc(r.sub)} ${esc(subtopicTitle(r.ch, r.sub))}</b><small>Bab ${chapter(r.ch).number} · ${esc(r.why)}</small></span><span class="review-act">${r.kind === 'note' ? (hasLesson(r.ch, r.sub) ? 'Habiskan pelajaran' : 'Habiskan nota') : r.kind === 'resume' ? 'Sambung' : 'Latih semula'}${icon('right')}</span></a></li>`).join('')}</ul>`
     : emptyState({ ico: 'check', title: l.hasActivity ? 'Tiada yang perlu diulang kaji sekarang' : 'Belum ada aktiviti', text: l.hasActivity ? 'Subtopik yang masih pada tahap Mencuba, latihan yang belum habis dan nota yang belum selesai akan muncul di sini.' : 'Cadangan ulang kaji muncul selepas anda membaca nota dan menjawab latihan.', actions: l.hasActivity ? `<a class="btn btn-primary" href="${actionHref(next)}">${nextLabel}: ${esc(next.sub)} ${esc(subtopicTitle(next.ch, next.sub))}${icon('right')}</a>` : '<a class="btn btn-primary" href="#/hub">Mula belajar</a>' });
 
   const chapterRow = (c) => {
@@ -42,7 +43,7 @@ export async function render(route) {
     const rest = all.filter((c) => !started.includes(c));
     return `<h3 class="subhead">Tingkatan ${f}</h3>
       ${started.length ? `<ol class="prog-list">${started.map(chapterRow).join('')}</ol>` : ''}
-      ${rest.length ? `<details class="more prog-fold"${started.length ? '' : ' open'}><summary>${rest.length} bab belum dimulakan</summary><div class="more-body"><ol class="prog-list">${rest.map(chapterRow).join('')}</ol></div></details>` : ''}`;
+      ${rest.length ? `<details class="more prog-fold"><summary>${rest.length} bab belum dimulakan</summary><div class="more-body"><ol class="prog-list">${rest.map(chapterRow).join('')}</ol></div></details>` : ''}`;
   };
 
   const activity = l.recent.length
@@ -58,6 +59,10 @@ export async function render(route) {
     : '<p class="small muted">Belum ada set latihan yang diselesaikan.</p>';
 
   const gr = l.demo ? null : gameRecords();
+  // A brand-new learner sees one friendly start card instead of 18 empty chapter rows (UX audit, Dec 2026).
+  // "Fresh" = nothing finished and nothing to revisit yet (only opening a page does not count).
+  const fresh = !l.recent.length && !l.sets.length && !review.length;
+  const played = gr && GAMES.some((g) => g.levels.some((lv) => gr[lv.no]?.done || gr[lv.no]?.running));
   const gameHtml = !gr ? '<p class="small muted">Mod demo: rekod game tidak dipaparkan.</p>'
     : GAMES.map((g) => `<p class="small" style="margin-top:8px"><b>${esc(g.world)} ${esc(g.name)}: ${g.levels.filter((lv) => gr[lv.no]?.done).length} daripada ${g.levels.length} misi selesai</b></p><ul class="game-recs">${g.levels.map((lv) => { const r = gr[lv.no];
         return `<li><span><b>${esc(lv.no)} ${esc(lv.title)}</b><small>${r.done ? `Selesai ${r.completions} kali${r.bestMs ? ` · masa terbaik ${timeText(r.bestMs)}` : ''}` : r.running ? 'Sedang dimain' : 'Belum dimain'}</small></span>${r.done ? tag('Selesai', 'done', 'check') : r.running ? tag('Sedang dimain', 'progress') : ''}</li>`; }).join('')}</ul>`).join('');
@@ -66,15 +71,16 @@ export async function render(route) {
     <header class="pagehead">
       <p class="eyebrow">Kemajuan</p>
       <h1 class="h1">Kemajuan saya</h1>
-      <p class="prog-summary">${t.faham} daripada ${t.notesTotal} subtopik diterbitkan pada tahap Faham atau Mahir · ${t.notesDone} nota selesai · ${t.sets} set latihan</p>
-      <div style="margin-top:8px">${storageNote(l)}</div>
+      ${fresh ? '' : `<p class="prog-summary">${t.faham} daripada ${t.notesTotal} subtopik dikuasai · ${t.notesDone} nota selesai · ${t.sets} set latihan</p>
+      <div style="margin-top:8px">${storageNote(l)}</div>`}
       ${route?.query.has('import') ? `<p class="notice" role="status" style="margin-top:12px">${icon('check')}<span>Rekod dimuat naik: ${Number(route.query.get('import')) || 0} aktiviti baharu ditambah.</span></p>` : ''}
       ${erased && !l.hasActivity ? `<p class="notice" role="status" style="margin-top:12px">${icon('check')}<span>Kemajuan anda telah dipadam daripada pelayar ini.</span></p>` : ''}
     </header>
 
-    <section class="section-sm" aria-labelledby="h-rev"><h2 class="h3" id="h-rev">Perlu diulang kaji</h2>${reviewHtml}</section>
+    ${fresh ? `<section class="section-sm">${emptyState({ ico: 'flag', title: 'Kemajuan anda bermula di sini', text: 'Siapkan satu pelajaran atau satu set latihan, dan halaman ini akan tunjuk apa yang anda dah kuasai dan apa yang perlu diulang kaji.', actions: `<a class="btn btn-primary" href="${actionHref(next)}">Mula belajar ${icon('arrow')}</a>` })}</section>`
+    : `<section class="section-sm" aria-labelledby="h-rev"><h2 class="h3" id="h-rev">Perlu diulang kaji</h2>${reviewHtml}</section>`}
 
-    <section class="section-sm" aria-labelledby="h-mas">
+    ${fresh ? '' : `<section class="section-sm" aria-labelledby="h-mas">
       <h2 class="h3" id="h-mas">Penguasaan mengikut bab</h2>
       <details class="more"><summary>Cara tahap penguasaan dikira</summary><div class="more-body">
         <dl class="rules">${MASTERY_RULES.map(([k, v]) => `<div><dt>${masteryTag({ 'Belum mula': 'belum', Mencuba: 'mencuba', Faham: 'faham', Mahir: 'mahir' }[k])}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -84,13 +90,13 @@ export async function render(route) {
     </section>
 
     <section class="section-sm" aria-labelledby="h-act"><h2 class="h3" id="h-act">Aktiviti terkini</h2>${activity}</section>
-    <section class="section-sm" aria-labelledby="h-hist"><h2 class="h3" id="h-hist">Sejarah latihan</h2>${history}</section>
+    ${sets.length ? `<section class="section-sm" aria-labelledby="h-hist"><h2 class="h3" id="h-hist">Sejarah latihan</h2>${history}</section>` : ''}`}
 
-    <section class="section-sm" aria-labelledby="h-game"><h2 class="h3" id="h-game">Game</h2>
+    ${played ? `<section class="section-sm" aria-labelledby="h-game"><h2 class="h3" id="h-game">Game</h2>
       ${gameHtml}
-      <p class="small muted" style="margin-top:8px">Rekod ini dibaca daripada simpanan game dalam pelayar ini. Ia tidak dikira sebagai penguasaan. <a href="#/main">Ke tab Game</a></p></section>
+      <p class="small muted" style="margin-top:8px">Rekod ini dibaca daripada simpanan game dalam pelayar ini. Ia tidak dikira sebagai penguasaan. <a href="#/main">Ke tab Game</a></p></section>` : ''}
 
-    <section class="section-sm" aria-labelledby="h-data"><h2 class="h3" id="h-data">Data dan tetapan</h2>
+    <section class="section-sm" aria-labelledby="h-data"><details class="more"${fresh ? '' : ' open'}><summary><h2 class="h3" id="h-data" style="display:inline">Data dan tetapan</h2></summary>
       <div class="card data-card">
         <p class="small">Rekod pembelajaran anda (nota, jawapan latihan, petunjuk) disimpan dalam pelayar ini sahaja. Tiada nama, e-mel atau teks jawapan disimpan, dan tiada data dihantar ke mana-mana.</p>
         ${l.demo ? '' : `<div class="data-io" style="margin-top:12px">
@@ -101,7 +107,7 @@ export async function render(route) {
         ${l.demo ? '<p class="small muted" style="margin-top:12px">Mod demo: rekod contoh tidak disimpan.</p>'
           : `<div id="reset-area" style="margin-top:12px"><button type="button" class="btn btn-secondary" data-act="reset" ${l.hasActivity ? '' : 'disabled'}>${icon('x')}Padam kemajuan saya</button></div>`}
         <p class="small muted" style="margin-top:12px">Simpanan game tidak terjejas.</p>
-      </div>
+      </div></details>
     </section>
   </div>`;
 

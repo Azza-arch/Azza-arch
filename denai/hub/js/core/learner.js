@@ -65,7 +65,7 @@ export async function getLearner() {
     if (activeList.length) { const a = activeList[0]; return { kind: 'resume', ch: a.ch, sub: a.sub, why: `Anda berhenti di soalan ${a.results.length + 1} daripada ${a.qids.length}. Sambung dari situ.` }; }
     if (!last) return { kind: 'note', ch: 't4-1', sub: '1.1', why: 'Mulakan dengan konsep paling asas: apa itu fungsi, objek dan imej.' };
     const c = chapter(last.ch);
-    if (!noteDone(last.ch, last.sub)) return { kind: 'note', ch: last.ch, sub: last.sub, why: 'Sambung nota yang anda buka kali terakhir.' };
+    if (!noteDone(last.ch, last.sub)) return { kind: 'note', ch: last.ch, sub: last.sub, why: 'Sambung dari tempat anda berhenti kali terakhir.' };
     if (rank(level(last.ch, last.sub)) < rank('faham')) return { kind: 'ex', ch: last.ch, sub: last.sub, why: `Kukuhkan ${last.sub} dengan latihan sehingga tahap Faham.` };
     const nextSub = c.standards.find((s) => !noteDone(c.id, s.code) || rank(level(c.id, s.code)) < rank('faham'));
     if (nextSub) return { kind: noteDone(c.id, nextSub.code) ? 'ex' : 'note', ch: c.id, sub: nextSub.code, why: `Langkah seterusnya dalam Bab ${c.number}.` };
@@ -80,7 +80,7 @@ export async function getLearner() {
     if (resume) return { kind: 'resume', ch: c.id, sub: resume.sub, why: `Anda berhenti di soalan ${resume.results.length + 1} daripada ${resume.qids.length}.` };
     const unread = subs.find((x) => !noteDone(c.id, x));
     const weak = subs.find((x) => rank(level(c.id, x)) < rank('faham'));
-    if (unread && (!weak || subs.indexOf(unread) <= subs.indexOf(weak))) return { kind: 'note', ch: c.id, sub: unread, why: touchedChapter(c.id) ? 'Nota seterusnya yang belum selesai.' : 'Mulakan dengan subtopik pertama.' };
+    if (unread && (!weak || subs.indexOf(unread) <= subs.indexOf(weak))) return { kind: 'note', ch: c.id, sub: unread, why: touchedChapter(c.id) ? 'Subtopik seterusnya yang belum selesai.' : 'Mulakan dengan subtopik pertama.' };
     if (weak) return { kind: 'ex', ch: c.id, sub: weak, why: `Kukuhkan ${weak} dengan latihan sehingga tahap Faham.` };
     return { kind: 'ex', ch: c.id, sub: subs[0], why: 'Bab ini dikuasai. Ulang latihan untuk kekal mahir.' };
   }
@@ -109,7 +109,7 @@ export async function getLearner() {
       if (notesDone.has(k) || attemptsBy.has(k) || out.some((x) => x.ch === ch && x.sub === sub)) continue;
       // A note the learner is still reading (opened in the last 30 minutes) is not "to revise" yet.
       if (Date.now() - Date.parse(at) < NOTE_GRACE_MS) continue;
-      out.push({ kind: 'note', ch, sub, at, why: 'Nota dibuka tetapi belum selesai.' });
+      out.push({ kind: 'note', ch, sub, at, why: 'Dibuka tetapi belum selesai.' });
     }
     return out.filter((x) => chapter(x.ch)?.available).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, limit);
   }

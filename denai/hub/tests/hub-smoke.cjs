@@ -96,11 +96,13 @@ async function journey(page, mobile) {
   ok(await page.locator('.path-sub .path-node.is-current .btn-primary').count() === 1, 'Chapter path: current subtopic carries the one primary action');
   await page.click('.path-node.is-current .btn-primary'); await settle(page);
   ok(page.url().endsWith('#/belajar/t4-1/1.1') && await page.locator('.lx-card--hook').count() === 1, 'Recommended step → interactive lesson 1.1 (opens on the challenge card)');
-  ok(await page.locator('[data-act="next"]').isDisabled(), 'Lesson: Teruskan waits for the answer');
+  ok(await page.locator('[data-act="next"]').getAttribute('aria-disabled') === 'true' && /jawab soalan/i.test(await page.locator('[data-act="next"]').innerText()), 'Lesson: Teruskan waits for the answer and says why');
+  await page.click('[data-act="next"]', { force: true }); await page.waitForTimeout(300);
+  ok(await page.locator('.lx-card--hook').count() === 1 && await page.evaluate(() => document.activeElement?.classList.contains('lx-in')), 'Lesson: tapping the locked button takes the learner to the question');
   await page.fill('.lx-in', '7'); await page.click('[data-check]');
-  ok(await page.locator('.lx-fb.is-wrong').count() === 1 && await page.locator('[data-act="next"]').isDisabled(), 'Lesson: a wrong answer explains the mistake and keeps the card');
+  ok(await page.locator('.lx-fb.is-wrong').count() === 1 && await page.locator('[data-act="next"]').getAttribute('aria-disabled') === 'true', 'Lesson: a wrong answer explains the mistake and keeps the card');
   await page.fill('.lx-in', '12'); await page.click('[data-check]');
-  ok(await page.locator('.lx-fb.is-right').count() === 1 && await page.locator('[data-act="next"]').isEnabled(), 'Lesson: the right answer opens Teruskan');
+  ok(await page.locator('.lx-fb.is-right').count() === 1 && await page.locator('[data-act="next"]').getAttribute('aria-disabled') === 'false' && !/Betul!\s*Betul/.test(await page.locator('.lx-fb').innerText()), 'Lesson: the right answer opens Teruskan (no doubled "Betul")');
   await page.click('[data-act="next"]');
   ok(await page.locator('.lx-card--learn').count() === 1 && (await page.locator('.lx-count').innerText()).startsWith('2'), 'Lesson: next card');
   await go(page, '#/nota/t4-1/1.1');

@@ -24,9 +24,11 @@ export async function render(route) {
   const missionsOf = (g) => `<ol class="levels">${g.levels.map((lv) => { const gc = chapter(lv.chapter ?? g.chapter); return `<li class="level"><span class="level-no">${lv.no}</span><div>
       <h3>${esc(lv.title)}</h3>
       ${gr ? `<p class="level-rec">${rec(lv.no)}</p>` : ''}
-      <p><b>Konsep:</b> ${esc(lv.concept)} · subtopik ${esc(lv.sub)} ${esc(subtopicTitle(gc.id, lv.sub))} · SP ${esc(lv.sp.join(', '))}</p>
+      <p><b>Konsep:</b> ${esc(lv.concept)} · subtopik ${esc(lv.sub)} ${esc(subtopicTitle(gc.id, lv.sub))}</p>
+      <details class="level-more"><summary>Butiran misi</summary>
       <p>${renderMath(lv.text)}</p>
-      <p class="level-mastery"><span class="small muted">Tahap penguasaan anda bagi ${esc(lv.sub)} (daripada latihan, bukan game):</span>${masteryTag(l.level(gc.id, lv.sub))}</p>
+      <p class="small muted">SP ${esc(lv.sp.join(', '))}</p>
+      <p class="level-mastery"><span class="small muted">Tahap penguasaan anda bagi ${esc(lv.sub)} (daripada latihan, bukan game):</span>${masteryTag(l.level(gc.id, lv.sub))}</p></details>
       <p class="path-actions"><a href="#/nota/${gc.id}/${lv.sub}">${icon('book')}Nota ${esc(lv.sub)}</a><a href="#/latihan/${gc.id}/${lv.sub}">${icon('pencil')}Latihan ${esc(lv.sub)}</a>${lv.url || g.url ? `<a href="${lv.url || g.url}">${icon('play')}Main Level ${esc(lv.no)}</a>` : ''}</p>
     </div></li>`; }).join('')}</ol>`;
 
@@ -62,13 +64,14 @@ export async function render(route) {
   </section>
 
   <div class="wrap">
-    <p class="notice game-sep" style="margin-top:32px">${icon('info')}<span><b>Rekod game bukan bukti penguasaan.</b> Misi selesai, syiling, masa dan pencapaian disimpan oleh game itu sendiri dalam pelayar ini. Learning Hub hanya memaparkan status misi; tahap penguasaan hanya berubah melalui jawapan latihan.</span></p>
+    <p class="notice game-sep" style="margin-top:32px">${icon('info')}<span><b>Rekod game bukan bukti penguasaan.</b> Tahap penguasaan hanya berubah melalui jawapan latihan.</span></p>
 
     <section class="section" style="margin-top:32px" aria-labelledby="h-worlds">
       <div class="section-head"><div><h2 class="h2" id="h-worlds">Dunia dan misi</h2><p>Dunia 1 dan Dunia 2 boleh dimain sekarang. Dunia lain disenaraikan seperti dalam peta game.</p></div></div>
       <ol class="worlds">${WORLDS.map(world).join('')}</ol>
     </section>
 
+    <details class="more game-more"><summary>Tangkapan skrin, kawalan dan cara main</summary><div class="more-body">
     <section class="section" aria-labelledby="h-shots">
       <h2 class="h2" id="h-shots" style="margin-bottom:16px">Dalam game</h2>
       <div class="grid grid-3">${GAME.shots.map((s) => `<figure class="shot"><img src="${s.src}" width="${s.w}" height="${s.h}" loading="lazy" alt="${esc(s.alt)}"><figcaption><b>${s.title}.</b> ${esc(s.text)}</figcaption></figure>`).join('')}</div>
@@ -81,6 +84,7 @@ export async function render(route) {
       <div class="card"><h2 class="h3">Sebelum bermain</h2>
         <p class="small muted" style="margin-top:8px">Belum biasa dengan objek dan imej? Baca <a href="#/nota/${gc.id}/1.1">nota 1.1 Fungsi</a> dahulu. Maklumat lanjut tentang game ada di <a href="${GAME_LANDING_URL}">laman DENAI</a>.</p></div>
     </section>
+    </div></details>
   </div>`;
   return { title: 'Game', nav: 'main', surface: 'play', html };
 }

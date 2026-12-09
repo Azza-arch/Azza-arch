@@ -115,7 +115,7 @@ async function overview(id) {
   const node = (s) => {
     const lv = l.level(id, s.id), ev = l.evidenceOf(id, s.id), read = l.noteDone(id, s.id);
     const n = exerciseCount(ch, s.id), w = writtenPool(ch, s.id).length, cur = next.sub === s.id;
-    const game = gameLevelFor(id, s.id);
+    const game = gameLevelFor(id, s.id), lessonOk = hasLesson(id, s.id);
     const cls = rank(lv) >= rank('faham') ? 'is-done' : cur ? 'is-current' : read || lv !== 'belum' ? 'is-progress' : '';
     const facts = [read ? 'Nota selesai' : null, `${n} soalan latihan`, w ? `${w} soalan bertulis` : null, l.active(id, s.id) ? 'latihan belum habis' : null].filter(Boolean).join(' · ');
     return `<li class="path-node ${cls}" id="sub-${esc(s.id.replace('.', '-'))}">
@@ -125,7 +125,10 @@ async function overview(id) {
         <p class="path-meta">${cur ? tag('Anda di sini', 'progress') : ''}${masteryTag(lv)}<span>${esc(facts)}</span></p>
         ${insufficientNote(ev)}
         ${cur ? `<div class="path-next"><p><b>Disyorkan: ${next.kind === 'note' ? (hasLesson(id, s.id) ? 'pelajaran interaktif' : 'baca nota') : next.kind === 'resume' ? 'sambung latihan' : 'latihan'}.</b> ${esc(next.why)}</p><a class="btn btn-primary" href="${actionHref(next)}">${l.last ? 'Sambung belajar' : 'Mula belajar'} ${icon('arrow')}</a></div>` : ''}
-        <p class="path-actions">${hasLesson(id, s.id) ? `<a href="${lessonHref(id, s.id)}" data-lesson-link>${icon('play')}Pelajaran</a>` : ''}<a href="#/nota/${id}/${s.id}">${icon('book')}Nota</a><a href="#/nota/${id}/${s.id}?b=contoh">${icon('bulb')}Contoh</a>${n ? `<a href="#/latihan/${id}/${s.id}">${icon('pencil')}Latihan</a>` : ''}${w ? `<a href="#/latihan/${id}/${s.id}?jenis=bertulis">${icon('list')}Soalan bertulis</a>` : ''}${game ? `<a href="#/main">${icon('gamepad')}Misi ${game.no}</a>` : ''}</p>
+        ${cur ? '' : `<a class="btn btn-secondary path-go" href="${lessonOk ? lessonHref(id, s.id) : `#/nota/${id}/${s.id}`}"${lessonOk ? ' data-lesson-link' : ''}>${icon(lessonOk ? 'play' : 'book')}${lessonOk ? 'Mula pelajaran' : 'Baca nota'}</a>`}
+        <details class="path-more"><summary>Lagi untuk ${esc(s.id)}: nota, contoh, latihan${game ? ', misi' : ''}</summary>
+          <p class="path-actions">${lessonOk && cur ? `<a href="${lessonHref(id, s.id)}" data-lesson-link>${icon('play')}Pelajaran</a>` : ''}${lessonOk || cur ? `<a href="#/nota/${id}/${s.id}">${icon('book')}Nota penuh</a>` : ''}<a href="#/nota/${id}/${s.id}?b=contoh">${icon('bulb')}Contoh</a>${n ? `<a href="#/latihan/${id}/${s.id}">${icon('pencil')}Latihan</a>` : ''}${w ? `<a href="#/latihan/${id}/${s.id}?jenis=bertulis">${icon('list')}Soalan bertulis</a>` : ''}${game ? `<a href="#/main">${icon('gamepad')}Misi ${game.no}</a>` : ''}</p>
+        </details>
       </div>
     </li>`;
   };

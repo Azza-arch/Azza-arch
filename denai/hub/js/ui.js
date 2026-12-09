@@ -76,7 +76,7 @@ export const LEVEL = { mudah: 'Asas', sederhana: 'Sederhana', mencabar: 'Cabaran
 /** Where a recommended action leads, and what it is called (one vocabulary everywhere). */
 // A note step opens the interactive lesson where one exists (js/lessons), otherwise the note.
 export const actionHref = (a) => (a.kind === 'note' ? (hasLesson(a.ch, a.sub) ? lessonHref(a.ch, a.sub) : `#/nota/${a.ch}/${a.sub}`) : `#/latihan/${a.ch}/${a.sub}`);
-export const actionKind = (a) => ({ note: 'Nota', ex: 'Latihan', resume: 'Sambung latihan' }[a.kind]);
+export const actionKind = (a) => (a.kind === 'note' && hasLesson(a.ch, a.sub) ? 'Pelajaran' : { note: 'Nota', ex: 'Latihan', resume: 'Sambung latihan' }[a.kind]);
 
 /** Honest wording when a subtopic's question bank cannot evidence the next level (D13). */
 export function insufficientNote(ev) {

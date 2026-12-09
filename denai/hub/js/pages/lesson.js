@@ -26,7 +26,9 @@ function checkHtml(a, key) {
 function wireCheck(box, a, onDone) {
   let tries = 0, settled = false;
   const fb = box.querySelector('.lx-fb');
-  const say = (state, html) => { fb.hidden = false; fb.className = `lx-fb is-${state}`; fb.innerHTML = `<b>${state === 'right' ? 'Betul!' : state === 'shown' ? 'Jawapan:' : 'Belum tepat.'}</b> ${html}`; };
+  const say = (state, html) => { fb.hidden = false; fb.className = `lx-fb is-${state}`; // lesson texts often open with "Betul." themselves; drop it so the label is not doubled ("Betul! Betul.")
+    const body = state === 'right' ? String(html).replace(/^\s*Betul[.!,]?\s*/, '') : html;
+    fb.innerHTML = `<b>${state === 'right' ? 'Betul!' : state === 'shown' ? 'Jawapan:' : 'Belum tepat.'}</b> ${body}`; };
   const finish = (first) => { settled = true; box.classList.add('is-settled'); onDone(first); };
   if (a.kind === 'mcq') {
     const btns = [...box.querySelectorAll('.lx-opt')], right = a.options.findIndex((o) => o.ok);
@@ -83,7 +85,7 @@ export async function render(route) {
     <footer class="lx-foot">
       <button type="button" class="btn btn-quiet" data-act="back">${icon('left')}Kembali</button>
       <span class="lx-wait small muted" aria-live="polite"></span>
-      <button type="button" class="btn btn-primary btn-lg" data-act="next">Teruskan ${icon('arrow')}</button>
+      <button type="button" class="btn btn-primary btn-lg" data-act="next"><span data-next-label>Teruskan</span> ${icon('arrow')}</button>
     </footer>
     <p class="lx-alt small muted">Lebih suka membaca? <a href="${noteHref}">Buka nota penuh ${esc(sub.id)}</a> (semua penerangan, visual dan contoh dalam satu halaman).</p>
   </div></div>`;
@@ -98,7 +100,18 @@ export async function render(route) {
     let gate = 0;                  // open checks or steps on the current card
 
     const passed = new Set();
-    const block = () => { if (gate <= 0) { gate = 0; passed.add(at); } $next.disabled = gate > 0; $wait.textContent = gate > 0 ? 'Jawab soalan untuk teruskan' : ''; };
+    // A locked Teruskan stays tappable (aria-disabled): on a phone the sticky bar can sit over the question, so a tap
+    // scrolls to what is still open instead of doing nothing, and the label says what is missing.
+    const $label = $next.querySelector('[data-next-label]');
+    const waitText = () => (cards[at].kind === 'example' ? 'Lihat semua langkah' : cards[at].kind === 'quiz' ? 'Jawab semua soalan' : 'Jawab soalan dahulu');
+    const block = () => {
+      if (gate <= 0) { gate = 0; passed.add(at); }
+      const locked = gate > 0;
+      $next.setAttribute('aria-disabled', String(locked)); $next.classList.toggle('is-locked', locked);
+      $label.textContent = locked ? waitText() : 'Teruskan';
+      $wait.textContent = locked ? `${waitText()} untuk teruskan` : '';
+    };
+    const pending = () => $card.querySelector('.lx-check:not(.is-settled)') || $card.querySelector('[data-step]:not([hidden])');
     const visualHtml = (v, k) => `${v.html ? `<div class="prose">${renderMath(v.html)}</div>` : ''}<figure class="visual-fig"><div class="visual-host" data-lvis="${k}"></div><figcaption><details><summary>Penerangan teks bagi visual ini</summary>${renderMath(v.alt || '')}</details></figcaption></figure>`;
     const stepsHtml = (e, upto) => `<ol class="wsteps">${e.steps.slice(0, upto).map((s) => `<li><div>${renderMath(s.do)}</div>${s.why ? `<div class="why"><b>Kenapa:</b> ${renderMath(s.why)}</div>` : ''}</li>`).join('')}</ol>`;
     const exHead = (e) => `<div class="example-q"><p class="eyebrow" style="margin-bottom:6px">${LEVEL[e.level] || ''}</p><div class="prose">${renderMath(e.question)}</div></div>`;
@@ -152,7 +165,16 @@ export async function render(route) {
       block();
       if (focus) { $card.focus({ preventScroll: true }); view.querySelector('.lx-top').scrollIntoView({ block: 'start', behavior: 'auto' }); }
     }
-    $next.addEventListener('click', () => { if (gate === 0 && at < total - 1) show(at + 1, true); });
+    $next.addEventListener('click', () => {
+      if (gate > 0) {
+        const t = pending(); if (!t) return;
+        t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        const box = t.closest('.lx-check') || t; box.classList.remove('is-nudge'); void box.offsetWidth; box.classList.add('is-nudge');
+        (t.matches('button, input') ? t : t.querySelector('input, button:not([disabled])'))?.focus({ preventScroll: true });
+        return;
+      }
+      if (at < total - 1) show(at + 1, true);
+    });
     $back.addEventListener('click', () => { if (at > 0) show(at - 1, true); });
     show(at, false);
   };
