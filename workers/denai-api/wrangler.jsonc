@@ -6,8 +6,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "d1_databases": [
-    // database_id: paste the id printed by `npx wrangler d1 create denai`
-    { "binding": "DB", "database_name": "denai", "database_id": "PASTE-D1-DATABASE-ID", "migrations_dir": "migrations" }
+    // the owner's D1 database "denai" (an id, not a secret)
+    { "binding": "DB", "database_name": "denai", "database_id": "fb1dbf26-b8da-4105-a9f1-aac262c22b8e", "migrations_dir": "migrations" }
   ],
   "ratelimits": [
     { "name": "RL_REGISTER", "namespace_id": "4301", "simple": { "limit": 5, "period": 60 } },

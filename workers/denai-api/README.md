@@ -44,7 +44,7 @@ Requirements: Node.js 20 or newer, and the Cloudflare account that hosts haziqbu
       ```bash
       npx wrangler d1 create denai
       ```
-   2. Paste the printed `database_id` into `wrangler.jsonc` in place of `PASTE-D1-DATABASE-ID`.
+   2. Put the printed `database_id` in `wrangler.jsonc` (already set to the owner's database `denai`).
    3. Create the tables:
       ```bash
       npx wrangler d1 migrations apply denai --remote
