@@ -14,6 +14,8 @@ const LOADERS = {
   't4-2/2.1': () => import('./t4-2.js').then((m) => m.L2_1),
   't4-2/2.2': () => import('./t4-2.js').then((m) => m.L2_2),
   't4-2/2.3': () => import('./t4-2.js').then((m) => m.L2_3),
+  't4-3/3.1': () => import('./t4-3.js').then((m) => m.L3_1),
+  't4-3/3.2': () => import('./t4-3.js').then((m) => m.L3_2),
   't4-4/4.1': () => import('./t4-4.js').then((m) => m.L4_1),
   't4-4/4.2': () => import('./t4-4.js').then((m) => m.L4_2),
   't4-4/4.3': () => import('./t4-4.js').then((m) => m.L4_3),
