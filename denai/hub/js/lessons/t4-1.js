@@ -2,7 +2,7 @@
 // app/addmath/src/content/notes/t4-1/s1-*.js by title or index; only the challenges and checks are written here.
 // Card kinds: hook, learn, example (full, step by step), fade (worked example with the last step for the learner),
 // try (one problem alone), summary, quiz, done. Checks: { kind: 'mcq', options: [{ t, ok, why }] } or
-// { kind: 'num', answer, wrong: [{ value, feedback }], hint }. Every wrong answer gets a reason, never just "salah".
+// { kind: 'num', answer, tol?, wrong: [{ value, feedback }], hint } (tol: absolute tolerance for rounded answers). Every wrong answer gets a reason, never just "salah".
 const R = String.raw;
 
 export const L1_1 = {

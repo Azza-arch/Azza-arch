@@ -42,7 +42,7 @@ function wireCheck(box, a, onDone) {
     const input = box.querySelector('.lx-in'), btn = box.querySelector('[data-check]');
     const go = () => {
       if (settled) return;
-      const r = checkSingle({ type: 'numeric', answer: a.answer, wrong: a.wrong || [], hint: a.hint, right: a.right }, input.value);
+      const r = checkSingle({ type: 'numeric', answer: a.answer, tolerance: a.tol, wrong: a.wrong || [], hint: a.hint, right: a.right }, input.value);
       if (r.state === 'empty' || r.state === 'invalid') { say('wrong', r.html); return; }
       tries += 1;
       if (r.state === 'right') { input.classList.add('is-right'); input.readOnly = true; btn.disabled = true; say('right', renderMath(r.html)); return finish(tries === 1); }
