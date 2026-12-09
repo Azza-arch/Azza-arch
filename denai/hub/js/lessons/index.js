@@ -20,6 +20,8 @@ const LOADERS = {
   't4-4/4.2': () => import('./t4-4.js').then((m) => m.L4_2),
   't4-4/4.3': () => import('./t4-4.js').then((m) => m.L4_3),
   't4-4/4.4': () => import('./t4-4.js').then((m) => m.L4_4),
+  't4-5/5.1': () => import('./t4-5.js').then((m) => m.L5_1),
+  't4-5/5.2': () => import('./t4-5.js').then((m) => m.L5_2),
   't5-6/6.1': () => import('./t5-6.js').then((m) => m.L6_1),
   't5-6/6.2': () => import('./t5-6.js').then((m) => m.L6_2),
   't5-6/6.3': () => import('./t5-6.js').then((m) => m.L6_3),
