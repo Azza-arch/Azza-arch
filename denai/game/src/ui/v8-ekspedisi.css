@@ -60,6 +60,8 @@
     linear-gradient(var(--ek-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ek-grid) 1px, transparent 1px), #fff !important;
   background-size: 100% 100%, 22px 22px, 22px 22px, auto !important; } }
 #ui .dialog--q { background: transparent; }
+/* phones held sideways: wider than 599px, so the margin line sits at 40px; keep the question text to the right of it */
+@media (min-width: 600px) and (max-height: 520px) { #ui .dialog--q { padding-left: 60px; } }
 #ui .dialog--q .q-sub { color: var(--ek-river); text-transform: uppercase; font-size: .75rem; font-weight: 700; }
 #ui .dialog--q h2, #ui .dialog--q .q-body h2, #ui .dialog--q .q-text { font-family: var(--ek-body); font-weight: 800; color: var(--ek-ink); }
 #ui .dialog--q .answer { background: #fff; border: 2px solid var(--ek-line); box-shadow: 0 3px 0 var(--ek-line); border-radius: 12px; color: var(--ek-ink); font-family: var(--ek-body); font-weight: 800; }

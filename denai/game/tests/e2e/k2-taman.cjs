@@ -16,7 +16,7 @@ const NO_SALAH = "![...document.querySelectorAll('#app *')].some(e => e.children
 
   // ---------- hub ----------
   await page.goto(url + 'tadika.html'); await page.waitForSelector('[data-screen=hub]');
-  ok(await page.evaluate(() => document.querySelectorAll('[data-game]').length === 3 && document.activeElement.dataset.game === 'katak'), 'hub: three games, focus on the first');
+  ok(await page.evaluate(() => document.querySelectorAll('[data-game]').length === 3 && document.activeElement.dataset.game === 'lebah'), 'hub: three games, easiest (Lebah) first and focused');
   await page.click('[data-game=katak]'); await page.waitForSelector('[data-screen=katak-menu]');
   await page.click('[data-act=hub]'); ok(!!(await page.waitForSelector('[data-screen=hub]')), 'hub -> Katak menu -> back to the hub');
 

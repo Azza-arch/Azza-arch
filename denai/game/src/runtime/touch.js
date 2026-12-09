@@ -20,7 +20,7 @@ window.TOUCH = { left: 0, right: 0, down: 0, jump: 0, fire: 0, melee: 0, dash: 0
   const root = document.createElement('div'); root.id = 'touch'; document.body.appendChild(root);
   const defs = [   // key, label, offset from side edge, offset from bottom, size class, side
     ['left', '◀', 0, 4, 's', 'pad'], ['right', '▶', 64, 4, 's', 'pad'], ['down', '▼', 128, 4, 's', 'pad'],
-    ['jump', 'JUMP', 0, 0, 'j', 'act'], ['fire', 'FIRE', 88, 4, 'f', 'act'], ['melee', 'HIT', 8, 86, 'f', 'act'], ['dash', 'DASH', 76, 76, 'f', 'act'],
+    ['jump', 'LOMPAT', 0, 0, 'j', 'act'], ['fire', 'TEMBAK', 88, 4, 'f', 'act'], ['melee', 'LIBAS', 8, 86, 'f', 'act'], ['dash', 'PECUT', 76, 76, 'f', 'act'],   // Malay, like the rest of the game
   ];
   window.TOUCH_SHOW = v => { root.style.display = v ? '' : 'none'; if (!v) { Object.keys(window.TOUCH).forEach(k => { window.TOUCH[k] = 0; }); } };   // hidden during menu / results
   const els = {};

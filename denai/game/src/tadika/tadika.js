@@ -3,20 +3,21 @@
 import { app, el, img, clearTimers, hush, setCaption, EN } from './common.js';
 import { menu as katakMenu, play as katakPlay, setHub } from './katak.js';
 import { LEVELS } from './katak-logic.js';
-import { lebah } from './lebah.js';
+import { lebah, frame } from './lebah.js';
 import { kira } from './kira.js';
 import { kidsLoad } from './kids-save.js';
 
 const GAMES = [
-  ['katak', 'Katak makan lalat', EN + 'frog_idle.png', 'Kira, banding, tambah, tolak', () => katakMenu()],
+  // easiest first: know the numbers, then count one by one, then the frog's five levels (count, compare, add, subtract)
   ['lebah', 'Tangkap Lebah', EN + 'bee_a.png', 'Kenal nombor 1 hingga 9', () => lebah(hub)],
   ['kira', 'Ketik dan Kira', EN + 'ladybug_rest.png', 'Kira satu demi satu', () => kira(hub)],
+  ['katak', 'Katak makan lalat', EN + 'frog_idle.png', 'Kira, banding, tambah, tolak', () => katakMenu()],
 ];
 
 export function hub() {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene', 'data-screen': 'hub' });
-  root.append(el('div', { class: 'bank bank--full' }));
+  root.append(el('div', { class: 'bank bank--full' }, frame()));   // the same corner frame as the games
   root.append(el('div', { class: 'menu-body' },
     el('h1', { text: 'Taman Nombor' }),
     el('div', { class: 'games' }, GAMES.map(([k, name, pic, sub, go]) => el('button', { class: 'game', type: 'button', 'data-game': k, 'aria-label': `${name}: ${sub}`, onclick: go },

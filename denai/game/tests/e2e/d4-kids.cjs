@@ -65,7 +65,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   await page.waitForSelector('[data-done]', { timeout: 15000 });
   ok(await savedKids(page, 'k.kira.plays === 1 && Object.keys(k.kira.miss).length === 0'), 'Ketik dan Kira: plays saved; nothing missed, nothing to repeat', JSON.stringify((await kids(page) || {}).kira));
   await page.click('[data-act=hub]'); await page.waitForSelector('[data-screen=hub]');
-  ok(await until(page, () => [...document.querySelectorAll('.game__note')].map(n => n.textContent).join('|') === 'Tahap siap: 1 / 5|Dimain 1 kali|Dimain 1 kali'), 'hub: each game shows what was done (kept after a reload)', await page.evaluate(() => [...document.querySelectorAll('.game__note')].map(n => n.textContent).join('|')));
+  ok(await until(page, () => [...document.querySelectorAll('.game__note')].map(n => n.textContent).join('|') === 'Dimain 1 kali|Dimain 1 kali|Tahap siap: 1 / 5'), 'hub: each game shows what was done (kept after a reload)', await page.evaluate(() => [...document.querySelectorAll('.game__note')].map(n => n.textContent).join('|')));
   const k1 = await kids(page);
   ok(k1 && k1.fmt === 'taman-1' && k1.legacy === null && /^\d{4}-\d{2}-\d{2}$/.test(k1.last) && !JSON.stringify(k1).match(/umur|age|tingkatan|form|name|nama/i), 'save: areas.kids holds only games, counts and a date (no name, age or form)', JSON.stringify(k1));
 

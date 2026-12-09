@@ -15,11 +15,12 @@ export class HUDScene extends Phaser.Scene {
     // M4: two corners, no panels. Gems (and the keys, once one is found) top left; hearts, air and pause top right.
     const HX = W - 64 - 4 * 46;
     this.hearts = [0, 1, 2, 3].map(i => this.add.image(HX + i * 46, 6, 'tiles', 'hud_heart').setOrigin(0).setScale(R * 0.75));
-    this.airLbl = tx(HX + 4, 60, 'UDARA', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 4 });
+    this.airLbl = tx(HX + 4, 60, 'LONJAK', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 4 });
     this.airX = this.add.image(HX + 82, 62, 'tiles', 'hud_character_multiply').setOrigin(0).setScale(R * 0.4);
     this.airN = this.add.image(HX + 106, 56, 'tiles', 'hud_character_3').setOrigin(0).setScale(R * 0.52);
     this.help = tx(W / 2, H - 14, 'A/D gerak · Space lompat · J tembak (tahan ↓ di udara = lonjak) · K libas · Shift pecut', { fontFamily: FB, fontSize: '17px', fontStyle: '600', color: '#ffffff', backgroundColor: '#233B2CCC', padding: { x: 12, y: 5 } }).setOrigin(0.5, 1);
-    this.help.setVisible(!window.IS_TOUCH); this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });
+    if (window.IS_TOUCH) this.help.setText('Ketik terus tuas dan suis pada skrin').setY(H - 96);   // touch: the one thing the buttons do not say
+    this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });
     this.gemIcon = this.add.image(12, 8, 'tiles', 'gem_blue').setOrigin(0).setScale(R * 0.7);
     this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
     // Energy (learn/energy.js): nothing while there is plenty (no clock on screen while learning); a small orange chip with
@@ -34,9 +35,9 @@ export class HUDScene extends Phaser.Scene {
     this.misG = this.add.graphics(); this.misBg = this.add.rectangle(0, 0, MW, 100, 0x000000, 0).setOrigin(0.5, 0);   // misBg: the tap area
     const mt = (y, size, color, weight = '700', font = FB) => tx(-MW / 2 + 16, y, '', { fontFamily: font, fontSize: size + 'px', fontStyle: weight, color, wordWrap: { width: MW - 28 }, lineSpacing: -2 });
     this.misTitle = mt(7, 19, '#2F2A26', '800', FH);
-    this.misGoal = mt(0, 18, '#4A433C', '700'); this.misHow = mt(0, 16, '#6B6158', '700'); this.misNow = mt(0, 20, '#1B6AAE', '800', FH); this.misHint = mt(0, 16, '#8B4A25', '800');
-    this.mis.add([this.misG, this.misBg, this.misTitle, this.misGoal, this.misHow, this.misNow, this.misHint]);
-    this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openMission(); });
+    this.misGoal = mt(0, 18, '#4A433C', '700'); this.misAsk = mt(0, 19, '#2F2A26', '800', FH); this.misHow = mt(0, 16, '#6B6158', '700'); this.misNow = mt(0, 20, '#1B6AAE', '800', FH); this.misHint = mt(0, 16, '#8B4A25', '800');
+    this.mis.add([this.misG, this.misBg, this.misTitle, this.misGoal, this.misAsk, this.misHow, this.misNow, this.misHint]);
+    this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); if (this.time.now < this.misOpenUntil) { this.misOpenUntil = 0; this.layMission(); } else this.openMission(); });   // a tap opens or folds it
     this.bossBar = this.add.container(0, 0).setVisible(false);
     this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
     this.bbName = tx(W / 2, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
@@ -91,15 +92,17 @@ export class HUDScene extends Phaser.Scene {
     if (!prev || prev.title !== m.title || (m.hint && !prev.hint)) this.openMission();
     else this.layMission();
   }
-  openMission() { this.misOpenUntil = this.time.now + 5000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(5050, () => this.layMission()); }
+  openMission() { this.misOpenUntil = this.time.now + 9000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(9050, () => this.layMission()); }   // long enough to read the question and how
   layMission() {
     const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
     const open = this.time.now < this.misOpenUntil;
-    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}`);
+    this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}  ·  ketik untuk baca`);
     let y = this.misTitle.y + this.misTitle.height + 2;
-    [this.misGoal, this.misNow, this.misHint].forEach(t => t.setVisible(open)); this.misHow.setVisible(false);
+    [this.misGoal, this.misAsk, this.misHow, this.misNow, this.misHint].forEach(t => t.setVisible(open));
     if (open) {
       this.misGoal.setY(y).setText(m.goal); y += this.misGoal.height + 2;
+      if (m.ask) { this.misAsk.setY(y).setText('Soalan: ' + m.ask); y += this.misAsk.height + 2; } else this.misAsk.setVisible(false);   // the question to answer, in bold
+      if (m.how) { this.misHow.setY(y).setText('Cara: ' + m.how); y += this.misHow.height + 2; } else this.misHow.setVisible(false);
       this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
       if (m.hint) { this.misHint.setY(y).setText(m.hint).setVisible(true); y += this.misHint.height + 2; } else this.misHint.setVisible(false);
     }
@@ -124,6 +127,6 @@ export class HUDScene extends Phaser.Scene {
     this.resShown = true; if (this.pauseBtn) this.pauseBtn.hidden = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.help && this.help.setVisible(false); this.toast.setAlpha(0);
     mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain() });
   }
-  playAgain() { this.help && this.help.setVisible(!window.IS_TOUCH); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
+  playAgain() { this.help && this.help.setVisible(true); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
   toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('Arena'); this.scene.start('Title'); }
 }

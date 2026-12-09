@@ -116,8 +116,8 @@ export class CoopScene extends ZonesScene {
     const who = (k) => (LEVERS[k].seat === me ? 'kamu' : 'rakan');
     const pool = id.pool;
     this.missions = [
-      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong · berdua', goal: 'Bawa lif ke tingkat −4 untuk ambil kunci.', how: `▼ 3 tuil ${who('liftD')} · ▲ 2 tuil ${who('liftU')}`, hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'}` },
-      { key: 'pool', x0: id.levers.x0, x1: pool.x1, title: 'Paras air · berdua', goal: 'Naikkan air ke 0 m supaya rakit sama tinggi dengan tebing.', how: `+2 tuil ${who('poolU')} · −3 tuil ${who('poolD')}`, hint: 'Naik 2 empat kali: −5 + 8 = +3. Kemudian?', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
+      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong · berdua', goal: 'Kunci ada di tingkat −4. Lif bermula di tingkat 0.', ask: 'Turun dan naik bagaimana supaya lif berhenti tepat di −4?', how: `Tuas ▼ turun 3: ${who('liftD')} · tuas ▲ naik 2: ${who('liftU')}`, hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'}` },
+      { key: 'pool', x0: id.levers.x0, x1: pool.x1, title: 'Paras air · berdua', goal: 'Rakit perlu sama tinggi dengan tebing. Air kini −5 m.', ask: 'Bagaimana nak bawa air tepat ke 0 m?', how: `Tuas +2 m: ${who('poolU')} · tuas −3 m: ${who('poolD')}`, hint: 'Naik 2 empat kali: −5 + 8 = +3. Kemudian?', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
     ];
     this.missionKey = '';
   }

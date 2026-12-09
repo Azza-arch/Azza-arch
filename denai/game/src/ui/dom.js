@@ -18,7 +18,8 @@ export const h = (tag, a = {}, ...kids) => {
   return e;
 };
 
-export const fmt = s => String(s).replace(/(^|[\s(=])-(?=\d)/g, '$1−');   // display-only typographic minus
+export const fmt = s => String(s).replace(/(^|[\s(=])-(?=\d)/g, '$1−')   // display-only typographic minus
+  .replace(/([\w)²³]) ([×÷=+−<>:]) (?=[\w(−])/g, '$1\u00a0$2\u00a0');   // keep "25 × 7 × 4" on one line: no break around an operator
 
 export const S = { root: null, scene: null, current: null, keepRoot: false, sound: true };
 

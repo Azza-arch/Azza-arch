@@ -17,13 +17,11 @@ export const LEVELS = [
 export const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 
-// three distinct choices in 0..10, one of them the answer, in shuffled order
+// three distinct choices in 0..10, one of them the answer, in counting order (small to big, like a number line)
 export function choices(answer, rnd) {
   const set = new Set([answer]);
   for (const d of [1, -1, 2, -2, 3]) { if (set.size === 3) break; const v = answer + d; if (v >= 0 && v <= 10) set.add(v); }
-  const a = [...set];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+  return [...set].sort((x, y) => x - y);
 }
 
 // one round. feed/add/sub: the child taps `target` flies into the tray (which starts with `pre`); add/sub then ask a number.
@@ -44,7 +42,7 @@ export function makeRound(level, rnd, prev = null) {
   if (L.kind === 'sub') {
     let t, e; do { t = int(rnd, 4, L.hi); e = int(rnd, 1, Math.min(5, t - 1)); } while (t - e === prev);
     return { kind: 'sub', key: t - e, target: e, pre: 0, tray: e > 5 ? 10 : 5, flies: t, answer: t - e, options: choices(t - e, rnd),
-      say: `Ada ${WORDS[t]} lalat. Katak makan ${WORDS[e]}.`, ask: 'Berapa lalat masih terbang?' };
+      say: `Ada ${WORDS[t]} lalat. Ketik ${WORDS[e]} lalat untuk katak makan.`, ask: 'Berapa lalat masih terbang?' };   // say what to tap
   }
   // compare
   let x, y; do { x = int(rnd, L.lo, L.hi); y = int(rnd, L.lo, L.hi); } while (Math.abs(x - y) < 1 || (prev && x * 100 + y === prev));

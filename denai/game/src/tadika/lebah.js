@@ -18,7 +18,7 @@ export function lebah(goHub) {
   const start = () => {
     const q = lebahRound(r, prev, miss); prev = q.target;
     S.root.dataset.round = r; S.root.dataset.target = q.target; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
-    meadow(S.stage);
+    meadow(S.stage, { sign: true });   // the hint sign stands in the left corner
     const sign = el('div', { class: 'sign sign--hint', 'aria-hidden': 'true' }, el('b', { text: '?' }));
     const sky = el('div', { class: 'sky-area' });
     S.stage.append(sign, sky);
@@ -60,10 +60,14 @@ export function lebah(goHub) {
 }
 
 // a meadow: one grass ground across the screen, with bushes, grass and a fence (decoration only, behind the bees)
-export function meadow(stage, extra = [], { edges = false } = {}) {   // edges: decoration only at the sides, so nothing stands where the ladybugs do
-  const g = el('div', { class: 'bank bank--full' });
-  (edges ? [['bush.png', 'left:-2%'], ['grass.png', 'right:1%;transform:scale(.7);transform-origin:bottom'], ...extra]
-    : [['bush.png', 'left:3%'], ['grass.png', 'left:22%;transform:scale(.8);transform-origin:bottom'], ['fence.png', 'right:24%'], ['grass.png', 'right:14%;transform:scale(.8);transform-origin:bottom'], ['bush.png', 'right:2%'], ...extra])
-    .forEach(([f, st]) => g.append(el('div', { class: 'deco', style: st }, img(TI + f))));
-  stage.append(g);
+// One tidy frame for every Taman Nombor screen: a bush in each corner with a grass tuft beside it, mirrored, nothing in the
+// middle where the child plays and nothing cut off at the screen edge. `sign`: a sign stands in the left corner, so it takes
+// the left bush's place (only the tuft stays, just past the sign).
+export const frame = ({ sign = false, left = true, right = true } = {}) => [
+  ...(left ? (sign ? [['grass.png', 'deco--tuft', 'left:calc(var(--t) * 2.4)']] : [['bush.png', '', 'left:1%'], ['grass.png', 'deco--tuft', 'left:calc(1% + var(--t) * 1.05)']]) : []),
+  ...(right ? [['grass.png', 'deco--tuft deco--flip', 'right:calc(1% + var(--t) * 1.05)'], ['bush.png', 'deco--flip', 'right:1%']] : []),
+].map(([f, cls, st]) => el('div', { class: ('deco ' + cls).trim(), style: st }, img(TI + f)));
+
+export function meadow(stage, { sign = false } = {}) {   // the full-width grass ground, framed at the two corners only
+  const g = el('div', { class: 'bank bank--full' }); g.append(...frame({ sign })); stage.append(g);
 }

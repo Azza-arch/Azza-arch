@@ -302,14 +302,14 @@ export class ZonesScene extends GroveScene {
     // After two tries that did not work, a hint line appears.
     const B = this.balance, pv = id.pool;
     this.missions = [
-      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong', goal: 'Bawa lif ke tingkat −4 untuk ambil kunci.', how: 'Tuil ▼ turun 3 · tuil ▲ naik 2', hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'} · gerakan: ${this.liftMoves || 0}` },
-      { key: 'pool', x0: lv.x0, x1: pv.x1, title: 'Paras air', goal: 'Naikkan air ke 0 m supaya rakit sama tinggi dengan tebing.', how: 'Tuil +2 naik 2 m · tuil −3 turun 3 m', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
-      { key: 'bridge', x0: logs.x0, x1: rv.x1, title: 'Jambatan kayu', goal: 'Potong kayu 12 m & 18 m jadi papan SAMA panjang, tiada baki. Papan paling panjang!', how: 'Tuil: panjang papan · suis Potong: cuba', hint: 'Cari nombor terbesar yang membahagi 12 dan 18 tanpa baki (FSTB).', now: () => `Panjang papan: ${this.sawDial.value} m` },
-      { key: 'kstk', x0: id.step5.x0, x1: ch.x1, title: 'Platform gaung', goal: 'A turun setiap 4 s, B setiap 6 s. Lompat bila kedua-duanya turun serentak.', how: 'Tuil: set jam · tunggu "Lompat!" pada papan', hint: 'Gandaan 4: 4, 8, 12 … Gandaan 6: 6, 12 … Mana yang sama?', now: () => this.kstkClock ? `Jam lompat: ${this.kstkT} s` : 'Jam lompat belum diset', done: () => false },
-      { key: 'scale', x0: m.x0, x1: sc.x1, title: 'Jambatan papan', goal: 'Peta: jurang 2 cm, skala 1 cm : 2 m. Papan 1 m. Ambil cukup-cukup.', how: 'Tuil: bilangan papan · suis Bina: cuba', hint: '2 cm × 2 m = ? m. Satu papan = 1 m.', now: () => `Papan diambil: ${this.plankDial.value}` },
-      { key: 'fountain', x0: f.x0, x1: f.x1, title: 'Air pancut', goal: 'Pewarna : air = 1 : 4. Ada 3 baldi pewarna. Berapa baldi air?', how: 'Tuil: tuang air · suis Hidupkan: cuba', hint: '1 baldi pewarna perlu 4 baldi air. 3 baldi perlu?', now: () => `Pewarna : air = 3 : ${this.waterDial.value}` },
-      { key: 'key', x0: z5.x0, x1: z5.x1, title: 'Tukang kunci', goal: 'Kunci x gigi = 3x + 2 syiling. Pintu perlu kunci 4 gigi. Bayar tepat.', how: 'Tuil: kira syiling · suis Bayar: cuba', hint: 'Ganti x = 4: 3 × 4 + 2 = ?', now: () => `Bayaran: ${this.payDial.value} syiling` },
-      { key: 'balance', x0: bl.x0, x1: bl.x1, title: 'Neraca', goal: 'Cari berat kotak x. Angkat pemberat, neraca mesti kekal seimbang.', how: 'Ketik pemberat untuk angkat · suis ↺ letak semula', hint: 'Angkat 1 dari kiri DAN 1 dari kanan setiap kali.', now: () => B.eq.text.replace(/\s+/g, ' ') },
+      { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong', goal: 'Kunci ada di tingkat −4. Lif bermula di tingkat 0.', ask: 'Bagaimana lif boleh berhenti tepat di −4?', how: 'Tuas kiri ▼ turun 3 · tuas kanan ▲ naik 2', hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'} · gerakan: ${this.liftMoves || 0}` },
+      { key: 'pool', x0: lv.x0, x1: pv.x1, title: 'Paras air', goal: 'Rakit perlu sama tinggi dengan tebing. Air kini −6 m.', ask: 'Bagaimana nak bawa air tepat ke 0 m?', how: 'Tuas kiri: air naik 2 m · tuas kanan: air turun 3 m', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
+      { key: 'bridge', x0: logs.x0, x1: rv.x1, title: 'Jambatan kayu', goal: 'Kayu 12 m dan 18 m dipotong jadi papan yang sama panjang, tanpa sisa.', ask: 'Papan paling panjang berapa meter?', how: 'Ketik tuas: tukar panjang · ketik suis Potong', hint: 'Cari nombor terbesar yang membahagi 12 dan 18 tanpa baki (FSTB).', now: () => `Panjang papan: ${this.sawDial.value} m` },
+      { key: 'kstk', x0: id.step5.x0, x1: ch.x1, title: 'Platform gaung', goal: 'Platform A turun setiap 4 s. Platform B turun setiap 6 s.', ask: 'Pada saat ke berapa kedua-duanya turun serentak?', how: 'Ketik tuas: set jam · lompat bila papan kata "Lompat!"', hint: 'Gandaan 4: 4, 8, 12 … Gandaan 6: 6, 12 … Mana yang sama?', now: () => this.kstkClock ? `Jam lompat: ${this.kstkT} s` : 'Jam lompat belum diset', done: () => false },
+      { key: 'scale', x0: m.x0, x1: sc.x1, title: 'Jambatan papan', goal: 'Di peta, jurang selebar 2 cm. Skala 1 cm : 2 m. Satu papan = 1 m.', ask: 'Berapa papan cukup untuk merentas jurang?', how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: '2 cm × 2 m = ? m. Satu papan = 1 m.', now: () => `Papan diambil: ${this.plankDial.value}` },
+      { key: 'fountain', x0: f.x0, x1: f.x1, title: 'Air pancut', goal: 'Resipi pewarna : air = 1 : 4. Dalam kolam ada 3 baldi pewarna.', ask: 'Berapa baldi air perlu dituang?', how: 'Ketik tuas: tambah baldi air · ketik suis Hidupkan', hint: '1 baldi pewarna perlu 4 baldi air. 3 baldi perlu?', now: () => `Pewarna : air = 3 : ${this.waterDial.value}` },
+      { key: 'key', x0: z5.x0, x1: z5.x1, title: 'Tukang kunci', goal: 'Harga kunci = 3x + 2 syiling, x = bilangan gigi. Pintu perlu 4 gigi.', ask: 'Berapa syiling perlu dibayar?', how: 'Ketik tuas: tambah syiling · ketik suis Bayar', hint: 'Ganti x = 4: 3 × 4 + 2 = ?', now: () => `Bayaran: ${this.payDial.value} syiling` },
+      { key: 'balance', x0: bl.x0, x1: bl.x1, title: 'Neraca', goal: 'Angkat pemberat, tetapi neraca mesti kekal seimbang.', ask: 'Berapa berat kotak x?', how: 'Ketik pemberat untuk angkat · suis ↺ letak semula', hint: 'Angkat 1 dari kiri DAN 1 dari kanan setiap kali.', now: () => B.eq.text.replace(/\s+/g, ' ') },
     ];
     this.missionKey = '';
   }
@@ -319,7 +319,8 @@ export class ZonesScene extends GroveScene {
   missionTick() {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
-    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
+    this.camAimX = m && !(m.done ? m.done() : this.solved.has(m.key)) ? (m.x0 + m.x1) / 2 : null;   // the camera frames the whole puzzle, clear of the touch buttons
+    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
   onLevel(L) {

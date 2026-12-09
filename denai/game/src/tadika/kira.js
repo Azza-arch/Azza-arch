@@ -19,7 +19,7 @@ export function kira(goHub) {
   const start = () => {
     const q = kiraRound(r, prev, miss); prev = q.n;
     S.root.dataset.round = r; S.root.dataset.target = q.n; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
-    meadow(S.stage, [], { edges: true });
+    meadow(S.stage);
     let counted = 0, phase = 'count', wrong = false;
     // rows: the meadow, then floating grass ledges above it. Pick the number of rows that gives the biggest ladybugs that fit
     // between the top bar and the meadow (each ledge row needs the bug, its ledge and room for the number tag).
@@ -53,7 +53,7 @@ export function kira(goHub) {
       if (counted === q.n) { phase = 'ask'; later(ask, 700); }
     }
     function ask() {
-      const box = el('div', { class: 'ask', role: 'group', 'aria-label': 'Berapa kepik?', 'data-ask': '1' }, el('p', { text: 'Berapa kepik?' }), el('div', {}, q.options.map(v =>
+      const box = el('div', { class: 'ask ask--dock', role: 'group', 'aria-label': 'Berapa kepik?', 'data-ask': '1' }, el('p', { text: 'Berapa kepik?' }), el('div', {}, q.options.map(v =>
         el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v, box) }, String(v)))));
       S.stage.append(box); S.setRepeat('Berapa kepik?'); say('Berapa kepik?'); box.querySelector('button').focus({ preventScroll: true });
     }

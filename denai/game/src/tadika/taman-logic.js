@@ -23,5 +23,5 @@ export function lebahRound(r, prev, miss, rnd = Math.random) {
 export function kiraRound(r, prev, miss, rnd = Math.random) {
   const n = pickNumber(1, r < 2 ? 5 : 8, prev, miss, rnd);
   const opts = new Set([n, n + 1]); opts.add(n > 1 ? n - 1 : n + 2);
-  return { n, options: shuffle([...opts], rnd), say: 'Ketik setiap kepik dan kira!' };
+  return { n, options: [...opts].sort((a, b) => a - b), say: 'Ketik setiap kepik dan kira!' };   // in counting order, like a number line
 }

@@ -9,13 +9,17 @@ let goHub = () => {};
 export const setHub = fn => { goHub = fn; };
 import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
+import { frame } from './lebah.js';
 
 // ---------- shared scenery ----------
 function scenery(root, compare) {
   root.style.setProperty('--bank-l', compare ? 1.6 : 3); root.style.setProperty('--bank-r', compare ? 1.6 : 3); root.style.setProperty('--bank-p', compare ? .6 : 1.3);
   const L = el('div', { class: 'bank bank--l' }), R = el('div', { class: 'bank bank--r' });
-  L.append(el('div', { class: 'deco', style: 'left:4%' }, img(TI + 'bush.png')), el('div', { class: 'deco', style: 'right:8%;transform:scale(.8);transform-origin:bottom' }, img(TI + 'grass.png')));
-  R.append(el('div', { class: 'deco', style: 'left:10%;transform:scale(.8);transform-origin:bottom' }, img(TI + 'grass.png')), el('div', { class: 'deco', style: 'left:42%;transform:scale(.7);transform-origin:bottom' }, img(TI + 'mushroom_red.png')), el('div', { class: 'deco', style: 'right:2%' }, img(TI + 'bush.png')));
+  // the same corner frame as the meadow games, mirrored on the two banks; the feed sign takes the left bush's place, and the
+  // narrow banks of the compare level keep only a tuft at the pond's edge
+  const tuft = side => el('div', { class: 'deco deco--tuft' + (side === 'right' ? ' deco--flip' : ''), style: `${side === 'right' ? 'left' : 'right'}:6%` }, img(TI + 'grass.png'));
+  L.append(tuft('left')); R.append(tuft('right'));
+  if (!compare) R.append(el('div', { class: 'deco deco--flip', style: 'right:1%' }, img(TI + 'bush.png')));
   root.append(el('div', { class: 'pond' }), L, R);
 }
 
@@ -23,7 +27,7 @@ function scenery(root, compare) {
 export function menu() {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene', 'data-screen': 'katak-menu' });
-  root.append(el('div', { class: 'bank bank--full' }));
+  root.append(el('div', { class: 'bank bank--full' }, frame()));   // the same corner frame as the hub and the games
   root.append(el('div', { class: 'menu-body' },
     el('h1', { text: 'Katak makan lalat' }),
     el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level', type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: () => play(L.id) },
