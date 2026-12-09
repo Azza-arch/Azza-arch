@@ -3,9 +3,22 @@
 // Nothing here edits that content.
 import { CURRICULUM, chapterById, NOTE_STATUS, loadChapterNotes, visibleStatus } from './core/content.js';
 
-/** The real DENAI game route (served as main.html by Cloudflare Pages). */
+/** The Add Math Solo worlds (Chill Boy), served as main.html by Cloudflare Pages. */
 export const GAME_URL = '/app/addmath/denai/main';
 export const GAME_LANDING_URL = '/denai/';
+/** The current DENAI game, the one the landing page opens (/denai/game/). Facts mirror /denai/index.html. */
+export const DENAI_GAME = {
+  url: '/denai/game/',
+  coopUrl: '/denai/coop/',
+  shot: { src: '/denai/img/game-zon1.webp', w: 1200, h: 615, alt: 'Game DENAI, Zon 1 Pinggir Hutan: watak alien hijau di tepi jurang, tiga permata dan garis nombor integer 0 hingga -6 dengan tuil' },
+  zones: [
+    { name: 'Pinggir Hutan', idea: 'Integer dan paras air' },
+    { name: 'Gaung Kayu', idea: 'FSTB untuk jambatan papan' },
+    { name: 'Kanopi', idea: 'GSTK dan platform tergantung' },
+    { name: 'Pasar Lama', idea: 'Skala peta dan nisbah' },
+    { name: 'Takhta Penjaga', idea: 'Ungkapan dan persamaan' },
+  ],
+};
 
 // The existing DENAI game, described for the hub. Names mirror the shipped game
 // (levels/registry.js, menu/progress.js, puzzles/definitions/world1.js); the hub

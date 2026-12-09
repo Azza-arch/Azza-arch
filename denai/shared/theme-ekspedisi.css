@@ -282,3 +282,8 @@ a, .textlink { text-underline-offset: 3px; }
 .jump a { border-radius: 8px !important; border: 2px solid var(--ek-line) !important; font-family: var(--ek-mono) !important; letter-spacing: .06em !important; }
 .jump a.is-active { background: var(--ek-ink) !important; border-color: var(--ek-ink) !important; }
 .seg { border-radius: 12px !important; } .seg button, .seg a { border-radius: 9px !important; }
+
+/* game page: zones as map pins on the trail */
+.zone { border: 2px solid var(--ek-line) !important; border-radius: 16px !important; background: #fff !important; }
+.zone-pin { border-radius: 50% 50% 50% 3px !important; transform: rotate(-45deg); background: var(--ek-sun) !important; border: 2.5px solid var(--ek-ink); box-shadow: -2px 2px 0 var(--ek-ink); font-family: var(--ek-mono); }
+.zone-pin i { display: block; transform: rotate(45deg); font-style: normal; }

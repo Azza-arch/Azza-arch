@@ -2,9 +2,10 @@
 // Shows every world on the game's own map with its real state, how each playable
 // mission maps to a subtopic, and keeps game records apart from academic mastery:
 // the hub only reads game saves (core/game-records.js), never writes them, and nothing in the game changes a
-// mastery level. The Play button opens the existing Phaser game, unchanged.
+// mastery level. Main DENAI opens the current game (/denai/game/, as on the landing page); the Add Math
+// Solo worlds (Chill Boy) are listed below it with their own play button.
 import { esc, icon, masteryTag, tag } from '../ui.js';
-import { chapter, GAME, GAMES, WORLDS, GAME_URL, GAME_LANDING_URL, subtopicTitle, gameChapters } from '../data.js';
+import { chapter, GAME, GAMES, WORLDS, GAME_URL, GAME_LANDING_URL, DENAI_GAME, subtopicTitle, gameChapters } from '../data.js';
 import { renderMath } from '../core/content.js';
 import { getLearner } from '../core/learner.js';
 import { gameRecords, timeText } from '../core/game-records.js';
@@ -13,7 +14,6 @@ const STATE = { playable: ['Boleh dimain', 'done'], development: ['Sedang dibina
 
 export async function render(route) {
   const from = chapter(route.query.get('bab') || '');
-  const gc = chapter(GAME.chapter);
   const l = await getLearner();
   const gr = l.demo ? null : gameRecords();
   const rec = (no) => { const r = gr?.[no]; if (!r) return ''; return r.done ? `${tag('Selesai', 'done', 'check')}<span class="small muted"> ${r.completions} kali${r.bestMs ? ` · terbaik ${timeText(r.bestMs)}` : ''}</span>` : r.running ? tag('Sedang dimain', 'progress') : `<span class="small muted">Belum dimain</span>`; };
@@ -49,14 +49,14 @@ export async function render(route) {
       <div class="game-hero">
         <div>
           <p class="eyebrow">Game DENAI</p>
-          <h1 class="h1 display" style="font-size:var(--fs-hero);line-height:1;margin-top:10px">Main sambil guna konsep</h1>
-          <p class="lead" style="margin-top:14px;color:var(--ink)">Bantu Chill Boy membaiki jambatan, menjalankan bengkel dan memulihkan pintu air. Setiap misi menggunakan satu konsep fungsi daripada nota.</p>
-          <div class="btn-row" style="margin-top:24px"><a class="btn btn-primary btn-lg" href="${GAME_URL}" id="play">${icon('play')}Main DENAI</a></div>
-          <p class="hero-note">Game dibuka dalam halaman penuh. Untuk kembali ke sini, tekan "← Learning Hub" di menu game.</p>
+          <h1 class="h1 display" style="font-size:var(--fs-hero);line-height:1;margin-top:10px">Jawab, dan jalan terbuka</h1>
+          <p class="lead" style="margin-top:14px;color:var(--ink)">Pengembaraan platform dalam pelayar. Pintu gerbang, jambatan dan air pancut di setiap zon hanya bergerak bila jawapanmu betul, dan setiap jawapan betul disertai cara kerjanya.</p>
+          <div class="btn-row" style="margin-top:24px"><a class="btn btn-primary btn-lg" href="${DENAI_GAME.url}" id="play">${icon('play')}Main DENAI</a><a class="btn btn-quiet" href="${DENAI_GAME.coopUrl}">Main berdua (beta)</a></div>
+          <p class="hero-note">Percuma, tanpa daftar. Game dibuka dalam halaman penuh; kemajuan disimpan dalam pelayar ini.</p>
         </div>
         <div class="stage">
-          <div class="stage-shot"><img src="${GAME.menuShot.src}" width="${GAME.menuShot.w}" height="${GAME.menuShot.h}" alt="${esc(GAME.menuShot.alt)}"></div>
-          <div class="chillboy" aria-hidden="true"></div>
+          <div class="stage-shot"><img src="${DENAI_GAME.shot.src}" width="${DENAI_GAME.shot.w}" height="${DENAI_GAME.shot.h}" alt="${esc(DENAI_GAME.shot.alt)}"></div>
+          <img class="stage-mascot" src="/denai/img/k/mascot_green_happy.png" width="164" height="193" alt="" aria-hidden="true">
         </div>
       </div>
     </div>
@@ -64,26 +64,32 @@ export async function render(route) {
   </section>
 
   <div class="wrap">
-    <p class="notice game-sep" style="margin-top:32px">${icon('info')}<span><b>Rekod game bukan bukti penguasaan.</b> Tahap penguasaan hanya berubah melalui jawapan latihan.</span></p>
-
-    <section class="section" style="margin-top:32px" aria-labelledby="h-worlds">
-      <div class="section-head"><div><h2 class="h2" id="h-worlds">Dunia dan misi</h2><p>Dunia 1 dan Dunia 2 boleh dimain sekarang. Dunia lain disenaraikan seperti dalam peta game.</p></div></div>
-      <ol class="worlds">${WORLDS.map(world).join('')}</ol>
-    </section>
-
-    <details class="more game-more"><summary>Tangkapan skrin, kawalan dan cara main</summary><div class="more-body">
-    <section class="section" aria-labelledby="h-shots">
-      <h2 class="h2" id="h-shots" style="margin-bottom:16px">Dalam game</h2>
-      <div class="grid grid-3">${GAME.shots.map((s) => `<figure class="shot"><img src="${s.src}" width="${s.w}" height="${s.h}" loading="lazy" alt="${esc(s.alt)}"><figcaption><b>${s.title}.</b> ${esc(s.text)}</figcaption></figure>`).join('')}</div>
+    <section class="section" style="margin-top:32px" aria-labelledby="h-zones">
+      <div class="section-head"><div><h2 class="h2" id="h-zones">Lima zon, satu pengembaraan</h2><p>Setiap zon membawa satu idea matematik, dari integer hingga persamaan, dan berakhir dengan Penjaga di takhtanya.</p></div></div>
+      <ol class="zones">${DENAI_GAME.zones.map((z, i) => `<li class="zone"><span class="zone-pin"><i>${i + 1}</i></span><div><b>${esc(z.name)}</b><span>${esc(z.idea)}</span></div></li>`).join('')}</ol>
     </section>
 
     <section class="section grid grid-2 grid-gap-lg" aria-label="Cara main">
       <div class="card"><h2 class="h3">Kawalan</h2>
-        <ul class="keys" style="margin-top:12px"><li><kbd>←</kbd><kbd>→</kbd> Gerak</li><li><kbd>Space</kbd> Lompat</li><li><kbd>↑</kbd><kbd>↓</kbd> Tangga</li><li><kbd>E</kbd> Guna / berinteraksi</li></ul>
-        <p class="small muted" style="margin-top:12px">Telefon: butang sentuh muncul di skrin. Game menggunakan mod landskap.</p></div>
-      <div class="card"><h2 class="h3">Sebelum bermain</h2>
-        <p class="small muted" style="margin-top:8px">Belum biasa dengan objek dan imej? Baca <a href="#/nota/${gc.id}/1.1">nota 1.1 Fungsi</a> dahulu. Maklumat lanjut tentang game ada di <a href="${GAME_LANDING_URL}">laman DENAI</a>.</p></div>
+        <ul class="keys" style="margin-top:12px"><li><kbd>A</kbd><kbd>D</kbd> Gerak</li><li><kbd>Space</kbd> Lompat</li><li><kbd>J</kbd> Tembak</li><li><kbd>K</kbd> Libas</li><li><kbd>Shift</kbd> Pecut</li></ul>
+        <p class="small muted" style="margin-top:12px">Telefon: butang sentuh muncul di skrin.</p></div>
+      <div class="card"><h2 class="h3">Salah pun tak apa</h2>
+        <p class="small muted" style="margin-top:8px">Tersilap? Cuba lagi, minta petunjuk, atau lihat contoh jalan kerja. Soalan yang tersilap kembali kemudian. Maklumat lanjut di <a href="${GAME_LANDING_URL}">laman DENAI</a>.</p></div>
     </section>
+
+    <section class="section solo" style="margin-top:40px" aria-labelledby="h-worlds">
+      <div class="section-head"><div><p class="eyebrow">Dunia Solo · Add Math Tingkatan 4 &amp; 5</p><h2 class="h2" id="h-worlds">Misi Add Math bersama Chill Boy</h2><p>Game berasingan untuk bab Add Math: setiap misi menggunakan satu konsep daripada nota. Dunia 1 hingga 3 boleh dimain sekarang.</p></div></div>
+      <p class="btn-row" style="margin:12px 0 4px"><a class="btn btn-secondary" href="${GAME_URL}" id="play-solo">${icon('play')}Buka Dunia Solo</a></p>
+      <p class="notice game-sep" style="margin-top:16px">${icon('info')}<span><b>Rekod game bukan bukti penguasaan.</b> Tahap penguasaan hanya berubah melalui jawapan latihan.</span></p>
+      <ol class="worlds" style="margin-top:16px">${WORLDS.map(world).join('')}</ol>
+    </section>
+
+    <details class="more game-more"><summary>Tangkapan skrin Dunia Solo</summary><div class="more-body">
+    <section class="section" aria-labelledby="h-shots">
+      <h2 class="h2" id="h-shots" style="margin-bottom:16px">Dalam Dunia Solo</h2>
+      <div class="grid grid-3">${GAME.shots.map((s) => `<figure class="shot"><img src="${s.src}" width="${s.w}" height="${s.h}" loading="lazy" alt="${esc(s.alt)}"><figcaption><b>${s.title}.</b> ${esc(s.text)}</figcaption></figure>`).join('')}</div>
+    </section>
+
     </div></details>
   </div>`;
   return { title: 'Game', nav: 'main', surface: 'play', html };
