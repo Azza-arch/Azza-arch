@@ -149,6 +149,8 @@
 #ui .res-stat img { grid-row: 1 / span 2; width: 28px; height: 28px; object-fit: contain; }
 #ui .res-stat__label { font-size: 0.8125rem; font-weight: 700; color: var(--d-muted); min-width: 0; overflow-wrap: anywhere; }
 #ui .res-stat__value { font-family: var(--font-head); font-size: 1.25rem; line-height: 1.15; color: var(--d-ink); }
+#ui .res-earn { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--g2); padding: var(--g2) var(--g3); border-radius: 12px; background: #E4F6FC; color: #0F5B80; font-weight: 800; }
+#ui .res-earn img { width: 22px; height: 22px; image-rendering: pixelated; }
 #ui .res-note { margin: 0; padding: var(--g2) var(--g3); border-radius: 12px; background: #FFF6DC; color: #7A5A12; font-weight: 800; text-align: center; }
 #ui .res-actions { grid-area: actions; display: grid; gap: var(--g2); }
 #ui .res-actions .btn { min-height: 48px; font-family: var(--font-head); font-size: 1.0625rem; }
@@ -284,3 +286,10 @@
 #ui .pay-note { margin: 0; font-size: var(--fs-sm, .875rem); }
 @media (max-height: 420px) { #ui .dialog--form { max-height: calc(100dvh - 12px); } }
 #ui .check a, #ui .pay-note a, #ui .shop-note a { color: #1F5F33; font-weight: 800; text-decoration: underline; }
+
+/* Kedai: permata wallet (M10) */
+#ui .shop-wallet { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #E4F6FC; color: #0F5B80; font-weight: 800; }
+#ui .shop-wallet img { width: 26px; height: 26px; image-rendering: pixelated; }
+#ui .shop-wallet strong { font-size: 1.25em; }
+#ui .shop-wallet span.muted { font-weight: 600; margin-left: auto; text-align: right; }
+#ui .btn .gem-ic { width: 18px; height: 18px; image-rendering: pixelated; }

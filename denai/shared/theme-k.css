@@ -1,0 +1,98 @@
+/* =====================================================================
+   DENAI landing theme for the web pages (Hub, Tentang, Terma).
+   Load LAST, after tokens.css, components.css and the page's own sheet.
+   It re-points the shared --dn-* tokens (and the Hub's own aliases) at the
+   landing page palette in /denai/index.html: white and sky ground, deep green
+   actions with a darker lip, Baloo 2 headings, Nunito Sans body.
+   Not loaded by the solo game or co-op, which keep the field-book look.
+   ===================================================================== */
+@font-face { font-family: 'Baloo 2'; font-weight: 700; font-display: swap; src: url('/denai/game/assets/fonts/baloo-2/baloo-2-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 800; font-display: swap; src: url('/denai/game/assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 600; font-display: swap; src: url('/denai/game/assets/fonts/nunito-sans/nunito-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 700; font-display: swap; src: url('/denai/game/assets/fonts/nunito-sans/nunito-sans-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 800; font-display: swap; src: url('/denai/game/assets/fonts/nunito-sans/nunito-sans-latin-800-normal.woff2') format('woff2'); }
+
+:root {
+  /* landing palette */
+  --k-sky: #cfeefc; --k-ink: #1f3b2c; --k-mute: #4a6354; --k-green: #58b52a;
+  --k-go: #2e7d12; --k-golip: #1d5a08; --k-link: #0f6e9e; --k-blue: #1cb0f6;
+  --k-gold: #ffc72c; --k-line: #e3ece6; --k-soft: #f3f9f0;
+
+  /* shared tokens */
+  --dn-paper: #ffffff; --dn-paper-2: var(--k-soft); --dn-card: #ffffff;
+  --dn-line: var(--k-line); --dn-line-strong: #c9dacd; --dn-grid: transparent;
+  --dn-ink: var(--k-ink); --dn-ink-soft: var(--k-mute); --dn-ink-faint: #56705f;
+  --dn-gold: var(--k-go); --dn-gold-light: #3f9a1f; --dn-gold-shade: var(--k-golip); --dn-gold-ink: #ffffff;
+  --dn-outline: var(--k-golip); --dn-forest: var(--k-go); --dn-forest-soft: #e2f3da;
+  --dn-sky: var(--k-sky); --dn-info: var(--k-link); --dn-focus: var(--k-link);
+  --dn-f-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  --dn-f-body: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dn-r: 12px; --dn-r-lg: 16px;
+  --dn-lift: 0 5px 0 var(--k-golip);
+
+  /* Hub aliases (hub.css defines these after tokens.css, so set them again) */
+  --sky: var(--k-sky); --sky-pale: #eaf7fd; --sky-ink: var(--k-link);
+  --grass: var(--k-green); --grass-dark: var(--k-go); --grass-pale: #e2f3da;
+  --gold: var(--k-go); --gold-light: #3f9a1f; --gold-shade: var(--k-golip); --gold-pale: #fff6d6;
+  --primary: var(--k-go); --primary-ink: #ffffff;
+  --wood-dark: var(--k-golip);
+  --ink: var(--k-ink); --ink-soft: var(--k-mute); --ink-faint: #56705f;
+  --line: var(--k-line); --line-strong: #c9dacd;
+  --paper: #ffffff; --page: var(--k-soft); --card: #ffffff;
+  --info: var(--k-link); --focus: var(--k-link);
+  --font-display: var(--dn-f-display); --font-body: var(--dn-f-body);
+  --r-sm: 10px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
+}
+
+body { font-weight: 600; }
+h1, h2, h3, .page-title { font-family: var(--dn-f-display); font-weight: 800; letter-spacing: -.02em; }
+.dn-grid-ground { background-image: none; background-color: var(--dn-paper); }
+a { color: var(--k-link); }
+
+/* header: white bar with a soft line, green wordmark like the landing */
+.dn-site { background: #fff; border-bottom: 2px solid var(--k-line); }
+.dn-tabbar { background: #fff; border-top: 2px solid var(--k-line); }
+.dn-tabbar a[aria-current="page"] { color: var(--k-go); }
+.dn-tabbar a[aria-current="page"]::before { background: var(--k-go); }
+.dn-wordmark, .brand-mark { font: 800 30px/1 var(--dn-f-display); letter-spacing: -.01em; color: var(--k-go);
+  -webkit-text-stroke: 0; text-shadow: none; }
+.hero-logo { font-family: var(--dn-f-display); font-weight: 800; letter-spacing: -.02em; color: var(--k-go);
+  -webkit-text-stroke: 0; text-shadow: 0 6px 0 rgba(29, 90, 8, .18); }
+.dn-nav a:hover { background: var(--k-soft); }
+.dn-nav a[aria-current="page"] { background: #e2f3da; color: var(--k-go); }
+
+/* buttons: landing .btn--go (green, darker lip) and .btn--alt (white, blue text) */
+.dn-btn, .btn { border-radius: 16px; font-family: var(--dn-f-body); font-weight: 800; }
+.dn-btn--gold, .btn-primary {
+  --b-bg: var(--k-go); --b-ink: #fff; --b-line: var(--k-go); --b-drop: var(--k-golip); --b-shadow: var(--k-golip);
+  font-family: var(--dn-f-body); letter-spacing: .02em; text-transform: uppercase; border-width: 2px;
+  box-shadow: 0 5px 0 var(--k-golip); color: #fff; }
+.dn-btn--gold:hover, .btn-primary:hover { --b-bg: #348c15; box-shadow: 0 6px 0 var(--k-golip); color: #fff; }
+.dn-btn--gold:active, .btn-primary:active { box-shadow: 0 0 0 var(--k-golip); }
+.dn-btn--line, .btn-secondary { --b-bg: #fff; --b-ink: var(--k-link); --b-line: #d8e6ee; --b-drop: #d8e6ee; --b-shadow: #d8e6ee; color: var(--k-link); }
+.dn-btn--line:hover, .btn-secondary:hover { --b-bg: #f4fafd; }
+.dn-btn:focus-visible { outline-color: var(--k-link); box-shadow: 0 0 0 6px #fff; }
+.btn-ok { --b-bg: var(--k-go); --b-line: var(--k-golip); --b-shadow: var(--k-golip); }
+
+/* Hub surfaces that used gold as a fill keep a warm yellow highlight, never green text on green */
+.big-num { background: var(--k-gold); color: var(--k-ink); border-color: #c99a12; }
+.path-node.is-current .path-dot { background: var(--k-gold); color: var(--k-ink); border-color: #c99a12; box-shadow: 0 3px 0 #c99a12, 0 0 0 6px var(--gold-pale); }
+.bar.is-gold > i { background: var(--k-gold); }
+.modebar .tag-demo { background: var(--k-gold); color: var(--k-ink); }
+.dn-trail li[data-state="current"]::before { background: var(--k-gold); }
+.choices button[aria-pressed="true"] { background: #e2f3da; }
+
+/* Hub header, tabs and cream leftovers */
+.topnav { background: #fff; border-bottom: 2px solid var(--k-line); }
+.navlinks a[aria-current="page"] { background: #e2f3da; color: var(--k-go); }
+.tabbar { background: #fff; border-top-color: var(--k-line); }
+.tabbar a[aria-current="page"] { color: var(--k-go); }
+.tabbar a[aria-current="page"]::before { background: var(--k-go); border-radius: 0 0 4px 4px; }
+.tabbar a[aria-current="page"] svg { color: var(--k-go); }
+.seg { background: #e9f2ec; }
+.bar, .dots li { background: #e3ece6; }
+.score-ring { background: conic-gradient(var(--k-green) calc(var(--v) * 1%), #e3ece6 0); }
+a.row:hover, a.chip:hover, .option:hover:not([disabled]) { background: var(--k-soft); }
+.example-q { background: #f7fbf5; }
+.next-card { border-color: var(--k-line); box-shadow: 0 5px 0 #d8e6ee; background: #fff; }
+.hero { background-color: var(--k-sky); }

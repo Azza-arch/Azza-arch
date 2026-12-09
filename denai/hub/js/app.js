@@ -46,7 +46,7 @@ function shell() {
   document.getElementById('foot').innerHTML = `<div class="wrap foot-in">
       <p><b>DENAI Learning Hub</b> · Matematik Tambahan KSSM Tingkatan 4 &amp; 5</p>
       <p><a href="${NOTES_APP_URL}">Nota rujukan Add Math</a> · <a href="${GAME_LANDING_URL}">Laman utama DENAI</a> · <a href="/denai/tentang/">Guru &amp; ibu bapa</a> · <a href="/">haziqbuilds</a></p>
-      <p class="small">Senarai bab daripada DSKP KSSM Matematik Tambahan (KPM, 2018). Watak Chill Boy oleh Segel2D · Aset pixel oleh Kenney · Fon Pixelify Sans, Nunito &amp; JetBrains Mono (SIL OFL).</p>
+      <p class="small">Senarai bab daripada DSKP KSSM Matematik Tambahan (KPM, 2018). Watak Chill Boy oleh Segel2D · Aset pixel oleh Kenney · Fon Baloo 2, Nunito Sans &amp; JetBrains Mono (SIL OFL).</p>
     </div>`;
 }
 

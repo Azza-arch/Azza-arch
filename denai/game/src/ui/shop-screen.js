@@ -1,15 +1,18 @@
-// Kedai (shop) screen, opened from the title card. The DENAI Penuh pass on top, then character colours and jump trails.
-// Buying always goes through a parent gate (hold a button for 3 s). Then: test mode (preview, ?kedai=uji) grants for free;
-// otherwise the parent needs an account and pays by transfer with a receipt (ui/pay-dialog.js, owner decision M6). Items
-// the owner approved come back from the server each time Kedai opens. Without a server: "Bayaran belum dibuka".
+// Kedai (shop) screen, opened from the title card. The permata wallet, the DENAI Penuh pass, then characters and jump trails.
+// Characters and trails cost permata collected in the levels (owner decision M10): no money and no parent gate, a short
+// confirm only. DENAI Penuh is the one thing bought with money and always goes through a parent gate (hold a button for
+// 3 s). Then: test mode (preview, ?kedai=uji) grants for free; otherwise the parent needs an account and pays by transfer
+// with a receipt (ui/pay-dialog.js, owner decision M6). An approved pass comes back from the server each time Kedai opens.
+// Without a server: "Bayaran belum dibuka".
 import { h, modal } from './dom.js';
 import { DenaiIcons } from './icons.js';
-import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks, mergeOwned, item } from '../learn/shop.js';
+import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks, mergeOwned, item, spend } from '../learn/shop.js';
 import * as API from '../net/api.js';
 import { payDialog } from './pay-dialog.js';
 
 const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
 const HOLD_MS = 3000;
+const GEM = 'assets/kenney/new-platformer-pack/Sprites/Tiles/Default/gem_blue.png';
 
 /** Parent gate: hold the button for 3 s (pointer or Space/Enter). Calls ok() once, or nothing if cancelled. */
 export function parentGate(ok) {
@@ -38,6 +41,16 @@ function notice(title, text) {
   const m = modal(el, () => {}); m.scrim.classList.add('scrim--pause'); el.querySelector('button').focus({ preventScroll: true });
 }
 
+function confirmGems(it, have, ok) {
+  const el = h('div', { class: 'dialog dialog--pause', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'shop-c-title', tabindex: '-1', 'data-shop-confirm': '1' },
+    h('h2', { id: 'shop-c-title', text: `Tukar ${it.gems} permata?` }),
+    h('p', { class: 'pause-sub', text: `${it.name} untuk ${it.gems} permata. Baki selepas ini: ${have - it.gems}.` }),
+    h('div', { class: 'pause-actions' },
+      h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'gems-ok', onclick: () => { m.close(); ok(); } }, 'Ya, tukar'),
+      h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'gems-cancel', onclick: () => m.close() }, 'Batal')));
+  const m = modal(el, () => {}); m.scrim.classList.add('scrim--pause'); el.querySelector('button').focus({ preventScroll: true });
+}
+
 /**
  * art(frame): data URL of a frame of the 'chars' atlas (each character's picture in its card).
  * onBack: back to the title card.
@@ -45,6 +58,10 @@ function notice(title, text) {
 export function shopScreen(art, onBack) {
   let s = load(); const test = testMode(), pending = new Set();
   const root = h('main', { class: 'screen screen--canvas screen--tab', 'aria-labelledby': 'shop-title', 'data-screen': 'shop' });
+  const buyGems = it => {
+    if (s.gems < it.gems) return notice('Permata belum cukup', `Perlu ${it.gems - s.gems} permata lagi. Kutip permata dalam level dan habiskan level untuk menyimpannya.`);
+    confirmGems(it, s.gems, () => { const r = spend(it.id, s); s = r.state; render(it.id); if (r.ok) notice('Siap!', `${it.name} kini milik kamu dan sedang dipakai.`); });
+  };
   const buy = it => parentGate(async () => {
     if (!test && API.available() && !API.signedIn()) return notice('Perlu akaun ibu bapa', 'Daftar dulu di skrin Akaun (menu utama), kemudian kembali ke Kedai. Akaun juga menyimpan kemajuan di awan.');
     if (!test && API.signedIn()) return payDialog(it, () => { pending.add(it.id); render(it.id); });
@@ -69,7 +86,9 @@ export function shopScreen(art, onBack) {
       : h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, 'Beli ' + rm(it.price));
     if (s[it.kind] === it.id) return h('span', { class: 'badge badge--progress', 'data-state': 'worn' }, icon('check'), 'Dipakai');
     if (owns(s, it.id)) return h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'wear', 'data-item': it.id, onclick: () => wear(it) }, 'Pakai');
-    return h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, rm(it.price));
+    const short = s.gems < it.gems;
+    return h('button', { class: 'btn btn--block ' + (short ? 'btn--secondary' : 'btn--primary'), type: 'button', 'data-act': 'buy-gems', 'data-item': it.id, 'aria-label': `${it.name}: ${it.gems} permata`, onclick: () => buyGems(it) },
+      h('img', { class: 'gem-ic', src: GEM, alt: '' }), String(it.gems));
   };
   const look = it => it.kind === 'skin'
     ? h('img', { class: 'shop-art', src: art(`character_${it.who}_front`), alt: '' })
@@ -86,12 +105,14 @@ export function shopScreen(art, onBack) {
         h('button', { class: 'btn btn--ghost btn--icon', type: 'button', 'data-act': 'back', 'aria-label': 'Kembali ke skrin permulaan', onclick: onBack }, icon('arrow-left')),
         h('h1', { id: 'shop-title', text: 'Kedai' })),
       h('div', { class: 'stack shop' },
+        h('p', { class: 'shop-wallet', 'data-wallet': String(s.gems) }, h('img', { src: GEM, alt: '' }), h('strong', { text: String(s.gems) }), ' permata',
+          h('span', { class: 'muted', text: 'Kutip permata dalam level untuk tukar watak dan jejak.' })),
         test ? h('p', { class: 'shop-test', 'data-act': 'shop-test', text: 'Mod uji: pembelian diberi percuma, hanya di preview.' }) : null,
         h('section', { class: 'card shop-pass', 'data-item': pass.id },
           h('div', {}, h('h2', { text: pass.name }), h('p', { class: 'muted', text: pass.desc })), action(pass)),
         grid('skin', 'Watak'),
         grid('trail', 'Jejak lompat'),
-        h('p', { class: 'muted shop-note' }, 'Watak dan jejak hanya untuk gaya. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan. ', h('a', { href: '/denai/terma/', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma, Privasi & Refund'), '.'),
+        h('p', { class: 'muted shop-note' }, 'Watak dan jejak hanya untuk gaya dan hanya ditukar dengan permata, bukan wang. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan. ', h('a', { href: '/denai/terma/', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma, Privasi & Refund'), '.'),
         h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
     const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
   }

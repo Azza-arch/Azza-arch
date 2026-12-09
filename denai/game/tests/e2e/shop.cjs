@@ -1,5 +1,6 @@
-// Kedai: the parent gate (hold 3 s), "Bayaran belum dibuka" outside test mode (nothing granted), test mode grants and
-// equips, the character and trail reach the player, and DENAI Penuh stops the energy drain.
+// Kedai: characters and trails cost permata (no money, no parent gate; too few permata buys nothing), DENAI Penuh goes
+// through the parent gate (hold 3 s), "Bayaran belum dibuka" outside test mode (nothing granted), test mode grants the
+// pass, the character and trail reach the player, DENAI Penuh stops the energy drain, and finishing a level adds permata.
 // Usage: node tests/e2e/shop.cjs
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
@@ -22,16 +23,27 @@ const KEY = 'denai.shop.v1';
   ok(/Bayaran belum dibuka/.test(await p.textContent('[data-shop-notice]')) && (await stored()) === null, 'outside test mode: "Bayaran belum dibuka" and nothing is granted');
   await p.click('[data-act=shop-ok]');
 
-  // test mode (local host + ?kedai=uji)
-  await p.goto(url + '?kedai=uji'); await p.click('[data-act=shop]'); await p.waitForSelector('[data-act=shop-test]');
-  await buy('watak-kuning', 1000); ok(!!(await p.$('[data-gate]')) && (await stored()) === null, 'a short press does not pass the parent gate');
-  await hold(3300); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
-  let s = await stored(); ok(s && s.owned.includes('watak-kuning') && s.skin === 'watak-kuning', 'holding 3 s buys and wears the character', JSON.stringify(s));
-  await buy('jejak-bintang'); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
+  // permata: cosmetics only, no parent gate
+  const setGems = async n => { await p.evaluate(([k, n]) => { const s = JSON.parse(localStorage.getItem(k) || '{}'); s.gems = n; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, n]);
+    await p.click('[data-act=back]'); await p.click('[data-act=shop]'); await p.waitForSelector('[data-screen=shop]'); };
+  ok(!(await p.$('[data-act=buy][data-item=watak-kuning]')) && /30/.test(await p.textContent('[data-act=buy-gems][data-item=watak-kuning]')), 'characters show a permata price, not ringgit');
+  await setGems(20); ok((await p.getAttribute('[data-wallet]', 'data-wallet')) === '20', 'the wallet shows the stored permata');
+  await p.click('[data-act=buy-gems][data-item=watak-kuning]'); await p.waitForSelector('[data-shop-notice]');
+  ok(/belum cukup/.test(await p.textContent('[data-shop-notice]')) && !(await p.$('[data-gate]')) && !(await stored()).owned, 'too few permata: nothing bought, no parent gate', JSON.stringify(await stored()));
+  await p.click('[data-act=shop-ok]');
+  await setGems(100); await p.click('[data-act=buy-gems][data-item=watak-kuning]'); await p.waitForSelector('[data-shop-confirm]');
+  ok(!(await p.$('[data-gate]')), 'a permata purchase asks to confirm, not the parent gate');
+  await p.click('[data-act=gems-ok]'); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
+  let s = await stored(); ok(s && s.owned.includes('watak-kuning') && s.skin === 'watak-kuning' && s.gems === 70, 'confirming buys and wears the character for 30 permata', JSON.stringify(s));
+  await p.click('[data-act=buy-gems][data-item=jejak-bintang]'); await p.click('[data-act=gems-ok]'); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
   await p.click('[data-act=wear][data-item=watak-hijau]'); s = await stored();
-  ok(s.skin === 'watak-hijau' && s.trail === 'jejak-bintang' && s.owned.includes('watak-kuning'), 'switching back to the free character keeps what was bought', JSON.stringify(s));
+  ok(s.skin === 'watak-hijau' && s.trail === 'jejak-bintang' && s.owned.includes('watak-kuning') && s.gems === 40, 'switching back to the free character keeps what was bought', JSON.stringify(s));
   await p.click('[data-act=wear][data-item=watak-kuning]');
-  await buy('penuh'); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
+
+  // test mode (local host + ?kedai=uji): DENAI Penuh through the parent gate
+  await p.goto(url + '?kedai=uji'); await p.click('[data-act=shop]'); await p.waitForSelector('[data-act=shop-test]');
+  await buy('penuh', 1000); ok(!!(await p.$('[data-gate]')) && !(await stored()).owned.includes('penuh'), 'a short press does not pass the parent gate');
+  await hold(3300); await p.waitForSelector('[data-shop-notice]'); await p.click('[data-act=shop-ok]');
   ok(!!(await p.$('[data-item=penuh] [data-state=owned]')), 'DENAI Penuh shows as owned');
   await p.click('[data-act=back]'); await p.waitForSelector('[data-act=play]');
   ok(/tanpa had/.test(await p.textContent('[data-act=energy]')), 'title: unlimited energy with the pass');
@@ -44,6 +56,10 @@ const KEY = 'denai.shop.v1';
   ok(g.pass && g.inf && !g.dlg, 'pass: empty stored energy does not stop the game; the HUD shows it as unlimited');
   await p.evaluate(() => { window.__arena.player.b.setVelocityY(-900); }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => window.__arena.player.trail.getAliveParticleCount() > 0), 'the trail shows while jumping');
+  const before = (await stored()).gems;
+  await p.evaluate(() => { const a = window.__arena; a.registry.set('gems', 3); a.complete(); }); await p.waitForSelector('[data-res-earn]', { timeout: 10000 });
+  const after = (await stored()).gems, shown = await p.getAttribute('[data-res-earn]', 'data-res-earn');
+  ok(after - before === Number(shown) && Number(shown) >= 3, 'finishing a level adds the collected gems to the wallet and says so', `${before} -> ${after}, shown +${shown}`);
   ok(errors.length === 0, 'no page errors', errors.join(' | '));
   await b.close(); srv.close(); console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);
 })();

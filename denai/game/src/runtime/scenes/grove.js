@@ -26,7 +26,7 @@ import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
 import { load as energyLoad, save as energySave, spend, level as energyLevel, playMin, ENERGY } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
-import { hasPass } from '../../learn/shop.js';
+import { hasPass, credit, earned } from '../../learn/shop.js';
 const SKY = 0xc3e3ff;
 export const ZOOM = 1.4;   // M3   // M1: Kenney's sky colour (top of background_clouds = bottom of background_fade_trees)
 
@@ -285,6 +285,7 @@ export class GroveScene extends Phaser.Scene {
       foes: this.enemies.filter(e => e.dead).length, foesTotal: this.enemies.length, secret: this.pickups.some(p => p.secret && p.got), stars: 1 + (gems >= Math.ceil(0.8 * (this.cfg.gemTotal || 10)) ? 1 : 0) + (deaths <= 3 ? 1 : 0) };   // Phase 4: 80% of the gems (8 of 10 in the Grove, as before)
     rec.map = this.mapKey; if (this.extendRecord) this.extendRecord(rec);   // Phase 4: the five-zone map adds its own fields
     rec.rec = Hooks.progress.complete(rec, this.mapKey) || { saved: false };
+    rec.earned = earned(gems, rec.secret); try { rec.wallet = credit(rec.earned).gems; } catch (e) { /* storage blocked: the run still counts */ }   // M10: gems collected become permata for the shop
     this.registry.set('complete', rec);
   }
 

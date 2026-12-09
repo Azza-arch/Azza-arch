@@ -16,6 +16,7 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 | M7 | Parent accounts with cloud save replace the "Muat turun kemajuan (JSON)" button. Registration: parent name + phone **or** email + consent, behind the parent gate; no password; a recovery code shown once moves the account to another device. Children only get a generated nickname. |
 | M8 | Weekly board (Papan mata) in the 2D game: correct answers this week, generated nicknames only, opt-out, resets Monday 00:00 MYT. |
 | M9 | Owner notifications and reports by a private Telegram bot: new registrations, receipts with Lulus/Tolak, `/laporan`, `/tunggu`, `/bayar`, `/daftar`, `/cari`, and a daily report. |
+| M10 | (Dec 2026, replaces the prices in M3) Characters and jump trails are **not sold for money**. They cost **permata** (gems) collected in the levels: 1 per gem in a finished level, 5 for the secret gem; 30 permata per character, 30 or 50 per trail. Permata cannot be bought and have no money value. DENAI Penuh (M2) is the only thing sold for money. |
 | Hold | Teacher mode / class codes: on hold (owner, Dec 2026). |
 
 ## Energy (M4), as built
@@ -40,11 +41,15 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 
 ## Shop (M2, M3), as built
 
-- Title card → **Kedai**. DENAI Penuh (RM14.90) on top, then the 5 Kenney New Platformer Pack characters (Hijau free;
-  Ungu, Merah jambu, Kuning, Krim RM2.90) and 4 jump trails (Tiada free; bintang, gelembung RM2.90; api RM3.90).
+- Title card → **Kedai**. The permata wallet, DENAI Penuh (RM14.90), then the 5 Kenney New Platformer Pack characters
+  (Hijau free; Ungu, Merah jambu, Kuning, Krim 30 permata) and 4 jump trails (Tiada free; bintang, gelembung 30 permata;
+  api 50 permata). M10: cosmetics were RM2.90–3.90 before Dec 2026; now permata only.
+- Permata: finishing a level adds the gems collected in that run (secret gem counts 5) to the wallet in `denai.shop.v1`,
+  so it travels with the cloud save; the results card says "+N permata untuk Kedai". A cosmetic is bought with a short
+  confirm, no parent gate (no money involved). The server sells only `penuh`; a claim for any other item is refused.
 - Characters share the same frames and body (only the art differs; CC0, full sheet now in
   `assets/kenney/new-platformer-pack/Spritesheets/`); trails reuse the particle pack. Looks only, never play.
-- Every purchase passes a **parent gate** (hold a button for 3 s), then `checkout()` in `src/learn/shop.js`, the one place
+- Every money purchase (DENAI Penuh) passes a **parent gate** (hold a button for 3 s), then `checkout()` in `src/learn/shop.js`, the one place
   FPX will plug in. Until then it answers "Bayaran belum dibuka" and grants nothing.
 - **Test mode** (`?kedai=uji`, only on localhost and `*.pages.dev` previews, never on the live domain) grants items free so
   the flows can be tried.

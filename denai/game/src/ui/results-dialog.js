@@ -30,6 +30,8 @@ export function results(c, act) {
         stat('foes', 'Enemies/Default/ladybug_rest.png', 'Musuh dikalahkan', frac(c.foes, c.foesTotal)),
         stat('deaths', 'Tiles/Default/hud_heart_empty.png', 'Tumbang', okNum(c.deaths) ? c.deaths + ' kali' : null),
         stat('secret', 'Tiles/Default/gem_yellow.png', 'Rahsia', typeof c.secret === 'boolean' ? (c.secret ? 'Ditemui' : 'Tersembunyi') : null)),
+      okNum(c.earned) && c.earned > 0 ? h('p', { class: 'res-earn', 'data-res-earn': String(c.earned) }, h('img', { src: KS + 'Tiles/Default/gem_blue.png', alt: '', 'aria-hidden': 'true' }),
+        h('span', { text: `+${c.earned} permata untuk Kedai` + (okNum(c.wallet) ? ` · jumlah ${c.wallet}` : '') })) : null,
       note ? h('p', { class: 'res-note', 'data-res-note': '1', text: note }) : null),
     h('div', { class: 'res-actions' }, pathBtn, againBtn));
   const m = modal(el, null); m.scrim.classList.add('scrim--res'); if (!RM()) el.classList.add('res-anim'); else el.classList.add('res-still');

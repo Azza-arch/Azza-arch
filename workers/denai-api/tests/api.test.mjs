@@ -146,17 +146,23 @@ test('payment: receipt to Telegram with buttons, owner approves, item owned; oth
 test('payment: at most 3 waiting claims; /tolak by command', async () => {
   const s = setup(); const { token } = (await s.reg()).data;
   const codes = [];
-  for (const it of ['watak-ungu', 'watak-merah', 'watak-kuning']) codes.push((await s.call('POST', '/api/pay/claim', { token, form: s.receipt(it) })).data.code);
-  assert.equal((await s.call('POST', '/api/pay/claim', { token, form: s.receipt('jejak-api') })).data.error, 'pending');
+  for (let i = 0; i < 3; i++) codes.push((await s.call('POST', '/api/pay/claim', { token, form: s.receipt('penuh') })).data.code);
+  assert.equal((await s.call('POST', '/api/pay/claim', { token, form: s.receipt('penuh') })).data.error, 'pending');
   await s.hook({ message: { chat: { id: 42 }, text: '/tolak ' + codes[0].toLowerCase() } });
   assert.match(s.tg.findLast(x => x.method === 'sendMessage').body.text, /ditolak/);
-  assert.equal((await s.call('POST', '/api/pay/claim', { token, form: s.receipt('jejak-api') })).status, 201);
+  assert.equal((await s.call('POST', '/api/pay/claim', { token, form: s.receipt('penuh') })).status, 201);
+});
+
+test('payment: characters and trails are not sold for money (permata only, M10)', async () => {
+  const s = setup(); const { token } = (await s.reg()).data;
+  for (const it of ['watak-ungu', 'jejak-api']) assert.equal((await s.call('POST', '/api/pay/claim', { token, form: s.receipt(it) })).data.error, 'item');
+  assert.deepEqual(Object.keys((await s.call('GET', '/api/pay/info')).data.prices), ['penuh']);
 });
 
 test('owner bot: /laporan counts, /tunggu, /bayar, /daftar, /cari; strangers ignored', async () => {
-  const s = setup(); const a = (await s.reg()).data; await s.reg({ parent: 'Encik Ali', contact: 'ali@contoh.my' });
+  const s = setup(); const a = (await s.reg()).data; const b = (await s.reg({ parent: 'Encik Ali', contact: 'ali@contoh.my' })).data;
   const c1 = (await s.call('POST', '/api/pay/claim', { token: a.token, form: s.receipt('penuh') })).data.code;
-  await s.call('POST', '/api/pay/claim', { token: a.token, form: s.receipt('jejak-api') });
+  await s.call('POST', '/api/pay/claim', { token: b.token, form: s.receipt('penuh') });
   await s.hook({ message: { chat: { id: 42 }, text: '/lulus ' + c1 } });
   await s.call('POST', '/api/lb/add', { token: a.token, body: { n: 4 } });
   const text = async cmd => { await s.hook({ message: { chat: { id: 42 }, text: cmd } }); return s.tg.findLast(x => x.method === 'sendMessage').body.text; };
@@ -164,7 +170,7 @@ test('owner bot: /laporan counts, /tunggu, /bayar, /daftar, /cari; strangers ign
   assert.match(r, /Daftar: <b>2<\/b> jumlah · \+2 hari ini/); assert.match(r, /Dibayar: <b>1<\/b> \(RM14\.90\) oleh 1 keluarga/);
   assert.match(r, /Menunggu kelulusan: <b>1<\/b>/); assert.match(r, /1 pemain aktif · 4 soalan betul/); assert.match(r, /DENAI Penuh ×1/);
   assert.equal(r, await report(s.env));
-  assert.match(await text('/tunggu'), /Jejak api · RM3\.90/);
+  assert.match(await text('/tunggu'), /DENAI Penuh · RM14\.90\n   Encik Ali/);
   assert.match(await text('/bayar'), new RegExp(c1 + '.*Puan Aminah', 's'));
   assert.match(await text('/daftar'), /Encik Ali · ali@contoh\.my/);
   assert.match(await text('/cari aminah'), /milik: DENAI Penuh/);

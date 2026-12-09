@@ -194,7 +194,7 @@ async function dashboard(page, mobile) {
   console.log('Real data on Utama, Belajar and Kemajuan (after reload)');
   await go(page, '#/hub'); await reload(page);
   ok((await h1(page)).includes('Selamat kembali'), 'Utama: returning view from the real record');
-  ok(await page.locator('#view .btn-primary').count() === 1 && (await page.locator('#continue').innerText()).includes('Sambung belajar'), 'Utama: one primary action, "Sambung belajar"');
+  ok(await page.locator('#view .btn-primary').count() === 1 && /sambung belajar/i.test(await page.locator('#continue').innerText()), 'Utama: one primary action, "Sambung belajar"');
   ok((await page.locator('.next-title').innerText()).includes('Sambung latihan'), 'Utama: the unfinished set is the next step');
   ok(await page.locator('#view .activity, #view .stat, #view .card-link').count() === 0, 'Utama: no activity feed, statistics or shortcut cards');
   await page.click('#continue'); await settle(page);

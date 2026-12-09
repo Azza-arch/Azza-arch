@@ -1,25 +1,31 @@
-// DENAI shop (owner decisions M2, M3 in denai/MONETISATION-PLAN.md): one "DENAI Penuh" pass bought once, plus cosmetics only.
+// DENAI shop (owner decisions M2, M3, M10 in denai/MONETISATION-PLAN.md): one "DENAI Penuh" pass bought once with money,
+// and cosmetics bought only with permata (gems) collected in the levels (M10: no real money for cosmetics).
 // Cosmetics never change play or answers. Characters are the five Kenney New Platformer Pack aliens (CC0; same frames and
 // body, only the art differs), trails reuse the particle pack.
-// Payment (owner decision M6): the parent transfers to the owner's account and uploads the receipt; the owner approves in
+// Permata: each gem collected in a finished level adds 1 to the wallet, the secret gem adds 5 (credit() from complete()).
+// The wallet lives in the same saved state (denai.shop.v1), so it moves with the cloud save.
+// Payment for DENAI Penuh (owner decision M6): the parent transfers to the owner's account and uploads the receipt; the owner approves in
 // Telegram and the item comes back from the server (mergeOwned). The test mode on local and preview hosts still grants
 // items for free, so the shop can be checked without paying.
 export const CATALOG = [
   { id: 'penuh', kind: 'pass', name: 'DENAI Penuh', price: 1490, desc: 'Tenaga tanpa had, selamanya. Sekali bayar, tiada langganan.' },
   { id: 'watak-hijau', kind: 'skin', name: 'Hijau', price: 0, who: 'green' },
-  { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 290, who: 'purple' },
-  { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 290, who: 'pink' },
-  { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 290, who: 'yellow' },
-  { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 290, who: 'beige' },
+  { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 0, gems: 30, who: 'purple' },
+  { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 0, gems: 30, who: 'pink' },
+  { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 0, gems: 30, who: 'yellow' },
+  { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 0, gems: 30, who: 'beige' },
   { id: 'jejak-tiada', kind: 'trail', name: 'Tiada jejak', price: 0 },
-  { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 290, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
-  { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 290, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
-  { id: 'jejak-api', kind: 'trail', name: 'Jejak api', price: 390, particle: 'spark_01', tint: 0xFF8A3D, css: '#FF8A3D' },
+  { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 0, gems: 30, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
+  { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 0, gems: 30, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
+  { id: 'jejak-api', kind: 'trail', name: 'Jejak api', price: 0, gems: 50, particle: 'spark_01', tint: 0xFF8A3D, css: '#FF8A3D' },
 ];
 export const KEY = 'denai.shop.v1';
 const BY = Object.fromEntries(CATALOG.map(c => [c.id, c]));
 export const item = id => BY[id] || null;
-const DEFAULT = { owned: [], skin: 'watak-hijau', trail: 'jejak-tiada' };
+const DEFAULT = { owned: [], skin: 'watak-hijau', trail: 'jejak-tiada', gems: 0 };
+const GEM_MAX = 99999;
+/** Items that cost nothing (the default character and "no trail"). */
+export const free = it => !!it && !it.price && !it.gems;
 
 /** "RM14.90" / "Percuma" from a price in sen. */
 export const rm = sen => sen ? 'RM' + (sen / 100).toFixed(2) : 'Percuma';
@@ -27,13 +33,14 @@ export const rm = sen => sen ? 'RM' + (sen / 100).toFixed(2) : 'Percuma';
 /** A clean state from anything stored: only known items, equipped items must be owned. */
 export function clean(s) {
   const o = s && typeof s === 'object' ? s : {};
-  const owned = [...new Set((Array.isArray(o.owned) ? o.owned : []).filter(id => BY[id] && BY[id].price > 0))];
-  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail };
+  const owned = [...new Set((Array.isArray(o.owned) ? o.owned : []).filter(id => BY[id] && !free(BY[id])))];
+  const g = Math.floor(Number(o.gems));
+  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail, gems: Number.isFinite(g) ? Math.max(0, Math.min(GEM_MAX, g)) : 0 };
   if (owns(st, o.skin) && BY[o.skin].kind === 'skin') st.skin = o.skin;
   if (owns(st, o.trail) && BY[o.trail].kind === 'trail') st.trail = o.trail;
   return st;
 }
-export const owns = (s, id) => !!BY[id] && (BY[id].price === 0 || s.owned.includes(id));
+export const owns = (s, id) => !!BY[id] && (free(BY[id]) || s.owned.includes(id));
 export const grant = (s, id) => (BY[id] && !owns(s, id) ? { ...s, owned: [...s.owned, id] } : s);
 export function equip(s, id) {
   const it = BY[id]; if (!it || !owns(s, id) || it.kind === 'pass') return s;
@@ -47,6 +54,22 @@ export function save(s) { try { LS()?.setItem(KEY, JSON.stringify(clean(s))); } 
 export const hasPass = () => owns(load(), 'penuh');
 /** What the game draws: { who (Kenney character colour), trail } */
 export function looks(s = load()) { return { who: item(s.skin).who, trail: s.trail === 'jejak-tiada' ? null : item(s.trail) }; }
+
+/** Permata earned from a finished level: 1 per gem, 5 for the secret gem (counted once in gems). */
+export const earned = (gems, secret) => Math.max(0, Math.floor(Number(gems) || 0)) + (secret ? 4 : 0);
+/** Adds permata to the wallet; returns the new state. */
+export function credit(n, s = load()) {
+  const add = Math.max(0, Math.floor(Number(n) || 0)); if (!add) return s;
+  const st = clean({ ...s, gems: s.gems + add }); save(st); return st;
+}
+/** Buys a cosmetic with permata. Resolves { ok, state, reason: 'owned' | 'bought' | 'short' | 'money' | 'unknown', need }. */
+export function spend(id, s = load()) {
+  const it = BY[id]; if (!it) return { ok: false, state: s, reason: 'unknown' };
+  if (owns(s, id)) return { ok: true, state: s, reason: 'owned' };
+  if (!it.gems) return { ok: false, state: s, reason: 'money' };
+  if (s.gems < it.gems) return { ok: false, state: s, reason: 'short', need: it.gems - s.gems };
+  const st = equip({ ...grant(s, id), gems: s.gems - it.gems }, id); save(st); return { ok: true, state: st, reason: 'bought' };
+}
 
 /** Items the server says this family owns are added to the device (never removed: test-mode items stay). */
 export function mergeOwned(ids, s = load()) {
