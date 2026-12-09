@@ -1,7 +1,10 @@
 # DENAI monetisation plan (owner decisions, December 2026)
 
-Status: **energy and the shop screen are built on the preview branch only**. Real payment is **not built**. Nothing here is live, and the public
-pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change only when the owner approves going live.
+Status (9 Dec 2026): **the site code is live**. The owner approved publishing the whole preview branch, and `main` was
+fast-forwarded to it. Energy, Kedai (permata cosmetics), the Akaun and Papan mata screens and the DENAI Penuh flow are
+on haziqbuilds.com. Whether money can actually be taken depends on the `denai-api` Worker: until it is deployed with
+`PAY_BANK`, `PAY_NAME` and `PAY_ACCOUNT` set, Beli answers "Bayaran belum dibuka" and grants nothing. The Tentang page
+now describes energy and DENAI Penuh; `/denai/terma/` is still marked as a draft (noindex) until the owner reviews it.
 
 ## Decisions taken
 
@@ -92,14 +95,14 @@ Server: `workers/denai-api` (Cloudflare Worker + D1, deployed by the owner; setu
 - **Telegram**: see the bot commands in `workers/denai-api/README.md`.
 - Personal data kept: parent name and one contact, for the account, purchases and support. Receipts are not stored.
 
-Not live: the API is not deployed and the site is not pushed to `main`. Live needs the owner's setup (README) and an
-explicit "push … ke live".
+Site: live on `main` since 9 Dec 2026. API: needs the owner's setup (README); not verified from the build session.
 
 ## Still needed before taking real money
 
 1. **Owner setup**: Telegram bot, D1, secrets, `wrangler deploy` (`workers/denai-api/README.md`).
-2. **Legal pages**: price list, refund policy, terms, privacy notice (parent name + contact, purpose, deletion, Telegram
-   as the receipt channel); then the "Percuma / tiada pembelian" wording on `denai/tentang` changes (owner's instruction).
+2. **Legal pages**: `/denai/terma/` has the price list, refund policy, terms and privacy notice as a **draft**. The owner
+   reviews it, writes the effective date and removes the draft line and `noindex`. (The Tentang wording was updated on
+   9 Dec 2026.)
 3. **Support contact** on the shop and the privacy page (email or WhatsApp).
 4. Optional later: ToyyibPay as an automatic option; the Solo worlds in `app/addmath/denai` unlocked for Penuh.
 
