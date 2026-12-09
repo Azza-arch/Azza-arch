@@ -52,7 +52,7 @@ body:has(#notice) #rotate-hint { top: calc(64px + env(safe-area-inset-top, 0px))
 #ui .prog-badges:empty { display: none; }
 /* M5 title (the card covers the canvas, so these are CSS): the wordmark drops in and bounces, the mascot jumps in from the left
    in two hops and lands with a squash, Kenney clouds drift behind, the buttons rise one after another. Reduced motion: none. */
-#ui .screen--splash { position: relative; overflow: hidden; background: linear-gradient(180deg, #fff 0, #fff 34%, #FFF7E3 100%); }   /* the cloud band ends white, so the card continues from white */
+#ui .screen--splash { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; background: linear-gradient(180deg, #fff 0, #fff 34%, #FFF7E3 100%); }   /* the cloud band ends white, so the card continues from white; scrolls when the menu is taller than a small screen */
 #ui .screen--splash::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; pointer-events: none;
   background: url("../../assets/kenney/new-platformer-pack/Sprites/Backgrounds/Double/background_clouds.png") repeat-x 0 0 / auto 100%; opacity: 1; }
 #ui .screen--splash > .splash { position: relative; z-index: 1; }

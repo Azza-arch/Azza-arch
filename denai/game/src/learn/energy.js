@@ -31,6 +31,8 @@ export function earn(s, now) {
 export const untilFull = (s, now) => Math.ceil((ENERGY.max - level(s, now)) * ENERGY.refillMs);
 /** Milliseconds until there is one whole unit to play with (0 when there is). */
 export const untilOne = (s, now) => Math.max(0, Math.ceil((1 - level(s, now)) * ENERGY.refillMs));
+/** Milliseconds until the next whole unit (0 when full). */
+export const untilNext = (s, now) => { const v = level(s, now); return v >= ENERGY.max ? 0 : Math.ceil((Math.floor(v) + 1 - v) * ENERGY.refillMs); };
 /** Minutes of play left. */
 export const playMin = (s, now) => Math.floor(level(s, now) * ENERGY.playMs / 60e3);
 

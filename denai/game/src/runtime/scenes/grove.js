@@ -24,7 +24,7 @@ import { mount } from '../../ui/dom.js';
 import { pause as pauseDialog } from '../../ui/pause-dialog.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
-import { load as energyLoad, save as energySave, spend, level as energyLevel, ENERGY } from '../../learn/energy.js';
+import { load as energyLoad, save as energySave, spend, level as energyLevel, playMin, ENERGY } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
 import { hasPass } from '../../learn/shop.js';
 const SKY = 0xc3e3ff;
@@ -296,7 +296,7 @@ export class GroveScene extends Phaser.Scene {
     if (!this.canPause() || this.game.loop.time - (this.resumedAt || -1e9) < 250) return false;
     this.paused = true; this.pausedAt = this.game.loop.time; this.scene.pause(); window.TOUCH_SHOW && window.TOUCH_SHOW(false);
     mount(this);
-    pauseDialog({ progress: () => this.runProgress(), resume: () => this.resumeGame(), restart: () => this.leavePause('restart'), exit: () => this.leavePause('exit') });
+    pauseDialog({ energy: this.energyLine(), progress: () => this.runProgress(), resume: () => this.resumeGame(), restart: () => this.leavePause('restart'), exit: () => this.leavePause('exit') });
     return true;
   }
   unpauseClock() { this.pauseMs += this.game.loop.time - this.pausedAt; }
@@ -320,6 +320,11 @@ export class GroveScene extends Phaser.Scene {
     const v = energyLevel(this.energy, now);
     if (!this.energyWarned && v <= 0.2 && v > 0) { this.energyWarned = true; this.registry.set('toast', 'Tenaga tinggal 2 minit'); }
     if (v <= 0) this.outOfEnergy();
+  }
+  energyLine() {   // the pause menu says how much play is left
+    if (this.pass) return '⚡ Tenaga tanpa had · DENAI Penuh';
+    this.flushEnergy(); const now = Date.now(), m = playMin(this.energy, now);
+    return `⚡ Lebih kurang ${m} min main lagi · tenaga ${Math.floor(energyLevel(this.energy, now))}/${ENERGY.max}`;
   }
   flushEnergy(now = Date.now()) {
     this.energySavedAt = now; this.energy = spend(energyLoad(now), this.energyMs || 0, now); this.energyMs = 0;

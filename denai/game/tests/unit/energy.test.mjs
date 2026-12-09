@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ENERGY, clean, level, spend, earn, untilFull, untilOne, playMin, fmtWait } from '../../src/learn/energy.js';
+import { ENERGY, clean, level, spend, earn, untilFull, untilOne, untilNext, playMin, fmtWait } from '../../src/learn/energy.js';
 
 const H = 3600e3, M = 60e3;
 
@@ -28,4 +28,7 @@ test('every 5 correct answers give one unit, never above full', () => {
 });
 test('wait text', () => {
   assert.equal(fmtWait(0), 'kurang 1 min'); assert.equal(fmtWait(35 * M), '35 min'); assert.equal(fmtWait(H), '1 j'); assert.equal(fmtWait(4 * H + 12 * M), '4 j 12 min');
+});
+test('time to the next whole unit', () => {
+  assert.equal(untilNext({ units: 2.5, at: 0, correct: 0 }, 0), 30 * M); assert.equal(untilNext({ units: 5, at: 0, correct: 0 }, 0), 0); assert.equal(untilNext({ units: 0, at: 0, correct: 0 }, 0), H);
 });

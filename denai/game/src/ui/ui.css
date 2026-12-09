@@ -341,7 +341,7 @@ li[data-chapter] { border-radius: var(--r-xl); }
 .q-body { padding-left: 4px; padding-right: 4px; }
 .menu-actions .btn--primary:focus:not(:focus-visible) { outline: 0; }
 /* Landscape is the default target: short, wide screens */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 600px) {
   .menu-lead { padding-right: 56px; font-size: var(--fs-sm); }
   .menu-actions { gap: var(--sp-2); }
   .btn--lg { min-height: 52px; }
@@ -363,9 +363,13 @@ li[data-chapter] { border-radius: var(--r-xl); }
 .splash__cta { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
 .splash__tag { margin: 0; color: var(--color-forest-deep); font-weight: var(--fw-bold); }
 .splash__pill { padding: 2px var(--sp-3); border-radius: var(--r-pill); background: rgba(255,255,255,.8); color: var(--color-muted); font-size: var(--fs-xs); }
-.splash__energy { margin: 0; align-self: center; padding: 2px var(--sp-3); border-radius: var(--r-pill); background: #233B2C; color: #F5B82E; font-weight: 800; font-size: var(--fs-sm, .875rem); }
-.splash__energy::before { content: "\26A1  "; }
-@media (orientation: landscape) and (max-height: 520px) {
+.splash__energy { margin: 0; align-self: center; display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px 4px 6px; border-radius: var(--r-pill); background: #fff; border: 2px solid #F5B82E; box-shadow: 0 3px 0 #E8C76A; color: #4A433C; }
+.splash__energy-n { display: inline-flex; align-items: center; gap: 2px; padding: 2px 10px 2px 6px; border-radius: var(--r-pill); background: #F5B82E; color: #2F2A26; font-weight: 800; font-size: 1.05rem; }
+.splash__energy-n svg { width: 16px; height: 16px; color: currentColor; }
+.splash__energy-t { font-weight: 700; font-size: var(--fs-sm, .875rem); }
+.splash__energy.is-empty { border-color: #E07A45; box-shadow: 0 3px 0 #F0B08C; } .splash__energy.is-empty .splash__energy-n { background: #E07A45; color: #fff; }
+.splash__energy.is-pass .splash__energy-n { background: #1F7A3D; color: #fff; }
+@media (orientation: landscape) and (max-height: 600px) {
   .screen--splash { padding: var(--sp-3) var(--sp-6); }
   .splash { max-width: 820px; flex-direction: row; gap: var(--sp-6); align-items: center; }
   .splash__art { flex: 1; flex-direction: row; gap: var(--sp-4); } .splash__art .menu-logo { width: min(34vw, 270px); } .splash__mascot { width: clamp(90px, 30vh, 140px); }

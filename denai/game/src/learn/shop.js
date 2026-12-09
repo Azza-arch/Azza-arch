@@ -1,15 +1,15 @@
 // DENAI shop (owner decisions M2, M3 in denai/MONETISATION-PLAN.md): one "DENAI Penuh" pass bought once, plus cosmetics only.
-// Cosmetics never change play or answers. Colours are a hue turn of the green character (the same turn in the game, Phaser
-// colour matrix, and in the shop preview, CSS hue-rotate), trails reuse the particle pack, so no new art is needed.
+// Cosmetics never change play or answers. Characters are the five Kenney New Platformer Pack aliens (CC0; same frames and
+// body, only the art differs), trails reuse the particle pack.
 // Payment is not built: checkout() is the one place a real FPX payment will plug in. Until then only a test mode on
 // local and preview hosts can grant items, so nobody on the live site can get the pass for free.
 export const CATALOG = [
   { id: 'penuh', kind: 'pass', name: 'DENAI Penuh', price: 1490, desc: 'Tenaga tanpa had, selamanya. Sekali bayar, tiada langganan.' },
-  { id: 'warna-asal', kind: 'skin', name: 'Hijau asal', price: 0, hue: 0 },
-  { id: 'warna-laut', kind: 'skin', name: 'Biru laut', price: 290, hue: 70 },
-  { id: 'warna-senja', kind: 'skin', name: 'Ungu senja', price: 290, hue: 130 },
-  { id: 'warna-bara', kind: 'skin', name: 'Bara', price: 290, hue: 190 },
-  { id: 'warna-emas', kind: 'skin', name: 'Emas', price: 390, hue: -110 },
+  { id: 'watak-hijau', kind: 'skin', name: 'Hijau', price: 0, who: 'green' },
+  { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 290, who: 'purple' },
+  { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 290, who: 'pink' },
+  { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 290, who: 'yellow' },
+  { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 290, who: 'beige' },
   { id: 'jejak-tiada', kind: 'trail', name: 'Tiada jejak', price: 0 },
   { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 290, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
   { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 290, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
@@ -18,7 +18,7 @@ export const CATALOG = [
 export const KEY = 'denai.shop.v1';
 const BY = Object.fromEntries(CATALOG.map(c => [c.id, c]));
 export const item = id => BY[id] || null;
-const DEFAULT = { owned: [], skin: 'warna-asal', trail: 'jejak-tiada' };
+const DEFAULT = { owned: [], skin: 'watak-hijau', trail: 'jejak-tiada' };
 
 /** "RM14.90" / "Percuma" from a price in sen. */
 export const rm = sen => sen ? 'RM' + (sen / 100).toFixed(2) : 'Percuma';
@@ -44,8 +44,8 @@ const LS = () => { try { return window.localStorage; } catch { return null; } };
 export function load() { let raw = null; try { raw = JSON.parse(LS()?.getItem(KEY) || 'null'); } catch { raw = null; } return clean(raw); }
 export function save(s) { try { LS()?.setItem(KEY, JSON.stringify(clean(s))); } catch { /* private mode */ } }
 export const hasPass = () => owns(load(), 'penuh');
-/** What the game draws: { hue, trail } */
-export function looks(s = load()) { return { hue: item(s.skin).hue || 0, trail: s.trail === 'jejak-tiada' ? null : item(s.trail) }; }
+/** What the game draws: { who (Kenney character colour), trail } */
+export function looks(s = load()) { return { who: item(s.skin).who, trail: s.trail === 'jejak-tiada' ? null : item(s.trail) }; }
 
 /** Test mode: only on local and preview hosts, never on the live domain. */
 export function testMode(loc = (typeof location !== 'undefined' ? location : null)) {

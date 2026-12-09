@@ -5,12 +5,13 @@ import { W, H, R, BAKE } from '../../config.js';
 import { GameAssets } from '../assets.js';
 import { UI } from '../ui.js';
 import { h, svg, mount, S } from '../../ui/dom.js';
+import { DenaiIcons } from '../../ui/icons.js';
 import { Hooks } from '../hooks.js';
-import { load as energyLoad, level as energyLevel, untilFull, fmtWait, ENERGY } from '../../learn/energy.js';
+import { load as energyLoad, level as energyLevel, untilNext, playMin, fmtWait, ENERGY } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
 import { progressScreen } from '../../ui/progress-screen.js';
 import { shopScreen } from '../../ui/shop-screen.js';
-import { hasPass } from '../../learn/shop.js';
+import { hasPass, looks } from '../../learn/shop.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -30,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
     this.add.image(123, G, 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(R).setDepth(2);
     this.torch = this.add.image(766, G, 'tiles', 'torch_on_a').setOrigin(0.5, 1).setScale(R).setDepth(2); this.time.addEvent({ delay: 220, loop: true, callback: () => this.torch.setFrame(this.torch.frame.name === 'torch_on_a' ? 'torch_on_b' : 'torch_on_a') });
     [[40, 'bush'], [225, 'bush'], [700, 'bush'], [829, 'mushroom_red'], [905, 'bush']].forEach(([x, f]) => this.add.image(x, G, 'tiles', f).setOrigin(0.5, 1).setScale(R).setDepth(2));
-    this.hero = this.add.sprite(339, G, 'chars', 'character_green_idle').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+    this.hero = this.add.sprite(339, G, 'chars', `character_${looks().who}_idle`).setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
     this.tweens.add({ targets: this.hero, scaleY: R * 1.31, scaleX: R * 1.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const foe = this.add.sprite(570, G, 'enemies', 'ladybug_walk_a').setOrigin(0.5, 1).setScale(R).setDepth(3); this.tweens.add({ targets: foe, x: 500, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => foe.setFlipX(true), onRepeat: () => foe.setFlipX(false) });
     this.time.addEvent({ delay: 170, loop: true, callback: () => foe.setFrame(foe.frame.name === 'ladybug_walk_a' ? 'ladybug_walk_b' : 'ladybug_walk_a') });
@@ -49,15 +50,16 @@ export class TitleScene extends Phaser.Scene {
     const t = scr.querySelector('#scr-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
   showShop() {   // Kedai replaces the card; Back returns to it with focus on the same button
-    let art = ''; try { art = this.textures.getBase64('chars', 'character_green_idle'); } catch (e) { art = ''; }
+    const art = f => { try { return this.textures.getBase64('chars', f); } catch (e) { return ''; } };
     const scr = shopScreen(art, () => { scr.remove(); this.showCard(); const b = this.card.querySelector('[data-act=shop]'); b && b.focus({ preventScroll: true }); });
     this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
     const t = scr.querySelector('#shop-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
   showCard() {
     mount(this);
+    if (this.hero) this.hero.setFrame(`character_${looks().who}_idle`);   // the character chosen in Kedai
     const cp = Hooks.progress.loadCheckpoint(Hooks.map);   // Phase 4: the save area of the map that will open
-    const pass = hasPass(), es = energyLoad(), ev = energyLevel(es, Date.now()), full = untilFull(es, Date.now());
+    const pass = hasPass(), now = Date.now(), es = energyLoad(), ev = energyLevel(es, now), next = untilNext(es, now);
     const go = fresh => { if (!pass && energyLevel(energyLoad(), Date.now()) < 1) { energyOut({ play: () => go(fresh), menu: () => {}, menuLabel: 'Kembali' }); return; } start(fresh); };
     const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
@@ -65,12 +67,15 @@ export class TitleScene extends Phaser.Scene {
         h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark', text: 'DENAI' }), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
         h('div', { class: 'splash__cta' },
           h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
-          h('p', { class: 'splash__energy', 'data-act': 'energy', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : `Tenaga ${Math.floor(ev)}/${ENERGY.max}` + (full ? ` · penuh dalam ${fmtWait(full)}` : ' · penuh') }),
+          h('div', { class: 'splash__energy' + (pass ? ' is-pass' : ev < 1 ? ' is-empty' : ''), 'data-act': 'energy', role: 'status' },
+            h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
+            h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') })),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
           h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'MAIN']),
-          h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, 'Kemajuan saya'),
-          h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, 'Kedai'),
-          h('a', { class: 'btn btn--secondary btn--block', href: 'tadika.html', 'data-act': 'tadika' }, 'Taman Nombor'),   // D4: the early-learner area (no age or form question)
+          h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
+            h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
+            h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),
+            h('a', { class: 'btn btn--secondary', href: 'tadika.html', 'data-act': 'tadika' }, svg('star'), 'Taman Nombor')),   // D4: the early-learner area (no age or form question)
           window.DENAI ? h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'export', onclick: () => this.exportProgress() }, 'Muat turun kemajuan (JSON)') : null,
           h('span', { class: 'pill splash__pill', text: 'Prototaip' }))));
     this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // M5: buttons rise one after another (the card covers the canvas, so the title animations are CSS: tadika-style drop, jump-in, drifting clouds)

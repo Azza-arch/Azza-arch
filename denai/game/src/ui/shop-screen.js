@@ -3,7 +3,7 @@
 // built yet, so outside test mode the player sees "Bayaran belum dibuka" and nothing changes.
 import { h, modal } from './dom.js';
 import { DenaiIcons } from './icons.js';
-import { CATALOG, load, save, owns, equip, rm, checkout, testMode } from '../learn/shop.js';
+import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks } from '../learn/shop.js';
 
 const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
 const HOLD_MS = 3000;
@@ -36,7 +36,7 @@ function notice(title, text) {
 }
 
 /**
- * art: data URL of the character's idle frame (drawn with each colour's hue turn in the cards).
+ * art(frame): data URL of a frame of the 'chars' atlas (each character's picture in its card).
  * onBack: back to the title card.
  */
 export function shopScreen(art, onBack) {
@@ -56,8 +56,8 @@ export function shopScreen(art, onBack) {
     return h('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-act': 'buy', 'data-item': it.id, onclick: () => buy(it) }, rm(it.price));
   };
   const look = it => it.kind === 'skin'
-    ? h('img', { class: 'shop-art', src: art, alt: '', style: `filter:hue-rotate(${it.hue}deg)` })
-    : h('div', { class: 'shop-trail', 'aria-hidden': 'true' }, h('img', { class: 'shop-art', src: art, alt: '' }),
+    ? h('img', { class: 'shop-art', src: art(`character_${it.who}_front`), alt: '' })
+    : h('div', { class: 'shop-trail', 'aria-hidden': 'true' }, h('img', { class: 'shop-art', src: art(`character_${looks(s).who}_jump`), alt: '' }),
       it.css ? h('span', { class: 'shop-dots' }, [10, 7, 5].map(d => h('i', { style: `width:${d}px;height:${d}px;background:${it.css}` }))) : null);
   const card = it => h('li', { class: 'card shop-item' + (s[it.kind] === it.id ? ' is-worn' : ''), 'data-item': it.id },
     look(it), h('p', { class: 'shop-name', text: it.name }), action(it));
@@ -73,9 +73,9 @@ export function shopScreen(art, onBack) {
         test ? h('p', { class: 'shop-test', 'data-act': 'shop-test', text: 'Mod uji: pembelian diberi percuma, hanya di preview.' }) : null,
         h('section', { class: 'card shop-pass', 'data-item': pass.id },
           h('div', {}, h('h2', { text: pass.name }), h('p', { class: 'muted', text: pass.desc })), action(pass)),
-        grid('skin', 'Warna watak'),
+        grid('skin', 'Watak'),
         grid('trail', 'Jejak lompat'),
-        h('p', { class: 'muted shop-note', text: 'Warna dan jejak hanya untuk gaya. Ia tidak mengubah permainan atau jawapan.' }),
+        h('p', { class: 'muted shop-note', text: 'Watak dan jejak hanya untuk gaya. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan.' }),
         h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
     const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
   }

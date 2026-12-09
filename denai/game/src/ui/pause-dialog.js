@@ -12,6 +12,7 @@ export function pause(o) {
     if (view === 'menu') {
       el.append(h('h2', { id: 'pause-title', text: 'Permainan dijeda' }),
         h('p', { id: 'pause-sub', class: 'pause-sub', text: 'Masa, musuh dan perangkap berhenti sehingga kamu sambung.' }),
+        o.energy ? h('p', { class: 'pause-energy', 'data-act': 'pause-energy', text: o.energy }) : null,
         h('div', { class: 'pause-actions' },
           btn('btn--primary btn--lg', 'pause-resume', 'Sambung', () => act(o.resume)),
           btn('btn--secondary', 'pause-restart', 'Mulakan semula', () => (o.progress() ? render('restart') : act(o.restart))),

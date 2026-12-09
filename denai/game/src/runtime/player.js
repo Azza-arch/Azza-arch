@@ -14,13 +14,15 @@ export const PL = {
 };
 
 export class Player {
+  cf(n) { return this.frames[n] || (this.frames[n] = `character_${this.who}_${n}`); }
   constructor(scene, x, y) {
     this.s = scene; this.spawn = { x, y };
     this.zone = scene.add.zone(x, y, 40, 80); scene.physics.add.existing(this.zone);
     this.b = this.zone.body; this.b.setCollideWorldBounds(true).setMaxVelocity(900, 1000);
-    this.spr = scene.add.sprite(x, y, 'chars', 'character_green_idle').setOrigin(0.5, 1).setDepth(20).setScale(R);
-    // Shop cosmetics (learn/shop.js): a hue turn of the green character and a particle trail. Looks only, never play.
-    const lk = looks(); if (lk.hue && this.spr.preFX) this.spr.preFX.addColorMatrix().hue(lk.hue);
+    this.who = looks().who; this.frames = {};   // shop character: green, purple, pink, yellow or beige (same frame names)
+    this.spr = scene.add.sprite(x, y, 'chars', this.cf('idle')).setOrigin(0.5, 1).setDepth(20).setScale(R);
+    // Shop cosmetics (learn/shop.js): the chosen character (same body, only the art differs) and a particle trail.
+    const lk = looks();
     if (lk.trail) this.trail = scene.add.particles(0, 0, 'p_' + lk.trail.particle, { lifespan: 420, speed: { min: 10, max: 40 }, angle: { min: 0, max: 360 }, scale: { start: 0.32 * PS, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: lk.trail.tint, blendMode: 'ADD', emitting: false }).setDepth(19);
     this.reset(x, y);
     const K = scene.input.keyboard, k = K.addKeys('A,D,W,S,SPACE,J,K,SHIFT,LEFT,RIGHT,UP,DOWN' + (DENAI_DEV ? ',H' : ''));   // H (self-damage test key) exists in dev mode only
@@ -160,35 +162,35 @@ export class Player {
     this.s.shake(0.01, 200);
     // V3 (A4): a short knock-out instead of vanishing: the hit frame pops up, tips over and falls out of view as it fades
     if (RM() || fell) this.spr.setVisible(false);
-    else { const sp = this.spr; sp.setFrame('character_green_hit').clearTint().setAlpha(1); this.s.tweens.killTweensOf(sp);
+    else { const sp = this.spr; sp.setFrame(this.cf('hit')).clearTint().setAlpha(1); this.s.tweens.killTweensOf(sp);
       this.s.tweens.add({ targets: sp, y: sp.y - 46, angle: -this.face * 25, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.s.tweens.add({ targets: sp, y: sp.y + 140, angle: -this.face * 80, alpha: 0, duration: 420, ease: 'Quad.easeIn' }) }); }
     this.s.time.delayedCall(fell ? 500 : 900, () => this.reset(this.s.checkpoint.x, this.s.checkpoint.y));
   }
 
   // ---- state-driven animation (real frames: idle, walk_a/b, jump, duck, hit; everything else is procedural) ----
   animate(now, dt, grounded, I) {
-    const b = this.b, vx = b.velocity.x, vy = b.velocity.y; let frame = 'character_green_idle', tsx = 1, tsy = 1, ang = 0, state = 'idle';
+    const b = this.b, vx = b.velocity.x, vy = b.velocity.y; let frame = this.cf('idle'), tsx = 1, tsy = 1, ang = 0, state = 'idle';
     let bob = 0;
-    if (now < this.stunUntil) { state = 'hurt'; frame = 'character_green_hit'; }
-    else if (now < this.dashUntil) { state = 'dash'; frame = 'character_green_jump'; tsx = 1.18; tsy = 0.88; }
+    if (now < this.stunUntil) { state = 'hurt'; frame = this.cf('hit'); }
+    else if (now < this.dashUntil) { state = 'dash'; frame = this.cf('jump'); tsx = 1.18; tsy = 0.88; }
     else if (!grounded) {
-      frame = 'character_green_jump';
-      if (now < this.takeoffUntil) { state = 'takeoff'; frame = 'character_green_duck'; tsx = 0.92; tsy = 1.1; }
+      frame = this.cf('jump');
+      if (now < this.takeoffUntil) { state = 'takeoff'; frame = this.cf('duck'); tsx = 0.92; tsy = 1.1; }
       else if (vy < -120) { state = 'jump'; tsx = 0.96; tsy = 1.05; }
       else if (vy < 120) { state = 'apex'; }
       else { state = 'fall'; tsx = 0.97; tsy = 1.04; ang = Math.min(vy / 600, 1) * 5 * this.face; }
-    } else if (now < this.landUntil) { state = 'land'; frame = 'character_green_duck'; tsx = 1.1; tsy = 0.92; }
+    } else if (now < this.landUntil) { state = 'land'; frame = this.cf('duck'); tsx = 1.1; tsy = 0.92; }
     else if (Math.abs(vx) > 30) {
       // V3 (A2): a step every 26 px travelled (two Kenney frames); the body rises 2 px on each step and leans into the run;
       // a puff of dust leaves the back foot on every other step at running speed. No body stretch while running.
       state = now < this.turnUntil ? 'turn' : 'run'; const step0 = Math.floor(this.runPhase); this.runPhase += Math.abs(vx) * dt / 26;
       const step = Math.floor(this.runPhase), ph = this.runPhase - step;
-      frame = step % 2 ? 'character_green_walk_b' : 'character_green_walk_a';
+      frame = step % 2 ? this.cf('walk_b') : this.cf('walk_a');
       bob = -2 * Math.sin(ph * Math.PI); ang = (state === 'turn' ? -this.face * 6 : this.face * 3 * Math.min(1, Math.abs(vx) / PL.run));
       if (step !== step0 && step % 2 === 0 && Math.abs(vx) > 170 && !RM()) { this.runDust = (this.runDust || 0) + 1; this.s.fx.dust.explode(2, b.center.x - Math.sign(vx) * 14, b.bottom - 2); }
     } else {
       // V3 (A1): standing still is still (no breathing stretch); every few seconds the explorer looks at the player for a moment
-      if (!RM() && (now % 4200) > 3600) frame = 'character_green_front';
+      if (!RM() && (now % 4200) > 3600) frame = this.cf('front');
     }
     if (now - this.meleeAt < PL.meleeEnd) { state = 'melee'; tsx *= 1.12; tsy *= 0.95; ang += this.face * 6; }
     else if (now - this.fireAt < 90 && state !== 'hurt') state = state === 'run' ? 'run' : state;  // firing is shown as recoil kick + muzzle flash

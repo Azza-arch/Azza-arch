@@ -187,7 +187,6 @@
 #ui .dialog--pause .btn { min-height: 44px; }
 @media (max-height: 420px) { #ui .dialog--pause { padding: var(--sp-4); gap: var(--sp-2); } #ui .dialog--pause .btn--lg { min-height: 44px; padding-top: 6px; padding-bottom: 6px; } }
 /* Energy dialog: short phones in landscape get the buttons side by side so all of them fit */
-#ui .dialog--energy .energy-tip { color: var(--color-forest-deep, #1F7A3D); font-weight: 700; }
 @media (max-height: 420px) { #ui .dialog--energy { max-width: 560px; } #ui .dialog--energy .pause-actions { flex-direction: row; } #ui .dialog--energy .pause-actions > * { flex: 1; } }
 /* Kedai */
 #ui .shop { max-width: 720px; margin: 0 auto; gap: var(--sp-4); }
@@ -212,3 +211,19 @@
 @media (max-width: 520px) { #ui .card.shop-pass { flex-direction: column; align-items: stretch; } #ui .shop-pass > .btn, #ui .shop-pass > .badge { width: 100%; } }
 /* short landscape phones: the tagline gives its room to the menu buttons (MAIN, Kedai, ...) */
 @media (orientation: landscape) and (max-height: 420px) { #ui .screen--splash .splash__tag { display: none; } }
+/* Energy: pause-menu line and the "Masa rehat" dialog */
+#ui .dialog--pause .pause-energy { margin: 0; align-self: center; padding: 4px 12px; border-radius: 999px; background: #FFF4D6; color: #8B4A25; font-weight: 800; font-size: var(--fs-sm); text-align: center; }
+#ui .dialog--energy .energy-head { display: flex; align-items: center; gap: var(--sp-3); text-align: left; }
+#ui .dialog--energy .energy-head .mascot { width: 72px; height: auto; flex: 0 0 auto; }
+#ui .dialog--energy .energy-head h2, #ui .dialog--energy .energy-head .pause-sub { text-align: left; }
+#ui .dialog--energy .energy-earn { padding: var(--sp-2) var(--sp-3); border-radius: 14px; background: #F1F8EE; }
+#ui .dialog--energy .energy-earn p { margin: 0 0 6px; color: #1F5F33; font-weight: 700; font-size: var(--fs-sm); }
+#ui .dialog--energy .energy-progress { display: flex; align-items: center; gap: var(--sp-2); }
+#ui .dialog--energy .energy-pips { display: flex; gap: 4px; } #ui .dialog--energy .energy-pips i { width: 22px; height: 10px; border-radius: 5px; background: #D5E6CF; }
+#ui .dialog--energy .energy-pips i.on { background: #1F7A3D; }
+#ui .dialog--energy .energy-count { font-size: var(--fs-xs, .75rem); font-weight: 800; color: #4A433C; }
+@media (max-height: 420px) { #ui .dialog--energy .energy-head .mascot { width: 52px; } #ui .dialog--energy .energy-earn p { margin-bottom: 2px; } }
+/* Title: three secondary doors in one row under MAIN */
+#ui .splash__row { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+#ui .splash__row .btn { flex-direction: column; gap: 2px; min-height: 64px; padding: 6px 4px; font-size: var(--fs-sm, .875rem); line-height: 1.1; text-align: center; white-space: normal; }
+#ui .splash__row .btn svg { width: 22px; height: 22px; }

@@ -19,8 +19,14 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
   refilling while you play (1 unit per hour), a full bar lasts about an hour of play.
 - Empty to full in 5 hours, whether the game is open or not.
 - Every 5 correct answers (Hub exercises, or questions in the game) give one unit back. Demo-mode answers give nothing.
-- At 2 minutes left a toast warns; at 0 the game pauses with "Tenaga habis, rehat dulu!" (wait time, practice link, menu).
-  MAIN on the title is blocked below one unit. Progress up to the last checkpoint is kept.
+- Shown where it helps and nowhere else (no clock on screen while learning):
+  - Title: a chip with units and minutes, e.g. "⚡ 2/5 · ± 26 min main · +1 dalam 24 min".
+  - In play: nothing while there is plenty; an orange "⚡ 6 min" chip under the gems in the last 10 minutes, pulsing
+    in the last 2. A toast at 2 minutes left.
+  - Pause menu: "⚡ Lebih kurang 6 min main lagi · tenaga 0/5", so a player can always check.
+  - At 0 the game pauses with "Masa rehat!" (mascot, when the next unit comes, progress n/5 towards the next +1 from
+    practice, Latihan soalan as the main button, then menu). MAIN on the title is blocked below one unit. Progress up to
+    the last checkpoint is kept.
 - Code: `denai/game/src/learn/energy.js` (pure rules + storage key `denai.energy.v1`), `src/ui/energy-dialog.js`,
   drain in `GroveScene.drainEnergy`, HUD bar in `HUDScene.drawEnergy`, earn hooks in `learn/ask.js` and
   `denai/hub/js/pages/exercise.js`. Tests: `tests/unit/energy.test.mjs`, `npm run e2e:energy`.
@@ -29,10 +35,10 @@ pages still say "Percuma, tanpa iklan, tiada pembelian dalam game"; they change 
 
 ## Shop (M2, M3), as built
 
-- Title card → **Kedai**. DENAI Penuh (RM14.90) on top, then 5 character colours (Hijau asal free; Biru laut, Ungu senja,
-  Bara RM2.90; Emas RM3.90) and 4 jump trails (Tiada free; bintang, gelembung RM2.90; api RM3.90).
-- Colours are a hue turn of the existing green character (Phaser colour matrix in the game, CSS `hue-rotate` in the shop
-  preview), trails reuse the particle pack: no new art. Looks only, never play.
+- Title card → **Kedai**. DENAI Penuh (RM14.90) on top, then the 5 Kenney New Platformer Pack characters (Hijau free;
+  Ungu, Merah jambu, Kuning, Krim RM2.90) and 4 jump trails (Tiada free; bintang, gelembung RM2.90; api RM3.90).
+- Characters share the same frames and body (only the art differs; CC0, full sheet now in
+  `assets/kenney/new-platformer-pack/Spritesheets/`); trails reuse the particle pack. Looks only, never play.
 - Every purchase passes a **parent gate** (hold a button for 3 s), then `checkout()` in `src/learn/shop.js`, the one place
   FPX will plug in. Until then it answers "Bayaran belum dibuka" and grants nothing.
 - **Test mode** (`?kedai=uji`, only on localhost and `*.pages.dev` previews, never on the live domain) grants items free so
