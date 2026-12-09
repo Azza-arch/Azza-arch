@@ -96,7 +96,7 @@ export class TitleScene extends Phaser.Scene {
             h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
             h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') })),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
-          h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'MAIN']),
+          h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'Main']),
           h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),

@@ -1,0 +1,85 @@
+/* =====================================================================
+   DENAI V8 "Ekspedisi" (owner-approved Dec 2026). Loaded LAST in game/index.html.
+   Same look as the Learning Hub (denai/shared/theme-ekspedisi.css): the bright DENAI
+   landing palette, map contours on the menus, an exercise-book page for questions,
+   red-pen hints, a "BETUL!" stamp, sentence-case buttons, Bitter slab headings.
+   Only the HTML layer (#ui) changes: the game world, logo and sprites stay as they are.
+   Tadika (tadika.html) does not load this file and keeps its own look.
+   ===================================================================== */
+@font-face { font-family: 'Bitter'; font-weight: 700; font-display: swap; src: url('../../assets/fonts/bitter/bitter-700.woff2') format('woff2'); }
+@font-face { font-family: 'Bitter'; font-weight: 800; font-display: swap; src: url('../../assets/fonts/bitter/bitter-800.woff2') format('woff2'); }
+@font-face { font-family: 'Kalam'; font-weight: 700; font-display: swap; src: url('../../assets/fonts/kalam/kalam-700.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400 800; font-display: swap; src: url('../../assets/fonts/jetbrains-mono/jetbrains-mono.woff2') format('woff2'); }
+
+:root {
+  --ek-paper: #f3f9f0; --ek-paper-2: #e8f3e3; --ek-card: #ffffff;
+  --ek-ink: #1f3b2c; --ek-ink-2: #4a6354; --ek-line: #e3ece6; --ek-frame: #c9dacd;
+  --ek-forest: #2e7d12; --ek-forest-lip: #1d5a08; --ek-forest-pale: #e2f5d6; --ek-green: #58b52a;
+  --ek-trail: #CB815E; --ek-wood: #a8603d; --ek-pen: #d9452b; --ek-pen-pale: #fdecea;
+  --ek-river: #0f6e9e; --ek-blue: #1cb0f6; --ek-sun: #ffc72c; --ek-sun-pale: #fff2cc;
+  --ek-grid: rgba(28, 176, 246, .16); --ek-margin: rgba(217, 69, 43, .5);
+  --ek-head: 'Bitter', Georgia, serif; --ek-body: 'Nunito Sans', system-ui, sans-serif;
+  --ek-mono: 'JetBrains Mono', ui-monospace, monospace; --ek-hand: 'Kalam', 'Comic Sans MS', cursive;
+  --ek-contour: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='560' viewBox='0 0 720 560'%3E%3Cg fill='none' stroke='%2358b52a' stroke-opacity='.18' stroke-width='1.3'%3E%3Cpath d='M120 300c-10-90 70-170 170-160s150 70 150 140-60 150-160 150-150-50-160-130z'/%3E%3Cpath d='M160 300c-6-62 50-118 120-112s104 48 104 98-42 104-112 104-106-36-112-90z'/%3E%3Cpath d='M200 298c-4-36 30-70 74-66s64 30 64 60-26 62-70 62-64-22-68-56z'/%3E%3Cpath d='M560 70c60 0 130 40 130 100s-50 90-120 90-110-30-110-90 40-100 100-100z'/%3E%3Cpath d='M565 110c36 0 80 24 80 60s-30 54-74 54-66-18-66-54 24-60 60-60z'/%3E%3Cpath d='M-40 470c120-40 230 30 380 10s270-60 420-20'/%3E%3Cpath d='M-40 510c130-30 240 40 390 20s260-50 410-20'/%3E%3Cpath d='M480 400c40-20 110-10 140 30s0 90-60 90-110-20-120-60 10-50 40-60z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- type: slab headings, readable body, mono labels */
+#ui h1:not(.wordmark), #ui h2, #ui h3, #ui .tabhead h1, #ui .unit-band__title, #ui .res-head h2 { font-family: var(--ek-head); font-weight: 800; letter-spacing: -.01em; color: var(--ek-ink); }
+#ui .unit-band__kicker, #ui .q-sub, #ui .dev-pill, #ui .splash__pill { font-family: var(--ek-mono); letter-spacing: .06em; }
+
+/* ---------- menus: map paper with contour lines */
+#ui .screen--tab, #ui .screen--canvas { background: var(--ek-contour) 0 0 / 720px 560px, linear-gradient(180deg, #e6f6fd 0, var(--ek-paper) 240px) var(--ek-paper) !important; }
+#ui .appbar { background: rgba(255, 255, 255, .96); border-bottom: 2px solid var(--ek-line); box-shadow: none; }
+
+/* ---------- buttons: sentence case, Nunito, the landing's green with a short lip */
+#ui .btn { font-family: var(--ek-body); font-weight: 800; text-transform: none; letter-spacing: 0; border-radius: 12px; }
+#ui .btn--primary { background: var(--ek-forest); color: #fff; border: 0; box-shadow: 0 4px 0 var(--ek-forest-lip); }
+#ui .btn--primary:hover { background: #3f9a1f; }
+#ui .btn--secondary { background: #fff; color: var(--ek-river); border: 2px solid #d8e6ee; box-shadow: 0 3px 0 #d8e6ee; }
+#ui .btn--gold { background: var(--ek-sun); color: var(--ek-ink); border: 0; box-shadow: 0 4px 0 #c99a12; }
+#ui .btn--primary:active, #ui .btn--secondary:active, #ui .btn--gold:active { transform: translateY(3px); box-shadow: none; }
+
+/* ---------- cards: white, line frame; dialogs are the feature card (Kenney outline + hard shadow) */
+#ui .card, #ui .stat, #ui .node-card, #ui li[data-chapter], #ui .row-btn, #ui .trail-chest, #ui .shop-item, #ui .shop-wallet, #ui .league-row {
+  background: #fff; border: 2px solid var(--ek-line); border-radius: 16px; box-shadow: 0 3px 0 var(--ek-line); }
+#ui .dialog:not(.dialog--q) { background: #fff; border: 3px solid var(--ek-ink); border-radius: 16px; box-shadow: 6px 6px 0 var(--ek-ink); }
+#ui .speech { border: 2px solid var(--ek-line); border-radius: 14px; }
+#ui .stat-chip, #ui .pause-energy { border-radius: 8px; }
+
+/* ---------- progress bars: green trail walked so far */
+#ui .progress, #ui .progress--quest { border-radius: 4px; background: repeating-linear-gradient(90deg, var(--ek-trail) 0 8px, transparent 8px 14px) center / 100% 3px no-repeat, transparent; }
+#ui .progress > *, #ui .progress--quest > * { background: var(--ek-green); border-radius: 3px; }
+
+/* ---------- QUESTION = exercise-book page */
+#ui .scrim--q { background:
+    linear-gradient(90deg, transparent 39px, var(--ek-margin) 39px, var(--ek-margin) 41px, transparent 41px),
+    linear-gradient(var(--ek-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ek-grid) 1px, transparent 1px), #fff !important;
+  background-size: 100% 100%, 24px 24px, 24px 24px, auto !important; }
+@media (max-width: 599px) { #ui .scrim--q { background:
+    linear-gradient(90deg, transparent 15px, var(--ek-margin) 15px, var(--ek-margin) 17px, transparent 17px),
+    linear-gradient(var(--ek-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ek-grid) 1px, transparent 1px), #fff !important;
+  background-size: 100% 100%, 22px 22px, 22px 22px, auto !important; } }
+#ui .dialog--q { background: transparent; }
+#ui .dialog--q .q-sub { color: var(--ek-river); text-transform: uppercase; font-size: .75rem; font-weight: 700; }
+#ui .dialog--q h2, #ui .dialog--q .q-body h2, #ui .dialog--q .q-text { font-family: var(--ek-body); font-weight: 800; color: var(--ek-ink); }
+#ui .dialog--q .answer { background: #fff; border: 2px solid var(--ek-line); box-shadow: 0 3px 0 var(--ek-line); border-radius: 12px; color: var(--ek-ink); font-family: var(--ek-body); font-weight: 800; }
+#ui .dialog--q .answer:hover:not([aria-disabled="true"]) { border-color: var(--ek-blue); box-shadow: 0 3px 0 #b9e6fb; }
+#ui .dialog--q .answer[data-state="selected"] { border-color: var(--ek-blue); background: #eef8fe; box-shadow: 0 3px 0 #b9e6fb; }
+#ui .dialog--q .answer[data-state="right"] { background: var(--ek-forest-pale); border-color: var(--ek-green); box-shadow: 0 3px 0 var(--ek-green); color: var(--ek-forest); }
+#ui .dialog--q .answer[data-state="wrong"] { background: #fff; border-color: var(--ek-pen); box-shadow: 0 3px 0 #f2b3a6; color: var(--ek-ink-2);
+  text-decoration: line-through; text-decoration-color: var(--ek-pen); text-decoration-thickness: 2px; }
+#ui .dialog--q .answer[data-state="wrong"] svg { color: var(--ek-pen); }
+
+/* feedback dock: red pen for hints and mistakes, a green stamp for right answers */
+#ui .q-dock[data-kind="wrong"], #ui .q-dock[data-kind="hint"], #ui .q-dock[data-kind="tip"] { background: rgba(255, 255, 255, .94); border-top: 2px dashed #f2b3a6; }
+#ui .q-dock .feedback--wrong, #ui .q-dock .hint { color: var(--ek-pen); font-family: var(--ek-hand); font-size: 1.15rem; line-height: 1.4; }
+#ui .q-dock .hint strong, #ui .q-dock .feedback--wrong strong { font-family: var(--ek-hand); }
+#ui .q-dock .hint svg, #ui .q-dock .feedback--wrong svg { color: var(--ek-pen); }
+#ui .q-dock .tip { color: #8a5a00; }
+#ui .q-dock[data-kind="right"] { background: var(--ek-forest-pale); border-top: 2px solid var(--ek-green); }
+#ui .q-dock .feedback--right { color: var(--ek-forest); position: relative; }
+#ui .q-dock .feedback--right::after { content: 'BETUL!'; margin-left: auto; flex: none; padding: 4px 10px; border: 3px double currentColor; border-radius: 4px;
+  font: 800 15px/1 var(--ek-mono); letter-spacing: .12em; transform: rotate(-8deg); opacity: .85; }
+
+@media (prefers-reduced-motion: reduce) { #ui .btn { transition: none; } }
+@media (max-width: 420px) { #ui .q-dock .feedback--right::after { display: none; } }

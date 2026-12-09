@@ -1,0 +1,284 @@
+/* =====================================================================
+   DENAI "Ekspedisi" theme (owner-approved Dec 2026).
+   Colours: the bright DENAI landing palette (white and sky, Kenney green, soil, gold,
+   dark-green outline with a hard shadow on the one feature card per screen).
+   Two layers:
+   - NAVIGATION (header, home, chapter path, progress): a surveyor's map.
+     Faint green contour lines, a dashed soil trail, map pins for subtopics,
+     mono coordinate-style labels.
+   - LESSON CARDS: a school exercise book. White page with sky-blue squares,
+     a red margin rule, a rubber-stamp card label, red-pen notes for mistakes,
+     a "BETUL!" stamp for right answers.
+   Kept away from the Duolingo look: sentence-case buttons, Bitter slab headings
+   instead of a fat rounded font, pins instead of round bubbles.
+   The v3 block at the end overrides the earlier palette rules; keep it last.
+   Loaded LAST by /denai/hub/ (after theme-k.css). The game uses game/src/ui/v8-ekspedisi.css; Tadika keeps its own look.
+   ===================================================================== */
+@font-face { font-family: 'Bitter'; font-weight: 700; font-display: swap; src: url('/denai/shared/fonts/bitter-700.woff2') format('woff2'); }
+@font-face { font-family: 'Bitter'; font-weight: 800; font-display: swap; src: url('/denai/shared/fonts/bitter-800.woff2') format('woff2'); }
+@font-face { font-family: 'Kalam'; font-weight: 700; font-display: swap; src: url('/denai/shared/fonts/kalam-700.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400 800; font-display: swap; src: url('/denai/shared/fonts/jetbrains-mono.woff2') format('woff2'); }
+
+:root {
+  /* the DENAI landing palette (/denai/index.html): bright, white and sky, Kenney green, soil and gold */
+  --ek-paper: #f3f9f0;      /* --soft */
+  --ek-paper-2: #e8f3e3;
+  --ek-card: #ffffff;
+  --ek-ink: #1f3b2c;        /* --ink, also the Kenney outline */
+  --ek-ink-2: #4a6354;      /* --mute */
+  --ek-mute: #56705f;
+  --ek-line: #e3ece6;       /* --line */
+  --ek-frame: #c9dacd;
+  --ek-wood: #a8603d;       /* soil, text-safe */
+  --ek-forest: #2e7d12;     /* --go: primary action */
+  --ek-forest-hi: #3f9a1f;
+  --ek-forest-pale: #e2f5d6;
+  --ek-green: #58b52a;      /* game green for shapes */
+  --ek-trail: #CB815E;      /* --dirt: the trail */
+  --ek-trail-pale: #fbe6dc;
+  --ek-pen: #d9452b;        /* red pen */
+  --ek-river: #0f6e9e;      /* --link */
+  --ek-river-pale: #dff1fb;
+  --ek-blue: #1cb0f6;       /* gem blue */
+  --ek-sun: #ffc72c;        /* coin gold */
+  --ek-sun-pale: #fff2cc;
+  --ek-sky: #cfeefc;
+  --ek-grid: rgba(28, 176, 246, .16);
+  --ek-margin: rgba(217, 69, 43, .5);
+  --ek-shadow: 0 3px 0 #e3ece6;
+  --ek-head: 'Bitter', Georgia, serif;
+  --ek-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ek-hand: 'Kalam', 'Comic Sans MS', cursive;
+
+  --page: var(--ek-paper); --paper: var(--ek-card); --card: var(--ek-card);
+  --ink: var(--ek-ink); --ink-soft: var(--ek-ink-2); --ink-faint: var(--ek-mute);
+  --line: var(--ek-line); --line-strong: var(--ek-frame);
+  --font-display: var(--ek-head); --dn-f-display: var(--ek-head);
+  --primary: var(--ek-forest); --grass: var(--ek-forest);
+  --sky-ink: var(--ek-river); --k-link: var(--ek-river);
+  --ok: #2e7d12; --ok-bg: #e2f5d6; --bad: var(--ek-pen); --bad-bg: var(--ek-trail-pale);
+}
+
+/* ---------- map paper with contour lines */
+body, html body {
+  background-color: var(--ek-paper) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='560' viewBox='0 0 720 560'%3E%3Cg fill='none' stroke='%2358b52a' stroke-opacity='.18' stroke-width='1.3'%3E%3Cpath d='M120 300c-10-90 70-170 170-160s150 70 150 140-60 150-160 150-150-50-160-130z'/%3E%3Cpath d='M160 300c-6-62 50-118 120-112s104 48 104 98-42 104-112 104-106-36-112-90z'/%3E%3Cpath d='M200 298c-4-36 30-70 74-66s64 30 64 60-26 62-70 62-64-22-68-56z'/%3E%3Cpath d='M238 296c-2-16 14-32 34-30s28 14 28 28-12 28-32 28-28-10-30-26z'/%3E%3Cpath d='M560 70c60 0 130 40 130 100s-50 90-120 90-110-30-110-90 40-100 100-100z'/%3E%3Cpath d='M565 110c36 0 80 24 80 60s-30 54-74 54-66-18-66-54 24-60 60-60z'/%3E%3Cpath d='M-40 470c120-40 230 30 380 10s270-60 420-20'/%3E%3Cpath d='M-40 510c130-30 240 40 390 20s260-50 410-20'/%3E%3Cpath d='M-40 20c90 30 170 10 250-20'/%3E%3Cpath d='M480 400c40-20 110-10 140 30s0 90-60 90-110-20-120-60 10-50 40-60z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 720px 560px !important;
+}
+main, #app, .app, .page, .screen { background: transparent !important; }
+
+/* ---------- type: slab serif headings, mono labels, readable body */
+h1, h2, h3, .h2, .h3, .page-title, .lx-title, .lx-h, .display {
+  font-family: var(--ek-head) !important; font-weight: 800; letter-spacing: -.01em; color: var(--ek-ink); }
+.brand-mark, .dn-wordmark { font-family: var(--ek-head) !important; font-weight: 800; letter-spacing: .02em; color: var(--ek-forest) !important; text-shadow: none; -webkit-text-stroke: 0; }
+.eyebrow, .lx-kicker, .kicker, .nsec-label, [class*="eyebrow"] {
+  font-family: var(--ek-mono) !important; font-weight: 600 !important; letter-spacing: .08em; font-size: 12px; color: var(--ek-ink-2); }
+.next-card .eyebrow { color: var(--ek-trail) !important; }
+
+/* ---------- header: map title strip with a double rule */
+.topnav, .dn-site { background: var(--ek-card) !important; border-bottom: 1px solid var(--ek-frame) !important;
+  box-shadow: 0 3px 0 -1px var(--ek-card), 0 4px 0 -1px var(--ek-line) !important; }
+.navlinks a { border-radius: 0 !important; background: transparent !important; color: var(--ek-ink-2) !important; font-weight: 700; position: relative; }
+.navlinks a:hover { color: var(--ek-ink) !important; }
+.navlinks a[aria-current="page"] { color: var(--ek-ink) !important; }
+.navlinks a[aria-current="page"]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 3px;
+  background: repeating-linear-gradient(90deg, var(--ek-trail) 0 8px, transparent 8px 13px); }
+.nav-tool { border-radius: 6px !important; border: 1.5px solid var(--ek-frame) !important; background: var(--ek-card) !important; box-shadow: none !important; }
+.tabbar { background: var(--ek-card) !important; border-top: 1px solid var(--ek-frame) !important; box-shadow: none !important; }
+.tabbar a[aria-current="page"] { color: var(--ek-trail) !important; }
+.tabbar a[aria-current="page"]::before { background: repeating-linear-gradient(90deg, var(--ek-trail) 0 6px, transparent 6px 10px) !important; border-radius: 0 !important; height: 3px !important; }
+.tabbar a[aria-current="page"] svg { color: var(--ek-trail) !important; }
+
+/* ---------- buttons: flat ink-framed labels, sentence case, no lip */
+.btn, .dn-btn { border-radius: 8px !important; text-transform: none !important; letter-spacing: 0 !important; font-family: var(--font-body, 'Nunito Sans'), system-ui, sans-serif !important;
+  font-weight: 800 !important; box-shadow: none !important; border: 1.5px solid var(--ek-frame) !important; transition: background-color .15s, transform .1s; }
+.btn:active, .dn-btn:active { transform: translateY(1px); }
+.btn-primary, .dn-btn--gold, .btn-ok { background: var(--ek-forest) !important; color: #fff !important; border-color: var(--ek-forest) !important;
+  box-shadow: 0 3px 0 #133F31 !important; }
+.btn-primary:hover, .btn-ok:hover { background: var(--ek-forest-hi) !important; }
+.btn-primary:active, .btn-ok:active { transform: translateY(2px); box-shadow: 0 1px 0 #133F31 !important; }
+.btn-secondary, .dn-btn--line { background: var(--ek-card) !important; color: var(--ek-forest) !important; border-color: var(--ek-frame) !important; }
+.btn-secondary:hover { border-color: var(--ek-forest) !important; }
+.btn-quiet { border-color: transparent !important; background: transparent !important; color: var(--ek-river) !important; text-decoration: underline; text-underline-offset: 4px; }
+.btn[disabled], .btn[aria-disabled="true"] { background: var(--ek-paper-2) !important; color: var(--ek-mute) !important; border: 1.5px dashed var(--line-strong) !important; box-shadow: none !important; }
+a, .textlink { text-underline-offset: 3px; }
+
+/* ---------- cards on map pages: paper sheets, square-ish, thin ink frame */
+.card, .card-sky, .card-game, .next-card, .home-setup, .home-today, .ch-card, .row-link, .world, .prog-ch {
+  border-radius: 8px !important; background: var(--ek-card) !important; border: 1.5px solid var(--ek-line) !important; box-shadow: var(--ek-shadow) !important; }
+.next-up { border-radius: 8px !important; background: var(--ek-card) !important; border: 1.5px solid var(--ek-frame) !important; border-top: 4px solid var(--ek-sun) !important; box-shadow: 0 3px 0 var(--ek-line) !important; }
+.next-label { color: var(--ek-trail) !important; font-family: var(--ek-mono) !important; letter-spacing: .08em; }
+.next-card, .next-up { position: relative; }
+.next-card { border-width: 2px !important; }
+.next-card::before, .next-up::before { content: 'TITIK SETERUSNYA'; position: absolute; top: -11px; right: 18px; padding: 2px 10px; background: var(--ek-sun); color: #3A2814;
+  font: 700 11px/1.5 var(--ek-mono); letter-spacing: .1em; border-radius: 3px; }
+.home-setup { border-color: var(--ek-frame) !important; border-style: dashed !important; box-shadow: none !important; background: rgba(255, 252, 243, .7) !important; }
+
+/* tags and chips: map legend boxes */
+.tag, .chip, .pill, .mastery, .seg, .seg button { border-radius: 3px !important; }
+.tag { font-family: var(--ek-mono); font-weight: 600; letter-spacing: .02em; }
+.chip b { border-radius: 3px !important; font-family: var(--ek-mono); }
+.crumbs li + li::before { content: '›'; }
+.crumbs a, .crumbs [aria-current] { font-family: var(--ek-mono); font-size: 13px; letter-spacing: .02em; }
+
+/* ---------- chapter path: dashed red trail, map pins for subtopics */
+.path-node:not(:last-child)::before { width: 3px !important; border-radius: 0 !important; background: repeating-linear-gradient(180deg, rgba(180, 71, 47, .55) 0 10px, transparent 10px 18px) !important; left: 28px !important; }
+.path-node.is-done:not(:last-child)::before { background: var(--ek-forest) !important; }
+.path-node.is-soon:not(:last-child)::before { background: repeating-linear-gradient(180deg, var(--line-strong) 0 6px, transparent 6px 12px) !important; }
+.path-dot { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; width: 56px !important; height: 56px !important;
+  font-family: var(--ek-mono) !important; font-weight: 700 !important; font-size: 15px !important; color: var(--ek-ink) !important; }
+.path-dot::before { content: ''; position: absolute; inset: 4px; z-index: -1; border-radius: 50% 50% 50% 3px; transform: rotate(-45deg);
+  background: var(--ek-card); border: 2px solid var(--ek-wood); box-shadow: -2px 2px 0 var(--ek-line); }
+.path-node.is-current .path-dot { color: #3A2814 !important; }
+.path-node.is-current .path-dot::before { background: var(--ek-sun); border-color: #C98A0E; box-shadow: 0 0 0 6px var(--ek-sun-pale); }
+.path-node.is-done .path-dot { color: #fff !important; }
+.path-node.is-done .path-dot::before { background: var(--ek-forest); border-color: #133F31; }
+.path-node.is-progress .path-dot::before { background: #fbefcf; }
+.path-node.is-soon .path-dot { color: var(--ek-mute) !important; }
+.path-node.is-soon .path-dot::before { border-style: dashed; background: var(--ek-paper-2); box-shadow: none; }
+@media (max-width: 420px) { .path-dot { width: 44px !important; height: 44px !important; font-size: 13px !important; } .path-node:not(:last-child)::before { left: 22px !important; } }
+.path-body { border-radius: 8px !important; background: var(--ek-card) !important; border: 1.5px solid var(--ek-line) !important; box-shadow: none !important; }
+.path-node.is-current .path-body { border: 1.5px solid var(--ek-frame) !important; border-left: 4px solid var(--ek-sun) !important; background: var(--ek-card) !important; box-shadow: 0 3px 0 var(--ek-line) !important; }
+.path-node.is-current .tag:first-of-type, .path-node.is-current .is-here { background: var(--ek-sun-pale) !important; color: #8A5A00 !important; }
+.path-actions a { border-radius: 4px !important; }
+.path-body .eyebrow, .path-body [class*="kicker"] { color: var(--ek-wood) !important; }
+
+/* ---------- progress bar: a trail walked so far */
+.lx-bar, .bar { height: 12px !important; border-radius: 0 !important; overflow: visible !important; position: relative;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 8px, transparent 8px 14px) center / 100% 3px no-repeat !important; }
+.lx-bar > i, .bar > i { height: 4px !important; margin-top: 4px; border-radius: 2px !important; background: var(--ek-trail) !important; box-shadow: none !important; position: relative; }
+.lx-bar > i::after { content: ''; position: absolute; right: -8px; top: -6px; width: 16px; height: 16px; border-radius: 50% 50% 50% 2px; transform: rotate(-45deg);
+  background: var(--ek-sun); border: 2px solid #C98A0E; }
+.lx-count { font-family: var(--ek-mono) !important; font-weight: 700; color: var(--ek-ink-2); }
+
+/* ---------- LESSON CARD = exercise book page */
+.lx-card {
+  position: relative; border-radius: 6px !important; border: 1.5px solid var(--ek-line) !important;
+  box-shadow: 0 4px 0 var(--ek-line) !important;
+  background-color: var(--ek-card) !important;
+  background-image:
+    linear-gradient(90deg, transparent 47px, var(--ek-margin) 47px, var(--ek-margin) 49px, transparent 49px),
+    linear-gradient(var(--ek-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ek-grid) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 22px 22px, 22px 22px !important;
+  padding-left: 76px !important;
+}
+@media (max-width: 599px) { .lx-card { padding-left: 46px !important; background-image:
+    linear-gradient(90deg, transparent 27px, var(--ek-margin) 27px, var(--ek-margin) 29px, transparent 29px),
+    linear-gradient(var(--ek-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ek-grid) 1px, transparent 1px) !important; } }
+/* binder holes in the margin */
+.lx-card::before { content: ''; position: absolute; left: 16px; top: 28px; width: 14px; height: 14px; border-radius: 50%; background: var(--ek-paper);
+  box-shadow: inset 1px 1px 2px rgba(109,75,39,.22), 0 120px 0 var(--ek-paper), 0 240px 0 var(--ek-paper); }
+@media (max-width: 599px) { .lx-card::before { left: 7px; width: 12px; height: 12px; } }
+
+/* card label as a rubber stamp */
+.lx-kind { border-radius: 3px !important; background: transparent !important; color: var(--ek-river) !important; border: 2px solid currentColor;
+  box-shadow: inset 0 0 0 2px var(--ek-card), inset 0 0 0 3.5px currentColor; opacity: .9; padding: 5px 12px !important;
+  font: 700 12px/1.3 var(--ek-mono) !important; letter-spacing: .14em !important; transform: rotate(-2deg); }
+.lx-kind--hook { color: #9a6a08 !important; }
+.lx-kind--quiz, .lx-kind--try { color: var(--ek-trail) !important; }
+.lx-kind--fade, .lx-kind--example { color: var(--ek-forest) !important; }
+
+.lx-h { font-size: clamp(22px, 3vw, 28px) !important; }
+.lx-card .prose, .lx-card p, .lx-card li { color: var(--ek-ink); }
+
+/* the check: a boxed exercise with a pencil frame */
+.lx-check { border-radius: 4px !important; background: rgba(255, 253, 247, .9) !important; border: 1.5px solid var(--ek-frame) !important; position: relative; }
+.lx-check::before { content: 'LATIHAN'; position: absolute; top: -10px; left: 14px; padding: 0 8px; background: var(--ek-card); font: 700 11px/1.6 var(--ek-mono); letter-spacing: .12em; color: var(--ek-wood); }
+.lx-check.is-settled { border-style: solid !important; }
+.lx-q { font-family: var(--font-body, 'Nunito Sans'), system-ui, sans-serif; }
+
+/* options: answer boxes with a letter tab, no 3D lip */
+.lx-opt { border-radius: 6px !important; border: 1.5px solid var(--ek-frame) !important; box-shadow: none !important; background: #fff !important; }
+.lx-opt:hover:not([disabled]) { border-color: var(--ek-forest) !important; background: var(--ek-paper) !important; }
+.lx-opt:active:not([disabled]) { transform: none; }
+.lx-opt.is-right { border: 2px solid var(--ok) !important; background: var(--ok-bg) !important; box-shadow: none !important; }
+.lx-opt.is-wrong { border: 2px solid var(--ek-trail) !important; background: #fff !important; box-shadow: none !important; position: relative;
+  text-decoration: line-through; text-decoration-color: var(--ek-trail); text-decoration-thickness: 2px; }
+.lx-in { border-radius: 2px !important; border: 0 !important; border-bottom: 2px solid var(--ek-wood) !important; background: transparent !important; }
+
+/* feedback: red-pen note for mistakes, green stamp for right answers */
+.lx-fb { border-radius: 0 !important; background: transparent !important; padding: 6px 0 6px 16px !important; border-left: 3px solid currentColor; }
+.lx-fb.is-wrong { color: var(--ek-trail) !important; font-family: var(--ek-hand); font-size: 19px; line-height: 1.45; }
+.lx-fb.is-wrong strong, .lx-fb.is-wrong b { font-family: var(--ek-hand); }
+.lx-fb.is-wrong .katex { font-size: 1em; }
+.lx-fb.is-right { color: var(--ok) !important; position: relative; padding-right: 110px !important; }
+.lx-fb.is-right::after { content: 'BETUL!'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%) rotate(-8deg);
+  padding: 4px 10px; border: 3px double currentColor; border-radius: 4px; font: 800 16px/1 var(--ek-mono); letter-spacing: .12em; opacity: .85; }
+.lx-fb.is-shown { color: #8A5A00 !important; }
+
+/* lesson footer */
+.lx-foot { background: var(--ek-paper) !important; border-top: 1px solid var(--ek-line); box-shadow: none; padding-inline: 4px !important; }
+.lx-foot [data-act="next"].is-locked { background: var(--ek-paper-2) !important; color: var(--ek-ink-2) !important; border: 1.5px dashed var(--ek-frame) !important; box-shadow: none !important; }
+
+/* option buttons elsewhere (practice) follow the same answer-box look */
+.option { border-radius: 6px !important; border: 1.5px solid var(--ek-frame) !important; background: #fff !important; }
+.option .opt-key { border-radius: 3px !important; font-family: var(--ek-mono); }
+.option.is-wrong { border-color: var(--ek-trail) !important; background: #fff !important; }
+.option.is-right { border-color: var(--ok) !important; }
+
+/* game illustrations stay as they are */
+.stage-shot { border-radius: 8px !important; border: 1.5px solid var(--ek-line); }
+
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+.next-up::before { content: none !important; }
+
+
+/* ===== v3: bright DENAI landing colours ===== */
+.topnav, .dn-site { background: #fff !important; border-bottom: 2px solid var(--ek-line) !important; box-shadow: none !important; }
+.brand-mark, .dn-wordmark { color: var(--ek-forest) !important; }
+.navlinks a[aria-current="page"]::after, .tabbar a[aria-current="page"]::before { background: repeating-linear-gradient(90deg, var(--ek-trail) 0 8px, transparent 8px 13px) !important; }
+.tabbar a[aria-current="page"], .tabbar a[aria-current="page"] svg { color: var(--ek-forest) !important; }
+.btn-primary, .dn-btn--gold, .btn-ok { background: var(--ek-forest) !important; border-color: var(--ek-forest) !important; box-shadow: 0 4px 0 #1d5a08 !important; }
+.btn-primary:active, .btn-ok:active { box-shadow: 0 1px 0 #1d5a08 !important; }
+.btn-secondary, .dn-btn--line { color: var(--ek-river) !important; border: 2px solid #d8e6ee !important; }
+/* the feature card: Kenney outline + hard shadow, as on the landing */
+.next-up, .path-node.is-current .path-body, .lx-card { border: 3px solid var(--ek-ink) !important; box-shadow: 6px 6px 0 var(--ek-ink) !important; border-radius: 16px !important; }
+.next-up { border-top-width: 3px !important; background: #fff !important; }
+.next-label { color: var(--ek-wood) !important; }
+.path-node.is-current .path-body { border-left-width: 3px !important; }
+.path-body { border: 2px solid var(--ek-line) !important; border-radius: 16px !important; }
+.path-body .eyebrow, .path-body [class*="kicker"] { color: var(--ek-wood) !important; }
+.path-node.is-current .tag:first-of-type, .path-node.is-current .is-here { background: var(--ek-sun) !important; color: var(--ek-ink) !important; }
+.home-setup { border: 2px dashed var(--ek-frame) !important; background: #fff !important; border-radius: 16px !important; }
+.card, .ch-card, .row-link, .world, .prog-ch { border: 2px solid var(--ek-line) !important; border-radius: 16px !important; background: #fff !important; }
+/* trail and pins */
+.path-node:not(:last-child)::before { width: 4px !important; background: repeating-linear-gradient(180deg, var(--ek-trail) 0 10px, transparent 10px 18px) !important; }
+.path-node.is-done:not(:last-child)::before { background: var(--ek-green) !important; }
+.path-dot::before { background: #fff; border: 3px solid var(--ek-ink); box-shadow: -3px 3px 0 var(--ek-ink); }
+.path-node.is-current .path-dot { color: var(--ek-ink) !important; }
+.path-node.is-current .path-dot::before { background: var(--ek-sun); border-color: var(--ek-ink); box-shadow: -3px 3px 0 var(--ek-ink), 0 0 0 7px var(--ek-sun-pale); }
+.path-node.is-done .path-dot::before { background: var(--ek-green); border-color: var(--ek-ink); }
+.path-node.is-soon .path-dot::before { border: 2px dashed var(--ek-frame); background: var(--ek-paper-2); box-shadow: none; }
+/* progress: green trail walked, soil dashes ahead, gold pin */
+.lx-bar, .bar { background: repeating-linear-gradient(90deg, var(--ek-trail) 0 8px, transparent 8px 14px) center / 100% 3px no-repeat !important; }
+.lx-bar > i, .bar > i { background: var(--ek-green) !important; height: 6px !important; margin-top: 3px; border-radius: 3px !important; }
+.lx-bar > i::after { background: var(--ek-sun); border: 2.5px solid var(--ek-ink); top: -6px; }
+/* exercise book on white with sky-blue squares */
+.lx-card { background-color: #fff !important; }
+.lx-card::before { background: var(--ek-paper); box-shadow: inset 1px 1px 2px rgba(31,59,44,.25), 0 120px 0 var(--ek-paper), 0 240px 0 var(--ek-paper); }
+.lx-kind { color: var(--ek-river) !important; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px currentColor; opacity: 1; }
+.lx-kind--quiz, .lx-kind--try { color: var(--ek-pen) !important; }
+.lx-kind--fade, .lx-kind--example { color: var(--ek-forest) !important; }
+.lx-kind--hook { color: #a06a00 !important; }
+.lx-check { background: rgba(255,255,255,.92) !important; border: 2px solid var(--ek-frame) !important; border-radius: 12px !important; }
+.lx-check::before { background: #fff; color: var(--ek-ink-2); }
+.lx-opt { border: 2px solid var(--ek-line) !important; border-radius: 12px !important; box-shadow: 0 3px 0 var(--ek-line) !important; }
+.lx-opt:hover:not([disabled]) { border-color: var(--ek-blue) !important; background: #fff !important; box-shadow: 0 3px 0 #b9e6fb !important; }
+.lx-opt.is-right { border-color: var(--ek-green) !important; background: var(--ek-forest-pale) !important; box-shadow: 0 3px 0 var(--ek-green) !important; color: var(--ek-forest); }
+.lx-opt.is-wrong { border-color: var(--ek-pen) !important; box-shadow: 0 3px 0 #f2b3a6 !important; text-decoration-color: var(--ek-pen); }
+.lx-fb.is-wrong { color: var(--ek-pen) !important; }
+.lx-fb.is-right { color: var(--ek-forest) !important; }
+.lx-in { border-bottom-color: var(--ek-ink) !important; }
+.lx-foot { background: var(--ek-paper) !important; border-top: 2px solid var(--ek-line); }
+.lx-foot [data-act="next"].is-locked { background: #fff !important; color: var(--ek-ink-2) !important; border: 2px dashed var(--ek-frame) !important; }
+.tag { background: var(--ek-paper-2); color: var(--ek-ink-2); }
+.option { border: 2px solid var(--ek-line) !important; border-radius: 12px !important; }
+
+/* note page: lesson entry is the feature card; section jumps are map legend tabs */
+.lesson-cta { border: 3px solid var(--ek-ink) !important; box-shadow: 6px 6px 0 var(--ek-ink) !important; border-radius: 16px !important; background: #fff !important; }
+.lesson-cta:hover { background: var(--ek-forest-pale) !important; }
+.lesson-cta-ic { background: var(--ek-forest) !important; box-shadow: 0 3px 0 #1d5a08 !important; }
+.jump a { border-radius: 8px !important; border: 2px solid var(--ek-line) !important; font-family: var(--ek-mono) !important; letter-spacing: .06em !important; }
+.jump a.is-active { background: var(--ek-ink) !important; border-color: var(--ek-ink) !important; }
+.seg { border-radius: 12px !important; } .seg button, .seg a { border-radius: 9px !important; }
