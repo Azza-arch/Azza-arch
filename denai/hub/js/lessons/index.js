@@ -9,6 +9,8 @@
 // Register a lesson here; subtopics without one keep the plain note.
 const LOADERS = {
   't4-1/1.1': () => import('./t4-1.js').then((m) => m.L1_1),
+  't4-1/1.2': () => import('./t4-1.js').then((m) => m.L1_2),
+  't4-1/1.3': () => import('./t4-1.js').then((m) => m.L1_3),
 };
 
 export const hasLesson = (ch, sub) => Object.hasOwn(LOADERS, `${ch}/${sub}`);
