@@ -91,7 +91,7 @@ export function shopScreen(art, onBack) {
           h('div', {}, h('h2', { text: pass.name }), h('p', { class: 'muted', text: pass.desc })), action(pass)),
         grid('skin', 'Watak'),
         grid('trail', 'Jejak lompat'),
-        h('p', { class: 'muted shop-note', text: 'Watak dan jejak hanya untuk gaya. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan.' }),
+        h('p', { class: 'muted shop-note' }, 'Watak dan jejak hanya untuk gaya. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan. ', h('a', { href: '/denai/terma/', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma, Privasi & Refund'), '.'),
         h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
     const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
   }

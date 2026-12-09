@@ -283,3 +283,4 @@
 #ui .pay-copy { min-height: 36px; padding: 4px 12px; }
 #ui .pay-note { margin: 0; font-size: var(--fs-sm, .875rem); }
 @media (max-height: 420px) { #ui .dialog--form { max-height: calc(100dvh - 12px); } }
+#ui .check a, #ui .pay-note a, #ui .shop-note a { color: #1F5F33; font-weight: 800; text-decoration: underline; }

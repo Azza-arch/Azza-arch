@@ -1,0 +1,14 @@
+/* Terma, Privasi & Refund: the shared page styles plus a draft banner, a contents row and summary cards. */
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--dn-card); padding: 10px 14px; border-radius: var(--dn-r); font-weight: 800; }
+.skip:focus { left: 8px; }
+.draft { margin: 0; padding: var(--dn-s2, 8px) var(--dn-s3, 12px); border-radius: 12px; background: #FFF4D6; color: #6b4300; font-weight: 800; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.toc a { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--dn-paper, #fff); border: 2px solid var(--dn-line, #e3dccd); font-weight: 800; text-decoration: none; color: inherit; }
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; }
+.sum div { padding: 14px 16px; border-radius: 14px; background: var(--dn-paper, #fff); border: 2px solid var(--dn-line, #e3dccd); }
+.sum b { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.sum p { margin: 0; color: var(--dn-ink-soft); font-size: var(--dn-fs-sm, .875rem); }
+.legal h3 { margin: var(--dn-s3, 12px) 0 0; font-size: 1.05rem; }
+.legal p { margin: 0; }
+.legal ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 6px; }
+.block[id] { scroll-margin-top: 80px; }

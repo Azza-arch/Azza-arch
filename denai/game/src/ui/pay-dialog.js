@@ -4,7 +4,7 @@
 import { h, modal } from './dom.js';
 import { rm } from '../learn/shop.js';
 import * as API from '../net/api.js';
-import { errText } from './account-screen.js';
+import { errText, TERMS } from './account-screen.js';
 
 const MSG = { owned: 'Item ini sudah dimiliki.', pending: 'Ada 3 pembayaran masih menunggu kelulusan. Tunggu dulu ya.', receipt: 'Pilih gambar atau PDF resit.',
   receipt_type: 'Resit mesti gambar (JPG, PNG) atau PDF.', receipt_size: 'Fail resit terlalu besar (had 5 MB).', closed: 'Bayaran belum dibuka.' };
@@ -38,7 +38,7 @@ export async function payDialog(it, onSent) {
       h('li', {}, h('label', { class: 'field' }, h('span', { class: 'field__label', text: 'Muat naik resit (gambar atau PDF)' }), file)),
       h('li', {}, h('label', { class: 'field' }, h('span', { class: 'field__label', text: 'No. rujukan dalam resit' }), ref))),
     err,
-    h('p', { class: 'muted pay-note', text: 'Pembelian diluluskan secara manual, biasanya dalam 24 jam. Item akan muncul di Kedai selepas diluluskan.' }),
+    h('p', { class: 'muted pay-note' }, 'Pembelian diluluskan secara manual, biasanya dalam 24 jam. Item akan muncul di Kedai selepas diluluskan. Refund dalam 7 hari: ', h('a', { href: TERMS + '#refund', target: '_blank', rel: 'noopener', 'data-act': 'refund-link' }, 'Terma & Refund'), '.'),
     h('div', { class: 'pause-actions' }, send, close));
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.textContent = '';

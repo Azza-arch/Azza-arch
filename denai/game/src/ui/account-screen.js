@@ -7,6 +7,7 @@ import { parentGate } from './shop-screen.js';
 import * as API from '../net/api.js';
 
 const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
+export const TERMS = '/denai/terma/';
 const ERR = { parent: 'Tulis nama ibu bapa (2 hingga 60 huruf).', contact: 'Tulis nombor telefon bimbit (cth. 012-345 6789) atau emel.', consent: 'Sila tanda persetujuan.',
   recovery: 'Kod pemulihan ada 12 huruf dan nombor.', not_found: 'Kod pemulihan tidak dijumpai. Semak semula.', slow_down: 'Terlalu banyak cubaan. Cuba lagi sebentar.',
   network: 'Tidak dapat sambung ke pelayan. Semak internet dan cuba lagi.', no_api: 'Pelayan akaun tidak tersedia di sini.' };
@@ -39,7 +40,7 @@ function registerForm(done) {
     field('Nama ibu bapa / penjaga', parent),
     field('Telefon bimbit atau emel', contact, 'Untuk urusan pembelian dan bantuan sahaja. Tiada iklan.'),
     h('label', { class: 'check' }, lb, h('span', { text: 'Tunjuk nama samaran anak (cth. "Arnab Biru 42") di Papan mata. Nama sebenar tidak pernah dipaparkan.' })),
-    h('label', { class: 'check' }, consent, h('span', { text: 'Saya ibu bapa atau penjaga (18 tahun ke atas) dan setuju nama serta telefon/emel ini disimpan untuk akaun DENAI, pembelian dan bantuan. Boleh dipadam bila-bila masa di skrin Akaun.' })),
+    h('label', { class: 'check' }, consent, h('span', {}, 'Saya ibu bapa atau penjaga (18 tahun ke atas) dan setuju nama serta telefon/emel ini disimpan untuk akaun DENAI, pembelian dan bantuan, seperti dalam ', h('a', { href: TERMS + '#privasi', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma & Privasi'), '. Boleh dipadam bila-bila masa di skrin Akaun.')),
     err, h('div', { class: 'pause-actions' }, send, h('button', { class: 'btn btn--ghost btn--block', type: 'button', 'data-act': 'reg-cancel', onclick: () => d.m.close() }, 'Batal')));
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.textContent = '';
