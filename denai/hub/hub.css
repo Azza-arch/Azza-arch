@@ -854,7 +854,7 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; height: 28px; 
 .lx-kind--fade, .lx-kind--example { background: #fde9dc; color: #8a3a12; }
 .lx-h { font: 800 clamp(22px, 3vw, 28px)/1.2 var(--font-display); }
 .lx-machine { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; }
-.lx-machine span { padding: 10px 16px; border-radius: 14px; background: var(--sky-pale, #eaf7fd); border: 2px solid #bfe3f5; font: 800 20px/1 var(--font-mono); }
+.lx-machine > span { padding: 10px 16px; border-radius: 14px; background: var(--sky-pale, #eaf7fd); border: 2px solid #bfe3f5; font: 800 20px/1 var(--font-mono); }
 .lx-check { display: grid; gap: var(--s3); padding: var(--s4); border-radius: 16px; background: var(--page); border: 2px dashed var(--line-strong); }
 .lx-check.is-settled { border-style: solid; }
 .lx-q { font-weight: 800; font-size: var(--fs-lg); line-height: 1.45; }

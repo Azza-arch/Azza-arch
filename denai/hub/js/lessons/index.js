@@ -15,6 +15,12 @@ const LOADERS = {
   't4-4/4.2': () => import('./t4-4.js').then((m) => m.L4_2),
   't4-4/4.3': () => import('./t4-4.js').then((m) => m.L4_3),
   't4-4/4.4': () => import('./t4-4.js').then((m) => m.L4_4),
+  't5-6/6.1': () => import('./t5-6.js').then((m) => m.L6_1),
+  't5-6/6.2': () => import('./t5-6.js').then((m) => m.L6_2),
+  't5-6/6.3': () => import('./t5-6.js').then((m) => m.L6_3),
+  't5-6/6.4': () => import('./t5-6.js').then((m) => m.L6_4),
+  't5-6/6.5': () => import('./t5-6.js').then((m) => m.L6_5),
+  't5-6/6.6': () => import('./t5-6.js').then((m) => m.L6_6),
 };
 
 export const hasLesson = (ch, sub) => Object.hasOwn(LOADERS, `${ch}/${sub}`);
