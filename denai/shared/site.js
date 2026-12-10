@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 export const SITE_NAV = [
   ['home', 'Utama', '/denai/', 'home'],
   ['learn', 'Belajar', '/denai/hub/#/hub', 'book'],
-  ['play', 'Main', '/denai/main/', 'play'],
+  ['play', 'Main', '/denai/game/', 'play'],   // the five-zone game (the old chooser /denai/main/ redirects there)
   ['about', 'Tentang', '/denai/tentang/', 'info'],
 ];
 

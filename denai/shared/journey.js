@@ -1,18 +1,19 @@
 // DENAI journey: a READ-ONLY view of what exists and what this browser has done, for Home and Play.
 // Nothing here writes a save, adds a key or repeats an unlock rule:
-//   content facts  ← level registry, Co-op door list, DSKP curriculum, note publication status
+//   content facts  ← level registry, Main berdua zone list, DSKP curriculum, note publication status
 //   Solo progress  ← the game's own menu progress view (menu/progress.js) and registry (as the game menu uses them)
 //   Learning       ← the Hub's own record (denai-hub-progress-v1), cleaned by the Hub's own sanitiser
 // No numbers are estimated: if a source cannot be read, that part is simply left out.
 import { LEVELS } from '/app/addmath/denai/src/v14/levels/registry.js';
 import { WORLDS, worldOneLevels, worldTwoLevels, worldThreeLevels, currentLevel } from '/app/addmath/denai/src/v14/menu/progress.js';
-import { DOORS } from '/denai/coop/hub/hub-data.js';
 import { CURRICULUM } from '/app/addmath/src/content/curriculum.js';
 import { NOTE_STATUS } from '/app/addmath/src/content/notes/index.js';
 import { sanitizeState } from '/denai/hub/js/core/store.js';
 import { HUB } from '/denai/hub/js/core/keys.js';
 
 export const GAME = '/app/addmath/denai/';
+// Main berdua (/denai/game/berdua.html) plays these zones of the five-zone game; the server level is 'z1-coop'.
+const COOP_ZONES = [{ level: 'Zon 1', name: 'Pinggir Hutan' }];
 const localPreview = ['localhost', '127.0.0.1', 'azza-arch.test'].includes(location.hostname); // same rule as game.js
 
 /** Verified content counts, counted from the registries (never typed by hand). */
@@ -23,7 +24,7 @@ export function facts() {
   return {
     soloLevels: ready.length,
     worlds: worlds.size,
-    coopLevels: DOORS.filter((d) => !d.locked).map((d) => ({ level: d.level, name: d.name })),
+    coopLevels: COOP_ZONES,
     chapters: published.length,
     chaptersT4: published.filter((c) => c.form === 4).length,
     chaptersT5: published.filter((c) => c.form === 5).length,

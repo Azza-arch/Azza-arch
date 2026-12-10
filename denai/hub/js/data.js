@@ -9,7 +9,7 @@ export const GAME_LANDING_URL = '/denai/';
 /** The current DENAI game, the one the landing page opens (/denai/game/). Facts mirror /denai/index.html. */
 export const DENAI_GAME = {
   url: '/denai/game/',
-  coopUrl: '/denai/coop/',
+  coopUrl: '/denai/game/berdua.html',
   shot: { src: '/denai/img/game-zon1.webp', w: 1200, h: 615, alt: 'Game DENAI, Zon 1 Pinggir Hutan: watak alien hijau di tepi jurang, tiga permata dan garis nombor integer 0 hingga -6 dengan tuil' },
   zones: [
     { name: 'Pinggir Hutan', idea: 'Integer dan paras air' },

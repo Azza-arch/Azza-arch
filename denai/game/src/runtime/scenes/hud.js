@@ -12,12 +12,13 @@ export class HUDScene extends Phaser.Scene {
   create() {
     const FB = '"Nunito Sans", system-ui, sans-serif', FH = '"Baloo 2", "Nunito Sans", system-ui, sans-serif'; this.fontTexts = []; this.resShown = false;
     const tx = (x, y, str, st) => { const t = this.add.text(x, y, str, st).setResolution(2); this.fontTexts.push(t); return t; };
-    // M4: two corners, no panels. Gems (and the keys, once one is found) top left; hearts, air and pause top right.
+    // M4: two corners, no panels. Gems (and the keys, once one is found) top left; LONJAK, hearts and pause top right,
+    // all on one row (one row lower, LONJAK covered the top of the lift gauge).
     const HX = W - 64 - 4 * 46;
     this.hearts = [0, 1, 2, 3].map(i => this.add.image(HX + i * 46, 6, 'tiles', 'hud_heart').setOrigin(0).setScale(R * 0.75));
-    this.airLbl = tx(HX + 4, 60, 'LONJAK', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 4 });
-    this.airX = this.add.image(HX + 82, 62, 'tiles', 'hud_character_multiply').setOrigin(0).setScale(R * 0.4);
-    this.airN = this.add.image(HX + 106, 56, 'tiles', 'hud_character_3').setOrigin(0).setScale(R * 0.52);
+    this.airLbl = tx(HX - 146, 13, 'LONJAK', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 4 });
+    this.airX = this.add.image(HX - 68, 15, 'tiles', 'hud_character_multiply').setOrigin(0).setScale(R * 0.4);
+    this.airN = this.add.image(HX - 44, 9, 'tiles', 'hud_character_3').setOrigin(0).setScale(R * 0.52);
     this.help = tx(W / 2, H - 14, 'A/D gerak · Space lompat · J tembak (tahan ↓ di udara = lonjak) · K libas · Shift pecut', { fontFamily: FB, fontSize: '17px', fontStyle: '600', color: '#ffffff', backgroundColor: '#233B2CCC', padding: { x: 12, y: 5 } }).setOrigin(0.5, 1);
     if (window.IS_TOUCH) this.help.setText('Ketik terus tuas dan suis pada skrin').setY(H - 96);   // touch: the one thing the buttons do not say
     this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });

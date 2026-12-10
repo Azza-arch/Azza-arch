@@ -14,3 +14,13 @@
 # DENAI unified game (/denai/game/): its test files and package.json are not part of the website.
 /denai/game/tests/*      /  302
 /denai/game/package.json /  302
+
+# DENAI Main berdua moved from the old pixel co-op (/denai/coop/) to the five-zone game (/denai/game/berdua.html).
+# Only the entry page moves: /denai/coop/hub/* and the level pages stay for anything that still loads them.
+/denai/coop             /denai/game/berdua.html  302
+/denai/coop/            /denai/game/berdua.html  302
+/denai/coop/index.html  /denai/game/berdua.html  302
+# The old Solo / Berdua chooser (/denai/main/) led to the pixel-art game; DENAI is now the five-zone game.
+/denai/main             /denai/game/  302
+/denai/main/            /denai/game/  302
+/denai/main/index.html  /denai/game/  302

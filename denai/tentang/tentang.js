@@ -13,7 +13,7 @@ try {
   const f = facts();
   $('f-chapters').textContent = `${f.chapters} bab`;
   $('f-solo').textContent = `${f.soloLevels} level dalam ${f.worlds} dunia`;
-  $('f-coop').textContent = `${f.coopLevels.length === 2 ? 'Dua' : f.coopLevels.length} level (${f.coopLevels.map((l) => l.level).join(' dan ')})`;
+  $('f-coop').textContent = f.coopLevels.map((l) => `${l.level} ${l.name}`).join(' dan ');
 } catch (e) { console.warn('DENAI: maklumat tidak dapat dibaca —', e?.message || e); }
 
 // f(x) = 2x + 1 papan, target 7: build the bridge with the chosen input.

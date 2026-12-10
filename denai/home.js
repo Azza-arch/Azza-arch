@@ -19,7 +19,7 @@ document.querySelectorAll('.door-go').forEach((el) => { el.innerHTML = icon('che
 
 function refresh() {
   const f = facts();
-  $('coop-sub').textContent = `2 pemain · 2 peranti · ${f.coopLevels.length} level · perlu internet`;
+  $('coop-sub').textContent = `2 pemain · 2 peranti · ${f.coopLevels.length} zon · perlu internet`;
   $('learn-sub').textContent = `Nota & latihan · ${f.chapters} bab Tingkatan 4 & 5`;
   $('tally').textContent = `${f.soloLevels} level · ${f.worlds} dunia`;
 
