@@ -6,13 +6,18 @@
 // - images, fonts, sounds: the cached copy at once, refreshed in the background (they rarely change);
 // - a page that was never opened, while offline: the offline page.
 // Other sites (the payment API, co-op server, analytics) are never touched.
-const VERSION = 'denai-v1';
+const VERSION = 'denai-v2';
 const OFFLINE = '/denai/offline.html';
 const PRECACHE = [OFFLINE, '/denai/img/logo/mark.svg', '/denai/img/logo/icon-192.png', '/denai/manifest.webmanifest'];
 const STATIC = /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|mp3|ogg|wav|m4a)$/i;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // Each answer is stored as a fresh copy: the host redirects offline.html to /denai/offline, and a browser
+  // refuses to show a page from a cached answer that was reached through a redirect.
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(PRECACHE.map(u => fetch(u, { cache: 'reload' }).then(res => {
+    if (!res.ok) throw new Error('precache ' + u + ' ' + res.status);
+    return res.blob().then(body => c.put(u, new Response(body, { status: 200, headers: res.headers })));
+  })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
