@@ -7,17 +7,24 @@
   <meta name="description" content="Pilih cara bermain DENAI: pengembaraan solo dengan 10 level dalam 3 dunia, atau Co-op Beta berdua di dua peranti.">
   <link rel="canonical" href="https://haziqbuilds.com/denai/main/">
   <meta name="theme-color" content="#FBF6EA">
-  <link rel="icon" href="/favicon-32.png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/denai/shared/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/denai/shared/tokens.css">
   <link rel="stylesheet" href="/denai/shared/components.css">
   <link rel="stylesheet" href="/denai/shared/page.css">
   <link rel="stylesheet" href="play.css">
   <script type="module" src="play.js"></script>
+<!-- DENAI app: logo, icons and install (manifest + service worker via pwa.js) -->
+<link rel="manifest" href="/denai/manifest.webmanifest">
+<link rel="icon" href="/denai/img/logo/favicon.ico" sizes="48x48">
+<link rel="icon" href="/denai/img/logo/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/denai/img/logo/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="DENAI">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="/denai/shared/pwa.js" defer></script>
 </head>
 <body class="dn-has-tabbar dn-grid-ground">
-  <header class="dn-site" id="dn-site"><div class="dn-site-in"><a class="dn-wordmark" href="/denai/">DENAI</a></div></header>
+  <header class="dn-site" id="dn-site"><div class="dn-site-in"><a class="dn-wordmark" href="/denai/"><img class="dn-logo" src="/denai/img/logo/mark.svg" alt="" width="32" height="32">DENAI</a></div></header>
   <main class="page" id="main">
     <header class="page-head">
       <p class="kicker">Main</p>

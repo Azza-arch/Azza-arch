@@ -63,7 +63,7 @@ export class CoopTitle extends TitleScene {
     this.card && this.card.remove();
     this.card = h('main', { class: 'screen screen--splash berdua', 'aria-label': 'Main berdua', 'data-screen': 'berdua', 'data-view': view },
       h('div', { class: 'splash' },
-        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark', text: 'DENAI' }), h('p', { class: 'berdua-kicker', text: 'Main berdua · Beta' })),
+        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark' }, h('img', { class: 'wordmark__logo', src: '/denai/img/logo/mark.svg', alt: '' }), 'DENAI'), h('p', { class: 'berdua-kicker', text: 'Main berdua · Beta' })),
         h('div', { class: 'splash__cta' }, ...body)));
     this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // buttons rise one after another, as on the solo title
     S.root.replaceChildren(this.card); S.current = 'title'; S.root.hidden = false;

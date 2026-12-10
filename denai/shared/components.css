@@ -53,6 +53,8 @@
 .dn-btn--block { width: 100%; }
 
 /* ---------------------------------------------------------------- wordmark */
+.dn-wordmark, .brand-mark { display: inline-flex; align-items: center; gap: 8px; }
+.dn-logo { width: 32px; height: 32px; flex: none; vertical-align: middle; }   /* the DENAI mark beside the word */
 .dn-wordmark { font: 700 26px/1 var(--dn-f-display); letter-spacing: .06em; color: var(--dn-gold);
   -webkit-text-stroke: 1.5px var(--dn-outline); paint-order: stroke fill; text-shadow: 0 2px 0 var(--dn-outline); text-decoration: none; }
 

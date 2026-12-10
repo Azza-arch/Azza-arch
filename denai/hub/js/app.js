@@ -43,7 +43,7 @@ export function parseRoute(hash = location.hash) {
 function shell() {
   const links = (cls) => NAV.map(([key, label, href, ico]) => `<li><a class="${cls}" href="${href}" data-nav="${key}">${icon(ico)}<span>${label}</span></a></li>`).join('');
   document.getElementById('topnav').innerHTML = `<div class="wrap topnav-in">
-      <span class="brand"><a class="brand-mark" href="/denai/" aria-label="DENAI, halaman utama">DENAI</a><a class="brand-sub" href="#/hub" aria-label="Learning Hub, halaman utama">Learning Hub</a></span>
+      <span class="brand"><a class="brand-mark" href="/denai/" aria-label="DENAI, halaman utama"><img class="dn-logo" src="/denai/img/logo/mark.svg" alt="" width="30" height="30">DENAI</a><a class="brand-sub" href="#/hub" aria-label="Learning Hub, halaman utama">Learning Hub</a></span>
       <nav aria-label="Navigasi utama"><ul class="navlinks">${links('')}</ul></nav>
       <a class="nav-tool" href="#/rumus" data-tool="rumus">${icon('sigma')}<span>Rumus</span></a>
     </div>`;

@@ -1,0 +1,32 @@
+{
+  "id": "/denai/",
+  "name": "DENAI: Belajar matematik sambil meneroka",
+  "short_name": "DENAI",
+  "description": "Game platform matematik Tingkatan 1, Taman Nombor untuk si kecil, serta nota dan latihan Add Math Tingkatan 4 dan 5.",
+  "lang": "ms",
+  "dir": "ltr",
+  "start_url": "/denai/?dari=app",
+  "scope": "/denai/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f9f0",
+  "theme_color": "#2e7d12",
+  "categories": ["education", "games", "kids"],
+  "icons": [
+    { "src": "/denai/img/logo/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/denai/img/logo/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/denai/img/logo/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/denai/img/logo/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Main DENAI", "short_name": "Main", "description": "Teruskan pengembaraan Tingkatan 1", "url": "/denai/game/?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Taman Nombor", "short_name": "Tadika", "description": "Permainan nombor untuk kanak-kanak", "url": "/denai/game/tadika?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Nota Add Math", "short_name": "Nota", "description": "Learning Hub Tingkatan 4 dan 5", "url": "/denai/hub/?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/denai/img/menu.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "Menu DENAI" },
+    { "src": "/denai/img/main.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "Game platform Tingkatan 1" }
+  ]
+}

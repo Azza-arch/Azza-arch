@@ -25,10 +25,12 @@ function start(port = 0, query = '') {   // Phase 4: query 'peta=grove' opens Lo
       if (u.endsWith('/')) u += 'index.html';
       const f = path.join(ROOT, u);
       if (!f.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
-      fs.readFile(f, (err, buf) => {
+      const SITE = path.resolve(GAME, '..', '..'), alt = !SUB && u.startsWith('/denai/') ? path.join(SITE, u) : null;   // site-wide files the game pages link by absolute path (logo, manifest, pwa.js)
+      fs.readFile(f, (err0, buf0) => (err0 && alt ? fs.readFile(alt, (e, b) => done(e, b, alt)) : done(err0, buf0, f)));
+      function done(err, buf, f) {
         if (err) { res.writeHead(404); return res.end('not found'); }
-        res.writeHead(200, { ...HEAD, 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(buf);
-      });
+        res.writeHead(200, { ...HEAD, 'Content-Type': TYPES[path.extname(f)] || (f.endsWith('.webmanifest') ? 'application/manifest+json' : f.endsWith('.ico') ? 'image/x-icon' : 'application/octet-stream'), 'Cache-Control': 'no-store' }); res.end(buf);
+      }
     });
     srv.listen(port, '127.0.0.1', () => resolve({ srv, url: `http://127.0.0.1:${srv.address().port}${BASE}` + (query ? '?' + query : '') }));
   });

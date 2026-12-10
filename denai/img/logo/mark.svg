@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DENAI">
+  <!-- DENAI mark: a cream D on forest green, with the trail's gold flag inside (the place the trail leads to) -->
+  <rect x="16" y="28" width="480" height="472" rx="112" fill="#1f5e0c"/>
+  <rect x="16" y="12" width="480" height="464" rx="112" fill="#2e7d12"/>
+  <path d="M168 136H246A124 124 0 0 1 246 384H168Z" fill="none" stroke="#fff8e6" stroke-width="60" stroke-linejoin="round"/>
+  <path d="M214 324V198" stroke="#fff8e6" stroke-width="20" stroke-linecap="round"/>
+  <path d="M224 194L314 226L224 258Z" fill="#ffc72c" stroke="#1f3b2c" stroke-width="10" stroke-linejoin="round"/>
+</svg>

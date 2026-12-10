@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- full-bleed version for Android adaptive icons: the D and flag sit inside the centre safe circle -->
+  <rect width="512" height="512" fill="#2e7d12"/>
+  <g transform="translate(256 256) scale(.72) translate(-256 -256)">
+    <path d="M168 136H246A124 124 0 0 1 246 384H168Z" fill="none" stroke="#fff8e6" stroke-width="60" stroke-linejoin="round"/>
+    <path d="M214 324V198" stroke="#fff8e6" stroke-width="20" stroke-linecap="round"/>
+    <path d="M224 194L314 226L224 258Z" fill="#ffc72c" stroke="#1f3b2c" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+</svg>

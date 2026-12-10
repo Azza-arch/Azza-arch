@@ -1,4 +1,6 @@
-/* Prototype-only additions. Text wordmark in place of the logo image (logo provenance unverified, P1 Spec §5). */
+/* Prototype-only additions. The title: the DENAI mark (img/logo/mark.svg, our own) beside the text wordmark. */
+#ui h1.wordmark { display: inline-flex; align-items: center; gap: .18em; }
+#ui .wordmark__logo { width: .9em; height: .9em; flex: none; filter: drop-shadow(0 6px 0 rgba(184,114,58,.55)); }
 #ui h1.wordmark { margin: 0; font-family: "Baloo 2", "Nunito Sans", system-ui, sans-serif; font-weight: 800; letter-spacing: .04em;
   font-size: clamp(48px, 12vw, 96px); line-height: 1; color: #fff4dc; -webkit-text-stroke: 3px #4a230a; paint-order: stroke fill;
   text-shadow: 0 6px 0 #b8723a, 0 10px 14px rgba(23,63,53,.35); }

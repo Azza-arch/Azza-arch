@@ -89,7 +89,7 @@ export class TitleScene extends Phaser.Scene {
     const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
       h('div', { class: 'splash' },
-        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark', text: 'DENAI' }), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
+        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark' }, h('img', { class: 'wordmark__logo', src: '/denai/img/logo/mark.svg', alt: '' }), 'DENAI'), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
         h('div', { class: 'splash__cta' },
           h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
           h('div', { class: 'splash__energy' + (pass ? ' is-pass' : ev < 1 ? ' is-empty' : ''), 'data-act': 'energy', role: 'status' },

@@ -16,8 +16,6 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#cfeefc">
-  <link rel="icon" href="/favicon-32.png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 /* VOICE occasion, playful but tidy: a game's front door for pupils and parents
    IDEA the game's own world: Kenney sky, grass tiles and the green explorer, like Duolingo's mascot-led page
@@ -43,7 +41,11 @@ h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;letter-spaci
 .mark{font:800 32px/1 "Baloo 2",sans-serif;color:var(--go);text-decoration:none;letter-spacing:-.01em}
 .top nav{display:flex;gap:18px;align-items:center}
 .top nav a{text-decoration:none;font-weight:800;font-size:15px;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
-.mark{min-height:44px;display:inline-flex;align-items:center}
+.mark{min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.mark__logo{width:36px;height:36px;flex:none}
+[hidden]{display:none!important}
+.btn--pasang{box-shadow:0 4px 0 #d8e6ee}
+.pasang-ios{flex-basis:100%;margin:0;color:#d7e6dc}
 .top nav a:hover{color:var(--ink)}
 .top nav a.btn{color:#fff}
 /* buttons: solid colour with a darker lip that presses in */
@@ -173,14 +175,24 @@ footer a:hover{text-decoration:underline}
 #berdua .games{grid-template-columns:repeat(2,minmax(0,1fr))}
 .beta{font:800 13px/1 "Nunito Sans",system-ui,sans-serif;letter-spacing:.06em;vertical-align:middle;background:#fff3a0;border:2px solid var(--ink);border-radius:999px;padding:4px 10px}
 </style>
+<!-- DENAI app: logo, icons and install (manifest + service worker via pwa.js) -->
+<link rel="manifest" href="/denai/manifest.webmanifest">
+<link rel="icon" href="/denai/img/logo/favicon.ico" sizes="48x48">
+<link rel="icon" href="/denai/img/logo/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/denai/img/logo/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="DENAI">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="/denai/shared/pwa.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="in">
-  <a class="mark" href="/denai/">DENAI</a>
+  <a class="mark" href="/denai/"><img class="mark__logo" src="/denai/img/logo/mark.svg" alt="" width="36" height="36">DENAI</a>
   <nav aria-label="Utama">
     <a class="hide" href="#taman">Taman Nombor</a>
     <a class="hide" href="#berdua">Main berdua</a>
     <a class="hide" href="/denai/hub/#/bab">Nota Add Math</a>
+    <button class="btn btn--alt btn--sm btn--pasang" type="button" data-pasang hidden>Pasang app</button>
     <a class="btn btn--go btn--sm" href="/denai/game/">Main</a>
   </nav>
 </div></header>
@@ -362,6 +374,7 @@ footer a:hover{text-decoration:underline}
 
 <footer><div class="in">
   <span>DENAI oleh haziqbuilds. Grafik permainan: Kenney (CC0).</span>
+  <p class="pasang-ios" data-pasang-ios hidden>Pasang DENAI di iPhone atau iPad: ketik butang Kongsi, kemudian “Tambah ke Skrin Utama”.</p>
   <nav aria-label="Pautan lain">
     <a href="/denai/hub/#/hub">Learning Hub</a>
     <a href="/denai/coop/">Main berdua</a>
