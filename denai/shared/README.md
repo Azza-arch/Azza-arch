@@ -31,6 +31,6 @@ Phone portrait < 600 px · phone landscape `(orientation: landscape) and (max-he
 
 ## Logo and the installable app
 
-- **Logo:** `img/logo/mark.svg` (forest green tile, cream D, gold trail flag). Sizes rendered from it: `icon-16/32/48/192/512.png`, `favicon.ico` (16+32+48), `maskable-192/512.png` (full bleed, for Android adaptive icons), `apple-touch-icon.png` (180, no transparency). Headers show it beside the word DENAI (`.mark__logo`, `.dn-logo`, game `.wordmark__logo`).
+- **Logo:** `img/logo/mark.svg` (the green explorer mascot in its helmet on a forest green tile, redrawn as a vector after Kenney's CC0 alien in `game/assets/ui/mascot_green_happy.png`). Sizes rendered from it: `icon-16/32/48/192/512.png`, `favicon.ico` (16+32+48), `maskable-192/512.png` (full bleed, for Android adaptive icons), `apple-touch-icon.png` (180, no transparency). Headers show it beside the word DENAI (`.mark__logo`, `.dn-logo`, game `.wordmark__logo`).
 - **App:** `manifest.webmanifest` (scope `/denai/`, start `/denai/?dari=app`, shortcuts to the game, Taman Nombor and the notes) and `sw.js` (network first for pages and code, cached copy only when offline; images, fonts and sounds from the cache with a background refresh; `offline.html` for a page never opened). `shared/pwa.js` registers the worker and shows `[data-pasang]` (install button) or `[data-pasang-ios]` (iPhone hint). Every DENAI page carries the same head block (manifest, icons, `pwa.js`).
 - After a change to the caching rules, bump `VERSION` in `sw.js` so old caches are dropped.

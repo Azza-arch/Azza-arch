@@ -1,8 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DENAI">
-  <!-- DENAI mark: a cream D on forest green, with the trail's gold flag inside (the place the trail leads to) -->
+  <!-- DENAI mark: the green explorer mascot (after Kenney's CC0 alien) in its helmet, on the trail's forest green -->
   <rect x="16" y="28" width="480" height="472" rx="112" fill="#1f5e0c"/>
   <rect x="16" y="12" width="480" height="464" rx="112" fill="#2e7d12"/>
-  <path d="M168 136H246A124 124 0 0 1 246 384H168Z" fill="none" stroke="#fff8e6" stroke-width="60" stroke-linejoin="round"/>
-  <path d="M214 324V198" stroke="#fff8e6" stroke-width="20" stroke-linecap="round"/>
-  <path d="M224 194L314 226L224 258Z" fill="#ffc72c" stroke="#1f3b2c" stroke-width="10" stroke-linejoin="round"/>
+  <g transform="translate(256 248) scale(.96) translate(-256 -262)">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdfe"/><stop offset="1" stop-color="#c7e8f3"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ddcb4"/><stop offset="1" stop-color="#4cc299"/></linearGradient>
+    <clipPath id="visor"><circle cx="256" cy="262" r="142"/></clipPath>
+  </defs>
+  <circle cx="256" cy="262" r="206" fill="#353541"/>
+  <circle cx="256" cy="262" r="178" fill="url(#rim)"/>
+  <circle cx="256" cy="262" r="142" fill="#353541"/>
+  <g clip-path="url(#visor)">
+    <path d="M108 430C108 290 146 170 256 170S404 290 404 430Z" fill="url(#skin)"/>
+    <circle cx="178" cy="232" r="22" fill="#7ddcbb"/>
+    <circle cx="318" cy="168" r="80" fill="#fff" opacity=".18"/>
+  </g>
+  <circle cx="212" cy="292" r="27" fill="#353541"/>
+  <circle cx="300" cy="292" r="27" fill="#353541"/>
+  <circle cx="220" cy="283" r="9" fill="#5d5d67"/>
+  <circle cx="308" cy="283" r="9" fill="#5d5d67"/>
+  <path d="M230 338Q256 358 282 338" fill="none" stroke="#353541" stroke-width="12" stroke-linecap="round"/>
+  </g>
 </svg>
