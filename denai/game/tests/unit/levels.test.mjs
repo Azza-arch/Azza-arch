@@ -1,0 +1,86 @@
+// Fasa 3: Dunia 1's eight levels. Every level can be played through with the player's own jump, on one ground type, with
+// puzzles that can be solved, and the progress rules open the levels one by one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LEVELS, WORLD, levelLayout, levelStars, reachable, JUMP } from '../../src/world/levels/dunia1.js';
+import { blank, levelStates, finishLevel, levelStarsOf, doors, clean, ROOM } from '../../src/learn/dunia.js';
+import { PROPS } from '../../src/world/zones/layout.js';
+import { liftMove } from '../../src/world/zones/rules.js';
+
+test('eight levels, numbered 1-8, each with a name, a hint and one exit at the end', () => {
+  assert.equal(LEVELS.length, 8);
+  LEVELS.forEach((l, i) => {
+    assert.equal(l.n, i + 1); assert.ok(l.name && l.hint);
+    const lay = levelLayout(l), ex = lay.things.filter(t => t.k === 'exit');
+    assert.equal(ex.length, 1, `L${l.n}: one exit`); assert.ok(ex[0].part === lay.parts[lay.parts.length - 1] && ex[0].x < lay.w - 32, `L${l.n}: the exit is on the last ground`);
+    assert.ok(lay.gems >= 3, `L${l.n}: gems to collect`);
+  });
+});
+
+test('one ground type per world: every part of every level is grass', () => {
+  LEVELS.forEach(l => levelLayout(l).parts.forEach(p => assert.equal(p.set, WORLD.set)));
+  assert.ok(PROPS[WORLD.set].length);
+});
+
+test('every gap and step can be cleared with the player\'s own jump (or the spring / ledge the level puts there)', () => {
+  LEVELS.forEach(l => {
+    const lay = levelLayout(l), has = (k, at) => lay.things.some(t => t.k === k && t.at === at);
+    lay.parts.forEach((p, i) => {
+      if (p.kind === 's') {
+        const prev = lay.parts[i - 1]; const from = prev && prev.kind === 's' ? prev : prev && lay.parts[i - 2];
+        if (from && from.kind === 's' && p.h - from.h > JUMP.step) assert.ok(lay.things.some(t => t.k === 'spring' && t.part === from) && p.h - from.h <= JUMP.springStep, `L${l.n}: step up to ${p.id} needs a spring`);
+        return;
+      }
+      const tiles = (p.x1 - p.x0) / 64;
+      if (p.kind === 'pool') { assert.ok(lay.things.some(t => t.k === 'gauge' && t.part === p), `L${l.n}: a pool comes with its gauge`); return; }
+      if (tiles > JUMP.gap) assert.ok(has('ledge', p.id) && tiles <= JUMP.ledgeGap, `L${l.n}: gap ${p.id} (${tiles} tiles) needs a ledge`);
+      assert.ok(p.next.h - p.prev.h <= JUMP.step, `L${l.n}: no climb across gap ${p.id}`);
+    });
+  });
+});
+
+test('the water gauges and lifts can be solved with their two levers', () => {
+  LEVELS.forEach(l => levelLayout(l).things.forEach(t => {
+    if (t.k === 'gauge') assert.ok(reachable(t.start, 0, t.up, t.down, -12, 4) > 0, `L${l.n}: gauge`);
+    if (t.k === 'lift') {
+      const n = reachable(t.top, t.key, t.up, t.down, t.bottom, t.top); assert.ok(n > 0, `L${l.n}: lift`);
+      let f = t.top, ok = false; for (const d of [-t.down, -t.down, t.up, -t.down, t.up, -t.down]) { const v = liftMove(f, d, t); f = v.floor; if (v.ok) { ok = true; break; } }
+      assert.ok(n <= 6, `L${l.n}: a short route`); void ok;
+    }
+  }));
+});
+
+test('levels get harder: later levels are longer and level 8 uses every idea of the world', () => {
+  const w = LEVELS.map(l => levelLayout(l).w);
+  assert.ok(w[7] > w[0] && w[6] > w[1]);
+  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['gauge', 'lift', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
+});
+
+test('stars: finish, every gem, no fall (one allowed from level 6)', () => {
+  const [l1, , , , , l6] = LEVELS;
+  assert.equal(levelStars(l1, { gems: 5, total: 5, deaths: 0 }), 3);
+  assert.equal(levelStars(l1, { gems: 4, total: 5, deaths: 1 }), 1);
+  assert.equal(levelStars(l6, { gems: 4, total: 4, deaths: 1 }), 3);
+});
+
+test('progress: level 1 open, each finished level opens the next, all eight finish the world and open door 2', () => {
+  let s = blank();
+  assert.deepEqual(levelStates(s), ['open', ...Array(7).fill('locked')]);
+  s = finishLevel(s, 0, 1, 2); assert.deepEqual(levelStates(s).slice(0, 3), ['done', 'open', 'locked']);
+  s = finishLevel(s, 0, 1, 1); assert.equal(levelStarsOf(s, 0, 1), 2, 'the best stars are kept');
+  for (let n = 2; n <= 7; n++) s = finishLevel(s, 0, n, 3);
+  assert.equal(doors(s)[1], 'locked'); assert.ok(!s.done.includes(0));
+  s = finishLevel(s, 0, 8, 3);
+  assert.ok(s.done.includes(0)); assert.equal(doors(s)[1], 'open');
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(s))).lv, s.lv, 'stored and read back');
+  assert.deepEqual(clean({ v: 1, lv: { 0: { 1: 9, 2: 2, 12: 3 }, x: {} } }).lv, { 0: { 2: 2 } }, 'junk is dropped');
+});
+
+test('the room: a door per level in order, the long map and the way back, never overlapping', () => {
+  const st = ROOM.STATIONS, xs = st.map(s => s.x);
+  assert.deepEqual(st.filter(s => s.kind === 'level').map(s => s.level), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(st[0].kind, 'back'); assert.ok(st.some(s => s.id === 'penuh'));
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 200);
+  for (let i = 1; i < ROOM.SEGMENTS.length; i++) assert.ok(Math.abs(ROOM.SEGMENTS[i].h - ROOM.SEGMENTS[i - 1].h) <= 1);
+  ROOM.PROPS_AT.forEach(p => assert.ok(PROPS.grass.includes(p.frame)));
+});

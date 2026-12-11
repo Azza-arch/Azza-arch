@@ -23,7 +23,9 @@ import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankB
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
-import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll, load as duniaLoad } from '../../learn/dunia.js';
+import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll, load as duniaLoad, finishLevel, levelStarsOf } from '../../learn/dunia.js';
+import { levelOf, levelLayout, levelStars, WORLD, COUNT as LEVELS_N } from '../../world/levels/dunia1.js';
+import { populateLevel, dressLevel } from './level-build.js';
 
 const W0 = 960;
 import { Y, BOTTOM, TILE, ZONE_SPEC, layout, LAY, ZLV, ZZONES, PUZZLES, PROPS } from '../../world/zones/layout.js';
@@ -48,13 +50,26 @@ export const WORLD_ITEMS = {
 
 export class ZonesScene extends GroveScene {
   get mapKey() { return 'denai'; }
-  get L() { return ZLV; }
-  get zoneList() { return ZZONES; }
+  // Fasa 3: level mode (data.level = 1..8): one short level of Dunia 1 (world/levels/dunia1.js) instead of the long map.
+  get L() { return this.level ? this.LV : ZLV; }
+  get zoneList() { return this.level ? [[0, this.level.name, WORLD.color]] : ZZONES; }
   get zoneWord() { return 'Zon'; }
+  zoneLabel(i) { return this.level ? `Dunia 1 · Tahap ${this.level.n}` : `Zon ${i + 1}`; }
+  get noSave() { return !!this.level; }
   get homeScene() { return 'Dunia'; }   // Fasa 2: Keluar goes back to the Dunia meadow
-  homeData() { return { before: this.before || [] }; }   // the worlds done before this run (Dunia cheers the ones finished now)
+  homeData() {   // the worlds done before this run (Dunia cheers the ones finished now); a level or the room's long map goes back to the room
+    if (this.level) return { room: 0, level: this.level.n };
+    return this.fromRoom === 0 ? { room: 0, full: true } : { before: this.before || [] };
+  }
+  restartData() { return this.level ? { level: this.level.n, fresh: true } : { fresh: true, fromRoom: this.fromRoom }; }
+  nextLevel() { if (!this.level || this.level.n >= LEVELS_N) return; this.scene.stop('HUD'); this.scene.restart({ level: this.level.n + 1, fresh: true }); }
 
-  create(data) { this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.lay = LAY; this.solved = new Set(); this.wrong = {}; this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now; }
+  create(data) {
+    this.level = data && data.level ? levelOf(data.level) : null; this.fromRoom = data ? data.fromRoom : null;
+    if (this.level) { this.lay = levelLayout(this.level); this.LV = { w: this.lay.w, G: 412, gemTotal: this.lay.gems, checkpoints: this.lay.cps.map(c => c[0]), spawn: this.lay.spawn }; }
+    else this.lay = LAY;
+    this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.solved = new Set(); this.wrong = {}; this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
+  }
 
   buildWorld() {
     const S = this.solids = this.physics.add.staticGroup(), { parts, runs } = this.lay;
@@ -93,6 +108,7 @@ export class ZonesScene extends GroveScene {
     if (!RM()) {
       this.fish = 0; this.time.addEvent({ delay: 2600, loop: true, callback: () => this.jumpFish() });
     }
+    if (this.level) { dressLevel(this); return; }
     // two-tile step in Zone 2: a Kenney crate (one tile), so the climb is two ordinary jumps
     const cr = this.lay.id.crate; tile(cr.x1 - 64, cr.y - 64, 'block_planks', 1.2); block(cr.x1 - 64, cr.y - 64, 64, 64);
     this.landmarks();
@@ -152,6 +168,7 @@ export class ZonesScene extends GroveScene {
   }
 
   populate() {
+    if (this.level) { populateLevel(this); return; }
     const { id, cx, gy } = this.lay, E = this.enemies, P = this.pickups;
     this.bands[0].imgs.forEach(im => im.setTexture(UI.smoothClouds(this))); this.fill.setPosition(-480, 448).setSize(W0 + 960, 2400);
     // enemies: one per zone, on ground with no puzzle on it
@@ -367,8 +384,20 @@ export class ZonesScene extends GroveScene {
     this.cps.forEach(c => { if (c.x > cp.x || (c.x === cp.x && c.y - 50 !== cp.y)) return; c.on = true; c.spr.destroy(); c.spr = this.add.sprite(c.x, c.y, 'tiles').setOrigin(0.5, 1).setScale(R).setDepth(4).play('flag_on'); });
   }
 
-  showZone(i) { super.showZone(i); duniaUpdate(p => duniaReach(p, i)); }   // Fasa 2: reaching a zone finishes the ones before it
-  complete() { super.complete(); duniaUpdate(duniaFinishAll); }
-  extendRecord(rec) { rec.runes = null; rec.puzzles = PUZZLES.filter(n => this.solved.has(n)).length; rec.puzzlesTotal = PUZZLES.length; }
+  showZone(i) { super.showZone(i); if (!this.level) duniaUpdate(p => duniaReach(p, i)); }   // Fasa 2: reaching a zone finishes the ones before it
+  complete() { super.complete(); if (!this.level) duniaUpdate(duniaFinishAll); }
+  extendRecord(rec) {
+    rec.runes = null;
+    if (!this.level) { rec.puzzles = PUZZLES.filter(n => this.solved.has(n)).length; rec.puzzlesTotal = PUZZLES.length; return; }
+    const n = this.level.n;
+    rec.stars = levelStars(this.level, { gems: rec.gems, total: rec.total, deaths: rec.deaths });
+    rec.level = { world: WORLD.index + 1, n, name: this.level.name, next: n < LEVELS_N };
+    rec.questions = this.quiz && this.quiz.asked ? { right: this.quiz.right, asked: this.quiz.asked } : null;
+  }
+  // a finished level: its best stars in the Dunia save (the long map keeps its own record in the profile)
+  get recordRun() {
+    if (!this.level) return null;
+    return rec => { const n = this.level.n; let first = false, best = 0; duniaUpdate(p => { first = !levelStarsOf(p, WORLD.index, n); const o = finishLevel(p, WORLD.index, n, rec.stars); best = levelStarsOf(o, WORLD.index, n); return o; }); return { saved: true, first, best }; };
+  }
   runProgress() { return super.runProgress() || this.solved.size > 0; }
 }

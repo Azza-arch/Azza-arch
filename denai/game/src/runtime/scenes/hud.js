@@ -126,7 +126,8 @@ export class HUDScene extends Phaser.Scene {
 
   showResults(c) {   // zip HUDScene.showResults: the results card is the app's DOM dialog
     this.resShown = true; if (this.pauseBtn) this.pauseBtn.hidden = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.help && this.help.setVisible(false); this.toast.setAlpha(0);
-    mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain() });
+    const lv = this.scene.get('Arena');
+    mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain(), next: lv && lv.level && lv.nextLevel ? () => { this.help && this.help.setVisible(true); lv.nextLevel(); } : null });
   }
   playAgain() { this.help && this.help.setVisible(true); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
   toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); const a = this.scene.get('Arena'), home = (a && a.homeScene) || 'Title', d = a && a.homeData ? a.homeData() : {}; this.scene.stop('Arena'); this.scene.start(home, d); }

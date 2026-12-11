@@ -41,6 +41,7 @@ export class GroveScene extends Phaser.Scene {
   get L() { return LV; }
   get zoneList() { return ZONES; }
   get zoneWord() { return 'Bahagian'; }
+  get noSave() { return false; }   // Fasa 3: a short Dunia level keeps no checkpoint between visits (the long maps do)
   get homeScene() { return 'Title'; }   // where Keluar goes (Fasa 2: the five-zone map goes back to Dunia)   // key kept as 'Arena' so ported code that looks the scene up by name still works
   preload() { GameAssets.load(this); }
 
@@ -48,8 +49,8 @@ export class GroveScene extends Phaser.Scene {
     const L = this.L, c = this.cfg = { level: true, w: L.w, top: -800, h: 1340, deathY: 650, spawn: L.spawn || { x: 120, y: 340 }, gemTotal: L.gemTotal };
     this.physics.world.setBounds(0, c.top - 300, c.w, c.h + 800); this.physics.world.gravity.y = 0;
     this.fx = GameAssets.emitters(this);
-    const saved = data && data.fresh ? null : Hooks.progress.loadCheckpoint(this.mapKey);
-    if (data && data.fresh) Hooks.progress.clearCheckpoint(this.mapKey);
+    const saved = (data && data.fresh) || this.noSave ? null : Hooks.progress.loadCheckpoint(this.mapKey);
+    if (data && data.fresh && !this.noSave) Hooks.progress.clearCheckpoint(this.mapKey);
     const resume = saved && L.checkpoints.includes(saved.x) ? saved : null;
     const start = resume ? { x: resume.x, y: resume.y } : { ...c.spawn };
     this.checkpoint = { ...start }; this.savedCp = this.checkpoint; this.frozen = false; this.done = false; this.startAt = this.time.now;
@@ -94,12 +95,12 @@ export class GroveScene extends Phaser.Scene {
   showZone(i) {   // M5: "Bahagian N: name" slides down from the top for 1.5 s (reduced motion: a short fade)
     this.zoneShown = i; this.zoneCardUntil = this.time.now + 1900; let card = document.getElementById('zone-card');
     if (!card) { card = document.createElement('div'); card.id = 'zone-card'; card.className = 'zone-card'; card.setAttribute('role', 'status'); document.body.appendChild(card); }
-    card.innerHTML = ''; const sm = document.createElement('small'), b = document.createElement('b'); sm.textContent = this.zoneWord + ' ' + (i + 1); b.textContent = this.zoneList[i][1]; card.append(sm, b);
+    card.innerHTML = ''; const sm = document.createElement('small'), b = document.createElement('b'); sm.textContent = this.zoneLabel ? this.zoneLabel(i) : this.zoneWord + ' ' + (i + 1); b.textContent = this.zoneList[i][1]; card.append(sm, b);
     card.dataset.zone = String(i + 1); card.dataset.map = this.mapKey; if (this.zoneList[i][2]) card.style.setProperty('--zc', this.zoneList[i][2]); else card.style.removeProperty('--zc'); card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in');
     clearTimeout(this.zoneT); this.zoneT = setTimeout(() => card.classList.remove('is-in'), 1500);
   }
 
-  restartRun() { Hooks.progress.clearCheckpoint(this.mapKey); this.scene.stop('HUD'); this.scene.restart({ fresh: true }); }
+  restartRun() { if (!this.noSave) Hooks.progress.clearCheckpoint(this.mapKey); this.scene.stop('HUD'); this.scene.restart(this.restartData ? this.restartData() : { fresh: true }); }
 
   // M3: the world is drawn 1.4x larger than the old fit (about 11 tiles across instead of 15), so the player is about 1/6 of the
   // screen height, like the Kenney sample. The Guardian arena (960 wide) eases back to 1x so the whole fight stays in view.
@@ -285,7 +286,7 @@ export class GroveScene extends Phaser.Scene {
     const rec = { time, gems, total: this.cfg.gemTotal || 0, deaths, restored: !!this.registry.get('restored'), runes: (this.registry.get('runeA') ? 1 : 0) + (this.registry.get('runeB') ? 1 : 0),
       foes: this.enemies.filter(e => e.dead).length, foesTotal: this.enemies.length, secret: this.pickups.some(p => p.secret && p.got), stars: 1 + (gems >= Math.ceil(0.8 * (this.cfg.gemTotal || 10)) ? 1 : 0) + (deaths <= 3 ? 1 : 0) };   // Phase 4: 80% of the gems (8 of 10 in the Grove, as before)
     rec.map = this.mapKey; if (this.extendRecord) this.extendRecord(rec);   // Phase 4: the five-zone map adds its own fields
-    rec.rec = Hooks.progress.complete(rec, this.mapKey) || { saved: false };
+    rec.rec = (this.recordRun ? this.recordRun(rec) : Hooks.progress.complete(rec, this.mapKey)) || { saved: false };
     rec.earned = earned(gems, rec.secret); try { rec.wallet = credit(rec.earned).gems; } catch (e) { /* storage blocked: the run still counts */ }   // M10: gems collected become permata for the shop
     this.registry.set('complete', rec);
   }
@@ -361,7 +362,7 @@ export class GroveScene extends Phaser.Scene {
       this.enemies.forEach(e => { const r = !e.dead && e.attackRect(); if (r && Phaser.Geom.Intersects.RectangleToRectangle(r, hurtbox)) p.hurt(Math.sign(p.b.center.x - e.b.center.x) || 1, 1, e.kind === 'beast' ? 460 : 320); });
       this.hazards.forEach(h => { const r = h.hitbox(now); if (r && Phaser.Geom.Intersects.RectangleToRectangle(r, hurtbox)) p.hurt(Math.sign(p.b.center.x - (r.x + r.width / 2)) || 1, h.dmg, h.kb); });
     }
-    if (this.checkpoint !== this.savedCp) { this.savedCp = this.checkpoint; Hooks.progress.saveCheckpoint({ ...this.checkpoint, run: this.snapshot() }, this.mapKey); }   // a Checkpoint object replaced it
+    if (this.checkpoint !== this.savedCp) { this.savedCp = this.checkpoint; if (!this.noSave) Hooks.progress.saveCheckpoint({ ...this.checkpoint, run: this.snapshot() }, this.mapKey); }   // a Checkpoint object replaced it
     this.updateBossGate(); this.mapUpdate && this.mapUpdate(now, dt);
     if (window.TOUCH_NEAR && now - (this.nearAt || 0) > 120) {   // touch: show HIT only when a hittable thing is within melee reach
       this.nearAt = now; const b = p.b, reach = new Phaser.Geom.Rectangle(b.center.x - 130, b.top - 50, 260, b.height + 90);

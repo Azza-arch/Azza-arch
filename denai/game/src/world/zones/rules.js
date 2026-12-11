@@ -5,11 +5,11 @@ export const fmtInt = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
 // Zone 1a: the mine lift. It starts at floor 0; the key is on floor −4; the lift only goes down 3 or up 2.
 export const LIFT = { start: 0, key: -4, down: -3, up: 2, top: 0, bottom: -6 };
-export function liftMove(floor, d) {
+export function liftMove(floor, d, L = LIFT) {   // L: the lift's numbers (the Dunia levels use their own)
   const to = floor + d;
-  if (to < LIFT.bottom) return { floor, ok: false, text: `Tiada tingkat ${fmtInt(to)}. Paling bawah ${fmtInt(LIFT.bottom)}.` };
-  if (to > LIFT.top) return { floor, ok: false, text: 'Lif sudah di atas. Tiada tingkat lebih tinggi.' };
-  return { floor: to, ok: to === LIFT.key, text: `${fmtInt(floor)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${fmtInt(to)}` };
+  if (to < L.bottom) return { floor, ok: false, text: `Tiada tingkat ${fmtInt(to)}. Paling bawah ${fmtInt(L.bottom)}.` };
+  if (to > L.top) return { floor, ok: false, text: 'Lif sudah di atas. Tiada tingkat lebih tinggi.' };
+  return { floor: to, ok: to === L.key, text: `${fmtInt(floor)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${fmtInt(to)}` };
 }
 
 // Zone 2: cut two logs (12 m and 18 m) into planks that are all the same length, with nothing left over.
