@@ -8,15 +8,16 @@ import { kidsLoad, kidsUpdate, foldMiss } from './kids-save.js';
 
 const miss = {};   // missed numbers come back more often; D4: seeded from the save when a game starts, saved when it ends
 
-export function lebah(goHub) {
+// tahap (optional, a map level from peta-logic.js): its range, and finish(root) in place of the usual finish card.
+export function lebah(goHub, tahap = null) {
   let r = 0, prev = 0; const missed = {}, firstTry = [];
   kidsLoad().then(k => { Object.keys(miss).forEach(n => delete miss[n]); Object.assign(miss, k.lebah.miss); });
   const S = shell('lebah', 'Kembali ke Taman Nombor', goHub, ROUNDS);
   const next = () => { r++; S.drawDots(r); if (r >= ROUNDS) return finish(); later(start, 700); };
-  const finish = () => { kidsUpdate(k => { k.lebah.plays++; k.lebah.miss = foldMiss(k.lebah.miss, missed, firstTry); }); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'bee_a.png', 'Hebat!', 'Semua lebah ditangkap.', [
+  const finish = () => { kidsUpdate(k => { k.lebah.plays++; k.lebah.miss = foldMiss(k.lebah.miss, missed, firstTry); }); if (tahap) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'bee_a.png', 'Hebat!', 'Semua lebah ditangkap.', [
     { act: 'again', label: 'Main lagi', go: true, fn: () => lebah(goHub) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
   const start = () => {
-    const q = lebahRound(r, prev, miss); prev = q.target;
+    const q = lebahRound(r, prev, miss, Math.random, tahap || {}); prev = q.target;
     S.root.dataset.round = r; S.root.dataset.target = q.target; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
     meadow(S.stage, { sign: true });   // the hint sign stands in the left corner
     const sign = el('div', { class: 'sign sign--hint', 'aria-hidden': 'true' }, el('b', { text: '?' }));

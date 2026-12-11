@@ -40,7 +40,7 @@ export function archiveCopy(v, depth = 0) {
 // missed (1-9, at most 9 each) so they come back more often next visit. Anything else found here (the zip's 'denai.kids.v1',
 // migrated in P1b) is kept untouched under `legacy`.
 export const KIDS_FMT = 'taman-1';
-export const blankKids = () => ({ fmt: KIDS_FMT, legacy: null, katak: { done: [], plays: 0 }, lebah: { plays: 0, miss: {} }, kira: { plays: 0, miss: {} }, last: null });
+export const blankKids = () => ({ fmt: KIDS_FMT, legacy: null, katak: { done: [], plays: 0 }, lebah: { plays: 0, miss: {} }, kira: { plays: 0, miss: {} }, peta: { done: [], days: [], time: { day: null, ms: 0, extra: 0 } }, last: null });
 const missMap = (m, hi) => { const o = {}; if (plainObj(m)) for (let n = 1; n <= hi; n++) { const v = num(m[n], 9); if (v) o[n] = v; } return o; };
 export function sanitizeKids(k, today) {
   if (k === null || k === undefined) return null;
@@ -50,6 +50,12 @@ export function sanitizeKids(k, today) {
   if (plainObj(k.katak)) { o.katak.done = [...new Set((Array.isArray(k.katak.done) ? k.katak.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 5))].sort(); o.katak.plays = num(k.katak.plays, 1e5); }
   if (plainObj(k.lebah)) { o.lebah.plays = num(k.lebah.plays, 1e5); o.lebah.miss = missMap(k.lebah.miss, 9); }
   if (plainObj(k.kira)) { o.kira.plays = num(k.kira.plays, 1e5); o.kira.miss = missMap(k.kira.miss, 8); }
+  if (plainObj(k.peta)) {   // Fasa 1: the Taman map (levels 1-10), sticker days, and today's play time for the soft limit
+    const P = k.peta, T = plainObj(P.time) ? P.time : {};
+    o.peta.done = [...new Set((Array.isArray(P.done) ? P.done : []).filter(n => Number.isInteger(n) && n >= 1 && n <= 10))].sort((a, b) => a - b);
+    o.peta.days = (Array.isArray(P.days) ? P.days : []).filter(isDate).filter(d => !today || d <= today).sort().filter((d, i, a) => a.indexOf(d) === i).slice(-400);
+    if (isDate(T.day) && (!today || T.day === today)) o.peta.time = { day: T.day, ms: num(T.ms, 864e5), extra: num(T.extra, 36e5) };
+  }
   o.last = isDate(k.last) && (!today || k.last <= today) ? k.last : null;
   return o;
 }

@@ -39,16 +39,17 @@ export function menu() {
 }
 
 // ---------- one level: five rounds ----------
-export function play(levelId) {
+// tahap (optional, a map level from peta-logic.js): { level, finish(root) }; the exit goes back to the map.
+export function play(levelId, tahap = null) {
   clearTimers(); hush();
-  const L = LEVELS[levelId - 1], rnd = Math.random;
+  const L = tahap ? tahap.level : LEVELS[levelId - 1], rnd = Math.random;
   let r = 0, prev = null;
   const root = el('section', { class: 'scene', 'data-screen': 'katak', 'data-level': levelId });
   const dots = el('ol', { class: 'dots', 'aria-label': 'Pusingan' });
   const drawDots = () => dots.replaceChildren(...Array.from({ length: ROUNDS }, (_, i) => el('li', { class: (i < r ? 'is-done' : '') + (i === r ? ' is-now' : ''), 'aria-label': `Pusingan ${i + 1}` + (i < r ? ', siap' : '') })));
   let repeat = () => {};
   const caption = setCaption(el('p', { class: 'say', 'aria-live': 'polite' }));   // landscape: inside the top bar; portrait: just under it
-  const top = el('header', { class: 'top' }, iconBtn('', 'exit', 'Kembali ke pilihan tahap', ICON.x, menu), dots, caption, iconBtn('voice', 'repeat', 'Dengar lagi', ICON.voice, () => repeat()));
+  const top = el('header', { class: 'top' }, iconBtn('', 'exit', tahap ? 'Kembali ke peta' : 'Kembali ke pilihan tahap', ICON.x, tahap ? () => goHub() : menu), dots, caption, iconBtn('voice', 'repeat', 'Dengar lagi', ICON.voice, () => repeat()));
   const stage = el('div', { class: 'stage' });
   root.append(stage, top);
   app.replaceChildren(root);
@@ -59,6 +60,7 @@ export function play(levelId) {
     later(start, 300);
   };
   const finish = () => {
+    if (tahap) { kidsUpdate(k => { k.katak.plays++; }); return tahap.finish(root); }
     hush(); say(`Hebat! Tahap ${WORDS[levelId]} selesai.`);
     kidsUpdate(k => { if (!k.katak.done.includes(levelId)) k.katak.done.push(levelId); k.katak.plays++; });
     const card = el('div', { class: 'done', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'done-title', 'data-done': '1' },

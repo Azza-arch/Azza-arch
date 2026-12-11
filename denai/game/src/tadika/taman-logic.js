@@ -13,15 +13,18 @@ export function pickNumber(lo, hi, prev, miss = {}, rnd = Math.random) {
 }
 
 // Tangkap Lebah: hear a number (1-9), catch the bee that carries it. Rounds 1-2: three bees; later: four.
-export function lebahRound(r, prev, miss, rnd = Math.random) {
-  const target = pickNumber(1, 9, prev, miss, rnd);
-  const others = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => n !== target), rnd).slice(0, r < 2 ? 2 : 3);
+// A map level (peta-logic.js) can narrow it: { lo, hi, bees } (bees: how many in every round).
+export function lebahRound(r, prev, miss, rnd = Math.random, { lo = 1, hi = 9, bees = 0 } = {}) {
+  const target = pickNumber(lo, hi, prev, miss, rnd), pool = [];
+  for (let n = lo; n <= hi; n++) if (n !== target) pool.push(n);
+  const others = shuffle(pool, rnd).slice(0, (bees || (r < 2 ? 3 : 4)) - 1);
   return { target, nums: shuffle([target, ...others], rnd), say: `Cari nombor ${WORDS[target]}!` };
 }
 
 // Ketik dan Kira: tap each ladybug to count it (1-5 in rounds 1-2, then 1-8), then choose how many. Three choices, all >= 1.
-export function kiraRound(r, prev, miss, rnd = Math.random) {
-  const n = pickNumber(1, r < 2 ? 5 : 8, prev, miss, rnd);
+// A map level can set { lo, hi } for every round.
+export function kiraRound(r, prev, miss, rnd = Math.random, { lo = 1, hi = 0 } = {}) {
+  const n = pickNumber(lo, hi || (r < 2 ? 5 : 8), prev, miss, rnd);
   const opts = new Set([n, n + 1]); opts.add(n > 1 ? n - 1 : n + 2);
   return { n, options: [...opts].sort((a, b) => a - b), say: 'Ketik setiap kepik dan kira!' };   // in counting order, like a number line
 }

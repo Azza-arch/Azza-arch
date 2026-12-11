@@ -9,15 +9,16 @@ import { kidsLoad, kidsUpdate, foldMiss } from './kids-save.js';
 
 const miss = {};   // D4: seeded from the save when a game starts, saved when it ends
 
-export function kira(goHub) {
+// tahap (optional, a map level from peta-logic.js): its range, and finish(root) in place of the usual finish card.
+export function kira(goHub, tahap = null) {
   let r = 0, prev = 0; const missed = {}, firstTry = [];
   kidsLoad().then(k => { Object.keys(miss).forEach(n => delete miss[n]); Object.assign(miss, k.kira.miss); });
   const S = shell('kira', 'Kembali ke Taman Nombor', goHub, ROUNDS);
   const next = () => { r++; S.drawDots(r); if (r >= ROUNDS) return finish(); later(start, 700); };
-  const finish = () => { kidsUpdate(k => { k.kira.plays++; k.kira.miss = foldMiss(k.kira.miss, missed, firstTry); }); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'ladybug_rest.png', 'Hebat!', 'Semua kepik dikira.', [
+  const finish = () => { kidsUpdate(k => { k.kira.plays++; k.kira.miss = foldMiss(k.kira.miss, missed, firstTry); }); if (tahap) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'ladybug_rest.png', 'Hebat!', 'Semua kepik dikira.', [
     { act: 'again', label: 'Main lagi', go: true, fn: () => kira(goHub) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
   const start = () => {
-    const q = kiraRound(r, prev, miss); prev = q.n;
+    const q = kiraRound(r, prev, miss, Math.random, tahap || {}); prev = q.n;
     S.root.dataset.round = r; S.root.dataset.target = q.n; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
     meadow(S.stage);
     let counted = 0, phase = 'count', wrong = false;
