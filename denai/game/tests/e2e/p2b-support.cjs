@@ -1,6 +1,7 @@
 // P2b browser test: five skills, rotation, and the support triggers in the real dialogs.
 // The S1 switch is re-armed between questions (test-only) so the gate asks again; answers come from the content files.
 // Usage: node tests/e2e/p2b-support.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const fs = require('fs'), path = require('path');
@@ -15,7 +16,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   const ev = (fn, arg) => page.evaluate(fn, arg);
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload();
-  await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(600);
+  await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(600);
   ok(await ev(() => window.DENAI.skills().length === 5 && window.DENAI.skills().every(s => s.items === 10)), '5 skills loaded, 10 items each', JSON.stringify(await ev(() => window.DENAI.skills().map(s => s.skill))));
 
   // ask(decide): decide(item) -> true to answer right, false to answer wrong (all tries) -> { skill, band, worked, label, id }

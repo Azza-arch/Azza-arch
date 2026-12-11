@@ -1,6 +1,7 @@
 // Phase 5 (D4): Taman Nombor as the early-learner area. Progress goes into the unified save (areas.kids); the title links to it;
 // Kemajuan saya shows it; the adventure page never writes back an older areas.kids; legacy zip data is migrated first and kept.
 // Usage: node tests/e2e/d4-kids.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
@@ -76,7 +77,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(card.title === 'Taman Nombor' && card.katak === '1' && card.lebah === '1' && card.kira === '1' && card.again.split(',').includes(missed), 'Kemajuan saya: a Taman Nombor card (1 / 5 Katak levels, plays, the number that comes back more often)', JSON.stringify(card));
 
   // ---- the adventure page, open since before, never writes back an older areas.kids
-  await page.click('[data-act=back]'); await page.click('[data-act=play]'); await until(page, () => window.__arena && window.__arena.player, null, 30000);
+  await page.click('[data-act=back]'); await enterGame(page); await until(page, () => window.__arena && window.__arena.player, null, 30000);
   const tab = await ctx.newPage(); watch(tab);
   await tab.goto(url.replace(/\/?$/, '/') + 'tadika.html?tahap=2'); await playKatak(tab, 2);
   ok(await savedKids(tab, 'k.katak.done.join() === "1,2"'), 'second tab: Katak level 2 saved while the adventure is open');

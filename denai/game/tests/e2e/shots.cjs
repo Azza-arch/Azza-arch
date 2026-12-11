@@ -1,4 +1,5 @@
 // Screenshots for the owner's visual acceptance at 360x740, 812x375 and 1280x800 (P1 Spec §1.4). Usage: node tests/e2e/shots.cjs OUTDIR
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const OUT = process.argv[2] || '.';
@@ -10,7 +11,7 @@ const VIEWS = [['phone-portrait-360x740', { width: 360, height: 740 }, true], ['
     await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload();
     await page.waitForSelector('[data-act=play]', { timeout: 30000 }); await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/${name}-1-title.png` });
-    await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(2500);
+    await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(2500);
     await page.screenshot({ path: `${OUT}/${name}-2-grove.png` });
     await page.evaluate(() => { const a = window.__arena; a.switch1.hit(1, -1, 'blast'); });   // open the gate question directly (screenshot only)
     await page.waitForSelector('.dialog--q', { timeout: 10000 }); await page.waitForTimeout(500);

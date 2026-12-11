@@ -1,0 +1,16 @@
+/* Fasa 2 Dunia: the top bar (menu, worlds done as gems) and the station prompt at the bottom. */
+.dunia-bar { position: fixed; z-index: 15; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 12px; pointer-events: none; font: 800 17px/1 "Baloo 2", system-ui, sans-serif; color: #233B2C; }
+.dunia-bar > * { pointer-events: auto; }
+.dunia-btn { width: 48px; height: 48px; border-radius: 14px; border: 3px solid #233B2C; background: #fff; box-shadow: 0 4px 0 #233B2C; font-size: 22px; cursor: pointer; }
+.dunia-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #233B2C; }
+.dunia-gems { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,.9); border: 3px solid #233B2C; border-radius: 14px; padding: 8px 12px; }
+.dunia-gems i { width: 16px; height: 16px; transform: rotate(45deg); border: 3px solid #4f8fd6; border-radius: 3px; background: #fff; }
+.dunia-gems i.is-done { background: #4f8fd6; }
+.dunia-prompt { position: fixed; z-index: 16; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; background: #fff; border: 3px solid #233B2C; border-radius: 18px; box-shadow: 0 5px 0 #233B2C; padding: 10px 12px 10px 18px; max-width: calc(100vw - 24px); font-family: "Nunito Sans", system-ui, sans-serif; color: #233B2C; }
+.dunia-prompt[hidden] { display: none; }
+.dunia-prompt__t { display: grid; gap: 2px; } .dunia-prompt__t b { font: 800 19px/1.1 "Baloo 2", system-ui, sans-serif; } .dunia-prompt__t small { font-size: 14px; color: #4a5a50; }
+.dunia-go { min-height: 52px; min-width: 112px; border-radius: 14px; border: 3px solid #233B2C; background: #FFCF3F; box-shadow: 0 4px 0 #233B2C; font: 800 19px/1 "Baloo 2", system-ui, sans-serif; color: #233B2C; cursor: pointer; }
+.dunia-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #233B2C; }
+.dunia-go:focus-visible, .dunia-btn:focus-visible { outline: 3px solid #1a73e8; outline-offset: 3px; }
+@media (pointer: coarse) { .dunia-prompt { bottom: calc(110px + env(safe-area-inset-bottom)); } }   /* above the touch controls */
+@media (max-width: 560px) { .dunia-bar { gap: 6px; font-size: 15px; } .dunia-gems { padding: 6px 8px; } }

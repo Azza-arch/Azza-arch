@@ -23,9 +23,10 @@ import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankB
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
+import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll, load as duniaLoad } from '../../learn/dunia.js';
 
 const W0 = 960;
-import { Y, BOTTOM, TILE, ZONE_SPEC, layout, LAY, ZLV, ZZONES, PUZZLES } from '../../world/zones/layout.js';
+import { Y, BOTTOM, TILE, ZONE_SPEC, layout, LAY, ZLV, ZZONES, PUZZLES, PROPS } from '../../world/zones/layout.js';
 export { Y, ZONE_SPEC, layout, ZLV, ZZONES, PUZZLES };
 
 // World questions: concrete stories from the proposal's maths-to-life table. They are not from the reviewed packs, so they are not
@@ -50,8 +51,10 @@ export class ZonesScene extends GroveScene {
   get L() { return ZLV; }
   get zoneList() { return ZZONES; }
   get zoneWord() { return 'Zon'; }
+  get homeScene() { return 'Dunia'; }   // Fasa 2: Keluar goes back to the Dunia meadow
+  homeData() { return { before: this.before || [] }; }   // the worlds done before this run (Dunia cheers the ones finished now)
 
-  create(data) { this.lay = LAY; this.solved = new Set(); this.wrong = {}; this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now; }
+  create(data) { this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.lay = LAY; this.solved = new Set(); this.wrong = {}; this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now; }
 
   buildWorld() {
     const S = this.solids = this.physics.add.staticGroup(), { parts, runs } = this.lay;
@@ -138,7 +141,7 @@ export class ZonesScene extends GroveScene {
   // Decoration in small clusters (3 pieces, one idea each) with plain ground between, never next to something the player must touch.
   dress() {
     const { cx } = this.lay, deco = this.deco;
-    const sets = { grass: ['grass', 'bush', 'rock'], dirt: ['rock', 'fence_broken', 'grass'], sand: ['cactus', 'rock', 'cactus'], purple: ['grass_purple', 'rock', 'grass_purple'] };
+    const sets = PROPS;   // one ground type per world, only its own props
     const clusters = [['start', 200, 3], ['pond2', 30, 2], ['z2', 190, 2], ['z2end', 60, 3], ['z3', 130, 2], ['z3end', 40, 3], ['z4', 196, 2]];
     let sd = 7; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     clusters.forEach(([k, off, n]) => { const p = this.lay.id[k], f = sets[p.set]; for (let i = 0; i < n; i++) deco(p.x0 + off + i * 34 + rr() * 6, p.y, f[i % f.length]).setFlipX(rr() > 0.5); });
@@ -348,7 +351,7 @@ export class ZonesScene extends GroveScene {
     this.time.delayedCall(1400, () => {
       this.registry.set('toast', 'Takhta kembali hidup'); this.cameras.main.flash(500, 255, 240, 170, true);
       boss.decor.forEach(d => d.setTint(0xb8f08a)); boss.body.setTint(0x9bd27a); this.arch.forEach(a => a.setTint(0xd2efb0));
-      const frames = ['bush', 'grass_purple', 'grass', 'mushroom_brown', 'bush'];
+      const frames = [...PROPS.purple, 'grass_purple', 'grass_purple'];   // the throne stands on purple ground: its own props
       for (let x = cx - 840, i = 0; x < cx - 110; x += 47, i++) { const f = this.add.image(x, G, 'tiles', frames[i % 5]).setOrigin(0.5, 1).setScale(0).setDepth(2); this.tweens.add({ targets: f, scale: R, duration: 600, delay: i * 70, ease: 'Back.easeOut' }); }
       this.sfx('magic', 0.7);
     });
@@ -364,6 +367,8 @@ export class ZonesScene extends GroveScene {
     this.cps.forEach(c => { if (c.x > cp.x || (c.x === cp.x && c.y - 50 !== cp.y)) return; c.on = true; c.spr.destroy(); c.spr = this.add.sprite(c.x, c.y, 'tiles').setOrigin(0.5, 1).setScale(R).setDepth(4).play('flag_on'); });
   }
 
+  showZone(i) { super.showZone(i); duniaUpdate(p => duniaReach(p, i)); }   // Fasa 2: reaching a zone finishes the ones before it
+  complete() { super.complete(); duniaUpdate(duniaFinishAll); }
   extendRecord(rec) { rec.runes = null; rec.puzzles = PUZZLES.filter(n => this.solved.has(n)).length; rec.puzzlesTotal = PUZZLES.length; }
   runProgress() { return super.runProgress() || this.solved.size > 0; }
 }

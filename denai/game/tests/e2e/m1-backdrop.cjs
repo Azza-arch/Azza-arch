@@ -1,5 +1,6 @@
 // M1: the level and title backdrops are Kenney's opaque layers (sky, clouds, pale fade_trees): no half-transparent props, no fog, light shafts or fireflies.
 // Particle emitters (dust, hits) are gameplay feedback and are not counted. Usage: node tests/e2e/m1-backdrop.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
@@ -15,7 +16,7 @@ const scan = scene => { const HAZE = ['p_smoke_01', 'p_trace_01', 'p_circle_03',
   await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('[data-act=play]', { timeout: 30000 });
   const t = await page.evaluate(src => { const sc = window.__game ? window.__game.scene.getScene('Title') : null; return sc ? (0, eval)('(' + src + ')')(sc) : null; }, scan.toString());
   if (t) ok(t.haze === 0 && t.green === 0 && t.trees > 0, 'title: pale tree band, no sky wash', JSON.stringify(t)); else console.log('SKIP  title scene not exposed');
-  await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 60000 }); await page.waitForTimeout(800);
+  await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 60000 }); await page.waitForTimeout(800);
   const a = await page.evaluate(src => (0, eval)('(' + src + ')')(window.__arena), scan.toString());
   ok(a.haze === 0, 'level: no fog, light shafts, fireflies or sky wash', a.haze);
   ok(a.faded === 0, 'level: no half-transparent backdrop images', a.faded);

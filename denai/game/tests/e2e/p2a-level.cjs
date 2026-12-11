@@ -3,6 +3,7 @@
 // run (pickups, altar, switches, gates, the boss question, the Guardian's state machine, restoration, exit, results, save).
 // Traversal of sections 2-5 by hand on a real device is an owner check (docs/P2_REPORT.md).
 // Usage: node tests/e2e/p2a-level.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const fs = require('fs'), path = require('path');
@@ -28,7 +29,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   };
 
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload();
-  await page.click('[data-act=play]'); await until(() => window.__arena && window.__arena.player, null, 30000); await page.waitForTimeout(800);
+  await enterGame(page); await until(() => window.__arena && window.__arena.player, null, 30000); await page.waitForTimeout(800);
   // M3 + M4: the world is drawn 1.4x the old fit (10-11 tiles across); HUD in two corners, key slots hidden until a key is found
   const cam = await ev(() => { const a = window.__arena, z = Math.min(a.scale.width / 960, a.scale.height / 540), h = a.scene.get('HUD');
     return { k: a.cameras.main.zoom / z, tiles: a.cameras.main.worldView.width / 64, gemX: h.gemIcon.x, heartX: h.hearts[0].x, keys: h.runeSlots.some(q => q.img.visible) }; });

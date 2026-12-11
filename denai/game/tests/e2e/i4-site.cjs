@@ -2,6 +2,7 @@
 // Checks: migration from every legacy key (made-up fixtures in the real formats), old keys left byte-identical, the old game and
 // the old /denai/ pages still load from the same origin without missing files, and the CSP header is sent and not violated.
 // Usage (from denai/game): DENAI_SUBPATH=1 node tests/e2e/i4-site.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start, SUB } = require('./server.cjs');
 const path = require('path');
@@ -38,7 +39,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(await page.evaluate(() => { const r = window.DENAI.record(); return r.carriedOver === true && r.evidence.length > 0 && r.evidence.every(a => a.source === 'imported'); }), 'progress carried over as imported evidence');
   ok(Object.entries(legacy).every(([k, v]) => s[k] === v), 'every old key is byte-identical after the migration');
   ok(!/Nama Contoh|Pemain Contoh|dev-000-fake/.test(s['denai-unified-v1']), 'leaderboard names and device ids are not copied into the unified save');
-  await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 });
+  await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 });
   ok(true, 'the adventure starts at /denai/game/');
   await page.goto(url + 'tadika.html'); await page.waitForSelector('[data-screen=hub]', { timeout: 20000 });
   ok(true, 'Taman Nombor opens at /denai/game/tadika.html');

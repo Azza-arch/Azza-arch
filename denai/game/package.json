@@ -17,6 +17,7 @@
     "e2e:energy": "node tests/e2e/energy.cjs",
     "e2e:shop": "node tests/e2e/shop.cjs",
     "e2e:cloud": "node tests/e2e/cloud.cjs",
-    "e2e:fasa1": "node tests/e2e/f1-peta.cjs && node tests/e2e/f1-teka.cjs"
+    "e2e:fasa1": "node tests/e2e/f1-peta.cjs && node tests/e2e/f1-teka.cjs",
+    "e2e:fasa2": "node tests/e2e/f2-dunia.cjs"
   }
 }
