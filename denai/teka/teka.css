@@ -1,0 +1,54 @@
+/* Fasa 1 Teka harian. DENAI tokens (shared/tokens.css): paper ground, ink, gold for the one next action, mono for numbers. */
+.teka { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 18px; color: var(--dn-ink); font-family: var(--dn-f-body); }
+.teka__head h1 { margin: 2px 0 6px; font: 700 clamp(28px, 7vw, 40px)/1.05 var(--dn-f-display); }
+.teka .kicker { margin: 0; font: 700 14px/1.2 var(--dn-f-mono); color: var(--dn-ink-soft); letter-spacing: .02em; }
+.teka .lead { margin: 0; color: var(--dn-ink-soft); line-height: 1.45; }
+.machine { background: var(--dn-card); border: 2px solid var(--dn-ink); border-radius: var(--dn-r-lg); padding: 14px 16px; box-shadow: var(--dn-lift); }
+.machine__h { margin: 0 0 8px; font: 700 18px/1.2 var(--dn-f-display); }
+.examples { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.examples li { display: flex; align-items: center; gap: 6px; font: 700 20px/1 var(--dn-f-mono); background: var(--dn-paper-2); border: 2px solid var(--dn-line-strong); border-radius: 8px; padding: 8px 10px; }
+.examples li.is-new { border-color: var(--dn-gold-shade); background: var(--dn-gold-light); animation: show .5s ease-out; }
+.examples .arrow { color: var(--dn-ink-soft); }
+.examples .out { min-width: 2ch; text-align: right; }
+.machine__hint { margin: 8px 0 0; font-size: 14px; color: var(--dn-ink-soft); }
+.machine__hint:empty { display: none; }
+@keyframes show { from { transform: scale(.85); opacity: 0; } }
+
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.op, .xin { font: 700 18px/1 var(--dn-f-mono); color: var(--dn-ink-soft); }
+.tile { width: 76px; height: 56px; border-radius: 8px; border: 2px solid var(--dn-ink); display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 24px/1 var(--dn-f-mono); }
+.tile i { font-style: normal; font-size: 20px; }
+.tile--empty { border: 2px dashed var(--dn-line-strong); background: transparent; }
+.tile--g { background: var(--dn-ok); color: #fff; }
+.tile--y { background: var(--dn-gold); color: var(--dn-ink); }
+.tile--x { background: #5B6170; color: #fff; }
+
+.guess { display: grid; gap: 10px; justify-items: center; background: var(--dn-card); border: 2px solid var(--dn-line-strong); border-radius: var(--dn-r-lg); padding: 14px; }
+.guess__line { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.guess__line .xin, .guess__line .op { padding-bottom: 16px; }
+.field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var(--dn-ink-soft); text-align: center; }
+.field input { width: 84px; height: 56px; text-align: center; font: 700 26px/1 var(--dn-f-mono); color: var(--dn-ink); background: #fff; border: 2px solid var(--dn-ink); border-radius: 8px; }
+.field input:focus-visible { outline: 3px solid var(--dn-focus); outline-offset: 2px; }
+.note { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--dn-warn); text-align: center; }
+.guess .dn-btn { min-width: 220px; min-height: var(--dn-tap); }
+
+.result { display: grid; gap: 12px; background: var(--dn-card); border: 2px solid var(--dn-ink); border-radius: var(--dn-r-lg); padding: 16px; box-shadow: var(--dn-lift); }
+.result h2 { margin: 0; font: 700 24px/1.15 var(--dn-f-display); }
+.answer { margin: 0; } .answer b { font-family: var(--dn-f-mono); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.stats div { background: var(--dn-paper-2); border-radius: 8px; padding: 8px 4px; text-align: center; }
+.stats dt { font-size: 12px; color: var(--dn-ink-soft); } .stats dd { margin: 2px 0 0; font: 700 18px/1.1 var(--dn-f-mono); }
+.grid { margin: 0; padding: 10px 12px; background: var(--dn-paper-2); border-radius: 8px; font: 16px/1.35 var(--dn-f-mono); white-space: pre-wrap; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.next { margin: 0; font-size: 14px; color: var(--dn-ink-soft); }
+.review { border-top: 2px dashed var(--dn-line-strong); padding-top: 12px; display: grid; gap: 6px; justify-items: start; }
+.review h3 { margin: 0; font: 700 18px/1.2 var(--dn-f-display); } .review p { margin: 0; font-size: 14px; color: var(--dn-ink-soft); }
+.shield { border-top: 2px dashed var(--dn-line-strong); padding-top: 12px; display: grid; gap: 6px; justify-items: start; }
+.shield h3 { margin: 0; font: 700 18px/1.2 var(--dn-f-display); }
+.shield p { margin: 0; font-size: 14px; color: var(--dn-ink-soft); }
+.shield__msg:empty { display: none; }
+.how { font-size: 15px; } .how summary { cursor: pointer; font-weight: 700; min-height: var(--dn-tap); display: flex; align-items: center; }
+.how ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+@media (max-width: 380px) { .tile { width: 64px; } .field input { width: 70px; } }
+@media (prefers-reduced-motion: reduce) { .examples li.is-new { animation: none; } }
