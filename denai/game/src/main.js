@@ -4,6 +4,7 @@ import './runtime/touch.js';
 import { TitleScene } from './runtime/scenes/title.js';
 import { GroveScene } from './runtime/scenes/grove.js';
 import { ZonesScene } from './runtime/scenes/zones.js';
+import { DuniaScene } from './runtime/scenes/dunia.js';
 // Phase 4: the five-zone map is the adventure; ?peta=grove opens Lost Grove (kept for rollback and comparison)
 const MAP = /[?&]peta=grove(&|$)/.test(location.search) ? GroveScene : ZonesScene;
 import { Hooks } from './runtime/hooks.js';
@@ -31,7 +32,7 @@ boot().then(async () => {
     // At 10 FPS that is about 12 s of slow motion, while timers (bolt life, invulnerability) run in real time.
     // With 0, the fixed 60 Hz physics step catches up from the first frame. Spikes are still capped by fps.min (200 ms) and smoothing.
     fps: { panicMax: 0 },
-    scene: [TitleScene, MAP, HUDScene],
+    scene: MAP === ZonesScene ? [TitleScene, MAP, HUDScene, DuniaScene] : [TitleScene, MAP, HUDScene],   // Fasa 2: Dunia is the home of the five-zone adventure
   });
   const resize = () => game.scale.resize(Math.round(window.innerWidth * dpr()), Math.round(window.innerHeight * dpr()));
   window.addEventListener('resize', resize);

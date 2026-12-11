@@ -1,5 +1,6 @@
 // P2 screenshots for the owner's visual review: worked example, prerequisite label, Guardian fight, results card, later sections.
 // Objects are reached by placing the player (teleport); this is for looking, not a gameplay test. Usage: node tests/e2e/shots-p2.cjs OUTDIR
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const OUT = process.argv[2] || '.';
@@ -12,7 +13,7 @@ const VIEWS = [['phone-landscape-812x375', { width: 812, height: 375 }, true], [
     const ev = (fn, a) => page.evaluate(fn, a), shot = async n => page.screenshot({ path: `${OUT}/${name}-${n}.png` });
     const put = (x, y) => ev(([x, y]) => { const P = window.__arena.player; P.hp = 8; P.b.reset(x, y); P.b.setVelocity(0, 0); }, [x, y]);
     await page.goto(url); await ev(() => localStorage.clear()); await page.reload();
-    await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 60000 }); await page.waitForTimeout(1000);
+    await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 60000 }); await page.waitForTimeout(1000);
     // worked example: miss the gate question twice on one skill (re-arm the switch; test-only)
     const missOnce = async () => {
       await ev(() => { const s = window.__arena.switch1; s.lit = false; s.hit(1, 1, 'blast'); });

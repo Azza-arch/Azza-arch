@@ -1,6 +1,7 @@
 // M5 animations: title (logo drop, hero jumps in, clouds drift), zone card, run dust, water and fish, checkpoint flag and bell,
 // gem flying to the HUD, enemy warnings of at least 0.4 s. Run twice: normal motion, then ?rm=1 (reduce motion), where the
 // movement must be skipped while the game still works. Usage: node tests/e2e/m5-motion.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
@@ -26,7 +27,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
       ok(t0.word === 'none' && t0.mascot === 'none' && t0.clouds === 'none' && t0.mx === t1.mx, `${tag}title: no drop, no jump-in, clouds still`, JSON.stringify({ t0, t1 }));
     }
 
-    await page.click('[data-act=play]'); await until(() => window.__arena && window.__arena.player, null, 30000);
+    await enterGame(page); await until(() => window.__arena && window.__arena.player, null, 30000);
     await ev(() => { const a = window.__arena; window.__sfx = []; const f = a.sfx.bind(a); a.sfx = (n, v) => { window.__sfx.push(n); f(n, v); }; });
     ok(await until(() => { const c = document.getElementById('zone-card'); return c && c.classList.contains('is-in') && /Bahagian 1/.test(c.textContent) && /Pintu Akar/.test(c.textContent); }, null, 3000), `${tag}zone card: "Bahagian 1: Pintu Akar" at the start`);
     ok(await until(() => !document.getElementById('zone-card').classList.contains('is-in'), null, 3000), `${tag}zone card leaves after about 1.5 s`);

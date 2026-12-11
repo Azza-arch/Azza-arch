@@ -129,5 +129,5 @@ export class HUDScene extends Phaser.Scene {
     mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain() });
   }
   playAgain() { this.help && this.help.setVisible(true); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
-  toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('Arena'); this.scene.start('Title'); }
+  toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); const a = this.scene.get('Arena'), home = (a && a.homeScene) || 'Title', d = a && a.homeData ? a.homeData() : {}; this.scene.stop('Arena'); this.scene.start(home, d); }
 }

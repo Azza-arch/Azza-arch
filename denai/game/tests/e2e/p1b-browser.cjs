@@ -1,4 +1,5 @@
 // P1b in the browser: migration from seeded synthetic legacy keys, blocked storage notice, export. Usage: node tests/e2e/p1b-browser.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 let fails = 0; const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}${d ? '  (' + d + ')' : ''}`); if (!ok) fails++; };
@@ -33,7 +34,7 @@ let fails = 0; const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : '
     await page.goto(url); await page.waitForSelector('[data-act=play]', { timeout: 20000 });
     const note = await page.textContent('#notice').catch(() => null);
     check('blocked storage: visible notice', !!note && /disekat/.test(note), note || 'none');
-    await page.click('[data-act=play]'); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 20000 });
+    await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 20000 });
     check('blocked storage: the game still starts, no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   } finally { await browser.close(); srv.close(); }

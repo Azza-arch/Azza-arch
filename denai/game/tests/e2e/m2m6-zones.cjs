@@ -2,6 +2,7 @@
 // Like p2a-level.cjs this is a MECHANICS test: the player is placed next to each object, then the real game rules run.
 // Answers come from the content files and from the world items in zones.js, never from the page.
 // Usage: node tests/e2e/m2m6-zones.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const fs = require('fs'), path = require('path');
@@ -33,7 +34,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const profile = () => ev(() => JSON.parse(localStorage.getItem('denai-unified-v1') || '{}'));
 
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload(); await page.waitForSelector('[data-act=play]', { timeout: 30000 });
-  await page.click('[data-act=play]'); await until(() => window.__arena && window.__arena.player, null, 30000);
+  await enterGame(page); await until(() => window.__arena && window.__arena.player, null, 30000);
   const L = await ev(() => { const a = window.__arena; return { map: a.mapKey, w: a.cfg.w, parts: a.lay.parts.map(p => ({ kind: p.kind, id: p.id, x0: p.x0, x1: p.x1, y: p.y, zone: p.zone, bank: p.bank, wy: p.wy })), cx: a.lay.cx, zones: a.zoneList }; });
   ok(L.map === 'denai' && L.zones.length === 5, 'M2: the adventure opens on the five-zone map', L.zones.map(z => z[1]).join(', '));
   ok(await until(() => { const c = document.getElementById('zone-card'); return c && c.classList.contains('is-in') && /Zon 1/.test(c.textContent) && /Pinggir Hutan/.test(c.textContent); }, null, 3000), 'M2: zone card "Zon 1: Pinggir Hutan"');
@@ -200,7 +201,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const saved = (await profile()).adventure;
   ok(saved.denai.checkpoint && saved.denai.checkpoint.x === cp && ['gate1', 'pool', 'bridge', 'kstk', 'scale', 'fountain', 'key', 'balance'].every(n => saved.denai.checkpoint.run.solved.includes(n)) && saved.grove.checkpoint === null, 'save: own area (adventure.denai) with the solved puzzles; the Grove area is untouched', JSON.stringify(saved.denai.checkpoint.run));
   await page.reload(); const cont = await page.waitForSelector('[data-act=continue]', { timeout: 30000 }).catch(() => null);
-  ok(!!cont, 'title: SAMBUNG offered from the five-zone save'); if (cont) await cont.click(); else await page.click('[data-act=play]');
+  ok(!!cont, 'title: SAMBUNG offered from the five-zone save'); if (cont) await cont.click(); else await enterGame(page);
   await until(() => window.__arena && window.__arena.player, null, 30000); await page.waitForTimeout(600);
   const res = await ev(() => { const a = window.__arena; return { x: Math.round(a.player.b.center.x), gate1: a.gate1.isOpen, bridge: a.bridge.built, pool: a.gauge.solved, gate4: a.gate4.isOpen, drawbridge: a.drawbridge.down, scale: a.scaleBridge.built, key: a.keyGate.isOpen }; });
   ok(Math.abs(res.x - cp) < 60 && res.gate1 && res.bridge && res.pool && res.gate4 && res.drawbridge && res.scale && res.key, 'resume: back at the Zone 5 checkpoint with every solved puzzle still solved', JSON.stringify(res));
@@ -217,13 +218,16 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(card && card.title === 'Takhta Penjaga dipulihkan!' && card.puzzles === '8 / 8' && !card.keys, 'results: five-zone card with "Cabaran matematik 8 / 8"', JSON.stringify(card));
   const fin = (await profile()).adventure;
   ok(fin.denai.best && fin.denai.runs === 1 && fin.denai.checkpoint === null && !fin.grove.best, 'save: best run kept in adventure.denai only', JSON.stringify(fin.denai.best));
-  await page.click('[data-act=res-path]'); await page.waitForSelector('[data-act=progress]', { timeout: 8000 }).catch(() => null);
+  await page.click('[data-act=res-path]');
+  // Fasa 2: the five-zone map's home is Dunia; every door is done there, and its menu button leads to the title
+  ok(await until(() => window.__dunia && window.__dunia.scene.isActive() && window.__dunia.states && window.__dunia.states.every(x => x === 'done'), null, 15000), 'results: back to Dunia with every door done');
+  await page.click('.dunia-bar [data-act=menu]').catch(() => {}); await page.waitForSelector('[data-act=progress]', { timeout: 8000 }).catch(() => null);
   const pbtn = await page.$('[data-act=progress]');
   if (pbtn) { await pbtn.click(); ok(await until(() => !!document.querySelector('[data-adventure=denai]') && !!document.querySelector('[data-adventure="1"]'), null, 5000), 'Kemajuan saya: one card for the five-zone map and one for Lost Grove'); }
   else ok(false, 'Kemajuan saya button on the title');
 
   // ---- ?peta=grove still opens Lost Grove
-  await page.goto(url + '?peta=grove'); await page.waitForSelector('[data-act=play]', { timeout: 30000 }); await page.click('[data-act=play]');
+  await page.goto(url + '?peta=grove'); await page.waitForSelector('[data-act=play]', { timeout: 30000 }); await enterGame(page);
   ok(!(await page.$('[data-act=continue]')), '?peta=grove: no SAMBUNG (the Grove save area is empty)');
   await until(() => window.__arena && window.__arena.player, null, 30000);
   ok(await ev(() => window.__arena.mapKey === 'grove' && window.__arena.cfg.w === 11400), '?peta=grove: Lost Grove is still there');

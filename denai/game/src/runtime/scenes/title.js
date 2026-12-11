@@ -86,6 +86,8 @@ export class TitleScene extends Phaser.Scene {
     const cp = Hooks.progress.loadCheckpoint(Hooks.map);   // Phase 4: the save area of the map that will open
     const pass = hasPass(), now = Date.now(), es = energyLoad(), ev = energyLevel(es, now), next = untilNext(es, now);
     const go = fresh => { if (!pass && energyLevel(energyLoad(), Date.now()) < 1) { energyOut({ play: () => go(fresh), menu: () => {}, menuLabel: 'Kembali' }); return; } start(fresh); };
+    const dunia = Hooks.map === 'denai';   // Fasa 2: Main opens the Dunia meadow (its doors start each world); SAMBUNG still resumes directly
+    const toDunia = () => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Dunia'); };
     const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
       h('div', { class: 'splash' },
@@ -96,7 +98,7 @@ export class TitleScene extends Phaser.Scene {
             h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
             h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') })),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
-          h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => go(true) }, cp ? 'Mula dari awal' : [svg('play'), 'Main']),
+          h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => (dunia ? toDunia() : go(true)) }, dunia ? (cp ? 'Peta dunia' : [svg('play'), 'Main']) : cp ? 'Mula dari awal' : [svg('play'), 'Main']),
           h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),

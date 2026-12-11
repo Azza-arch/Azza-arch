@@ -40,7 +40,8 @@ export class GroveScene extends Phaser.Scene {
   get mapKey() { return 'grove'; }
   get L() { return LV; }
   get zoneList() { return ZONES; }
-  get zoneWord() { return 'Bahagian'; }   // key kept as 'Arena' so ported code that looks the scene up by name still works
+  get zoneWord() { return 'Bahagian'; }
+  get homeScene() { return 'Title'; }   // where Keluar goes (Fasa 2: the five-zone map goes back to Dunia)   // key kept as 'Arena' so ported code that looks the scene up by name still works
   preload() { GameAssets.load(this); }
 
   create(data) {
@@ -308,7 +309,7 @@ export class GroveScene extends Phaser.Scene {
   leavePause(kind) {
     if (!this.paused || this.leaving) return; this.leaving = true; this.unpauseClock();
     if (kind === 'restart') { this.restartRun(); return; }
-    window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('HUD'); this.scene.start('Title');
+    window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('HUD'); this.scene.start(this.homeScene, this.homeData ? this.homeData() : {});
   }
   // Energy: active play time empties the bar (the scene does not update while paused or while a question is open).
   // Play time is added up and taken from the stored bar once a second, so energy earned meanwhile (Hub practice in another

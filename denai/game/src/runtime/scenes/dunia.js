@@ -1,0 +1,187 @@
+// Fasa 2: "Dunia", the Denai home scene. A meadow the player walks along (the same character, controls and feel as the
+// adventure), with a door for each world. Walk to a door and press E / Enter, tap "Masuk", or tap the door itself.
+// Each world door stands on a strip of its own terrain set, so the meadow shows the five worlds before they are played.
+// Rules and storage: learn/dunia.js. Nothing here changes answers or mastery.
+import { W as VW, H as VH, R } from '../../config.js';
+import { GameAssets } from '../assets.js';
+import { Player } from '../player.js';
+import { UI } from '../ui.js';
+import { Hooks } from '../hooks.js';
+import { RM } from '../motion.js';
+import { STATIONS, SEGMENTS, PROPS_AT, groundY, W, G, SPAWN_X, stationAt, doors, nextDoor, zoneStart, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
+import { load as energyLoad, level as energyLevel } from '../../learn/energy.js';
+import { energyOut } from '../../ui/energy-dialog.js';
+import { hasPass } from '../../learn/shop.js';
+import { mount, S } from '../../ui/dom.js';
+import { cleanStore, applyShields, streak, localDate } from '/denai/teka/teka-logic.js';
+
+const ZOOM = 1.25;
+const tekaStreak = () => { try { const d = localDate(); return streak(applyShields(cleanStore(JSON.parse(localStorage.getItem('denai.teka.v1') || 'null'), d), d), d); } catch (e) { return 0; } };
+const hubDue = () => {   // Ulang kaji items due today (the Learning Hub's record; read only)
+  try {
+    const s = JSON.parse(localStorage.getItem('denai-hub-progress-v1') || 'null'), ev = s && Array.isArray(s.events) ? s.events : [];
+    const first = new Map(); ev.filter(e => e && e.t === 'attempt' && e.try === 1).forEach(e => { const k = e.q; (first.get(k) || first.set(k, []).get(k)).push(e); });
+    const day = iso => Math.floor(new Date(iso).getTime() / 864e5), now = Math.floor(Date.now() / 864e5), steps = [1, 3, 7];
+    let due = 0;
+    first.forEach(list => { let miss = -1; list.forEach((e, i) => { if (!e.ok) miss = i; }); if (miss < 0) return; let st = 0, last = day(list[miss].at); list.slice(miss + 1).forEach(e => { if (st < 3 && day(e.at) - last >= steps[st]) { st++; last = day(e.at); } }); if (st < 3 && last + steps[st] <= now) due++; });
+    return due;
+  } catch (e) { return 0; }
+};
+
+export class DuniaScene extends Phaser.Scene {
+  constructor() { super('Dunia'); }
+  preload() { GameAssets.load(this); }
+
+  create(data = {}) {
+    this.cfg = { deathY: 2000 }; this.done = false; this.frozen = false; this.targets = []; this.leaving = false; this.here = null;
+    this.projectiles = { shoot() {} };   // no shooting on the home meadow
+    this.fx = GameAssets.emitters(this);
+    this.physics.world.setBounds(0, -600, W, 1400); this.physics.world.gravity.y = 0;
+    this.cameras.main.setBackgroundColor('#c3e3ff');
+    const saved = Hooks.progress.loadCheckpoint('denai');
+    this.prog = duniaLoad(); this.states = doors(this.prog, saved ? saved.x : null); this.savedZone = saved ? STATIONS.find(s => s.kind === 'zone' && s.zone === zoneOfSaved(saved.x)) : null;
+    this.backdrop(); this.ground(); this.stations();
+    // spawn: in front of the door last entered, else the suggested one (door 1 on a first visit)
+    const nd = nextDoor(this.states), back = this.prog.last != null ? STATIONS.find(s => s.zone === this.prog.last) : null, target = STATIONS.find(s => s.zone === nd);
+    const sx = data.at != null ? data.at : back ? back.x - 50 : target ? target.x - 50 : SPAWN_X;   // right at the door: its prompt shows at once
+    this.checkpoint = { x: sx, y: groundY(sx) - 60 };
+    this.player = new Player(this, sx, groundY(sx) - 60);
+    this.physics.add.collider(this.player.zone, this.floor);
+    const cam = this.cameras.main; cam.setBounds(0, -400, W, 400 + G + 140).startFollow(this.player.zone, true, 0.14, 0.1).setFollowOffset(0, 60);
+    this.fit(); this.scale.on('resize', this.fitBound = () => this.fit());
+    this.events.once('shutdown', () => { this.scale.off('resize', this.fitBound); this.bar && this.bar.remove(); this.prompt && this.prompt.remove(); window.TOUCH_SHOW && window.TOUCH_SHOW(false); });
+    window.TOUCH_SHOW && window.TOUCH_SHOW(true);
+    this.input.keyboard.on('keydown-E', () => this.enterHere());
+    this.input.keyboard.on('keydown-ENTER', () => this.enterHere());
+    this.overlay();
+    window.__dunia = this;
+    // a world finished since the last visit: celebrate the door that just opened
+    const fresh = this.prog.done.filter(i => !(data.before || []).includes(i));
+    if (data.before && fresh.length && target) this.cheer(`${STATIONS.find(s => s.zone === fresh[fresh.length - 1]).name} siap! Pintu baharu terbuka.`, target);
+  }
+
+  fit() { this.cameras.main.setZoom(Math.min(this.scale.width / VW, this.scale.height / VH) * ZOOM); }
+  sfx(n, v = 0.5) { try { if (!this.sound.locked && this.cache.audio.exists('sfx_' + n)) this.sound.play('sfx_' + n, { volume: v }); } catch (e) { /* never break the loop */ } }
+  shake(i, d) { this.cameras.main.shake(d, i); }
+  hitstop() {}
+
+  backdrop() {   // Kenney's opaque sky, clouds and pale trees, drifting slower than the ground
+    // 256 apart at 257.5 wide: the copies overlap by a pixel and a half, so no hairline seams show while the camera scrolls
+    [[UI.smoothClouds(this), -40, -9, 0.15], ['background_fade_trees', 150, -8, 0.35]].forEach(([k, y, depth, f]) => {
+      for (let i = -2; i < Math.ceil((W * f + VW * 2) / 256) + 2; i++) this.add.image(i * 256, y, k).setOrigin(0).setScale(0.503).setDepth(depth).setScrollFactor(f, 1);
+    });
+    this.add.rectangle(-500, 100, W * 2, 200, 0xfbfdff).setOrigin(0).setDepth(-10).setScrollFactor(0.15, 1);
+  }
+
+  ground() {   // stepped ground: each segment is one run of its terrain set; the side of a higher step shows its edge tiles
+    const T = 64;
+    this.floor = this.physics.add.staticGroup();
+    SEGMENTS.forEach((g, gi) => {
+      const top = G - g.h * T, prev = SEGMENTS[gi - 1], next = SEGMENTS[gi + 1];
+      for (let x = g.x0; x < g.x1; x += T) {
+        const set = g.set, first = x === g.x0 && prev && prev.h < g.h, last = x + T >= g.x1 && next && next.h < g.h;
+        const side = first ? '_left' : last ? '_right' : '';
+        this.add.image(x - 0.64, top - 0.64, 'tiles', `terrain_${set}_block_top${side}`).setOrigin(0).setScale(R * 1.02).setDepth(1);
+        for (let y = top + T; y < G + 4 * T; y += T) this.add.image(x - 0.64, y - 0.64, 'tiles', `terrain_${set}_block_${side ? side.slice(1) : 'center'}`).setOrigin(0).setScale(R * 1.02).setDepth(1);
+      }
+      const r = this.add.rectangle((g.x0 + g.x1) / 2, top + 300, g.x1 - g.x0, 600); this.floor.add(r);
+    });
+    // dressing between the stations (never in front of a door)
+    PROPS_AT.forEach(({ x, frame }, i) => this.add.image(x, groundY(x), 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2).setFlipX(i % 2 === 1));
+    this.add.image(SPAWN_X - 70, groundY(SPAWN_X - 70), 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(R).setDepth(2);
+  }
+
+  label(x, y, text, size, color = '#ffffff', depth = 6) {
+    return this.add.text(x, y, text, { fontFamily: '"Baloo 2", system-ui, sans-serif', fontSize: size + 'px', fontStyle: '800', color, stroke: '#233B2C', strokeThickness: Math.min(8, Math.max(4, size / 6)), align: 'center' }).setOrigin(0.5, 1).setResolution(2).setDepth(depth);
+  }
+
+  stations() {
+    this.objs = {};
+    const due = hubDue(), sk = tekaStreak();
+    STATIONS.forEach(s => {
+      const o = this.objs[s.id] = { s, parts: [] };
+      if (s.kind === 'zone') {
+        const st = this.states[s.zone], locked = st === 'locked';
+        const gy = groundY(s.x);
+        const door = this.add.image(s.x, gy, 'tiles', locked ? 'door_closed' : 'door_open').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+        const top = this.add.image(s.x, gy - 79, 'tiles', locked ? 'door_closed_top' : 'door_open_top').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+        // one big number over the door (the name shows when the player stands there): white, grey when locked, gold when done
+        this.label(s.x, gy - 168, String(s.zone + 1), 56, locked ? '#C9D2CC' : st === 'done' ? '#FFCF3F' : '#ffffff', 5);
+        if (locked) this.add.image(s.x, gy - 46, 'tiles', 'lock_yellow').setOrigin(0.5, 0.5).setScale(R * 0.9).setDepth(4);
+        if (st === 'done') { const f = this.add.sprite(s.x + 62, gy, 'tiles', 'flag_green_a').setOrigin(0.5, 1).setScale(R).setDepth(3); this.time.addEvent({ delay: 300, loop: true, callback: () => f.setFrame(f.frame.name === 'flag_green_a' ? 'flag_green_b' : 'flag_green_a') }); }
+        if (st === 'open' && s.zone === nextDoor(this.states)) {   // the suggested door: a bouncing arrow over the number
+          const a = this.label(s.x, gy - 232, '▼', 30, '#FFCF3F', 6);
+          if (!RM()) this.tweens.add({ targets: a, y: a.y - 12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        }
+        if (this.savedZone && this.savedZone.zone === s.zone && st !== 'locked') this.label(s.x, gy - 96, 'Sambung', 14, '#FFE27A', 6);
+        door.setInteractive({ useHandCursor: !locked }).on('pointerdown', () => this.enter(s));
+        top.setInteractive({ useHandCursor: !locked }).on('pointerdown', () => this.enter(s));
+        o.locked = locked;
+      } else if (s.id === 'menara') {   // a brick tower with a door at its foot
+        for (let r = 0; r < 5; r++) for (let c = -1; c <= 1; c++) this.add.image(s.x + c * 64, G - 64 * r, 'tiles', r === 4 ? 'brick_grey' : 'bricks_grey').setOrigin(0.5, 1).setScale(R).setDepth(2.5);
+        this.add.image(s.x, G - 64 * 2.1, 'tiles', 'window').setOrigin(0.5, 1).setScale(R).setDepth(2.6);
+        this.add.image(s.x - 64, G - 320, 'tiles', 'flag_blue_a').setOrigin(0.5, 1).setScale(R).setDepth(2.6);
+        const d = this.add.image(s.x, G, 'tiles', 'door_open').setOrigin(0.5, 1).setScale(R).setDepth(3);
+        this.label(s.x, G - 330, 'Menara Add Math', 20); this.label(s.x, G - 306, 'Bab 1: Asas → KBAT', 14, '#FFE27A');
+        d.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
+      } else {   // a notice board: Teka harian (with the streak) or Ulang kaji (with the count due)
+        const b = this.add.image(s.x, groundY(s.x), 'tiles', 'sign').setOrigin(0.5, 1).setScale(R * 1.6).setDepth(3);
+        const n = s.id === 'teka' ? (sk ? `🔥 ${sk}` : '?') : due ? String(due) : '✓';
+        this.label(s.x, G - 50, n, 24, s.id === 'teka' ? '#FFCF3F' : due ? '#FF8A6B' : '#B8E986', 5);
+        this.label(s.x, G - 112, s.name, 20); this.label(s.x, G - 90, s.id === 'teka' ? 'Teka-teki hari ini' : due ? `${due} soalan menunggu` : 'Tiada yang menunggu', 14, '#FFE27A');
+        b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
+      }
+    });
+  }
+
+  // ---- the DOM overlay: a small top bar and the "Masuk" prompt at the bottom ----
+  overlay() {
+    this.bar = document.createElement('header'); this.bar.className = 'dunia-bar'; this.bar.dataset.screen = 'dunia';
+    this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>
+      <span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`;   // owner: no streak/permata/tenaga chips here (no use on this screen)
+    this.bar.querySelector('[data-act=menu]').addEventListener('click', () => this.scene.start('Title'));
+    this.prompt = document.createElement('div'); this.prompt.className = 'dunia-prompt'; this.prompt.hidden = true; this.prompt.setAttribute('role', 'status');
+    document.body.append(this.bar, this.prompt);
+    this.here = null;
+  }
+  showPrompt(s) {
+    if (s === this.here) return; this.here = s; const p = this.prompt;
+    if (!s) { p.hidden = true; p.innerHTML = ''; return; }
+    const o = this.objs[s.id], st = s.kind === 'zone' ? this.states[s.zone] : 'open';
+    p.innerHTML = ''; p.hidden = false; p.dataset.station = s.id;
+    const t = document.createElement('div'); t.className = 'dunia-prompt__t';
+    t.innerHTML = `<b></b><small></small>`; t.querySelector('b').textContent = s.kind === 'zone' ? `Dunia ${s.zone + 1}: ${s.name}` : s.name;
+    t.querySelector('small').textContent = o.locked ? `Siapkan ${STATIONS.find(x => x.zone === s.zone - 1).name} dulu.` : s.sub + (st === 'done' ? ' · siap ✓' : '');
+    p.append(t);
+    if (!o.locked) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dunia-go'; b.dataset.act = 'masuk'; b.textContent = s.kind === 'zone' ? (this.savedZone && this.savedZone.zone === s.zone ? 'Sambung' : 'Masuk') : 'Buka'; b.addEventListener('click', () => this.enter(s)); p.append(b); }
+  }
+  enterHere() { if (this.here) this.enter(this.here); }
+
+  enter(s) {
+    if (this.leaving) return;
+    if (s.kind === 'link') { this.leaving = true; location.href = s.href; return; }
+    if (this.objs[s.id].locked) { this.cheer(`Siapkan ${STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`, s); return; }
+    if (!hasPass() && energyLevel(energyLoad(), Date.now()) < 1) { mount(this); energyOut({ play: () => this.enter(s), menu: () => { if (S.root) S.root.hidden = true; }, menuLabel: 'Kembali' }); return; }
+    this.leaving = true;
+    duniaUpdate(p => ({ ...p, last: s.zone }));
+    const saved = Hooks.progress.loadCheckpoint('denai');
+    const resume = saved && zoneOfSaved(saved.x) === s.zone;
+    if (!resume) { const cp = zoneStart(s.zone); if (cp) Hooks.progress.saveCheckpoint(cp, 'denai'); else Hooks.progress.clearCheckpoint('denai'); }
+    this.sfx('magic', 0.5);
+    const go = () => this.scene.start('Arena', { fresh: false, fromDunia: true, before: [...this.prog.done] });
+    if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); }
+  }
+
+  cheer(text, s) {
+    const t = this.label(s.x, groundY(s.x) - 262, text, 18, '#ffffff', 8).setBackgroundColor('#233B2C').setPadding(10, 6, 10, 6);
+    this.tweens.add({ targets: t, y: t.y - 20, alpha: 0, delay: 1800, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  update(time, delta) {
+    if (!this.player) return;
+    this.player.update(time, delta);
+    this.showPrompt(stationAt(this.player.b.center.x));
+  }
+}
+
+function zoneOfSaved(x) { return [0, 2432, 3840, 5376, 7232].reduce((z, x0, i) => (x >= x0 ? i : z), 0); }

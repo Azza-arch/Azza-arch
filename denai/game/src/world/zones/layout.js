@@ -42,3 +42,12 @@ export const ZLV = { w: LAY.w, G: 412, gemTotal: 16, checkpoints: LAY.cps.map(c 
 export const ZZONES = LAY.zones;
 export const PUZZLES = ['gate1', 'pool', 'bridge', 'kstk', 'scale', 'fountain', 'key', 'balance'];
 
+
+// Owner rule (Dec 2026): one ground type per world, and only that ground's own props on it (never a bush on purple ground).
+export const PROPS = {
+  grass: ['bush', 'grass', 'mushroom_red'],
+  dirt: ['rock', 'fence_broken', 'mushroom_brown'],
+  sand: ['cactus', 'rock', 'cactus'],
+  purple: ['grass_purple', 'rock', 'grass_purple'],
+  stone: ['rock', 'rock', 'rock'],
+};

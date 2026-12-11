@@ -2,6 +2,7 @@
 // through the parent gate (hold 3 s), "Bayaran belum dibuka" outside test mode (nothing granted), test mode grants the
 // pass, the character and trail reach the player, DENAI Penuh stops the energy drain, and finishing a level adds permata.
 // Usage: node tests/e2e/shop.cjs
+const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
@@ -50,7 +51,7 @@ const KEY = 'denai.shop.v1';
 
   // in the game
   await p.evaluate(() => localStorage.setItem('denai.energy.v1', JSON.stringify({ units: 0, at: Date.now(), correct: 0 })));
-  await p.click('[data-act=play]'); await p.waitForFunction(() => window.__arena && window.__arena.missions, null, { timeout: 20000 }); await p.waitForTimeout(1500);
+  await enterGame(p); await p.waitForFunction(() => window.__arena && window.__arena.missions, null, { timeout: 20000 }); await p.waitForTimeout(1500);
   const g = await p.evaluate(() => { const a = window.__arena, P = a.player; return { who: P.who, frame: P.spr.frame.name, trail: !!P.trail, pass: a.pass, inf: a.registry.get('energy') === Infinity, dlg: !!document.querySelector('[data-energy]') }; });
   ok(g.who === 'yellow' && /^character_yellow_/.test(g.frame) && g.trail, 'the player is the yellow character and has the trail', JSON.stringify(g));
   ok(g.pass && g.inf && !g.dlg, 'pass: empty stored energy does not stop the game; the HUD shows it as unlimited');
