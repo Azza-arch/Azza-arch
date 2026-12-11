@@ -14,6 +14,7 @@ const PAGES = {
   nota: () => import('./pages/note.js'),
   belajar: () => import('./pages/lesson.js'), // #/belajar/<id>/<sub>: interactive card lesson (js/lessons)
   latihan: () => import('./pages/exercise.js'),
+  laluan: () => import('./pages/path.js'),         // #/laluan/<ch>[/<unit>]: path of short units, Asas → KBAT
   main: () => import('./pages/game.js'),
   kemajuan: () => import('./pages/progress.js'),
   tetapan: () => import('./pages/setup.js'),       // Persediaan: form, school chapter, SPM date

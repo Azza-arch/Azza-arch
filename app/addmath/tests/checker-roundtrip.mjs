@@ -45,7 +45,7 @@ function trySpec(spec, id) {
 
 for (const [ch, load] of Object.entries(NOTE_MODULES)) {
   const { CHAPTER } = await load();
-  for (const q of CHAPTER.questions || []) {
+  for (const q of [...(CHAPTER.questions || []), ...(CHAPTER.laluan || [])]) {
     if (q.type === 'structured') q.parts.forEach((p, k) => trySpec(p, `${q.id}(${'abcdef'[k]})`));
     else trySpec(q, q.id);
   }

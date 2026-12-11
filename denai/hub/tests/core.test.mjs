@@ -7,6 +7,7 @@ import { outcomes, levelFor, evidence, poolOf, bySp } from '../js/core/mastery.j
 import { pickSet, mulberry32 } from '../js/core/practice.js';
 import { reviewSchedule, weakTopics } from '../js/core/review.js';
 import { sanitizeProfile, daysToSpm } from '../js/core/profile.js';
+import { buildPath, chunk, tierOf, pathProgress, crowns, nextUnit, pathXp, streak, newSetId, unitOfSet } from '../js/core/path.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`  ✓ ${name}`); };
@@ -171,5 +172,57 @@ test('days to SPM counts local calendar days and hides past dates', () => {
   assert.equal(daysToSpm({ spm: '2026-12-01' }, new Date(2026, 11, 9)), null);
   assert.equal(daysToSpm(null), null);
 });
+
+console.log('laluan (path)');
+{
+  const subs = [{ id: '1.1', title: 'Fungsi' }, { id: '1.2', title: 'Gubahan' }];
+  const Q = (id, sub, difficulty, extra = {}) => ({ id, subtopic: sub, difficulty, type: 'numeric', ...extra });
+  const qs = [
+    Q('a', '1.1', 'mudah'), Q('b', '1.1', 'mudah'), Q('c', '1.2', 'mudah'), Q('d', '1.1', 'sederhana'), Q('e', '1.2', 'mencabar'),
+    Q('f', '1.1', 'mencabar'), Q('g', '1.2', 'mencabar', { tier: 'kbat' }), Q('w', '1.1', 'mudah', { type: 'structured' }), Q('z', '9.9', 'mudah'),
+  ];
+  const path = buildPath(subs, qs);
+  test('tiers: asas/sederhana per subtopic, mahir and kbat mixed; written and foreign questions left out', () => {
+    assert.deepEqual(path.tiers.map((t) => t.units.map((u) => `${u.id}:${u.qids.join('')}`)), [['a1:ab', 'a2:c'], ['s1:d'], ['m1:fe'], ['k1:g']]);
+    assert.equal(tierOf(qs[6]), 'kbat'); assert.equal(tierOf(qs[4]), 'mahir');
+  });
+  test('chunk keeps about five per unit', () => {
+    assert.deepEqual(chunk([1, 2, 3, 4, 5, 6]).map((c) => c.length), [6]);
+    assert.deepEqual(chunk([...Array(10).keys()]).map((c) => c.length), [5, 5]);
+    assert.deepEqual(chunk([...Array(12).keys()]).map((c) => c.length), [6, 6]);
+  });
+  const done = (unit, right, total, at = day(3)) => ({ ...setDone({ ch: 't4-1', sub: '1.1', set: newSetId(unit, () => 0.5, 1e12), total, first: 0, right }), at });
+  test('only the first unit is open at the start; passing (≥80%) opens the next', () => {
+    let p = pathProgress(path, [], 't4-1');
+    assert.deepEqual(path.units.map((u) => p[u.id].open), [true, false, false, false, false]);
+    assert.equal(nextUnit(path, p).id, 'a1');
+    p = pathProgress(path, [done('a1', 3, 5)], 't4-1');
+    assert.equal(p.a1.passed, false); assert.equal(p.a2.open, false);
+    p = pathProgress(path, [done('a1', 3, 5), done('a1', 4, 5)], 't4-1');
+    assert.equal(p.a1.passed, true); assert.equal(p.a1.best, 0.8); assert.equal(p.a1.done, 2); assert.equal(p.a2.open, true);
+    assert.equal(nextUnit(path, p).id, 'a2');
+  });
+  test('crowns need every unit of the tier; other chapters and plain practice sets do not count', () => {
+    const ev = [done('a1', 5, 5), done('a2', 1, 1), { ...done('s1', 1, 1), ch: 't4-2' }, { ...setDone({ ch: 't4-1', sub: '1.1', set: 's123', total: 5, first: 5, right: 5 }), at: day(3) }];
+    const p = pathProgress(path, ev, 't4-1'), cr = crowns(path, p);
+    assert.equal(cr.asas, true); assert.equal(cr.sederhana, false); assert.equal(p.s1.done, 0);
+  });
+  test('set ids round-trip to the unit and pass the event sanitiser', () => {
+    const s = newSetId('m1'); assert.equal(unitOfSet(s), 'm1'); assert.equal(unitOfSet('s1abc'), null);
+    assert.ok(sanitizeEvent(setDone({ ch: 't4-1', sub: '1.1', set: s, total: 5, first: 4, right: 5 })));
+  });
+  test('XP: 10 first try, 5 second try, path sets only', () => {
+    const qq = q('t4-1.1-21');
+    const ev = [A(qq, 'L-a1-x', 1, true, day(1)), A(qq, 'L-a1-y', 1, false, day(1)), A(qq, 'L-a1-y', 2, true, day(1)), A(qq, 's-plain', 1, true, day(1))];
+    assert.equal(pathXp(ev, 't4-1'), 15); assert.equal(pathXp(ev, 't4-2'), 0);
+  });
+  test('streak counts consecutive local days and survives until the day after', () => {
+    const at = (d) => new Date(2026, 10, d, 10).toISOString();
+    const ev = [3, 4, 5].map((d) => A(q('x'), 's', 1, true, at(d)));
+    assert.deepEqual(streak(ev, new Date(2026, 10, 5, 20)), { days: 3, today: true });
+    assert.deepEqual(streak(ev, new Date(2026, 10, 6, 9)), { days: 3, today: false });
+    assert.deepEqual(streak(ev, new Date(2026, 10, 7, 9)), { days: 0, today: false });
+  });
+}
 
 console.log(`\n${n} core tests passed`);

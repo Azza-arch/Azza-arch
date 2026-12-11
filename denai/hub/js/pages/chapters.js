@@ -143,6 +143,7 @@ async function overview(id) {
     </header>
     <ol class="path path-sub" aria-label="Laluan subtopik Bab ${c.number}">${ch.subtopics.map(node).join('')}</ol>
     <section class="path-extra" aria-label="Ulang kaji bab">
+      ${ch.hasPath ? `<a class="row-link row-laluan" href="#/laluan/${id}">${icon('flag')}<span><b>Laluan Bab ${c.number}: Asas → KBAT</b><small>Unit pendek 3 hingga 5 minit, buka tahap demi tahap, kumpul XP dan streak</small></span>${icon('right')}</a>` : ''}
       <a class="row-link" href="#/bab/${id}/ulang-kaji">${icon('list')}<span><b>Ulang kaji Bab ${c.number}</b><small>Semua rumus, perkara penting dan kesilapan lazim dalam satu halaman</small></span>${icon('right')}</a>
     </section>
   </div>`;

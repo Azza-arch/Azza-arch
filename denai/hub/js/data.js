@@ -115,7 +115,9 @@ export async function loadChapter(id) {
   if (!raw) return null;
   const subtopics = raw.subtopics.filter((s) => visibleStatus(s.status));
   const questions = (raw.questions || []).filter((q) => visibleStatus(q.status));
-  const out = { meta, intro: raw.intro || '', subtopics, questions };
+  // Laluan (path) questions: extra auto-checked questions with their own status (review until the owner approves).
+  const laluan = (raw.laluan || []).filter((q) => visibleStatus(q.status));
+  const out = { meta, intro: raw.intro || '', subtopics, questions, laluan, laluanAwas: raw.laluanAwas || {}, hasPath: !!raw.laluan };
   cache.set(id, out);
   return out;
 }

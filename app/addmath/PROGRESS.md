@@ -31,6 +31,15 @@ Last updated: 2026-11-23. Read this first in any new session.
 | T5-7 | Pengaturcaraan Linear (elektif) | ✓ | ✓ (2/2 SP) | ✓ | review | Ditulis 2026-11-23. 2 subtopik, 8 contoh, 2 visual (rantau tersaur, garis objektif), 18 soalan; 6 item perlu semakan manusia. DSKP disahkan (PDF 142). Optimum disemak dengan penghitungan bucu + carian grid, atau carian semua titik integer. |
 | T5-8 | Kinematik Gerakan Linear (elektif) | ✓ | ✓ (8/8 SP) | ✓ | review | Ditulis 2026-11-23. 4 subtopik, 15 contoh, 4 visual, 31 soalan; 7 item perlu semakan manusia. DSKP disahkan (PDF 146–148; rajah 8.2.1 dibaca daripada imej halaman). 8.1.2 hanya fungsi sesaran linear/kuadratik. Jawapan dibina semula secara berangka (RK4, beza terhingga, jumlah \|Δs\|). |
 
+## Laluan (Learning Hub path, Asas → KBAT) — started 2026-12-11
+Owner decisions (2026-12-11): tiers named **Asas / Sederhana / Mahir / KBAT**; a **new mode** beside the notes (not a replacement); start with **Bab 1**.
+- Route `#/laluan/<ch>` (map) and `#/laluan/<ch>/<unit>` (play); code in `denai/hub/js/core/path.js` (pure, unit-tested) and `denai/hub/js/pages/path.js`. Linked from the chapter page when the chapter file has a `laluan` field.
+- Tiers come from the question data: mudah → Asas, sederhana → Sederhana, mencabar → Mahir, `tier: 'kbat'` → KBAT. Asas/Sederhana: one unit per subtopic; Mahir/KBAT: mixed units of about 5. Pass ≥ 80% opens the next unit; crowns per tier; XP 10/5; streak from any answered question. All derived from the existing learning events.
+- After a wrong try the "Awas" card shows the subtopic's matching common mistake (`awas` on Laluan questions, `AWAS_BANK` for bank questions).
+- Bab 1 extra questions: `src/content/notes/t4-1/laluan.js`, 23 questions (9 Asas, 4 Sederhana, 4 Mahir, 6 KBAT), **status `review`**: visible only with `?semak=1` until the owner checks the maths and publishes them. Checked by validate-notes and checker-roundtrip like the bank.
+- Tests: `node denai/hub/tests/core.test.mjs` (path rules), `node denai/hub/tests/path-smoke.cjs` (browser).
+- Next: owner review of the 23 questions; shorten the Bab 1 "Faham" lessons to the 6-card template (research doc); Bab 2 path.
+
 ## V3 (student-first) redesign — branch `claude/addmath-v3`
 Three modes per chapter: **Fahami** (`#/nota/<ch>/<sk>`: idea utama + bila guna → rumus → satu visual → cara menyelesaikan → satu contoh → satu kesilapan → bahagian pilihan yang boleh dibuka), **Ulang Kaji** (`#/ulangkaji/<ch>`: rumus, bila guna, langkah, kesilapan; carian + lompat), **Latihan** (`#/latihan/<ch>[/<sk>]`: tapis tahap Asas/Sederhana/Cabaran dan subtopik, pilih soalan terus, jawapan + penyelesaian + pautan konsep selepas semak).
 V3 text lives in `src/content/notes/v3/<ch>.js` (lead, idea, when, steps, example/visual/mistake indices) and is merged by `loadChapterNotes`; verified notes, questions and answers are untouched. Validator: every subtopic of a chapter with a V3 file must have all fields and valid indices; chapters without V3 get a warning and a fallback page.

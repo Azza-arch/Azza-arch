@@ -282,6 +282,21 @@ for (const [chapterId, load] of Object.entries(NOTE_MODULES)) {
     }
   }
   for (const q of qs) { const sub = CHAPTER.subtopics.find((x) => x.id === q.subtopic); if (!sub) err(q.id, `subtopic ${q.subtopic} does not exist`); else if (!(q.sp || []).some((sp) => sub.sp.includes(sp))) err(q.id, `none of its SP tags (${q.sp}) is taught in subtopic ${q.subtopic}`); if (q.status !== CHAPTER.status) err(q.id, `question status ${q.status} differs from chapter status ${CHAPTER.status}`); if (q.chapter !== chapterId) err(q.id, `chapter field ${q.chapter} ≠ ${chapterId}`); if (!new RegExp(`^${chapterId}\\.${String(q.subtopic).split('.')[1]}-\\d{2}$`).test(q.id)) err(q.id, `id does not follow ${chapterId}.${String(q.subtopic).split('.')[1]}-NN`); }
+  // Laluan (Hub path) questions: same answer checks as the bank; their own status (review until the owner approves).
+  const lq = CHAPTER.laluan || [];
+  const allIds = [...ids, ...lq.map((q) => q.id)]; if (new Set(allIds).size !== allIds.length) err(chapterId, 'laluan question id repeats a bank id');
+  for (const q of lq) {
+    checkQuestion(q, chapterId);
+    const sub = CHAPTER.subtopics.find((x) => x.id === q.subtopic);
+    if (!sub) err(q.id, `subtopic ${q.subtopic} does not exist`); else if (!(q.sp || []).some((sp) => sub.sp.includes(sp))) err(q.id, `none of its SP tags (${q.sp}) is taught in subtopic ${q.subtopic}`);
+    if (q.chapter !== chapterId) err(q.id, `chapter field ${q.chapter} ≠ ${chapterId}`);
+    if (!new RegExp(`^${chapterId}\\.${String(q.subtopic).split('.')[1]}-\\d{2}$`).test(q.id)) err(q.id, `id does not follow ${chapterId}.${String(q.subtopic).split('.')[1]}-NN`);
+    if (!['mcq', 'numeric', 'expression'].includes(q.type)) err(q.id, 'laluan questions must be auto-checkable (mcq, numeric, expression)');
+    if (q.tier !== undefined && q.tier !== 'kbat') err(q.id, `bad tier ${q.tier}`);
+    if (q.tier === 'kbat' && q.difficulty !== 'mencabar') err(q.id, 'a KBAT question keeps difficulty mencabar');
+    if (q.awas !== undefined) { const m = sub?.sections.filter((s) => s.kind === 'mistakes').flatMap((s) => s.items) || []; if (!(Number.isInteger(q.awas) && q.awas >= 0 && q.awas < m.length)) err(q.id, `awas ${q.awas} is not a mistake of ${q.subtopic}`); }
+  }
+  for (const [qid, k] of Object.entries(CHAPTER.laluanAwas || {})) { const q = qs.find((x) => x.id === qid); const m = q && CHAPTER.subtopics.find((x) => x.id === q.subtopic)?.sections.filter((s) => s.kind === 'mistakes').flatMap((s) => s.items); if (!q) err(chapterId, `laluanAwas names unknown question ${qid}`); else if (!(Number.isInteger(k) && k >= 0 && k < m.length)) err(qid, `laluanAwas ${k} is not a mistake of ${q.subtopic}`); }
   const nEx = CHAPTER.subtopics.reduce((n, s) => n + s.sections.filter((x) => x.kind === 'examples').reduce((m, x) => m + x.items.length, 0), 0);
   const nVis = CHAPTER.subtopics.reduce((n, s) => n + s.sections.filter((x) => x.kind === 'visual').length, 0);
   chapterRows.push({ chapterId, title: meta.title, status: CHAPTER.status, subs: CHAPTER.subtopics.length, nEx, nVis, nQ: qs.length, coverage });

@@ -2,7 +2,7 @@
 
 Bab dengan fail nota: 18 daripada 18.
 
-**Ralat: 0 · Amaran: 0 · Perlu semakan manusia: 106**
+**Ralat: 0 · Amaran: 0 · Perlu semakan manusia: 108**
 
 ## t4-1 Fungsi (status: published)
 
@@ -312,6 +312,8 @@ Bab dengan fail nota: 18 daripada 18.
 - t4-1.1-10 (penaakulan) — Hana berkata: "Persamaan \(|x + 1| = -3\) mempunyai penyelesaian \(x = -4\) atau \(x = 2\)." Adakah Hana betul
 - t4-1.2-09(c) (penaakulan) — Tunjukkan bahawa \(fg(x) - gf(x)\) sentiasa sama bagi semua harga \(x\), dan terangkan susunan yang lebih jima
 - t4-1.3-10 (penaakulan) — Titik \((2, 7)\) berada pada graf fungsi satu kepada satu \(f\). Nyatakan satu titik pada graf \(f^{-1}\) dan 
+- t4-1.1-23 (objektif) — Bagi fungsi \(f : 2 \mapsto 7\), apakah imej?
+- t4-1.2-23 (objektif) — Apakah maksud \(fg(x)\)?
 - t4-2.1-09 (penaakulan) — Amir menyelesaikan \(x^2 = 3x\) dengan membahagi kedua-dua belah dengan \(x\), lalu mendapat \(x = 3\). Apakah
 - t4-2.2-09 (penaakulan) — Tinggi sebiji bola ialah \(h(t) = -5t^2 + 12t + 1\) meter. Tanpa menyelesaikan persamaan, tunjukkan bahawa bol
 - t4-2.3-06 (objektif) — Pernyataan manakah benar tentang graf \(y = -x^2 + 4x - 7\)?
