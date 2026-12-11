@@ -11,7 +11,7 @@ const SKILL_WORD = { 'NUM.RAT.OP': 'Nombor nisbah', 'NUM.HCF.LCM': 'Faktor dan g
 export const W = 3400, G = 412, SPAWN_X = 150;
 /** Every station along the meadow, left to right. */
 export const STATIONS = [
-  { id: 'teka', kind: 'link', x: 420, set: 'grass', name: 'Teka harian', sub: 'Satu teka-teki sehari', href: '/denai/teka/' },
+  { id: 'teka', kind: 'link', x: 420, set: 'grass', name: 'Teka harian', sub: 'Satu teka-teki sehari', href: '/denai/teka/?dari=dunia' },
   ...ZONE_SPEC.map((z, i) => ({ id: 'z' + i, kind: 'zone', zone: i, x: 800 + i * 380, name: z.name, sub: SKILL_WORD[z.skill] || '', color: z.color, set: z.set })),
   { id: 'menara', kind: 'link', x: 2780, set: 'stone', name: 'Menara Add Math', sub: 'Laluan Bab 1: Asas hingga KBAT', href: '/denai/hub/#/laluan/t4-1' },
   { id: 'ulang', kind: 'link', x: 3120, set: 'stone', name: 'Ulang kaji', sub: 'Soalan yang pernah salah', href: '/denai/hub/#/ulang-kaji' },
