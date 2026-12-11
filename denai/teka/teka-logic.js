@@ -1,7 +1,8 @@
-// Fasa 1 Denai: "Teka harian", one number-machine puzzle a day, the same for everyone (riset: Wordle's one daily puzzle and
-// spoiler-free share grid). Pure rules, no DOM.
-// The machine follows a hidden rule  x -> a*x + b. The player sees one example; each try is a guess of a and b, and each wrong
-// try shows one more example. Each box gets a colour: hijau (right), kuning (1 away), kelabu (further), with an arrow.
+// Teka harian: one number-machine puzzle a day, the same for everyone (riset: Wordle's one daily puzzle and spoiler-free share
+// grid). Pure rules, no DOM.
+// The machine follows a hidden rule  x -> a*x + b. The player sees one example, then has 5 steps (langkah). A step is either
+// a feed (suap: put any number in and see what comes out) or a guess of a and b ("Saya tahu!"). A wrong guess colours each box:
+// hijau (right), kuning (1 away), kelabu (further), with an arrow. Fewer steps = a better score. The last step must be a guess.
 // Streak: days in a row with the puzzle finished (won or not). A perisai (shield) bought with permata covers one missed day.
 
 export const TRIES = 5;
@@ -32,41 +33,53 @@ export function puzzle(day) {
   return { no, day, a, b, xs, level: hard ? 'Mencabar' : mid ? 'Sederhana' : 'Mudah' };
 }
 export const out = (p, x) => p.a * x + p.b;
-/** Examples shown after `tries` tries (one at the start, one more after each wrong try). */
-export const examples = (p, tries) => p.xs.slice(0, Math.min(TRIES, tries + 1)).map(x => ({ x, y: out(p, x) }));
 
 /** Colour of one box: g (right), y (1 away), x (further); `dir`: 'up' when the answer is bigger, 'down' when smaller. */
 export const mark = (guess, answer) => ({ c: guess === answer ? 'g' : Math.abs(guess - answer) === 1 ? 'y' : 'x', dir: guess === answer ? '' : answer > guess ? 'up' : 'down' });
 export const check = (p, g) => { const ma = mark(g.a, p.a), mb = mark(g.b, p.b); return { a: ma, b: mb, win: ma.c === 'g' && mb.c === 'g' }; };
-/** Does a guess fit every example shown? (shown as a gentle note; any guess is still allowed) */
-export const fits = (p, g, tries) => examples(p, tries).every(e => g.a * e.x + g.b === e.y);
 
-// ---------- one day's play ----------
-export const blankDay = () => ({ guesses: [], done: false, won: false });
-export function play(p, d, g) {
-  if (d.done) return d;
-  const guesses = [...d.guesses, { a: g.a, b: g.b }], win = check(p, g).win;
-  return { guesses, done: win || guesses.length >= TRIES, won: win };
+// ---------- one day's play: a list of steps, { x } (a feed) or { a, b } (a guess) ----------
+export const FEED_MIN = -20, FEED_MAX = 20;
+export const isFeed = m => m && Object.prototype.hasOwnProperty.call(m, 'x');
+export const blankDay = () => ({ moves: [], done: false, won: false });
+/** What the machine has shown: the free example, then every number fed, in order. */
+export const seen = (p, d) => [p.xs[0], ...d.moves.filter(isFeed).map(m => m.x)].map(x => ({ x, y: out(p, x) }));
+/** Why a number cannot be fed now ('' when it can): done, range, seen (shown already), last (the last step is a guess). */
+export function cannotFeed(p, d, x) {
+  if (d.done) return 'done';
+  if (!Number.isInteger(x) || x < FEED_MIN || x > FEED_MAX) return 'range';
+  if (seen(p, d).some(e => e.x === x)) return 'seen';
+  if (d.moves.length >= TRIES - 1) return 'last';
+  return '';
 }
+export const feed = (p, d, x) => (cannotFeed(p, d, x) ? d : { ...d, moves: [...d.moves, { x }] });
+export function play(p, d, g) {
+  if (d.done || !Number.isInteger(g.a) || !Number.isInteger(g.b)) return d;
+  const moves = [...d.moves, { a: g.a, b: g.b }], win = check(p, g).win;
+  return { moves, done: win || moves.length >= TRIES, won: win };
+}
+/** Does a guess fit every example shown? (shown as a gentle note; any guess is still allowed) */
+export const fits = (p, g, d) => seen(p, d).every(e => g.a * e.x + g.b === e.y);
+export const stepsLeft = d => TRIES - d.moves.length;
 
 // ---------- the share grid (no answers in it) ----------
 const SQ = { g: '🟩', y: '🟨', x: '⬛' };
 export function shareText(p, d) {
-  const rows = d.guesses.map(g => { const c = check(p, g); return SQ[c.a.c] + SQ[c.b.c]; });
-  return `DENAI Teka #${p.no} ${d.won ? d.guesses.length : 'X'}/${TRIES}\n${rows.join('\n')}\n${SITE}`;
+  const steps = d.moves.map(m => { if (isFeed(m)) return '⚙️'; const c = check(p, m); return SQ[c.a.c] + SQ[c.b.c]; });
+  return `DENAI Teka #${p.no} ${d.won ? d.moves.length : 'X'}/${TRIES}\n${steps.join(' ')}\n${SITE}`;
 }
 
 // ---------- streak and shields ----------
-// store: { v: 1, days: { [date]: day }, shields: n, shielded: [dates] }
+// store: { v: 1, days: { [date]: { moves } }, shields: n, shielded: [dates] }  (days saved before Dec 2026 hold `guesses`: read as guesses)
 export const blankStore = () => ({ v: 1, days: {}, shields: 0, shielded: [] });
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export function cleanStore(s, today) {
   const o = blankStore(); if (!s || typeof s !== 'object' || s.v !== 1) return o;
   if (s.days && typeof s.days === 'object') Object.keys(s.days).filter(isDate).filter(d => d <= today).sort().slice(-400).forEach(d => {
-    const v = s.days[d]; if (!v || !Array.isArray(v.guesses)) return;
-    const guesses = v.guesses.filter(g => g && Number.isInteger(g.a) && Number.isInteger(g.b) && Math.abs(g.a) < 1000 && Math.abs(g.b) < 1000).slice(0, TRIES).map(g => ({ a: g.a, b: g.b }));
-    const p = puzzle(d), won = guesses.some(g => check(p, g).win);
-    o.days[d] = { guesses, won, done: won || guesses.length >= TRIES };
+    const v = s.days[d], list = v && (Array.isArray(v.moves) ? v.moves : Array.isArray(v.guesses) ? v.guesses : null); if (!list) return;
+    // replay every step through the rules: a saved win is only a win if the real puzzle agrees
+    const p = puzzle(d), ok = n => Number.isInteger(n) && Math.abs(n) < 1000;
+    o.days[d] = list.reduce((day, m) => (!m || typeof m !== 'object' ? day : isFeed(m) ? feed(p, day, m.x) : ok(m.a) && ok(m.b) ? play(p, day, m) : day), blankDay());
   });
   o.shields = Number.isInteger(s.shields) ? Math.max(0, Math.min(SHIELD_MAX, s.shields)) : 0;
   o.shielded = (Array.isArray(s.shielded) ? s.shielded : []).filter(isDate).filter(d => d < today).sort().filter((d, i, a) => a.indexOf(d) === i).slice(-100);
@@ -97,7 +110,7 @@ export function bestStreak(st) {
 }
 export function stats(st) {
   const played = Object.values(st.days).filter(d => d.done), won = played.filter(d => d.won);
-  const dist = Array.from({ length: TRIES }, (_, i) => won.filter(d => d.guesses.length === i + 1).length);
+  const dist = Array.from({ length: TRIES }, (_, i) => won.filter(d => d.moves.length === i + 1).length);
   return { played: played.length, won: won.length, dist };
 }
 /** Buy one shield with permata from the shop wallet ({ gems }). */
