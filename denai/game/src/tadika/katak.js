@@ -155,9 +155,10 @@ function askNumber(stage, q, root, frog, frogImg, done, setRepeat) {
   const hint = q.kind === 'add' ? 'Kira semua lalat dalam perut katak.' : 'Kira lalat yang masih terbang.';
   const sign = stage.querySelector('.sign');   // B8: the sign now shows the sum the child just made, with the symbol
   if (sign) { sign.classList.add('sign--sum'); sign.querySelector('b').textContent = q.kind === 'add' ? `${q.pre} + ${q.target}` : `${q.flies} − ${q.target}`; sign.querySelector('i').replaceChildren(); }
-  const box = el('div', { class: 'ask', role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
+  const box = el('div', { class: 'ask ' + (q.kind === 'add' ? 'ask--top' : 'ask--dock'), role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
     el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v) }, String(v)))));
-  stage.append(box); setRepeat(q.ask); say(q.ask); captionDup(); box.querySelector('button').focus({ preventScroll: true });
+  stage.append(box); if (q.kind === 'add') box.style.top = Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom + 10) + 'px';
+  setRepeat(q.ask); say(q.ask); captionDup(); box.querySelector('button').focus({ preventScroll: true });
   idle(() => (solved ? {} : { at: null, line: q.ask + ' ' + (q.kind === 'add' ? 'Kira lalat dalam perut katak.' : 'Kira lalat yang masih terbang.') }));
   let solved = false;
   function pick(btn, v) {
