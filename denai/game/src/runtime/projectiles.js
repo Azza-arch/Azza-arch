@@ -12,7 +12,7 @@ export class Projectiles {
     const p = this.group.get(x, y, 'p_star_01_' + BAKE); if (!p) return;
     p.ghost = ghost;
     p.setActive(true).setVisible(true).setTint(0x8ff7ff).setBlendMode('ADD').setScale(0.8 * PS).setDepth(40);
-    p.body.reset(x, y); p.body.setSize(60, 60, true); p.body.setVelocity(a.x * 640, a.y * 640); p.born = this.s.time.now; p.aim = a; p.nextTrail = 0;
+    p.body.reset(x, y); p.body.setSize(60, 60, true); p.body.setVelocity(a.x * 640, a.y * 640); p.born = this.s.simMs ?? this.s.time.now; p.aim = a; p.nextTrail = 0;
   }
   kill(p, impact) {
     if (!p.active) return; if (impact) { this.s.fx.sparks.explode(5, p.x, p.y); this.s.fx.ring.emitParticleAt(p.x, p.y); }

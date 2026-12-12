@@ -26,6 +26,20 @@ export const FOE = Object.freeze({ stunMs: 6000, hitGap: 120, reach: 900, speed:
 // bounce off); pulling the two levers together drops a stone on it: the ring breaks, it is dizzy and shots count. Three
 // rounds, then it flees and the gate opens. Nobody is hurt for good: touching it sends you back to your partner.
 export const BOSS = Object.freeze({ riseMs: 2200, downMs: 1800, dizzyMs: 5500, goneMs: 1600, hits: 8, rounds: 3, reach: 800, cycle: 2600, lean: 42, len: 352, thick: 52 });
+// Longer levels (COOP-PLAN.md §11): four acts each, with real physics things to work with.
+// A spring pad throws whoever lands on it high (about 5 tiles, 333 px); the server allows that rise near the pad.
+export const SPRING = Object.freeze({ vy: -1080, boostPx: 300, boostMs: 1600, w: 56 });
+// A moving platform (mover): a ledge that goes to and fro by itself (timed by the level's age) or, with `plate`, a lift
+// that rides to its far end while the plate is pressed and back when it is not.
+export const MOVER = Object.freeze({ pauseMs: 700 });
+// A cracked block: it shakes when stood on, drops away, and comes back a while later.
+export const CRUMBLE = Object.freeze({ shakeMs: 650, goneMs: 3400 });
+// A small stone (1 tile): one player can push it; it falls into a hole that fits it (and fills it) or sinks in water.
+export const STONE = Object.freeze({ step: 16, gapMs: 90, band: 60 });
+// A key opens its lock (a gate) for good; whoever carries it drops it when sent back (a creature, a fall).
+export const KEY = Object.freeze({ takeX: 56, takeY: 90, lockX: 100, lockY: 120 });
+// The rope that ties the two players together in some stretches: a swing, a climb, a pull. The server allows the rise.
+export const ROPE = Object.freeze({ boostMs: 1400, maxV: 470, climb: 200, min: 70 });
 const cx = (x) => (x + 0.5) * T;
 const ledgeTop = (h) => Y(h) + 8;
 
@@ -37,7 +51,8 @@ export function geometry(id) {
   const ground = [...L.ground].sort((a, b) => a[0] - b[0]).map(([x0, x1, h]) => ({ x0: x0 * T, x1: x1 * T, y: Y(h), h }));
   const water = [];
   for (let i = 1; i < ground.length; i++) if (ground[i].x0 > ground[i - 1].x1) water.push({ x0: ground[i - 1].x1, x1: ground[i].x0 });
-  const maxH = Math.max(0, ...L.ground.map((g) => g[2]), ...(L.ledges || []).map((l) => l[1]), ...(L.relics || []).map((r) => r[1] + (r[2] || 0)));
+  const maxH = Math.max(0, ...L.ground.map((g) => g[2]), ...(L.ledges || []).map((l) => l[1]), ...(L.relics || []).map((r) => r[1] + (r[2] || 0)),
+    ...(L.movers || []).map((m) => Math.max(m.h, m.to[1])), ...(L.keys || []).map((k) => k.h + (k.up || 0)), ...(L.springs || []).map((p) => p.h + 5));
   const geo = {
     id, n: L.n, name: L.name, set: L.set, dark: !!L.dark, w: L.w * T, top: Y(maxH + 4), ground, water,
     ledges: (L.ledges || []).map(([x, h, n]) => ({ x: x * T, y: ledgeTop(h), w: n * T, n })),
@@ -56,6 +71,13 @@ export function geometry(id) {
     lantern: L.lantern || null,
     foes: (L.foes || []).map((f) => ({ id: f.id, kind: f.kind, x0: f.x0 * T, x1: f.x1 * T, y: f.ledge ? ledgeTop(f.h) : Y(f.h), speed: FOE.speed[f.kind] || 70 })),
     boss: L.boss ? { x: cx(L.boss.x), y: Y(L.boss.h), group: L.boss.group } : null,
+    springs: (L.springs || []).map((p, i) => ({ id: 'sp' + i, x: cx(p.x), y: surfaceY(L, p.x, p.h) })),
+    movers: (L.movers || []).map((m) => ({ id: m.id, n: m.n, w: m.n * T, x0: m.x * T, y0: Y(m.h), x1: m.to[0] * T, y1: Y(m.to[1]), ms: m.ms, plate: m.plate || null })),
+    crumbles: (L.crumbles || []).flatMap(([x, h, n], k) => Array.from({ length: n }, (_, i) => ({ id: `cb${k}_${i}`, x: (x + i) * T, y: Y(h) }))),
+    stones: (L.stones || []).map((q) => ({ id: q.id, x: q.x * T, y: surfaceY(L, q.x, q.h), min: (q.min ?? 0) * T, max: (q.max ?? L.w - 1) * T })),
+    keys: (L.keys || []).map((k) => ({ id: k.id, x: cx(k.x), y: k.up ? Y(k.h + k.up) : surfaceY(L, k.x, k.h), lock: k.lock, color: k.color || 'yellow' })),
+    ropes: (L.ropes || []).map((r) => ({ x0: r.x0 * T, x1: r.x1 * T, len: r.len * T })),
+    acts: (L.acts || []).map((a, i) => ({ n: i + 1, x: a.x * T, name: a.name })),
     crystals: (L.crystals || []).map(([x, h], i) => ({ id: 'c' + i, x: x * T, y: Y(h), w: T, h: T })),
     relics: (L.relics || []).map(([x, h, up], i) => ({ id: 'r' + (i + 1), x: cx(x), y: (up ? Y(h + up) : surfaceY(L, x, h)) - 40 })),
     zones: (L.zones || []).map((z) => ({ x0: z.x0 * T, x1: z.x1 * T, yMax: z.hMin !== undefined ? Y(z.hMin) : null, spawn: { x: cx(z.spawn[0]), y: Y(z.spawn[1]) } })),
@@ -82,8 +104,32 @@ export function createGame(level) {
     seesaws: Object.fromEntries(g.seesaws.map((s) => [s.id, s.tilt])), crate: g.crate ? { x: g.crate.x, at: 0 } : null, push: {},
     lantern: g.lantern ? { by: 0, post: g.lantern } : null, hist: { 1: [], 2: [] }, onEnd: { 1: null, 2: null },
     t0: null, stun: {}, hitAt: {}, boss: g.boss ? { st: 'sleep', at: 0, round: 0, hp: 0 } : null,
+    lifts: Object.fromEntries(g.movers.filter((m) => m.plate).map((m) => [m.id, { p: 0, at: 0, dir: -1 }])), crumble: {},
+    stones: Object.fromEntries(g.stones.map((q) => [q.id, { x: q.x, y: q.y, at: 0 }])),
+    keys: Object.fromEntries(g.keys.map((k) => [k.id, { by: 0, x: k.x, y: k.y, used: false }])), unlocked: {},
   };
 }
+
+// ── moving platforms ──
+/** How far along its path (0 = start, 1 = the far end) a platform is. Timed ones go by the level's age `age` (ms);
+ *  lifts by their state { p, at, dir } at `now`. */
+export function moverPhase(m, age, lift, now) {
+  if (m.plate) { if (!lift) return 0; return Math.max(0, Math.min(1, lift.p + (lift.dir * (now - lift.at)) / m.ms)); }
+  const P = MOVER.pauseMs, per = 2 * (m.ms + P), t = (((age || 0) % per) + per) % per;
+  const e = (u) => u * u * (3 - 2 * u);
+  if (t < P) return 0; if (t < P + m.ms) return e((t - P) / m.ms); if (t < 2 * P + m.ms) return 1; return 1 - e((t - 2 * P - m.ms) / m.ms);
+}
+export const moverPos = (m, ph) => ({ x: m.x0 + (m.x1 - m.x0) * ph, y: m.y0 + (m.y1 - m.y0) * ph });
+const ageOf = (game, now) => (game.t0 === null || game.t0 === undefined ? 0 : now - game.t0);
+/** A cracked block's state `now`: solid, shaking (still solid) or gone. */
+export function crumbleState(at, now) {
+  if (at === undefined || at === null) return 'solid';
+  const el = now - at; return el < CRUMBLE.shakeMs ? 'shake' : el < CRUMBLE.shakeMs + CRUMBLE.goneMs ? 'gone' : 'solid';
+}
+const onTop = (s, x0, x1, y, tol = 12) => !s.air && Math.abs(s.y - y) <= tol && s.x + BODY.w / 2 - 6 > x0 && s.x - BODY.w / 2 + 6 < x1;
+const inRope = (geo, s) => geo.ropes.find((r) => s.x >= r.x0 && s.x <= r.x1) || null;
+/** The rope zone both players are in (they are tied together there), or null. */
+export function ropeFor(geo, a, b) { if (!live(a) || !live(b)) return null; const r = inRope(geo, a); return r && r === inRope(geo, b) ? r : null; }
 
 /** Where a foe is `ms` after the level began: to and fro between x0 and x1 (body centre), and which way it faces. */
 export function foeAt(f, ms) {
@@ -134,18 +180,24 @@ const onEnd = (s, ss, side, tilt) => { const [a, b] = ss[side]; return s.x + 14 
 export function derive(game, seats, now) {
   const geo = geometry(game.level), before = sig(game, now);
   const S = [seats[1], seats[2]].filter(live), cr = game.crate && geo.crate;
-  for (const p of geo.plates) game.plates[p.id] = S.some((s) => onPlate(s, p)) || !!(cr && Math.abs(cr.y - p.y) < 4 && game.crate.x < p.x1 && game.crate.x + cr.w > p.x0);
+  for (const p of geo.plates) game.plates[p.id] = S.some((s) => onPlate(s, p)) || !!(cr && Math.abs(cr.y - p.y) < 4 && game.crate.x < p.x1 && game.crate.x + cr.w > p.x0)
+    || Object.values(game.stones || {}).some((q) => Math.abs(q.y - p.y) < 4 && q.x + 8 < p.x1 && q.x + T - 8 > p.x0);
+  for (const m of geo.movers) if (m.plate) {   // a lift: rides out while its plate is pressed
+    const L = game.lifts[m.id], dir = [].concat(m.plate).some((k) => game.plates[k]) ? 1 : -1;
+    if (L.dir !== dir) { L.p = moverPhase(m, 0, L, now); L.at = now; L.dir = dir; }
+  }
   for (const gt of geo.gates) {
     let open = false;
     if (gt.any && gt.any.some((id) => game.plates[id])) open = true;
     if (gt.all) { const all = gt.all.every((id) => game.plates[id]); if (all && gt.latch) game.latched[gt.id] = true; open = open || all || !!game.latched[gt.id]; }
+    if (gt.key && game.unlocked[gt.id]) open = true;
     if (gt.group) { const gr = game.groups[gt.group], def = geo.groups.find((q) => q.id === gt.group); if (gr && (def.openMs ? now < gr.at + def.openMs : gr.done)) open = true; }
     if (!open && S.some((s) => overlapsGate(s, gt))) open = true;   // a gate never closes on a player standing in it
     game.gates[gt.id] = open;
   }
   return sig(game, now) !== before;
 }
-const sig = (g, now) => JSON.stringify([g.plates, g.gates, g.seesaws, g.crate && g.crate.x, g.lantern, g.anchors, g.bridges, g.relics]);
+const sig = (g, now) => JSON.stringify([g.plates, g.gates, g.seesaws, g.crate && g.crate.x, g.lantern, g.anchors, g.bridges, g.relics, g.lifts && Object.values(g.lifts).map((l) => l.dir)]);
 
 /** Called after every accepted move: plates and gates, and the seesaw (landing launches the partner). */
 export function onMove(game, seat, seats, now) {
@@ -174,6 +226,13 @@ export function onMove(game, seat, seats, now) {
       game.seesaws[ss.id] = up === 'R' ? 1 : -1; flipped = true; events.push({ t: 'SEESAW', id: ss.id, tilt: game.seesaws[ss.id], by: seat, hard: false });
     }
   }
+  // a spring pad: the rise it gives is allowed around the pad (the page may report the bounce a frame late)
+  for (const sp of geo.springs) if (Math.abs(s.x - sp.x) <= 80 && s.y <= sp.y + 12 && s.y >= sp.y - 200) { boosts.push({ seat, px: SPRING.boostPx, ms: SPRING.boostMs }); break; }
+  // tied together: the rope holds you like a ladder (a climb, a pull, a swing): each move is measured from the last
+  const rp = ropeFor(geo, s, seats[seat === 1 ? 2 : 1]);
+  if (rp) boosts.push({ seat, px: rp.len + 80, ms: ROPE.boostMs, hold: true });
+  // cracked blocks start to fall when stood on
+  for (const c of geo.crumbles) if (crumbleState(game.crumble[c.id], now) === 'solid' && onTop(s, c.x, c.x + T, c.y)) { game.crumble[c.id] = now; events.push({ t: 'CRUMBLE', id: c.id, el: 0 }); }
   const t2 = (ss) => game.seesaws[ss.id];
   game.onEnd[seat] = null; for (const ss of geo.seesaws) for (const side of ['L', 'R']) if (onEnd(s, ss, side, t2(ss))) game.onEnd[seat] = ss.id + ':' + side;
   const changed = derive(game, seats, now) || flipped;
@@ -202,6 +261,7 @@ export function act(game, seat, pos, m, now, seats) {
     return ok({ t: 'CRATE', x, by: seat });
   }
   if (m.t === 'HIT') return hit(game, geo, seat, pos, m.id, now);
+  if (m.t === 'STONE') return pushStone(game, geo, seat, pos, m, now, seats);
   if (m.t !== 'ACT') return no('UNSUPPORTED_ACTION', `${m.t} is not used here`);
   const id = m.id;
   const lv = geo.levers.find((q) => q.id === id);
@@ -228,6 +288,25 @@ export function act(game, seat, pos, m, now, seats) {
     }
     derive(game, seats, now);
     return ok({ t: 'ACTED', kind: 'lever', id, seat, group: gr ? gr.id : null, opened, window: gr ? gr.window : 0, openMs: gr && gr.openMs || 0 });
+  }
+  const ky = geo.keys.find((q) => q.id === id);
+  if (ky) {
+    const k = game.keys[id];
+    if (k.used) return no('ALREADY_DONE', 'that key is used');
+    if (k.by) return no('ALREADY_DONE', k.by === seat ? 'you have it' : 'your partner has it');
+    if (Math.abs(pos.x - k.x) > KEY.takeX || Math.abs(pos.y - k.y) > KEY.takeY) return no('TOO_FAR', 'not touching the key');
+    if (Object.values(game.keys).some((q) => q.by === seat)) return no('HANDS_FULL', 'one key at a time');
+    k.by = seat;
+    return ok({ t: 'KEY', id, by: seat, x: k.x, y: k.y });
+  }
+  const lk = geo.gates.find((q) => q.id === id && q.key);
+  if (lk) {
+    if (game.unlocked[id]) return no('ALREADY_DONE', 'already open');
+    const k = game.keys[lk.key];
+    if (!k || k.by !== seat) return no('NO_KEY', 'bring the key');
+    if (Math.abs(pos.x - (lk.x0 + lk.x1) / 2) > KEY.lockX || pos.y < lk.top - 20 || pos.y > lk.bottom + KEY.lockY) return no('TOO_FAR', 'stand at the lock');
+    k.by = 0; k.used = true; game.unlocked[id] = true; derive(game, seats, now);
+    return ok({ t: 'KEY', id: lk.key, by: 0, used: true, gate: id, seat });
   }
   const an = geo.anchors.find((q) => q.id === id);
   if (an) {
@@ -280,6 +359,47 @@ function hit(game, geo, seat, pos, id, now) {
   game.hitAt[seat] = now; game.stun[f.id] = now + FOE.stunMs;
   return ok({ t: 'FOE', id: f.id, ms: FOE.stunMs, seat });
 }
+// One player pushes a small stone a step; it falls into a hole that fits it, or sinks in water (and comes back home).
+function pushStone(game, geo, seat, pos, m, now, seats) {
+  const def = geo.stones.find((q) => q.id === m.id); if (!def) return no('UNKNOWN_STONE', 'no such stone');
+  const st = game.stones[def.id], d = m.d;
+  if (now - (st.at || 0) < STONE.gapMs) return ok(null, { quiet: true });
+  if (Math.abs(pos.y - st.y) > 20) return ok(null, { quiet: true });
+  if (d > 0 ? !(pos.x >= st.x - STONE.band && pos.x <= st.x + 4) : !(pos.x <= st.x + T + STONE.band && pos.x >= st.x + T - 4)) return ok(null, { quiet: true });
+  const nx = Math.max(def.min, Math.min(def.max, st.x + d * STONE.step));   // its stretch: never pushed where nobody can get behind it
+  if (nx === st.x || stoneBlocked(game, geo, def.id, nx, st.y)) return ok(null, { quiet: true });
+  st.x = nx; st.at = now;
+  const under = stoneFloor(game, geo, def.id, nx, st.y);
+  let sunk = false;
+  if (under === null) { sunk = true; st.x = def.x; st.y = def.y; } else st.y = under;
+  derive(game, seats, now);
+  return ok({ t: 'STONE', id: def.id, x: st.x, y: st.y, sunk, by: seat });
+}
+/** The tops of everything a stone can rest on or bump into: ground, ledges, laid bridges, the other stones. */
+function stoneSurfaces(game, geo, id) {
+  const out = geo.ground.map((g) => ({ x0: g.x0, x1: g.x1, top: g.y, deep: true })).concat(geo.ledges.map((l) => ({ x0: l.x, x1: l.x + l.w, top: l.y })));
+  for (const b of geo.bridges) if (game.bridges[b.id]) out.push({ x0: b.x0, x1: b.x1, top: b.y });
+  for (const [k, q] of Object.entries(game.stones)) if (k !== id) out.push({ x0: q.x, x1: q.x + T, top: q.y - T, h: T });
+  for (const gt of geo.gates) if (!game.gates[gt.id]) out.push({ x0: gt.x0, x1: gt.x1, top: gt.top, h: gt.bottom - gt.top });
+  if (game.crate && geo.crate) out.push({ x0: game.crate.x, x1: game.crate.x + geo.crate.w, top: geo.crate.y - geo.crate.h, h: geo.crate.h });
+  return out;
+}
+function stoneBlocked(game, geo, id, nx, y) {
+  return stoneSurfaces(game, geo, id).some((q) => q.x0 < nx + T - 2 && q.x1 > nx + 2 && q.top < y - 2 && (q.deep || q.top + (q.h || 40) > y - T + 2));
+}
+function stoneFloor(game, geo, id, nx, y) {
+  const c = stoneSurfaces(game, geo, id).filter((q) => q.x0 < nx + T - 4 && q.x1 > nx + 4 && q.top >= y - 2);
+  return c.length ? Math.min(...c.map((q) => q.top)) : null;
+}
+/** A player sent back drops the key they carried where they last stood. */
+export function onRespawn(game, seat, seats, now) {
+  const s = seats && seats[seat], events = [];
+  for (const [id, k] of Object.entries(game.keys || {})) if (k.by === seat) {
+    k.by = 0; if (s) { k.x = s.gx ?? s.x; k.y = s.gy ?? s.y; }
+    events.push({ t: 'KEY', id, by: 0, x: k.x, y: k.y, dropped: seat });
+  }
+  return { changed: events.length > 0, events };
+}
 function behind(s, x, cr, d) {
   if (Math.abs(s.y - cr.y) > 20) return false;
   return d > 0 ? s.x >= x - PUSH.band && s.x <= x - 4 : s.x <= x + cr.w + PUSH.band && s.x >= x + cr.w + 4;
@@ -312,6 +432,10 @@ export function publicGame(game, now = Date.now()) {
     lantern: game.lantern ? { ...game.lantern } : null, relics: { ...game.relics }, relicTotal: Object.keys(game.relics).length, completed: !!game.completed,
     age: game.t0 === null || game.t0 === undefined ? 0 : now - game.t0,
     stun: Object.fromEntries(Object.entries(game.stun || {}).filter(([, t]) => t > now).map(([k, t]) => [k, t - now])),
+    lifts: Object.fromEntries(Object.entries(game.lifts || {}).map(([k, L]) => [k, { p: moverPhase(geometry(game.level).movers.find((m) => m.id === k), 0, L, now), dir: L.dir }])),
+    crumble: Object.fromEntries(Object.entries(game.crumble || {}).filter(([, at]) => crumbleState(at, now) !== 'solid').map(([k, at]) => [k, now - at])),
+    stones: Object.fromEntries(Object.entries(game.stones || {}).map(([k, q]) => [k, { x: q.x, y: q.y }])),
+    keys: Object.fromEntries(Object.entries(game.keys || {}).map(([k, q]) => [k, { by: q.by, x: q.x, y: q.y, used: q.used }])), unlocked: { ...(game.unlocked || {}) },
     boss: game.boss ? (bossNow(game.boss, now), { st: game.boss.st, el: game.boss.st === 'sleep' ? 0 : now - game.boss.at, round: game.boss.round, hp: game.boss.hp }) : null };
 }
 
@@ -328,6 +452,15 @@ export function collision(game, seats, seat) {
   for (const ss of geo.seesaws) for (const side of ['L', 'R']) for (const t of [1, -1]) supports.push({ x: ss[side][0], y: endTop(ss, side, t), w: ss[side][1] - ss[side][0], id: ss.id + side });
   if (geo.crate && game.crate) supports.push({ x: game.crate.x - 8, y: geo.crate.y - geo.crate.h, w: geo.crate.w + 16, id: 'crate' });
   for (const a of geo.anchors) if (a.ladder && game.anchors[a.id]) ladders.push({ ...a.ladder, id: a.id });
+  // moving platforms: a support all along the path (where exactly it is at this moment is the page's to draw)
+  for (const m of geo.movers) {
+    const n = Math.max(1, Math.ceil(Math.hypot(m.x1 - m.x0, m.y1 - m.y0) / 8));
+    if (m.y0 === m.y1) supports.push({ x: Math.min(m.x0, m.x1), y: m.y0, w: Math.abs(m.x1 - m.x0) + m.w, id: m.id });
+    else for (let i = 0; i <= n; i++) supports.push({ x: m.x0 + (m.x1 - m.x0) * i / n, y: m.y0 + (m.y1 - m.y0) * i / n, w: m.w, id: m.id });
+  }
+  for (const c of geo.crumbles) supports.push({ x: c.x, y: c.y, w: T, id: c.id });   // never walls: a block may come back under someone
+  for (const sp of geo.springs) supports.push({ x: sp.x - 32, y: sp.y - 20, w: 64, id: sp.id });
+  if (game.stones) for (const [k, q] of Object.entries(game.stones)) supports.push({ x: q.x - 4, y: q.y - T, w: T + 8, id: k });
   const o = seats && seat && seats[seat === 1 ? 2 : 1];
   if (live(o)) for (const d of [-12, 0, 12]) supports.push({ x: o.x - 26, y: o.y - BODY.h + d, w: 52, id: 'partner' });   // standing on the partner's head
   solids.push({ x: -64, y: -3000, w: 64, h: 6000, id: 'wall-l' }, { x: geo.w, y: -3000, w: 64, h: 6000, id: 'wall-r' });
@@ -338,4 +471,4 @@ export function collision(game, seats, seat) {
 export const doorOpen = (n, done) => n <= done + 1;   // done: the highest level the team (either player) has finished
 export const levelOf = (id) => LEVELS[id] || null;
 export const nextOf = (id) => { const i = LEVEL_IDS.indexOf(id); return i >= 0 && i < LEVEL_IDS.length - 1 ? LEVEL_IDS[i + 1] : null; };
-export const stars = (geo, { relics, time }) => 1 + (relics >= 3 ? 1 : 0) + (geo.target && time <= geo.target ? 1 : 0);
+export const stars = (geo, { relics, time }) => 1 + (relics >= geo.relics.length ? 1 : 0) + (geo.target && time <= geo.target ? 1 : 0);

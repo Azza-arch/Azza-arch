@@ -80,7 +80,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   // bodies are solid: walking into the partner pushes them
   await place(1, 560, 640); await place(2, 760, 640); await sleep(900);
   const bx0 = (await view(B)).x;
-  await A.keyboard.down('d'); await sleep(1600); await A.keyboard.up('d'); await sleep(700);
+  await A.keyboard.down('d'); await sleep(2600); await A.keyboard.up('d'); await sleep(700);
   const ab = await view(A), bb = await view(B);
   ok('players cannot walk through each other: walking into the partner pushes them', ab.x < bb.x - 24 && bb.x > bx0 + 30, `A ${ab.x.toFixed(0)}, B ${bx0.toFixed(0)} → ${bb.x.toFixed(0)}`);
   // high five: Aksi next to the partner; both = "Geng berdua!"
@@ -178,8 +178,9 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
     }
     if (id === 'p2') {   // a shot knocks the creature out, on the server and on both screens
       const g = await geo(A, 'p2'), f = g.foes[0];
-      await place(1, f.x0 - 140, f.y); await place(2, f.x0 - 200, f.y); await sleep(500);
-      await A.keyboard.down('d'); await sleep(60); await A.keyboard.up('d'); await A.keyboard.down('j'); await sleep(900); await A.keyboard.up('j');
+      const fx = await A.evaluate(() => window.__pulau.foes.list[0].x);   // where the snail is now: shoot from 3 tiles to its left
+      await place(1, Math.max(f.x0 - 140, fx - 200), f.y); await place(2, f.x0 - 200, f.y); await sleep(500);
+      await A.keyboard.down('d'); await sleep(150); await A.keyboard.up('d'); await A.keyboard.down('j'); await sleep(1500); await A.keyboard.up('j');
       const both = await until(async () => (await A.evaluate((id) => (window.__pulau.world.stun || {})[id] > 0, f.id)) && (await B.evaluate((id) => window.__pulau.foes.list.find((o) => o.f.id === id).dead, f.id)), 4000);
       ok('p2: a shot knocks the snail out on both screens', both);
     }
