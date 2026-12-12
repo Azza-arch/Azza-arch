@@ -20,9 +20,10 @@ export const ZONE_SPEC = [
 ];
 
 // Pure layout: positions of every ground step and gap, the ground runs, zone starts, checkpoints and the Guardian. Exported for tests.
-export function layout() {
+// buildLayout(spec) is the generic part (also used by the Dunia levels, world/levels/); layout() adds the five-zone map's own fields.
+export function buildLayout(spec) {
   const parts = [], id = {}; let x = 0;
-  ZONE_SPEC.forEach((z, zi) => z.row.forEach(e => {
+  spec.forEach((z, zi) => z.row.forEach(e => {
     const n = e[0] === 's' ? e[2] : e[1], p = e[0] === 's' ? { kind: 's', h: e[1], set: z.set } : { kind: e[0], set: z.set };
     Object.assign(p, { x0: x, x1: x + n * TILE, zone: zi, id: e[0] === 's' ? e[3] : e[2] });
     parts.push(p); if (p.id) id[p.id] = p; x = p.x1;
@@ -32,7 +33,10 @@ export function layout() {
   // rule B: consecutive ground of the same height and set is one run (one fill, no seam between parts)
   const runs = [];
   parts.forEach(p => { if (p.kind !== 's') return; const r = runs[runs.length - 1]; if (r && r.x1 === p.x0 && r.y === p.y && r.set === p.set) { r.x1 = p.x1; r.next = p.next; } else runs.push({ x0: p.x0, x1: p.x1, y: p.y, set: p.set, prev: p.prev, next: p.next }); });
-  const w = x, cx = w - 290;   // the Guardian stands 290 px from the end, as in the Grove (arena positions follow from it)
+  return { parts, runs, id, w: x };
+}
+export function layout() {
+  const { parts, runs, id, w } = buildLayout(ZONE_SPEC), cx = w - 290;   // the Guardian stands 290 px from the end, as in the Grove (arena positions follow from it)
   const zones = ZONE_SPEC.map((z, i) => [parts.find(p => p.zone === i).x0, z.name, z.color]);
   const cps = [[id.levers.x0 + 40, Y(2)], [id.z2.x0 + 60, Y(4)], [id.z3.x0 + 60, Y(4)], [id.z4.x0 + 70, Y(3)], [id.z5.x0 + 40, Y(3)], [id.arena.x0 + 78, Y(4)]];
   return { parts, runs, id, w, cx, gy: Y(4), zones, cps };

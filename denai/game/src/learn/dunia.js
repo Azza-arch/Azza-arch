@@ -2,6 +2,7 @@
 // of the adventure, the Menara Add Math, the Teka harian board and Ulang kaji. Pure rules and storage, no Phaser.
 // Worlds are the five zones of the adventure map (world/zones/layout.js); a door starts the run at the start of its zone.
 import { LAY, ZONE_SPEC, PUZZLES, PROPS } from '../world/zones/layout.js';
+import { LEVELS, COUNT as LEVEL_COUNT } from '../world/levels/dunia1.js';
 
 export const KEY = 'denai.dunia.v1';
 // which zone each maths puzzle belongs to (a run started at zone i has the puzzles of earlier zones already solved)
@@ -19,43 +20,69 @@ export const STATIONS = [
 // The meadow is a small level, not a flat line: the ground steps up and down one tile between stations, so the doors stand
 // at different heights (one tile is an easy jump). h = tiles above the base ground G.
 const HEIGHT = { teka: 0, z0: 0, z1: 1, z2: 2, z3: 1, z4: 0, menara: 0, ulang: 0 };
-export const SEGMENTS = (() => {
-  // each station owns the ground from the midpoint before it to the midpoint after it, in its own ground type (set)
-  const out = [{ x0: -200, x1: 0, h: 0, set: STATIONS[0].set }]; let x = 0;
-  STATIONS.forEach((s, i) => { const nx = STATIONS[i + 1]; const x1 = nx ? Math.round((s.x + nx.x) / 2 / 64) * 64 : W + 200; out.push({ x0: x, x1, h: HEIGHT[s.id] || 0, set: s.set }); x = x1; });
+export const REACH = 70;
+
+/** A walkable map of stations: each station owns the ground from the midpoint before it to the midpoint after it, at its own
+ *  height and in its own ground type (set); props stand only on their own ground, never in front of a station. */
+export function makeMap(stations, height, w, spawnX = SPAWN_X) {
+  const out = [{ x0: -200, x1: 0, h: 0, set: stations[0].set }]; let x = 0;
+  stations.forEach((s, i) => { const nx = stations[i + 1]; const x1 = nx ? Math.round((s.x + nx.x) / 2 / 64) * 64 : w + 200; out.push({ x0: x, x1, h: height[s.id] || 0, set: s.set }); x = x1; });
   // merge neighbours of the same height and ground (one run, no seam)
-  return out.reduce((a, g) => { const l = a[a.length - 1]; if (l && l.h === g.h && l.set === g.set && l.x1 === g.x0) l.x1 = g.x1; else a.push({ ...g }); return a; }, []);
-})();
-const segAt = x => SEGMENTS.find(g => x >= g.x0 && x < g.x1) || SEGMENTS[SEGMENTS.length - 1];
-export const heightAt = x => segAt(x).h;
-export const setAt = x => segAt(x).set;
-/** Props along the meadow: each one in the ground type it stands on, never in front of a station or at a step. */
-export const PROPS_AT = (() => {
-  const out = [];
-  SEGMENTS.forEach((g, gi) => {
+  const segments = out.reduce((a, g) => { const l = a[a.length - 1]; if (l && l.h === g.h && l.set === g.set && l.x1 === g.x0) l.x1 = g.x1; else a.push({ ...g }); return a; }, []);
+  const segAt = x => segments.find(g => x >= g.x0 && x < g.x1) || segments[segments.length - 1];
+  const heightAt = x => segAt(x).h, groundY = x => G - heightAt(x) * 64, setAt = x => segAt(x).set;
+  const props = [];
+  segments.forEach((g, gi) => {
     const f = PROPS[g.set] || PROPS.grass;
     for (let x = Math.max(g.x0, -160) + 56, k = gi; x < g.x1 - 48; x += 46) {
-      if (STATIONS.some(s => Math.abs(s.x - x) < 120) || x < SPAWN_X + 10 && x > SPAWN_X - 110) continue;
-      if (out.some(o => Math.abs(o.x - x) < 130)) continue;   // spaced out, plain ground between
-      out.push({ x, frame: f[k++ % f.length], set: g.set });
+      if (stations.some(s => Math.abs(s.x - x) < 120) || (x < spawnX + 10 && x > spawnX - 110)) continue;
+      if (props.some(o => Math.abs(o.x - x) < 130)) continue;   // spaced out, plain ground between
+      props.push({ x, frame: f[k++ % f.length], set: g.set });
     }
   });
-  return out;
-})();
-export const groundY = x => G - heightAt(x) * 64;
-export const REACH = 70;
-/** The station the player stands at (within REACH of its centre), or null. */
-export const stationAt = x => STATIONS.find(s => Math.abs(s.x - x) <= REACH) || null;
+  return { W: w, STATIONS: stations, SEGMENTS: segments, PROPS_AT: props, SPAWN_X: spawnX, heightAt, groundY, setAt,
+    stationAt: x => stations.find(s => Math.abs(s.x - x) <= REACH) || null };
+}
+export const MEADOW = makeMap(STATIONS, HEIGHT, W);
+export const { SEGMENTS, PROPS_AT, heightAt, groundY, setAt, stationAt } = MEADOW;
+
+// The room behind a world's door: a numbered door for each level, the whole long map ("Peta penuh") and the way back.
+export const ROOM_W = 3240;
+export const ROOM = makeMap([
+  { id: 'keluar', kind: 'back', x: 240, set: 'grass', name: 'Kembali ke Dunia', sub: 'Peta semua dunia' },
+  ...LEVELS.map((l, i) => ({ id: 'l' + l.n, kind: 'level', level: l.n, x: 560 + i * 300, set: 'grass', name: `Tahap ${l.n}: ${l.name}`, sub: l.hint })),
+  { id: 'penuh', kind: 'zone', zone: 0, x: 560 + LEVELS.length * 300 + 40, set: 'grass', name: 'Peta penuh', sub: 'Lima zon dalam satu perjalanan panjang' },
+], { keluar: 0, l1: 0, l2: 0, l3: 1, l4: 1, l5: 2, l6: 1, l7: 1, l8: 2, penuh: 1 }, ROOM_W, 240);
 
 export const zoneOf = x => { let z = 0; LAY.zones.forEach(([x0], i) => { if (x >= x0) z = i; }); return z; };
 
 // ---------- progress ----------
-export const blank = () => ({ v: 1, reached: 0, done: [], last: null });
+export const blank = () => ({ v: 1, reached: 0, done: [], last: null, lv: {}, lastLevel: null });
 export function clean(s) {
   const o = blank(); if (!s || typeof s !== 'object' || s.v !== 1) return o;
   o.reached = Number.isInteger(s.reached) ? Math.max(0, Math.min(ZONE_SPEC.length - 1, s.reached)) : 0;
   o.done = [...new Set((Array.isArray(s.done) ? s.done : []).filter(n => Number.isInteger(n) && n >= 0 && n < ZONE_SPEC.length))].sort((a, b) => a - b);
   o.last = Number.isInteger(s.last) && s.last >= 0 && s.last < ZONE_SPEC.length ? s.last : null;
+  // lv: { world: { level: best stars 1-3 } } (a level is done once it has stars)
+  if (s.lv && typeof s.lv === 'object') Object.keys(s.lv).forEach(w => {
+    if (!/^[0-4]$/.test(w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
+    Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
+    if (Object.keys(m).length) o.lv[w] = m;
+  });
+  o.lastLevel = Number.isInteger(s.lastLevel) && s.lastLevel >= 1 && s.lastLevel <= LEVEL_COUNT ? s.lastLevel : null;
+  return o;
+}
+/** Each level of world w: done (has stars), open (the first, or the one after a done level) or locked. */
+export function levelStates(s, w = 0) {
+  const m = (s.lv && s.lv[w]) || {};
+  return Array.from({ length: LEVEL_COUNT }, (_, i) => (m[i + 1] ? 'done' : i === 0 || m[i] ? 'open' : 'locked'));
+}
+export const levelStarsOf = (s, w, n) => ((s.lv && s.lv[w]) || {})[n] || 0;
+/** A level finished with `stars`: keep the best; all levels done finishes the world (its next door opens). */
+export function finishLevel(s, w, n, stars) {
+  const m = { ...((s.lv && s.lv[w]) || {}) }; m[n] = Math.max(m[n] || 0, Math.max(1, Math.min(3, stars)));
+  let o = { ...s, lv: { ...(s.lv || {}), [w]: m }, lastLevel: n };
+  if (Object.keys(m).length >= LEVEL_COUNT && !o.done.includes(w)) o = { ...o, done: [...o.done, w].sort((a, b) => a - b), reached: Math.max(o.reached, Math.min(ZONE_SPEC.length - 1, w + 1)) };
   return o;
 }
 /** The run reached zone i: earlier zones are done. */

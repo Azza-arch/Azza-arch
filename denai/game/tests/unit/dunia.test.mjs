@@ -33,7 +33,7 @@ test('stationAt and zoneOf', () => {
 test('clean rejects junk', () => {
   assert.deepEqual(clean(null), blank());
   assert.deepEqual(clean({ v: 2, reached: 3 }), blank());
-  assert.deepEqual(clean({ v: 1, reached: 99, done: [1, 1, 0, -1, 'x', 9], last: 7 }), { v: 1, reached: ZONE_SPEC.length - 1, done: [0, 1], last: null });
+  assert.deepEqual(clean({ v: 1, reached: 99, done: [1, 1, 0, -1, 'x', 9], last: 7 }), { v: 1, reached: ZONE_SPEC.length - 1, done: [0, 1], last: null, lv: {}, lastLevel: null });
 });
 
 test('reach, finishAll and door states', () => {

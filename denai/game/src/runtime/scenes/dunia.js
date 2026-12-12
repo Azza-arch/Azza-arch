@@ -1,6 +1,8 @@
 // Fasa 2: "Dunia", the Denai home scene. A meadow the player walks along (the same character, controls and feel as the
 // adventure), with a door for each world. Walk to a door and press E / Enter, tap "Masuk", or tap the door itself.
 // Each world door stands on a strip of its own terrain set, so the meadow shows the five worlds before they are played.
+// The same scene also draws a world's room (data.room = 0): a numbered door for each of its 8 levels, "Peta penuh" (the long map)
+// and the way back to the meadow (Fasa 3, Dec 2026).
 // Rules and storage: learn/dunia.js. Nothing here changes answers or mastery.
 import { W as VW, H as VH, R } from '../../config.js';
 import { GameAssets } from '../assets.js';
@@ -8,7 +10,8 @@ import { Player } from '../player.js';
 import { UI } from '../ui.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
-import { STATIONS, SEGMENTS, PROPS_AT, groundY, W, G, SPAWN_X, stationAt, doors, nextDoor, zoneStart, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
+import { MEADOW, ROOM, G, doors, nextDoor, zoneStart, levelStates, levelStarsOf, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
+import { WORLD, COUNT as LEVELS_N } from '../../world/levels/dunia1.js';
 import { load as energyLoad, level as energyLevel } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
 import { hasPass } from '../../learn/shop.js';
@@ -33,6 +36,7 @@ export class DuniaScene extends Phaser.Scene {
   preload() { GameAssets.load(this); }
 
   create(data = {}) {
+    this.room = data.room === 0 ? 0 : null; const M = this.map = this.room === 0 ? ROOM : MEADOW, { STATIONS, W, SPAWN_X, groundY } = M;
     this.cfg = { deathY: 2000 }; this.done = false; this.frozen = false; this.targets = []; this.leaving = false; this.here = null;
     this.projectiles = { shoot() {} };   // no shooting on the home meadow
     this.fx = GameAssets.emitters(this);
@@ -40,9 +44,16 @@ export class DuniaScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#c3e3ff');
     const saved = Hooks.progress.loadCheckpoint('denai');
     this.prog = duniaLoad(); this.states = doors(this.prog, saved ? saved.x : null); this.savedZone = saved ? STATIONS.find(s => s.kind === 'zone' && s.zone === zoneOfSaved(saved.x)) : null;
+    this.lvStates = levelStates(this.prog, 0);
     this.backdrop(); this.ground(); this.stations();
     // spawn: in front of the door last entered, else the suggested one (door 1 on a first visit)
-    const nd = nextDoor(this.states), back = this.prog.last != null ? STATIONS.find(s => s.zone === this.prog.last) : null, target = STATIONS.find(s => s.zone === nd);
+    let back, target;
+    if (this.room === 0) {
+      const nl = this.lvStates.indexOf('open'); target = STATIONS.find(s => s.level === (nl >= 0 ? nl + 1 : LEVELS_N));
+      back = data.level ? STATIONS.find(s => s.level === data.level) : data.full ? STATIONS.find(s => s.id === 'penuh') : null;
+    } else {
+      const nd = nextDoor(this.states); target = STATIONS.find(s => s.zone === nd); back = this.prog.last != null ? STATIONS.find(s => s.zone === this.prog.last) : null;
+    }
     const sx = data.at != null ? data.at : back ? back.x - 50 : target ? target.x - 50 : SPAWN_X;   // right at the door: its prompt shows at once
     this.checkpoint = { x: sx, y: groundY(sx) - 60 };
     this.player = new Player(this, sx, groundY(sx) - 60);
@@ -57,7 +68,7 @@ export class DuniaScene extends Phaser.Scene {
     window.__dunia = this;
     // a world finished since the last visit: celebrate the door that just opened
     const fresh = this.prog.done.filter(i => !(data.before || []).includes(i));
-    if (data.before && fresh.length && target) this.cheer(`${STATIONS.find(s => s.zone === fresh[fresh.length - 1]).name} siap! Pintu baharu terbuka.`, target);
+    if (this.room == null && data.before && fresh.length && target) this.cheer(`${STATIONS.find(s => s.zone === fresh[fresh.length - 1]).name} siap! Pintu baharu terbuka.`, target);
   }
 
   fit() { this.cameras.main.setZoom(Math.min(this.scale.width / VW, this.scale.height / VH) * ZOOM); }
@@ -66,6 +77,7 @@ export class DuniaScene extends Phaser.Scene {
   hitstop() {}
 
   backdrop() {   // Kenney's opaque sky, clouds and pale trees, drifting slower than the ground
+    const { W } = this.map;
     // 256 apart at 257.5 wide: the copies overlap by a pixel and a half, so no hairline seams show while the camera scrolls
     [[UI.smoothClouds(this), -40, -9, 0.15], ['background_fade_trees', 150, -8, 0.35]].forEach(([k, y, depth, f]) => {
       for (let i = -2; i < Math.ceil((W * f + VW * 2) / 256) + 2; i++) this.add.image(i * 256, y, k).setOrigin(0).setScale(0.503).setDepth(depth).setScrollFactor(f, 1);
@@ -74,7 +86,7 @@ export class DuniaScene extends Phaser.Scene {
   }
 
   ground() {   // stepped ground: each segment is one run of its terrain set; the side of a higher step shows its edge tiles
-    const T = 64;
+    const T = 64, { SEGMENTS, PROPS_AT, SPAWN_X, groundY } = this.map;
     this.floor = this.physics.add.staticGroup();
     SEGMENTS.forEach((g, gi) => {
       const top = G - g.h * T, prev = SEGMENTS[gi - 1], next = SEGMENTS[gi + 1];
@@ -88,19 +100,43 @@ export class DuniaScene extends Phaser.Scene {
     });
     // dressing between the stations (never in front of a door)
     PROPS_AT.forEach(({ x, frame }, i) => this.add.image(x, groundY(x), 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2).setFlipX(i % 2 === 1));
-    this.add.image(SPAWN_X - 70, groundY(SPAWN_X - 70), 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(R).setDepth(2);
+    if (this.room == null) this.add.image(SPAWN_X - 70, groundY(SPAWN_X - 70), 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(R).setDepth(2);
   }
 
   label(x, y, text, size, color = '#ffffff', depth = 6) {
     return this.add.text(x, y, text, { fontFamily: '"Baloo 2", system-ui, sans-serif', fontSize: size + 'px', fontStyle: '800', color, stroke: '#233B2C', strokeThickness: Math.min(8, Math.max(4, size / 6)), align: 'center' }).setOrigin(0.5, 1).setResolution(2).setDepth(depth);
   }
 
+  // A door of Kenney tiles with a big number (or word) over it: white when open, grey when locked, gold when done.
+  door(s, label, st, { suggest = false, sub = null } = {}) {
+    const gy = this.map.groundY(s.x), locked = st === 'locked';
+    const door = this.add.image(s.x, gy, 'tiles', locked ? 'door_closed' : 'door_open').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+    const top = this.add.image(s.x, gy - 79, 'tiles', locked ? 'door_closed_top' : 'door_open_top').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+    this.label(s.x, gy - 168, label, label.length > 2 ? 26 : 56, locked ? '#C9D2CC' : st === 'done' ? '#FFCF3F' : '#ffffff', 5);
+    if (sub) this.label(s.x, gy - 146, sub, 22, '#FFCF3F', 5);
+    if (locked) this.add.image(s.x, gy - 46, 'tiles', 'lock_yellow').setOrigin(0.5, 0.5).setScale(R * 0.9).setDepth(4);
+    if (st === 'done') { const f = this.add.sprite(s.x + 62, gy, 'tiles', 'flag_green_a').setOrigin(0.5, 1).setScale(R).setDepth(3); this.time.addEvent({ delay: 300, loop: true, callback: () => f.setFrame(f.frame.name === 'flag_green_a' ? 'flag_green_b' : 'flag_green_a') }); }
+    if (suggest) { const a = this.label(s.x, gy - 232, '▼', 30, '#FFCF3F', 6); if (!RM()) this.tweens.add({ targets: a, y: a.y - 12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); }
+    door.setInteractive({ useHandCursor: !locked }).on('pointerdown', () => this.enter(s));
+    top.setInteractive({ useHandCursor: !locked }).on('pointerdown', () => this.enter(s));
+    return { gy, locked };
+  }
+
   stations() {
     this.objs = {};
-    const due = hubDue(), sk = tekaStreak();
+    const due = hubDue(), sk = tekaStreak(), { STATIONS, groundY } = this.map, nl = this.lvStates.indexOf('open');
     STATIONS.forEach(s => {
       const o = this.objs[s.id] = { s, parts: [] };
-      if (s.kind === 'zone') {
+      if (s.kind === 'level') {   // the room: one door per level, its best stars under the number
+        const st = this.lvStates[s.level - 1], n = levelStarsOf(this.prog, 0, s.level);
+        o.locked = this.door(s, String(s.level), st, { suggest: nl === s.level - 1, sub: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : null }).locked;
+      } else if (s.kind === 'back') {   // the way back to the meadow
+        const gy = groundY(s.x), b = this.add.image(s.x, gy, 'tiles', 'sign_left').setOrigin(0.5, 1).setScale(R * 1.4).setDepth(3);
+        this.label(s.x, gy - 104, 'Dunia', 20); b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
+      } else if (s.kind === 'zone' && this.room === 0) {   // the room: the whole long map
+        o.locked = this.door(s, 'Peta penuh', 'open').locked;
+        if (this.savedZone && this.savedZone.zone === 0) this.label(s.x, groundY(s.x) - 96, 'Sambung', 14, '#FFE27A', 6);
+      } else if (s.kind === 'zone') {
         const st = this.states[s.zone], locked = st === 'locked';
         const gy = groundY(s.x);
         const door = this.add.image(s.x, gy, 'tiles', locked ? 'door_closed' : 'door_open').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
@@ -138,7 +174,10 @@ export class DuniaScene extends Phaser.Scene {
   overlay() {
     this.bar = document.createElement('header'); this.bar.className = 'dunia-bar'; this.bar.dataset.screen = 'dunia';
     this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>
-      <span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`;   // owner: no streak/permata/tenaga chips here (no use on this screen)
+      ${this.room === 0
+        ? `<span class="dunia-gems" aria-label="${WORLD.name}: tahap siap ${this.lvStates.filter(x => x === 'done').length} daripada ${LEVELS_N}">${this.lvStates.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
+        : `<span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`}`;
+    if (this.room === 0) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = `Dunia 1 · ${WORLD.name}`; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
     this.bar.querySelector('[data-act=menu]').addEventListener('click', () => this.scene.start('Title'));
     this.prompt = document.createElement('div'); this.prompt.className = 'dunia-prompt'; this.prompt.hidden = true; this.prompt.setAttribute('role', 'status');
     document.body.append(this.bar, this.prompt);
@@ -147,40 +186,49 @@ export class DuniaScene extends Phaser.Scene {
   showPrompt(s) {
     if (s === this.here) return; this.here = s; const p = this.prompt;
     if (!s) { p.hidden = true; p.innerHTML = ''; return; }
-    const o = this.objs[s.id], st = s.kind === 'zone' ? this.states[s.zone] : 'open';
+    const o = this.objs[s.id], room = this.room === 0, st = s.kind === 'level' ? this.lvStates[s.level - 1] : s.kind === 'zone' && !room ? this.states[s.zone] : 'open';
     p.innerHTML = ''; p.hidden = false; p.dataset.station = s.id;
     const t = document.createElement('div'); t.className = 'dunia-prompt__t';
-    t.innerHTML = `<b></b><small></small>`; t.querySelector('b').textContent = s.kind === 'zone' ? `Dunia ${s.zone + 1}: ${s.name}` : s.name;
-    t.querySelector('small').textContent = o.locked ? `Siapkan ${STATIONS.find(x => x.zone === s.zone - 1).name} dulu.` : s.sub + (st === 'done' ? ' · siap ✓' : '');
+    t.innerHTML = `<b></b><small></small>`; t.querySelector('b').textContent = s.kind === 'zone' && !room ? `Dunia ${s.zone + 1}: ${s.name}` : s.name;
+    const stars = s.kind === 'level' ? levelStarsOf(this.prog, 0, s.level) : 0;
+    t.querySelector('small').textContent = o.locked ? (s.kind === 'level' ? `Siapkan Tahap ${s.level - 1} dulu.` : `Siapkan ${this.map.STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`)
+      : s.sub + (stars ? ` · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : st === 'done' ? ' · siap ✓' : '');
     p.append(t);
-    if (!o.locked) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dunia-go'; b.dataset.act = 'masuk'; b.textContent = s.kind === 'zone' ? (this.savedZone && this.savedZone.zone === s.zone ? 'Sambung' : 'Masuk') : 'Buka'; b.addEventListener('click', () => this.enter(s)); p.append(b); }
+    if (!o.locked) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dunia-go'; b.dataset.act = 'masuk';
+      b.textContent = s.kind === 'back' ? 'Keluar' : s.kind === 'level' ? (stars ? 'Main lagi' : 'Main') : s.kind === 'zone' ? (this.savedZone && this.savedZone.zone === s.zone && (room || s.zone > 0) ? 'Sambung' : 'Masuk') : 'Buka';
+      b.addEventListener('click', () => this.enter(s)); p.append(b); }
   }
   enterHere() { if (this.here) this.enter(this.here); }
 
   enter(s) {
     if (this.leaving) return;
     if (s.kind === 'link') { this.leaving = true; location.href = s.href; return; }
-    if (this.objs[s.id].locked) { this.cheer(`Siapkan ${STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`, s); return; }
+    const fade = go => { if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); } };
+    if (s.kind === 'back') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({})); return; }
+    if (s.kind === 'zone' && s.zone === 0 && this.room == null && !this.objs[s.id].locked) {   // world 1's door opens its room of levels
+      this.leaving = true; duniaUpdate(p => ({ ...p, last: 0 })); this.sfx('select', 0.5); fade(() => this.scene.restart({ room: 0 })); return;
+    }
+    if (this.objs[s.id].locked) { this.cheer(s.kind === 'level' ? `Siapkan Tahap ${s.level - 1} dulu.` : `Siapkan ${this.map.STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`, s); return; }
     if (!hasPass() && energyLevel(energyLoad(), Date.now()) < 1) { mount(this); energyOut({ play: () => this.enter(s), menu: () => { if (S.root) S.root.hidden = true; }, menuLabel: 'Kembali' }); return; }
     this.leaving = true;
+    if (s.kind === 'level') { duniaUpdate(p => ({ ...p, last: 0, lastLevel: s.level })); this.sfx('magic', 0.5); fade(() => this.scene.start('Arena', { level: s.level, fresh: true })); return; }
     duniaUpdate(p => ({ ...p, last: s.zone }));
     const saved = Hooks.progress.loadCheckpoint('denai');
     const resume = saved && zoneOfSaved(saved.x) === s.zone;
     if (!resume) { const cp = zoneStart(s.zone); if (cp) Hooks.progress.saveCheckpoint(cp, 'denai'); else Hooks.progress.clearCheckpoint('denai'); }
     this.sfx('magic', 0.5);
-    const go = () => this.scene.start('Arena', { fresh: false, fromDunia: true, before: [...this.prog.done] });
-    if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); }
+    fade(() => this.scene.start('Arena', { fresh: false, fromDunia: true, before: [...this.prog.done], fromRoom: this.room }));
   }
 
   cheer(text, s) {
-    const t = this.label(s.x, groundY(s.x) - 262, text, 18, '#ffffff', 8).setBackgroundColor('#233B2C').setPadding(10, 6, 10, 6);
+    const t = this.label(s.x, this.map.groundY(s.x) - 262, text, 18, '#ffffff', 8).setBackgroundColor('#233B2C').setPadding(10, 6, 10, 6);
     this.tweens.add({ targets: t, y: t.y - 20, alpha: 0, delay: 1800, duration: 600, onComplete: () => t.destroy() });
   }
 
   update(time, delta) {
     if (!this.player) return;
     this.player.update(time, delta);
-    this.showPrompt(stationAt(this.player.b.center.x));
+    this.showPrompt(this.map.stationAt(this.player.b.center.x));
   }
 }
 
