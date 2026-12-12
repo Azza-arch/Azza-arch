@@ -35,7 +35,8 @@ export function lebah(goHub, tahap = null) {
       const c = i % cols, rr = Math.floor(i / cols), stagger = cols > 2 ? (c % 2 ? 0.22 : -0.22) : (c ? 0.18 : -0.18);
       b.style.left = ((c + 0.5) / cols * 100) + '%';
       b.style.top = (Math.min(0.85, Math.max(0.15, (rr + 0.5 + (rows === 1 ? stagger : stagger / 2)) / rows)) * 100) + '%';
-      if (c >= cols / 2) b.querySelector('.bee__pic').classList.add('is-left');   // bees on the right face the middle
+      // Kenney's bee faces left: bees on the left half are flipped so every bee faces the middle (they turn as they drift)
+      if (c < cols / 2) b.querySelector('.bee__pic').classList.add('is-right');
       b.addEventListener('click', () => {
         if (over) return;
         if (v === q.target) { over = true; if (!misses) firstTry.push(q.target); b.classList.add('is-caught'); say(`Ya! ${WORDS[v][0].toUpperCase() + WORDS[v].slice(1)}!`); later(next, 900); }
@@ -53,7 +54,7 @@ export function lebah(goHub, tahap = null) {
     if (fit < base) sky.style.setProperty('--bee', Math.max(64, fit) + 'px');
     if (!RM()) {   // the bees drift slowly (reduced motion: they stay still)
       const t0 = performance.now();
-      const fly = () => { if (over || !sky.isConnected) return; const t = (performance.now() - t0) / 1000; bees.forEach((b, i) => { b.style.translate = `${Math.sin(t * 0.7 + i * 1.7) * 14}px ${Math.sin(t * 1.3 + i) * 8}px`; }); requestAnimationFrame(fly); };
+      const fly = () => { if (over || !sky.isConnected) return; const t = (performance.now() - t0) / 1000; bees.forEach((b, i) => { b.style.translate = `${Math.sin(t * 0.7 + i * 1.7) * 14}px ${Math.sin(t * 1.3 + i) * 8}px`; b.firstChild.classList.toggle('is-right', Math.cos(t * 0.7 + i * 1.7) > 0); }); requestAnimationFrame(fly); };   // each bee turns to face the way it drifts, never flying backwards
       requestAnimationFrame(fly);
     }
   };

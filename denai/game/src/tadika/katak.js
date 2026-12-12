@@ -105,7 +105,7 @@ function feedRound(stage, q, root, done, setRepeat) {
   cells.forEach((cell, i) => {
     const b = el('button', { class: 'fly' + (RM() ? '' : ' bob'), type: 'button', 'data-fly': i, 'aria-label': 'Lalat', style: `grid-column:${cell % cols + 1};grid-row:${Math.floor(cell / cols) + 1};animation-delay:${-(i * 0.37).toFixed(2)}s` },
       img(EN + 'fly_a.png', 'a'), img(EN + 'fly_b.png', 'b'));
-    if (cell % cols >= cols / 2) b.querySelectorAll('img').forEach(im => { im.style.transform = 'scaleX(-1)'; });   // flies on the right face the frog
+    if (cell % cols < cols / 2) b.querySelectorAll('img').forEach(im => { im.style.transform = 'scaleX(-1)'; });   // Kenney's fly faces left: flip the left-hand flies so all face the frog
     b.addEventListener('click', () => tap(b));
     flies.append(b);
   });

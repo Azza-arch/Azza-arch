@@ -29,7 +29,7 @@ export function mapScreen(games) {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene scene--peta', 'data-screen': 'hub' });
   root.append(el('div', { class: 'bank bank--full' }, frame()));
-  if (!RM()) root.append(...[0, 1].map(i => el('div', { class: 'drifter drifter--' + i, 'aria-hidden': 'true' }, img(EN + (i ? 'fly_a' : 'bee_a') + '.png'))));   // a living garden (decoration only)
+  if (!RM()) root.append(...[0, 1].map(i => el('div', { class: 'drifter drifter--' + i, 'aria-hidden': 'true' }, img(EN + (i ? 'fly' : 'bee') + '_a.png', 'a'), img(EN + (i ? 'fly' : 'bee') + '_b.png', 'b'))));   // a living garden (decoration only)
   const path = el('ol', { class: 'tpath', 'aria-label': `Peta ${MAP_NAME}: 10 tahap` });
   const body = el('div', { class: 'menu-body menu-body--peta' },
     el('h1', { text: MAP_NAME }),
@@ -77,7 +77,7 @@ export function mapScreen(games) {
     path.querySelectorAll('.ttrack, .walker').forEach(e => e.remove());
     path.prepend(svg);
     const w = el('div', { class: 'walker', 'aria-hidden': 'true' }, img(EN + 'frog_idle.png'));
-    const put = li => { w.style.left = (li.offsetLeft + li.offsetWidth * 0.62) + 'px'; w.style.top = (li.offsetTop - li.offsetHeight * 0.38) + 'px'; };
+    const put = li => { w.style.left = (li.offsetLeft + li.offsetWidth / 2) + 'px'; w.style.top = (li.offsetTop - li.offsetHeight * 0.56) + 'px'; };   // stands on top of the node, never over its number
     const from = hopFrom && at(hopFrom) && at(hopFrom) !== here ? at(hopFrom) : null; hopFrom = 0;
     put(from || here); path.append(w);
     if (from && !RM()) { void w.offsetWidth; w.classList.add('is-moving'); put(here); later(() => w.classList.remove('is-moving'), 700); }

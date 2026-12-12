@@ -31,13 +31,13 @@ export function makeRound(level, rnd, prev = null) {
   if (L.kind === 'feed') {
     let n; do { n = int(rnd, L.lo, L.hi); } while (n === prev && L.hi > L.lo);
     const flies = Math.min(MAX_FLIES, n + int(rnd, 2, 3));
-    return { kind: 'feed', key: n, target: n, pre: 0, tray: L.tray, flies, say: `Katak lapar! Beri katak ${WORDS[n]} lalat.` };
+    return { kind: 'feed', key: n, target: n, pre: 0, tray: L.tray, flies, say: `Katak lapar! Ketik ${WORDS[n]} lalat untuk katak.` };
   }
   if (L.kind === 'add') {
     let a, b; do { a = int(rnd, 1, 6); b = int(rnd, 1, Math.min(4, L.hi - a)); } while (a + b === prev);
     const sum = a + b;
     return { kind: 'add', key: sum, target: b, pre: a, tray: sum > 5 ? 10 : 5, flies: Math.min(MAX_FLIES, b + int(rnd, 2, 3)), answer: sum, options: choices(sum, rnd),
-      say: `Katak sudah makan ${WORDS[a]} lalat. Beri ${WORDS[b]} lagi.`, ask: 'Berapa lalat semuanya?' };
+      say: `Katak sudah makan ${WORDS[a]} lalat. Ketik ${WORDS[b]} lalat lagi.`, ask: 'Berapa lalat semuanya?' };
   }
   if (L.kind === 'sub') {
     let t, e; do { t = int(rnd, 4, L.hi); e = int(rnd, 1, Math.min(5, t - 1)); } while (t - e === prev);
