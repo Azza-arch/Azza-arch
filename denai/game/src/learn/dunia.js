@@ -2,7 +2,7 @@
 // of the adventure, the Menara Add Math, the Teka harian board and Ulang kaji. Pure rules and storage, no Phaser.
 // Worlds are the five zones of the adventure map (world/zones/layout.js); a door starts the run at the start of its zone.
 import { LAY, ZONE_SPEC, PUZZLES, PROPS } from '../world/zones/layout.js';
-import { LEVELS, COUNT as LEVEL_COUNT } from '../world/levels/dunia1.js';
+import { worldOf, levelsOf, levelCount, PER_WORLD } from '../world/levels/index.js';
 
 export const KEY = 'denai.dunia.v1';
 // which zone each maths puzzle belongs to (a run started at zone i has the puzzles of earlier zones already solved)
@@ -46,13 +46,20 @@ export function makeMap(stations, height, w, spawnX = SPAWN_X) {
 export const MEADOW = makeMap(STATIONS, HEIGHT, W);
 export const { SEGMENTS, PROPS_AT, heightAt, groundY, setAt, stationAt } = MEADOW;
 
-// The room behind a world's door: a numbered door for each level, the whole long map ("Peta penuh") and the way back.
+// The room behind a world's door: a numbered door for each level, the whole long map ("Peta penuh", from this world's zone) and
+// the way back. All on the world's own ground type. One room per world that has levels (world/levels/index.js).
 export const ROOM_W = 3240;
-export const ROOM = makeMap([
-  { id: 'keluar', kind: 'back', x: 240, set: 'grass', name: 'Kembali ke Dunia', sub: 'Peta semua dunia' },
-  ...LEVELS.map((l, i) => ({ id: 'l' + l.n, kind: 'level', level: l.n, x: 560 + i * 300, set: 'grass', name: `Tahap ${l.n}: ${l.name}`, sub: l.hint })),
-  { id: 'penuh', kind: 'zone', zone: 0, x: 560 + LEVELS.length * 300 + 40, set: 'grass', name: 'Peta penuh', sub: 'Lima zon dalam satu perjalanan panjang' },
-], { keluar: 0, l1: 0, l2: 0, l3: 1, l4: 1, l5: 2, l6: 1, l7: 1, l8: 2, penuh: 1 }, ROOM_W, 240);
+const rooms = {};
+export function roomOf(w) {
+  if (rooms[w]) return rooms[w];
+  const W = worldOf(w); if (!W) return null; const L = levelsOf(w), set = W.set;
+  return (rooms[w] = makeMap([
+    { id: 'keluar', kind: 'back', x: 240, set, name: 'Kembali ke Dunia', sub: 'Peta semua dunia' },
+    ...L.map((l, i) => ({ id: 'l' + l.n, kind: 'level', level: l.n, x: 560 + i * 300, set, name: `Tahap ${l.n}: ${l.name}`, sub: l.hint })),
+    { id: 'penuh', kind: 'zone', zone: w, x: 560 + L.length * 300 + 40, set, name: 'Peta penuh', sub: w ? `Peta panjang dari Zon ${w + 1}` : 'Lima zon dalam satu perjalanan panjang' },
+  ], { keluar: 0, l1: 0, l2: 0, l3: 1, l4: 1, l5: 2, l6: 1, l7: 1, l8: 2, penuh: 1 }, ROOM_W, 240));
+}
+export const ROOM = roomOf(0);
 
 export const zoneOf = x => { let z = 0; LAY.zones.forEach(([x0], i) => { if (x >= x0) z = i; }); return z; };
 
@@ -66,23 +73,23 @@ export function clean(s) {
   // lv: { world: { level: best stars 1-3 } } (a level is done once it has stars)
   if (s.lv && typeof s.lv === 'object') Object.keys(s.lv).forEach(w => {
     if (!/^[0-4]$/.test(w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
-    Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
+    Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && +n <= (levelCount(+w) || PER_WORLD) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
     if (Object.keys(m).length) o.lv[w] = m;
   });
-  o.lastLevel = Number.isInteger(s.lastLevel) && s.lastLevel >= 1 && s.lastLevel <= LEVEL_COUNT ? s.lastLevel : null;
+  o.lastLevel = Number.isInteger(s.lastLevel) && s.lastLevel >= 1 && s.lastLevel <= PER_WORLD ? s.lastLevel : null;
   return o;
 }
 /** Each level of world w: done (has stars), open (the first, or the one after a done level) or locked. */
 export function levelStates(s, w = 0) {
   const m = (s.lv && s.lv[w]) || {};
-  return Array.from({ length: LEVEL_COUNT }, (_, i) => (m[i + 1] ? 'done' : i === 0 || m[i] ? 'open' : 'locked'));
+  return Array.from({ length: levelCount(w) }, (_, i) => (m[i + 1] ? 'done' : i === 0 || m[i] ? 'open' : 'locked'));
 }
 export const levelStarsOf = (s, w, n) => ((s.lv && s.lv[w]) || {})[n] || 0;
 /** A level finished with `stars`: keep the best; all levels done finishes the world (its next door opens). */
 export function finishLevel(s, w, n, stars) {
   const m = { ...((s.lv && s.lv[w]) || {}) }; m[n] = Math.max(m[n] || 0, Math.max(1, Math.min(3, stars)));
   let o = { ...s, lv: { ...(s.lv || {}), [w]: m }, lastLevel: n };
-  if (Object.keys(m).length >= LEVEL_COUNT && !o.done.includes(w)) o = { ...o, done: [...o.done, w].sort((a, b) => a - b), reached: Math.max(o.reached, Math.min(ZONE_SPEC.length - 1, w + 1)) };
+  if (Object.keys(m).length >= levelCount(w) && !o.done.includes(w)) o = { ...o, done: [...o.done, w].sort((a, b) => a - b), reached: Math.max(o.reached, Math.min(ZONE_SPEC.length - 1, w + 1)) };
   return o;
 }
 /** The run reached zone i: earlier zones are done. */

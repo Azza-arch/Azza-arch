@@ -19,19 +19,22 @@ export function sawLine(len, L) {   // what one log turns into, e.g. "12 m = 4 +
   const parts = n <= 6 ? Array(n).fill(L).join(' + ') : `${n} × ${L}`;
   return `${len} m = ${parts}${rest ? ` + baki ${rest}` : ''} ${rest ? '✗' : '✓'}`;
 }
-export function sawCut(L) {
-  const [a, b] = SAW.logs, rest = a % L + b % L, n = Math.floor(a / L) + Math.floor(b / L);
+export const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+export const lcm = (a, b) => a / gcd(a, b) * b;
+export function sawCut(L, logs) {   // logs: the two lengths (the Dunia 2 levels use their own); the best cut is their FSTB
+  const [a, b] = Array.isArray(logs) ? logs : SAW.logs, best = gcd(a, b), rest = a % L + b % L, n = Math.floor(a / L) + Math.floor(b / L);
   if (rest) return { ok: false, n, text: `Ada baki kayu terbuang. Cuba panjang lain.` };
-  if (L === SAW.best) return { ok: true, best: true, n, text: `${a / L} + ${b / L} = ${n} papan ${L} m. Tiada baki!` };
-  return { ok: true, best: false, n, text: `Siap: ${n} papan. Cuba ${SAW.best} m: kurang potongan!` };
+  if (L === best) return { ok: true, best: true, n, text: `${a / L} + ${b / L} = ${n} papan ${L} m. Tiada baki!` };
+  return { ok: true, best: false, n, text: `Siap: ${n} papan. Cuba ${best} m: kurang potongan!` };
 }
 
 // Zone 3: platform A drops every 4 s, B every 6 s. Set the jump clock to a moment when both are down together.
 export const KSTK = { a: 4, b: 6, best: 12, max: 24 };
-export function kstkCheck(T) {
-  const A = T % KSTK.a === 0, B = T % KSTK.b === 0;
+export function kstkCheck(T, K) {   // K: the two periods (the Dunia 2 levels use their own); the best clock is their GSTK
+  if (!K || !K.a) K = KSTK;   // also when called from Array.map (an index, not periods)
+  const A = T % K.a === 0, B = T % K.b === 0;
   if (!(A && B)) return { ok: false, text: `Saat ${T}: ${A ? 'A turun' : 'A di atas'}, ${B ? 'B turun' : 'B di atas'}.` };
-  return { ok: true, best: T === KSTK.best, text: `Saat ${T}: A dan B turun serentak!` };
+  return { ok: true, best: T === lcm(K.a, K.b), text: `Saat ${T}: A dan B turun serentak!` };
 }
 
 // Zone 4a: scale map. The gap is 2 cm on the map, the scale is 1 cm : 2 m, each plank is 1 m.

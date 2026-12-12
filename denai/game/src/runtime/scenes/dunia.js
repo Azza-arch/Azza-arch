@@ -1,8 +1,8 @@
 // Fasa 2: "Dunia", the Denai home scene. A meadow the player walks along (the same character, controls and feel as the
 // adventure), with a door for each world. Walk to a door and press E / Enter, tap "Masuk", or tap the door itself.
 // Each world door stands on a strip of its own terrain set, so the meadow shows the five worlds before they are played.
-// The same scene also draws a world's room (data.room = 0): a numbered door for each of its 8 levels, "Peta penuh" (the long map)
-// and the way back to the meadow (Fasa 3, Dec 2026).
+// The same scene also draws a world's room (data.room = world index, for a world with levels): a numbered door for each of its
+// 8 levels, "Peta penuh" (the long map from that world's zone) and the way back to the meadow (Fasa 3, Dec 2026).
 // Rules and storage: learn/dunia.js. Nothing here changes answers or mastery.
 import { W as VW, H as VH, R } from '../../config.js';
 import { GameAssets } from '../assets.js';
@@ -10,8 +10,8 @@ import { Player } from '../player.js';
 import { UI } from '../ui.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
-import { MEADOW, ROOM, G, doors, nextDoor, zoneStart, levelStates, levelStarsOf, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
-import { WORLD, COUNT as LEVELS_N } from '../../world/levels/dunia1.js';
+import { MEADOW, roomOf, G, doors, nextDoor, zoneStart, levelStates, levelStarsOf, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
+import { hasLevels, worldOf, levelCount } from '../../world/levels/index.js';
 import { load as energyLoad, level as energyLevel } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
 import { hasPass } from '../../learn/shop.js';
@@ -36,7 +36,7 @@ export class DuniaScene extends Phaser.Scene {
   preload() { GameAssets.load(this); }
 
   create(data = {}) {
-    this.room = data.room === 0 ? 0 : null; const M = this.map = this.room === 0 ? ROOM : MEADOW, { STATIONS, W, SPAWN_X, groundY } = M;
+    this.room = hasLevels(data.room) ? data.room : null; const M = this.map = this.room != null ? roomOf(this.room) : MEADOW, { STATIONS, W, SPAWN_X, groundY } = M;
     this.cfg = { deathY: 2000 }; this.done = false; this.frozen = false; this.targets = []; this.leaving = false; this.here = null;
     this.projectiles = { shoot() {} };   // no shooting on the home meadow
     this.fx = GameAssets.emitters(this);
@@ -44,12 +44,12 @@ export class DuniaScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#c3e3ff');
     const saved = Hooks.progress.loadCheckpoint('denai');
     this.prog = duniaLoad(); this.states = doors(this.prog, saved ? saved.x : null); this.savedZone = saved ? STATIONS.find(s => s.kind === 'zone' && s.zone === zoneOfSaved(saved.x)) : null;
-    this.lvStates = levelStates(this.prog, 0);
+    this.lvStates = this.room != null ? levelStates(this.prog, this.room) : [];
     this.backdrop(); this.ground(); this.stations();
     // spawn: in front of the door last entered, else the suggested one (door 1 on a first visit)
     let back, target;
-    if (this.room === 0) {
-      const nl = this.lvStates.indexOf('open'); target = STATIONS.find(s => s.level === (nl >= 0 ? nl + 1 : LEVELS_N));
+    if (this.room != null) {
+      const nl = this.lvStates.indexOf('open'); target = STATIONS.find(s => s.level === (nl >= 0 ? nl + 1 : levelCount(this.room)));
       back = data.level ? STATIONS.find(s => s.level === data.level) : data.full ? STATIONS.find(s => s.id === 'penuh') : null;
     } else {
       const nd = nextDoor(this.states); target = STATIONS.find(s => s.zone === nd); back = this.prog.last != null ? STATIONS.find(s => s.zone === this.prog.last) : null;
@@ -128,14 +128,14 @@ export class DuniaScene extends Phaser.Scene {
     STATIONS.forEach(s => {
       const o = this.objs[s.id] = { s, parts: [] };
       if (s.kind === 'level') {   // the room: one door per level, its best stars under the number
-        const st = this.lvStates[s.level - 1], n = levelStarsOf(this.prog, 0, s.level);
+        const st = this.lvStates[s.level - 1], n = levelStarsOf(this.prog, this.room, s.level);
         o.locked = this.door(s, String(s.level), st, { suggest: nl === s.level - 1, sub: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : null }).locked;
       } else if (s.kind === 'back') {   // the way back to the meadow
         const gy = groundY(s.x), b = this.add.image(s.x, gy, 'tiles', 'sign_left').setOrigin(0.5, 1).setScale(R * 1.4).setDepth(3);
         this.label(s.x, gy - 104, 'Dunia', 20); b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
-      } else if (s.kind === 'zone' && this.room === 0) {   // the room: the whole long map
+      } else if (s.kind === 'zone' && this.room != null) {   // the room: the whole long map
         o.locked = this.door(s, 'Peta penuh', 'open').locked;
-        if (this.savedZone && this.savedZone.zone === 0) this.label(s.x, groundY(s.x) - 96, 'Sambung', 14, '#FFE27A', 6);
+        if (this.savedZone && this.savedZone.zone === this.room) this.label(s.x, groundY(s.x) - 96, 'Sambung', 14, '#FFE27A', 6);
       } else if (s.kind === 'zone') {
         const st = this.states[s.zone], locked = st === 'locked';
         const gy = groundY(s.x);
@@ -174,10 +174,10 @@ export class DuniaScene extends Phaser.Scene {
   overlay() {
     this.bar = document.createElement('header'); this.bar.className = 'dunia-bar'; this.bar.dataset.screen = 'dunia';
     this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>
-      ${this.room === 0
-        ? `<span class="dunia-gems" aria-label="${WORLD.name}: tahap siap ${this.lvStates.filter(x => x === 'done').length} daripada ${LEVELS_N}">${this.lvStates.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
+      ${this.room != null
+        ? `<span class="dunia-gems" aria-label="${worldOf(this.room).name}: tahap siap ${this.lvStates.filter(x => x === 'done').length} daripada ${this.lvStates.length}">${this.lvStates.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
         : `<span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`}`;
-    if (this.room === 0) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = `Dunia 1 · ${WORLD.name}`; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
+    if (this.room != null) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = `Dunia ${this.room + 1} · ${worldOf(this.room).name}`; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
     this.bar.querySelector('[data-act=menu]').addEventListener('click', () => this.scene.start('Title'));
     this.prompt = document.createElement('div'); this.prompt.className = 'dunia-prompt'; this.prompt.hidden = true; this.prompt.setAttribute('role', 'status');
     document.body.append(this.bar, this.prompt);
@@ -186,11 +186,11 @@ export class DuniaScene extends Phaser.Scene {
   showPrompt(s) {
     if (s === this.here) return; this.here = s; const p = this.prompt;
     if (!s) { p.hidden = true; p.innerHTML = ''; return; }
-    const o = this.objs[s.id], room = this.room === 0, st = s.kind === 'level' ? this.lvStates[s.level - 1] : s.kind === 'zone' && !room ? this.states[s.zone] : 'open';
+    const o = this.objs[s.id], room = this.room != null, st = s.kind === 'level' ? this.lvStates[s.level - 1] : s.kind === 'zone' && !room ? this.states[s.zone] : 'open';
     p.innerHTML = ''; p.hidden = false; p.dataset.station = s.id;
     const t = document.createElement('div'); t.className = 'dunia-prompt__t';
     t.innerHTML = `<b></b><small></small>`; t.querySelector('b').textContent = s.kind === 'zone' && !room ? `Dunia ${s.zone + 1}: ${s.name}` : s.name;
-    const stars = s.kind === 'level' ? levelStarsOf(this.prog, 0, s.level) : 0;
+    const stars = s.kind === 'level' ? levelStarsOf(this.prog, this.room, s.level) : 0;
     t.querySelector('small').textContent = o.locked ? (s.kind === 'level' ? `Siapkan Tahap ${s.level - 1} dulu.` : `Siapkan ${this.map.STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`)
       : s.sub + (stars ? ` · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : st === 'done' ? ' · siap ✓' : '');
     p.append(t);
@@ -205,13 +205,13 @@ export class DuniaScene extends Phaser.Scene {
     if (s.kind === 'link') { this.leaving = true; location.href = s.href; return; }
     const fade = go => { if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); } };
     if (s.kind === 'back') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({})); return; }
-    if (s.kind === 'zone' && s.zone === 0 && this.room == null && !this.objs[s.id].locked) {   // world 1's door opens its room of levels
-      this.leaving = true; duniaUpdate(p => ({ ...p, last: 0 })); this.sfx('select', 0.5); fade(() => this.scene.restart({ room: 0 })); return;
+    if (s.kind === 'zone' && hasLevels(s.zone) && this.room == null && !this.objs[s.id].locked) {   // a world with levels: its door opens its room
+      this.leaving = true; duniaUpdate(p => ({ ...p, last: s.zone })); this.sfx('select', 0.5); fade(() => this.scene.restart({ room: s.zone })); return;
     }
     if (this.objs[s.id].locked) { this.cheer(s.kind === 'level' ? `Siapkan Tahap ${s.level - 1} dulu.` : `Siapkan ${this.map.STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`, s); return; }
     if (!hasPass() && energyLevel(energyLoad(), Date.now()) < 1) { mount(this); energyOut({ play: () => this.enter(s), menu: () => { if (S.root) S.root.hidden = true; }, menuLabel: 'Kembali' }); return; }
     this.leaving = true;
-    if (s.kind === 'level') { duniaUpdate(p => ({ ...p, last: 0, lastLevel: s.level })); this.sfx('magic', 0.5); fade(() => this.scene.start('Arena', { level: s.level, fresh: true })); return; }
+    if (s.kind === 'level') { const w = this.room; duniaUpdate(p => ({ ...p, last: w, lastLevel: s.level })); this.sfx('magic', 0.5); fade(() => this.scene.start('Arena', { world: w, level: s.level, fresh: true })); return; }
     duniaUpdate(p => ({ ...p, last: s.zone }));
     const saved = Hooks.progress.loadCheckpoint('denai');
     const resume = saved && zoneOfSaved(saved.x) === s.zone;

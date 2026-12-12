@@ -19,6 +19,6 @@
     "e2e:cloud": "node tests/e2e/cloud.cjs",
     "e2e:fasa1": "node tests/e2e/f1-peta.cjs && node tests/e2e/f1-teka.cjs",
     "e2e:fasa2": "node tests/e2e/f2-dunia.cjs",
-    "e2e:fasa3": "node tests/e2e/f3-levels.cjs"
+    "e2e:fasa3": "node tests/e2e/f3-levels.cjs && node tests/e2e/f3b-dunia2.cjs"
   }
 }
