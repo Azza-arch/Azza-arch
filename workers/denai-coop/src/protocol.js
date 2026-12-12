@@ -18,10 +18,10 @@ export const TOKEN_RE = /^[a-f0-9]{32}$/;
 export const LEVEL_RE = /^[a-z0-9-]{1,24}$/;                // level / page id (N1)
 export const ID_RE = /^[A-Za-z0-9-]{1,32}$/;               // station / coin / checkpoint ids (M1; M3A: 2-2 stations are D/E/F)
 export const C2S = ['JOIN', 'MOVE', 'PING', 'HB', 'LEAVE', 'TRANSITION', 'STATION_INPUT', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'RESPAWN', 'STATION_ACT', 'CLAIM_SECRET', 'MACHINE_RUN',
-  'ARRIVE', 'EMOTE', 'PING_AT', 'ACT', 'PUSH'];   // Dec 2026 (Ekspedisi Berdua)
+  'ARRIVE', 'EMOTE', 'PING_AT', 'ACT', 'PUSH', 'HIT', 'SHOT'];   // Dec 2026 (Ekspedisi Berdua; HIT/SHOT: the foes and the boss)
 export const S2C = ['WELCOME', 'PLAYER_JOINED', 'PLAYER_LEFT', 'ROOM_STATE', 'PLAYER_MOVED', 'ERROR', 'PONG', 'GO', 'LEVEL_START',
   'STATION_RESULT', 'COIN_TAKEN', 'CHECKPOINT', 'PLAYER_RESPAWNED', 'LEVEL_COMPLETE', 'SECRET_FOUND', 'CRATE_SENT', 'MACHINE_RESULT',
-  'ARRIVED', 'WORLD', 'LAUNCH', 'SEESAW', 'ACTED', 'CRATE', 'EMOTE', 'PING', 'VOTE'];
+  'ARRIVED', 'WORLD', 'LAUNCH', 'SEESAW', 'ACTED', 'CRATE', 'EMOTE', 'PING', 'VOTE', 'FOE', 'BOSS', 'SHOT'];
 
 const SCHEMA = {   // allowed keys and their checks; anything else in a message is rejected
   JOIN: { token: (v) => v === undefined || (typeof v === 'string' && TOKEN_RE.test(v)),
@@ -47,9 +47,11 @@ const SCHEMA = {   // allowed keys and their checks; anything else in a message 
   PING_AT: { x: isNum, y: isNum },                                // a marker on the map for the partner
   ACT: { id: isId },                                              // Aksi: a lever, a rope, a lantern post or a winch
   PUSH: { d: (v) => v === 1 || v === -1 },                        // pushing the big crate this way
+  HIT: { id: isId },                                              // a shot hit a foe or the boss (the page sees it hit)
+  SHOT: { d: (v) => v === 1 || v === -1 },                        // a shot fired this way: drawn on the partner's page
 };
 const REQUIRED = { JOIN: [], MOVE: ['seq', 'x', 'y'], PING: ['id'], HB: [], LEAVE: [], TRANSITION: ['level'], STATION_INPUT: ['station', 'value'], CLAIM_COIN: ['id'], CLAIM_CHECKPOINT: ['id'], RESPAWN: [], STATION_ACT: ['station'], CLAIM_SECRET: ['id'], MACHINE_RUN: ['station', 'machine'],
-  ARRIVE: ['level'], EMOTE: ['e'], PING_AT: ['x', 'y'], ACT: ['id'], PUSH: ['d'] };
+  ARRIVE: ['level'], EMOTE: ['e'], PING_AT: ['x', 'y'], ACT: ['id'], PUSH: ['d'], HIT: ['id'], SHOT: ['d'] };
 function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
 function isVel(v) { return isNum(v) && Math.abs(v) <= 5000; }   // informational only (relayed for animation), never trusted
 function isBool(v) { return typeof v === 'boolean'; }
@@ -68,7 +70,7 @@ export function parseClientMessage(raw) {
   const schema = SCHEMA[m.t];
   for (const k of Object.keys(m)) {
     if (k === 't') continue;
-    if (k === 'seat' || k === 'player' || k === 'id' && !['PING', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'ACT'].includes(m.t) || k === 'players')
+    if (k === 'seat' || k === 'player' || k === 'id' && !['PING', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'ACT', 'HIT'].includes(m.t) || k === 'players')
       return bad('IDENTITY_NOT_ALLOWED', 'the server assigns identity; clients may not name a player');
     if (!(k in schema)) return bad('UNKNOWN_FIELD', `field ${k.slice(0, 20)} not allowed in ${m.t}`);
   }

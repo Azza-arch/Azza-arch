@@ -24,6 +24,8 @@
 //  relics [x, h]               three per level (the star); h = the ground height under it, `up` lifts it (tiles)
 //  zones {x0, x1, hMin?, spawn: [x, h]}   respawn areas, first match wins (see world.js respawnPoint)
 //  exit {x, h, flag?}          both players at it finish the level
+//  foes {id, kind, x0, x1, h, ledge?}   a creature walking to and fro (snail, slime, ladybug, mouse); a shot knocks it out
+//  boss {x, h, group}          Tahap 6: the Cacing Gergasi lives in a hole at x; the lever group wakes it, then stuns it
 //  signs {x, h, text}
 //  outro                       the story line of the level's ending (Tahap 6: the expedition's finale)
 
@@ -54,6 +56,7 @@ export const LEVELS = {
     anchors: [{ id: 'r1', x: 13, h: 3, ladder: { x: 12, top: 3, bottom: 0 } }, { id: 'r2', x: 45, h: 3, ladder: { x: 44, top: 3, bottom: 0 } }, { id: 'r3', x: 56, h: 6, bridge: 'j1' }],
     bridges: [{ id: 'j1', x0: 58, x1: 62, h: 3 }],
     relics: [[6, 3], [38, 3], [81, 4]],
+    foes: [{ id: 'e1', kind: 'snail', x0: 64, x1: 73, h: 3 }, { id: 'e2', kind: 'slime', x0: 79, x1: 85, h: 1 }],
     exit: { x: 86, h: 1 }, start: [[2, 0], [3, 0]],
     signs: [{ x: 9, h: 0, text: 'Naik\nbahu!' }, { x: 15, h: 3, text: 'Turunkan\ntangga' }, { x: 41, h: 0, text: 'Tukar\ngiliran' }, { x: 51, h: 3, text: 'Ke atas:\njambatan' }],
     zones: [{ x0: 12, x1: 34, hMin: 0.5, spawn: [14, 3] }, { x0: 0, x1: 12, spawn: [3, 0] }, { x0: 34, x1: 44, spawn: [35, 0] }, { x0: 44, x1: 62, hMin: 2, spawn: [46, 3] }, { x0: 62, x1: 90, spawn: [63, 3] }] },
@@ -64,6 +67,7 @@ export const LEVELS = {
     ledges: [[20, 5, 10], [32, 5, 6], [40, 5, 4], [36, 8, 1]],
     anchors: [{ id: 'r1', x: 21, h: 5, ladder: { x: 20, top: 4.875, bottom: 0 } }, { id: 'r2', x: 72, h: 5, ladder: { x: 71, top: 5, bottom: 0 } }],
     relics: [[17.75, 0, 7], [36, 8], [79, 8]],
+    foes: [{ id: 'e1', kind: 'ladybug', x0: 23, x1: 30, h: 5, ledge: true }, { id: 'e2', kind: 'mouse', x0: 44, x1: 52, h: 5 }],
     exit: { x: 76, h: 5 }, start: [[4, 0], [5, 0]],
     signs: [{ x: 8, h: 0, text: 'Terjun\nke atas' }, { x: 58, h: 0, text: 'Tukar\ngiliran' }],
     zones: [{ x0: 19, x1: 52, hMin: 4, spawn: [21, 5] }, { x0: 0, x1: 22, spawn: [5, 0] }, { x0: 52, x1: 71, spawn: [57, 0] }, { x0: 71, x1: 84, hMin: 4, spawn: [72, 5] }] },
@@ -78,6 +82,7 @@ export const LEVELS = {
     gates: [{ id: 'g1', x: 38, h: 0, rows: 4, group: 'k2', any: ['b1'] }],
     bridges: [{ id: 'j1', x0: 22, x1: 28, h: 0 }, { id: 'j2', x0: 56, x1: 64, h: 0 }],
     relics: [[25, 0, 1.6], [36, 3], [60, 3]],
+    foes: [{ id: 'e1', kind: 'slime', x0: 65, x1: 71, h: 0 }],
     exit: { x: 72, h: 0 }, start: [[3, 0], [4, 0]],
     signs: [{ x: 8, h: 0, text: '3, 2, 1\ntarik!' }, { x: 27.5, h: 0, text: 'Cepat\nlalu!' }],
     zones: [{ x0: 0, x1: 22, spawn: [4, 0] }, { x0: 22, x1: 38, spawn: [29, 0] }, { x0: 38, x1: 56, spawn: [40, 0] }, { x0: 56, x1: 76, spawn: [65, 0] }] },
@@ -90,11 +95,12 @@ export const LEVELS = {
     winches: [{ id: 'wb', x: 20, h: 0, from: 'pa', to: 'pb' }, { id: 'wd', x: 40, h: 1, from: 'pc', to: 'pd' }, { id: 'wf', x: 60, h: 5, from: 'pe', to: 'pf' }],
     ledges: [[63, 8, 1]],
     relics: [[13, 0, 2], [35, 2, 2], [63, 8]],
+    foes: [{ id: 'e1', kind: 'snail', x0: 21, x1: 27, h: 0 }, { id: 'e2', kind: 'mouse', x0: 41, x1: 47, h: 1 }],
     exit: { x: 67, h: 5 }, start: [[3, 0], [4, 0]],
     signs: [{ x: 5, h: 0, text: 'Ambil\ntanglung' }, { x: 22, h: 0, text: 'Tarik tali:\ntanglung' }],
     zones: [{ x0: 57, x1: 70, hMin: 4, spawn: [59, 5] }, { x0: 0, x1: 16.5, spawn: [3, 0] }, { x0: 16.5, x1: 36.5, spawn: [19, 0] }, { x0: 36.5, x1: 57, spawn: [39, 1] }] },
 
-  p6: { id: 'p6', n: 6, name: 'Puncak Ekspedisi', learn: 'Semua sekali', line: 'Kotak gergasi hanya bergerak bila kamu berdua menolaknya. Kemudian: butang, jungkat-jungkit dan tuas. Pacak bendera bersama!', outro: 'Kamu berdua sampai ke puncak Pulau Kembar. Ekspedisi berjaya!', set: 'snow', w: 72, target: 300,
+  p6: { id: 'p6', n: 6, name: 'Puncak Ekspedisi', learn: 'Semua sekali', line: 'Kotak gergasi hanya bergerak bila kamu berdua menolaknya. Kemudian: butang, jungkat-jungkit dan tuas. Pacak bendera bersama!', outro: 'Cacing Gergasi lari ke dalam salji, dan kamu berdua sampai ke puncak Pulau Kembar. Ekspedisi berjaya!', set: 'snow', w: 72, target: 300,
     ground: [[0, 30, 0], [30, 49, 4], [49, 50, 5], [50, 51, 6], [51, 52, 7], [52, 57, 4], [57, 72, 9]],
     crate: { x: 10, min: 2, max: 28, h: 0 },
     ledges: [[20, 4, 1], [41, 7, 1]],
@@ -105,6 +111,8 @@ export const LEVELS = {
     levers: [{ id: 'l1', x: 60, h: 9 }, { id: 'l2', x: 66, h: 9 }],
     groups: [{ id: 'k1', levers: ['l1', 'l2'], window: 1300, gate: 'g2' }],
     relics: [[20, 4], [41, 7], [54.75, 4, 6.5]],
+    foes: [{ id: 'e1', kind: 'slime', x0: 44, x1: 49, h: 4 }],
+    boss: { x: 63, h: 9, group: 'k1' },
     exit: { x: 70, h: 9, flag: true }, start: [[3, 0], [4, 0]],
     signs: [{ x: 7, h: 0, text: 'Tolak\nberdua' }, { x: 62.5, h: 9, text: 'Serentak!' }],
     zones: [{ x0: 57, x1: 72, hMin: 8, spawn: [59, 9] }, { x0: 30, x1: 57, hMin: 3.5, spawn: [32, 4] }, { x0: 0, x1: 30, spawn: [3, 0] }] },

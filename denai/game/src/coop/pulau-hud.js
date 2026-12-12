@@ -99,7 +99,7 @@ export class Hud {
       el('h2', { text: 'Kerjasama baharu' }),
       el('p', { class: 'pulau-learn', text: geo.learn }),
       geo.line ? el('p', { class: 'pulau-line', text: geo.line }) : null,
-      el('p', { class: 'pulau-fine', text: 'Gerak · lompat · AKSI (E). Bercakap: 💬 atau kekunci 1–5. Tanda tempat: klik (atau tekan lama) pada skrin.' }),
+      el('p', { class: 'pulau-fine', text: 'Gerak · lompat · AKSI (E) · TEMBAK (J). Bercakap: 💬 atau kekunci 1–5. Tanda tempat: klik (atau tekan lama) pada skrin.' }),
       btn('Mula!', () => this.close(), 'btn btn--primary btn--lg btn--block', 'start')), 'learn');
   }
   menu() {

@@ -168,3 +168,14 @@ Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dike
   (ujian e2e "p6: being pushed by the partner stops at the crate").
 - High-five: toleransi menegak `nearest()` naik dari 40 ke 140 kerana rakan masih dalam lompatan high-five;
   sebelum ini kombo hampir tidak pernah menjadi.
+
+## 10. Musuh, tembakan dan Cacing Gergasi (12 Dis 2026, permintaan pemilik: "plot twist", bos cacing dalam Tahap 6)
+- **TEMBAK** (J / butang TEMBAK): Pulse Blaster permainan solo, tanpa lonjakan udara. Rakan nampak tembakan kita (SHOT).
+- **Makhluk kecil** di Tahap 2-6 (siput, lendir, kumbang, tikus; Tahap 1 kekal untuk belajar): berjalan ulang-alik, jauh
+  dari tuas/butang. Tersentuh = kembali ke sisi rakan (seperti jatuh air). Kena tembak = pengsan 6 s (pelayan: HIT → FOE).
+  Gerakan ialah fungsi umur tahap (`foeAt`), jadi dua skrin dan pelayan sama tanpa jam dikongsi.
+- **Plot twist Tahap 6:** dua tuas terakhir tidak membuka pintu. Tanah bergegar dan Cacing Gergasi keluar dari lubang. Ia
+  berperisai gelang (tembakan melantun) dan menerkam kiri-kanan (amaran merah dulu). Tarik dua tuas serentak: batu jatuh,
+  gelang pecah, cacing pening 5.5 s dan tembakan dikira (8). Tiga pusingan, lalu ia lari dan pintu terbuka. Tiada mati:
+  disentuh = kembali ke rakan. Peraturan dalam `pulau/world.js` (`bossNow`, `bossPose`, HIT), lukisan dalam `pulau-foes.js`.
+

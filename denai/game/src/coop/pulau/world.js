@@ -19,6 +19,13 @@ export const LIGHT = Object.freeze({ held: 480, hung: 150, self: 92 });
 export const REACH = Object.freeze({ actX: 76, actY: 80, relicX: 60, relicY: 76, doorX: 40, doorY: 14, exitX: 56, exitY: 22, plateTol: 14, endTol: 16 });
 export const SEESAW = Object.freeze({ down: 16, up: 80, end: 1.5 });
 export const PUSH = Object.freeze({ step: 16, gapMs: 110, pairMs: 450, band: 72 });
+// Little creatures that walk to and fro (Tahap 2-6): touching one sends you back to your partner; a shot (J / TEMBAK)
+// knocks it out for a while. Their walk is a function of the level's age, so both pages and the server agree on it.
+export const FOE = Object.freeze({ stunMs: 6000, hitGap: 120, reach: 900, speed: { snail: 55, slime: 80, ladybug: 95, mouse: 120 } });
+// Tahap 6's twist: the levers that should open the last gate wake the Cacing Gergasi. It wears an armour ring (shots
+// bounce off); pulling the two levers together drops a stone on it: the ring breaks, it is dizzy and shots count. Three
+// rounds, then it flees and the gate opens. Nobody is hurt for good: touching it sends you back to your partner.
+export const BOSS = Object.freeze({ riseMs: 2200, downMs: 1800, dizzyMs: 5500, goneMs: 1600, hits: 8, rounds: 3, reach: 800, cycle: 2600, lean: 42, len: 352, thick: 52 });
 const cx = (x) => (x + 0.5) * T;
 const ledgeTop = (h) => Y(h) + 8;
 
@@ -47,6 +54,8 @@ export function geometry(id) {
     posts: (L.posts || []).map((p) => ({ id: p.id, x: cx(p.x), y: Y(p.h) })),
     winches: (L.winches || []).map((w) => ({ id: w.id, x: cx(w.x), y: Y(w.h), from: w.from, to: w.to })),
     lantern: L.lantern || null,
+    foes: (L.foes || []).map((f) => ({ id: f.id, kind: f.kind, x0: f.x0 * T, x1: f.x1 * T, y: f.ledge ? ledgeTop(f.h) : Y(f.h), speed: FOE.speed[f.kind] || 70 })),
+    boss: L.boss ? { x: cx(L.boss.x), y: Y(L.boss.h), group: L.boss.group } : null,
     crystals: (L.crystals || []).map(([x, h], i) => ({ id: 'c' + i, x: x * T, y: Y(h), w: T, h: T })),
     relics: (L.relics || []).map(([x, h, up], i) => ({ id: 'r' + (i + 1), x: cx(x), y: (up ? Y(h + up) : surfaceY(L, x, h)) - 40 })),
     zones: (L.zones || []).map((z) => ({ x0: z.x0 * T, x1: z.x1 * T, yMax: z.hMin !== undefined ? Y(z.hMin) : null, spawn: { x: cx(z.spawn[0]), y: Y(z.spawn[1]) } })),
@@ -72,7 +81,46 @@ export function createGame(level) {
     level, completed: false, relics: {}, plates: {}, gates: {}, latched: {}, levers: {}, groups: {}, anchors: {}, bridges: {},
     seesaws: Object.fromEntries(g.seesaws.map((s) => [s.id, s.tilt])), crate: g.crate ? { x: g.crate.x, at: 0 } : null, push: {},
     lantern: g.lantern ? { by: 0, post: g.lantern } : null, hist: { 1: [], 2: [] }, onEnd: { 1: null, 2: null },
+    t0: null, stun: {}, hitAt: {}, boss: g.boss ? { st: 'sleep', at: 0, round: 0, hp: 0 } : null,
   };
+}
+
+/** Where a foe is `ms` after the level began: to and fro between x0 and x1 (body centre), and which way it faces. */
+export function foeAt(f, ms) {
+  const span = Math.max(1, f.x1 - f.x0 - 48), period = (2 * span / f.speed) * 1000, ph = (((ms % period) + period) % period) / period;
+  return { x: f.x0 + 24 + span * (ph < 0.5 ? 2 * ph : 2 - 2 * ph), y: f.y, dir: ph < 0.5 ? 1 : -1 };
+}
+/** The boss's timed states move on by themselves (rise → up, dizzy → up, down → up). Mutates and returns b. */
+export function bossNow(b, now) {
+  if (!b) return b;
+  const step = (from, ms, to, f) => { if (b.st === from && now - b.at >= ms) { b.st = to; b.at += ms; f && f(); } };
+  step('rise', BOSS.riseMs, 'up'); step('down', BOSS.downMs, 'up'); step('dizzy', BOSS.dizzyMs, 'up', () => { b.hp = 0; });
+  return b;
+}
+/** How the boss looks and where it reaches, `el` ms into its state: rise 0-1 (how far out of the hole), lean -1..1
+ *  (a lunge to the left or right), armour (the ring: shots bounce off), harm (touching it sends you back). */
+export function bossPose(st, el, round = 0) {
+  const ease = (t) => t * t * (3 - 2 * t), c = (t) => Math.max(0, Math.min(1, t));
+  if (st === 'rise') return { rise: ease(c((el - 500) / (BOSS.riseMs - 600))), lean: 0, armour: true, harm: el > BOSS.riseMs - 300, shake: el < BOSS.riseMs - 200 };
+  if (st === 'up') {
+    const cyc = BOSS.cycle - round * 300, k = Math.floor(el / cyc), t = el % cyc, side = k % 2 ? 1 : -1;
+    let lean = 0.07 * Math.sin(t / 160);
+    const w0 = cyc - 1700, w1 = w0 + 350, l1 = w1 + 280, h1 = l1 + 350;
+    if (t >= w0 && t < w1) lean = -side * 0.18 * ease((t - w0) / 350);
+    else if (t >= w1 && t < l1) lean = -side * 0.18 + side * 1.18 * ease((t - w1) / 280);
+    else if (t >= l1 && t < h1) lean = side;
+    else if (t >= h1) lean = side * (1 - ease(c((t - h1) / (cyc - h1))));
+    return { rise: 1, lean, armour: true, harm: true, windup: t >= w0 && t < w1, side };
+  }
+  if (st === 'dizzy') return { rise: 0.82, lean: 0.14 * Math.sin(el / 110), armour: false, harm: false, dizzy: true };
+  if (st === 'down') return { rise: 1 - ease(c(el / (BOSS.downMs * 0.6))), lean: 0, armour: true, harm: false };
+  if (st === 'gone') return { rise: 0.82 * (1 - ease(c(el / BOSS.goneMs))), lean: 0, armour: false, harm: false };
+  return { rise: 0, lean: 0, armour: true, harm: false };
+}
+/** The boss's body as a line from the hole to its head (world px), for touching and shooting. */
+export function bossLine(geo, pose) {
+  const a = (pose.lean * BOSS.lean * Math.PI) / 180, out = pose.rise * BOSS.len;
+  return { x0: geo.boss.x, y0: geo.boss.y, x1: geo.boss.x + Math.sin(a) * out, y1: geo.boss.y - Math.cos(a) * out, r: BOSS.thick };
 }
 const ok = (event, extra) => ({ ok: true, event, ...extra });
 const no = (code, msg) => ({ ok: false, code, msg });
@@ -102,6 +150,7 @@ const sig = (g, now) => JSON.stringify([g.plates, g.gates, g.seesaws, g.crate &&
 /** Called after every accepted move: plates and gates, and the seesaw (landing launches the partner). */
 export function onMove(game, seat, seats, now) {
   const geo = geometry(game.level), s = seats[seat], events = [], boosts = [];
+  if (game.t0 === null || game.t0 === undefined) game.t0 = now;
   if (!s) return { changed: false, events, boosts };
   const h = game.hist[seat] || (game.hist[seat] = []);
   h.push([now, s.y]); while (h.length && now - h[0][0] > 1200) h.shift(); if (h.length > 40) h.splice(0, h.length - 40);
@@ -152,6 +201,7 @@ export function act(game, seat, pos, m, now, seats) {
     c.x = x; c.at = now; derive(game, seats, now);
     return ok({ t: 'CRATE', x, by: seat });
   }
+  if (m.t === 'HIT') return hit(game, geo, seat, pos, m.id, now);
   if (m.t !== 'ACT') return no('UNSUPPORTED_ACTION', `${m.t} is not used here`);
   const id = m.id;
   const lv = geo.levers.find((q) => q.id === id);
@@ -160,6 +210,17 @@ export function act(game, seat, pos, m, now, seats) {
     game.levers[id] = now;
     const gr = geo.groups.find((q) => q.id === lv.group);
     let opened = false;
+    if (gr && geo.boss && gr.id === geo.boss.group && game.boss && game.boss.st !== 'gone') {   // Tahap 6: the levers are the boss's
+      const b = bossNow(game.boss, now);
+      if (gr.levers.every((k) => now - (game.levers[k] ?? -1e12) <= gr.window)) {
+        let boss = null;
+        if (b.st === 'sleep') { Object.assign(b, { st: 'rise', at: now, round: 0, hp: 0 }); boss = 'rise'; }
+        else if (b.st === 'up') { Object.assign(b, { st: 'dizzy', at: now, hp: BOSS.hits }); boss = 'drop'; }
+        if (boss) gr.levers.forEach((k) => { delete game.levers[k]; });
+        return ok({ t: 'ACTED', kind: 'lever', id, seat, group: gr.id, opened: false, window: gr.window, openMs: 0, boss });
+      }
+      return ok({ t: 'ACTED', kind: 'lever', id, seat, group: gr.id, opened: false, window: gr.window, openMs: 0 });
+    }
     if (gr && gr.levers.every((k) => now - (game.levers[k] ?? -1e12) <= gr.window)) {
       opened = true; gr.levers.forEach((k) => { delete game.levers[k]; });
       game.groups[gr.id] = { done: true, at: now };
@@ -192,6 +253,33 @@ export function act(game, seat, pos, m, now, seats) {
   }
   return no('UNKNOWN_STATION', 'nothing to use here');
 }
+// A shot landed (the page sees it hit): a foe is knocked out for a while; the boss loses a hit while dizzy.
+function hit(game, geo, seat, pos, id, now) {
+  if (game.t0 === null) game.t0 = now;
+  if (now - (game.hitAt[seat] || 0) < FOE.hitGap) return ok(null, { quiet: true });
+  if (id === 'boss') {
+    if (!geo.boss || !game.boss) return no('UNKNOWN_TARGET', 'no boss here');
+    if (Math.abs(pos.x - geo.boss.x) > BOSS.reach) return no('TOO_FAR', 'too far from the boss');
+    const b = bossNow(game.boss, now);
+    if (b.st !== 'dizzy') return ok(null, { quiet: true });   // the ring: shots bounce off
+    game.hitAt[seat] = now;
+    b.hp = Math.max(0, b.hp - 1);
+    if (b.hp > 0) return ok({ t: 'BOSS', st: 'hit', hp: b.hp, round: b.round, seat });
+    b.round++;
+    if (b.round >= BOSS.rounds) {
+      Object.assign(b, { st: 'gone', at: now }); game.groups[geo.boss.group] = { done: true, at: now };
+      for (const gt of geo.gates) if (gt.group === geo.boss.group) game.gates[gt.id] = true;
+      return ok({ t: 'BOSS', st: 'gone', round: b.round, seat });
+    }
+    Object.assign(b, { st: 'down', at: now });
+    return ok({ t: 'BOSS', st: 'down', round: b.round, seat });
+  }
+  const f = geo.foes.find((q) => q.id === id); if (!f) return no('UNKNOWN_TARGET', 'no such creature');
+  if ((game.stun[f.id] || 0) > now) return ok(null, { quiet: true });
+  if (Math.abs(pos.x - foeAt(f, now - game.t0).x) > FOE.reach) return no('TOO_FAR', 'too far from that creature');
+  game.hitAt[seat] = now; game.stun[f.id] = now + FOE.stunMs;
+  return ok({ t: 'FOE', id: f.id, ms: FOE.stunMs, seat });
+}
 function behind(s, x, cr, d) {
   if (Math.abs(s.y - cr.y) > 20) return false;
   return d > 0 ? s.x >= x - PUSH.band && s.x <= x - 4 : s.x <= x + cr.w + PUSH.band && s.x >= x + cr.w + 4;
@@ -221,7 +309,10 @@ export function publicGame(game, now = Date.now()) {
   for (const [k, at] of Object.entries(game.levers)) { const gr = geo.groups.find((q) => q.levers.includes(k)); const left = gr ? at + gr.window - now : 0; if (left > 0) pulled[k] = left; }
   return { level: game.level, plates: { ...game.plates }, gates: { ...game.gates }, timed, pulled, groups: Object.fromEntries(Object.entries(game.groups).map(([k, v]) => [k, !!v.done])),
     anchors: { ...game.anchors }, bridges: { ...game.bridges }, seesaws: { ...game.seesaws }, crate: game.crate ? game.crate.x : null,
-    lantern: game.lantern ? { ...game.lantern } : null, relics: { ...game.relics }, relicTotal: Object.keys(game.relics).length, completed: !!game.completed };
+    lantern: game.lantern ? { ...game.lantern } : null, relics: { ...game.relics }, relicTotal: Object.keys(game.relics).length, completed: !!game.completed,
+    age: game.t0 === null || game.t0 === undefined ? 0 : now - game.t0,
+    stun: Object.fromEntries(Object.entries(game.stun || {}).filter(([, t]) => t > now).map(([k, t]) => [k, t - now])),
+    boss: game.boss ? (bossNow(game.boss, now), { st: game.boss.st, el: game.boss.st === 'sleep' ? 0 : now - game.boss.at, round: game.boss.round, hp: game.boss.hp }) : null };
 }
 
 // ── collision for the server's movement check ──

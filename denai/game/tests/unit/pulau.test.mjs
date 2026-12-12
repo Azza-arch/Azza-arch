@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, LEVEL_IDS, HUB, geometry, createGame, derive, onMove, act, respawnPoint, isComplete, publicGame, collision, endTop, doorOpen, nextOf, stars, T, LAUNCH, PUSH, BODY } from '../../src/coop/pulau/world.js';
+import { LEVELS, LEVEL_IDS, HUB, geometry, createGame, derive, onMove, act, respawnPoint, isComplete, publicGame, collision, endTop, doorOpen, nextOf, stars, T, LAUNCH, PUSH, BODY, FOE, BOSS, foeAt, bossPose, bossLine } from '../../src/coop/pulau/world.js';
 import { clean, finish, addTime, minutesLeft, capReached, DAY_MS } from '../../src/coop/pulau/progress.js';
 
 const seat = (x, y, more = {}) => ({ x, y, arrived: true, connected: true, ...more });
@@ -207,4 +207,70 @@ test('level data is in tiles and every level fits in the island\'s door list', (
   const hub = LEVELS[HUB];
   assert.deepEqual(hub.doors.map((d) => d.id), LEVEL_IDS);
   for (const id of LEVEL_IDS) assert.ok(LEVELS[id].w * T === geometry(id).w);
+});
+
+test('creatures walk inside their ground, on something solid, away from the stations', () => {
+  for (const id of LEVEL_IDS) {
+    const g = geometry(id);
+    if (id === 'p1') { assert.equal(g.foes.length, 0, 'Tahap 1 is for learning: no creatures'); continue; }
+    assert.ok(g.foes.length >= 1, id + ' has a creature');
+    for (const f of g.foes) {
+      for (let ms = 0; ms < 60000; ms += 250) {
+        const a = foeAt(f, ms);
+        assert.ok(a.x >= f.x0 && a.x <= f.x1, `${id} ${f.id} stays in its range`);
+        const ground = g.ground.some((r) => a.x >= r.x0 && a.x <= r.x1 && r.y === f.y) || g.ledges.some((l) => a.x >= l.x && a.x <= l.x + l.w && l.y === f.y);
+        assert.ok(ground, `${id} ${f.id} stands on ground at ${a.x}`);
+      }
+      for (const st of [...g.levers, ...g.plates, ...g.anchors, ...g.posts, ...g.winches]) assert.ok(st.x < f.x0 - 24 || st.x > f.x1 + 24, `${id} ${f.id} keeps clear of ${st.id}`);
+    }
+  }
+});
+
+test('a shot knocks a creature out for a while; too far or too soon is refused', () => {
+  const g = geometry('p2'), f = g.foes[0], game = createGame('p2');
+  onMove(game, 1, [null, seat(100, 0), seat(100, 0)], 1000);   // the level starts (age 0 at t = 1000)
+  const at = foeAt(f, 500).x;
+  assert.equal(act(game, 1, { x: at - 1500, y: f.y }, { t: 'HIT', id: f.id }, 1500).code, 'TOO_FAR');
+  const r = act(game, 1, { x: at - 300, y: f.y }, { t: 'HIT', id: f.id }, 1500);
+  assert.equal(r.event.t, 'FOE'); assert.equal(r.event.ms, FOE.stunMs);
+  assert.ok(publicGame(game, 2000).stun[f.id] > 0);
+  assert.equal(act(game, 2, { x: at, y: f.y }, { t: 'HIT', id: f.id }, 2000).event, null, 'already knocked out');
+  assert.equal(publicGame(game, 1500 + FOE.stunMs + 1).stun[f.id], undefined, 'awake again');
+  assert.equal(act(game, 1, { x: at, y: f.y }, { t: 'HIT', id: 'nope' }, 9000).code, 'UNKNOWN_TARGET');
+});
+
+test('Tahap 6: the levers wake the Cacing Gergasi, the stone breaks its ring, three rounds of shots, then the gate opens', () => {
+  const g = geometry('p6'), game = createGame('p6'), gr = g.groups.find((q) => q.id === g.boss.group);
+  const [la, lb] = gr.levers.map((id) => g.levers.find((v) => v.id === id)), gate = g.gates.find((q) => q.group === gr.id);
+  const S = [null, seat(la.x, la.y), seat(lb.x, lb.y)], pull = (t) => { act(game, 1, S[1], { t: 'ACT', id: la.id }, t); return act(game, 2, S[2], { t: 'ACT', id: lb.id }, t + 100); };
+  const shoot = (t) => act(game, 1, S[1], { t: 'HIT', id: 'boss' }, t);
+  let t = 10000;
+  assert.equal(publicGame(game, t).boss.st, 'sleep');
+  assert.equal(pull(t).event.boss, 'rise', 'the twist: the levers wake it instead of opening the gate');
+  assert.equal(game.gates[gate.id], undefined, 'the gate stays shut');
+  t += BOSS.riseMs + 150; assert.equal(publicGame(game, t).boss.st, 'up');
+  assert.equal(shoot(t).event, null, 'the ring: shots bounce off');
+  for (let round = 1; round <= BOSS.rounds; round++) {
+    assert.equal(pull(t).event.boss, 'drop', 'round ' + round + ': the stone');
+    t += 200;
+    for (let k = 0; k < BOSS.hits; k++) { const r = shoot(t); t += FOE.hitGap + 5; if (k < BOSS.hits - 1) assert.equal(r.event.st, 'hit'); else assert.equal(r.event.st, round < BOSS.rounds ? 'down' : 'gone'); }
+    if (round < BOSS.rounds) { t += BOSS.downMs + 10; assert.equal(publicGame(game, t).boss.st, 'up'); }
+  }
+  assert.equal(game.gates[gate.id], true, 'beaten: the last gate opens');
+  assert.ok(game.groups[gr.id].done);
+  assert.equal(act(game, 1, { x: g.boss.x + BOSS.reach + 50, y: g.boss.y }, { t: 'HIT', id: 'boss' }, t + 500).code, 'TOO_FAR');
+});
+
+test('the boss: dizzy wears off (the ring comes back), it only hurts while out and fighting, and its lunge reaches the levers', () => {
+  const g = geometry('p6'), game = createGame('p6'), gr = g.groups.find((q) => q.id === g.boss.group);
+  const [la, lb] = gr.levers.map((id) => g.levers.find((v) => v.id === id));
+  act(game, 1, seat(la.x, la.y), { t: 'ACT', id: la.id }, 0); act(game, 2, seat(lb.x, lb.y), { t: 'ACT', id: lb.id }, 50);
+  act(game, 1, seat(la.x, la.y), { t: 'ACT', id: la.id }, BOSS.riseMs + 100); act(game, 2, seat(lb.x, lb.y), { t: 'ACT', id: lb.id }, BOSS.riseMs + 150);
+  assert.equal(publicGame(game, BOSS.riseMs + 200).boss.st, 'dizzy');
+  assert.equal(publicGame(game, BOSS.riseMs + 150 + BOSS.dizzyMs + 10).boss.st, 'up');
+  assert.equal(bossPose('sleep', 0).harm, false); assert.equal(bossPose('dizzy', 100).harm, false); assert.equal(bossPose('up', 0).harm, true);
+  let reach = 0; for (let el = 0; el < BOSS.cycle * 2; el += 20) { const l = bossLine(g, bossPose('up', el)); reach = Math.max(reach, Math.abs(l.x1 - g.boss.x) + l.r); }
+  const gap = Math.min(Math.abs(la.x - g.boss.x), Math.abs(lb.x - g.boss.x));
+  assert.ok(reach > gap - BODY.w / 2, 'a lunge reaches a lever: step back when it winds up');
+  assert.ok(reach < gap + 3 * T, 'but the arena has room to dodge');
 });

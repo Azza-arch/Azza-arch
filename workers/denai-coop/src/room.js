@@ -21,7 +21,7 @@ import { doneCount } from './pulau.js';
 const HB_REQUEST = '{"t":"HB"}', HB_RESPONSE = '{"t":"HB_ACK"}';   // exact strings (auto-response)
 // PREVIEW_ENDS_AT (ISO date): public-preview expiry, enforced by this object and the Worker; unset = no expiry.
 export const previewEnded = (env, now = Date.now()) => !!env.PREVIEW_ENDS_AT && now >= Date.parse(env.PREVIEW_ENDS_AT);
-const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN', 'ACT', 'PUSH'];
+const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN', 'ACT', 'PUSH', 'HIT'];
 const SIGNAL_GAP_MS = 400;          // Ekspedisi Berdua: emotes and map pings, at most about two a second per player
 const rulesOf = (level) => (level && LEVELS[level]?.rules) || null;
 // ENABLED_LEVELS (comma list): production exposes only the released levels (hub, 1-2, 2-2); unset = all (tests).
@@ -46,6 +46,7 @@ export class Room extends DurableObject {
     this.movers = new Map();        // seat -> platformer validator state (rebuilt from the seat when missing)
     this.lastAttempt = new Map();   // seat -> ms of last judged station answer (M1)
     this.lastRespawn = new Map();   // seat -> ms of last respawn (M1)
+    this.lastShot = new Map();      // seat -> ms of the last SHOT relayed
     this.lastSignal = new Map();    // seat -> ms of last emote / ping (Ekspedisi Berdua)
     this.votes = {};                // seat -> level the player chose next (Ekspedisi Berdua: both must choose the same)
     this.stats = { accepted: 0, rejected: {}, stale: 0, preCorrection: 0, heartbeatTimeouts: 0, transitions: 0,
@@ -128,6 +129,7 @@ export class Room extends DurableObject {
     if (m.t === 'TRANSITION') return this.onTransition(ws, att.seat, m);
     if (m.t === 'ARRIVE') return this.onArrive(ws, att.seat, m);
     if (m.t === 'EMOTE' || m.t === 'PING_AT') return this.onSignal(ws, att.seat, m);
+    if (m.t === 'SHOT') return this.onShot(ws, att.seat, m);
     if (GAME_ACTIONS.includes(m.t)) return this.onGameAction(ws, att.seat, m);
   }
 
@@ -283,6 +285,15 @@ export class Room extends DurableObject {
     this.lastSignal.set(seat, now);
     if (m.t === 'EMOTE') this.broadcast({ t: 'EMOTE', seat, e: m.e }, ws);
     else { const W = LEVELS[this.phase.level].world; this.broadcast({ t: 'PING', seat, x: Math.max(0, Math.min(W.w, m.x)), y: Math.max(W.top ?? -2000, Math.min(W.h, m.y)) }, ws); }
+  }
+
+  // A shot is only drawn on the partner's page; whether it hit anything is a HIT, judged by the rules.
+  onShot(ws, seat, m) {
+    const s = this.seats[seat], now = Date.now();
+    if (!s?.arrived) return;
+    if (now - (this.lastShot.get(seat) ?? 0) < 120) return this.count('SHOT_TOO_FAST');
+    this.lastShot.set(seat, now);
+    this.broadcast({ t: 'SHOT', seat, d: m.d, x: s.x, y: s.y }, ws);
   }
 
   async onTransition(ws, seat, m) {

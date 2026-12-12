@@ -176,6 +176,21 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       ok('carried light makes crystals solid', lit2 > lit, `${lit} → ${lit2}`);
       await A.screenshot({ path: path.join(OUT, '07-p5-gelap.png') });
     }
+    if (id === 'p2') {   // a shot knocks the creature out, on the server and on both screens
+      const g = await geo(A, 'p2'), f = g.foes[0];
+      await place(1, f.x0 - 140, f.y); await place(2, f.x0 - 200, f.y); await sleep(500);
+      await A.keyboard.down('d'); await sleep(60); await A.keyboard.up('d'); await A.keyboard.down('j'); await sleep(900); await A.keyboard.up('j');
+      const both = await until(async () => (await A.evaluate((id) => (window.__pulau.world.stun || {})[id] > 0, f.id)) && (await B.evaluate((id) => window.__pulau.foes.list.find((o) => o.f.id === id).dead, f.id)), 4000);
+      ok('p2: a shot knocks the snail out on both screens', both);
+    }
+    if (id === 'p6') {   // the twist: the last levers wake the Cacing Gergasi instead of opening the gate
+      const g = await geo(A, 'p6'), [la, lb] = ['l1', 'l2'].map((k) => g.levers.find((v) => v.id === k));
+      await place(1, la.x, la.y); await place(2, lb.x, lb.y); await sleep(500);
+      await A.keyboard.press('e'); await sleep(150); await B.keyboard.press('e');
+      const woke = await until(async () => { const s = await Promise.all([A, B].map((p) => p.evaluate(() => window.__pulau.world.boss && window.__pulau.world.boss.st))); return s.every((x) => x === 'rise' || x === 'up'); }, 5000);
+      ok('p6: the levers wake the Cacing Gergasi on both screens, the gate stays shut', woke && !(await A.evaluate(() => window.__pulau.world.gates.g2)));
+      await sleep(2600); await A.screenshot({ path: path.join(OUT, '08-p6-cacing.png') });
+    }
     if (id === 'p6') {   // solid bodies: the partner walking into me can never squeeze me into the giant crate
       const g = await geo(A, 'p6'), cx = g.crate.x;
       await place(1, cx - 22, g.crate.y); await place(2, cx - 90, g.crate.y); await sleep(900);

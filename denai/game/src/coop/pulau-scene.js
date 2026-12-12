@@ -1,8 +1,9 @@
 // Ekspedisi Berdua: one scene for the island (hub) and the six co-op levels (COOP-PLAN.md). Two players on two devices;
 // this page simulates only its own player (the solo game's Player: same feel and Kedai character) and draws the partner.
 // The server (workers/denai-coop, levels 'pulau' and 'p1'..'p6') owns the world state: plates, gates, levers, the seesaw,
-// the crate, the lantern and the relics. No questions, no enemies, no energy: a fall brings you back next to your partner.
-// Controls: move, jump and Aksi (E / K / Enter, or the AKSI button). Talk with five fixed phrases and map pings.
+// the crate, the lantern and the relics. No questions, no energy: a fall, or touching a creature, brings you back next to
+// your partner. Controls: move, jump, Aksi (E / K / Enter, or the AKSI button) and TEMBAK (J, or the button): a shot
+// knocks a creature out for a while (pulau-foes.js; Tahap 6 ends with the Cacing Gergasi). Talk with five fixed phrases and map pings.
 import { W as VW, H as VH, R } from '../config.js';
 import { GameAssets } from '../runtime/assets.js';
 import { Player } from '../runtime/player.js';
@@ -15,6 +16,8 @@ import * as Prog from './pulau/progress.js';
 import { Hud, EMOTES, FIVE } from './pulau-hud.js';
 import { net } from './net.js';
 import { runDemo, DEMOS } from './pulau/demo.js';
+import { Projectiles } from '../runtime/projectiles.js';
+import { Foes, Boss } from './pulau-foes.js';
 
 const SEND_MS = 1000 / 15, ZOOM = 0.82;   // wider than solo play: both players should usually be on screen
 const COLORS = ['blue', 'red', 'yellow', 'green'];
@@ -29,22 +32,26 @@ export class PulauScene extends Phaser.Scene {
   create() {
     const geo = this.geo = geometry(this.levelId); this.dark = null; this.lightImg = null; this.sentOnce = false; this.tmPrev = false; this.crate = null; this.exitSpr = null; this.seen = {}; this.demo = null; this.demoTried = false; this.fiveAt = 0; this.fiveGot = 0; this.onLadder = false; this.climbing = false; this.nearAt = 0; this.progSavedAt = 0; this.pushToldAt = 0; this.startedAt = 0;
     this.isHub = this.levelId === HUB; this.done = false; this.started = false; this.leaving = false; this.menuOpen = false;
-    this.cfg = { deathY: BOTTOM - 40 }; this.targets = []; this.projectiles = { shoot() {} }; this.frozen = false;
+    this.cfg = { deathY: BOTTOM - 40 }; this.targets = []; this.frozen = false; this.safeUntil = 0; this.foes = null; this.boss = null;
     this.world = null; this.partner = null; this.sentAt = 0; this.lastSent = ''; this.idleSent = 0; this.claimAt = {}; this.pushAt = 0; this.timeMs = 0;
     this.prog = Prog.load(); this.unlocked = this.prog.done; this.votes = {};
     this.physics.world.setBounds(0, geo.top - 400, geo.w, BOTTOM - geo.top + 800); this.physics.world.gravity.y = 0;
     this.fx = GameAssets.emitters(this);
     ['gems', 'deaths'].forEach(k => this.registry.set(k, 0));
-    this.allow = new Set(['move', 'jump']);   // Player: no shooting, melee or dash in co-op
-    window.TOUCH_ALLOW && window.TOUCH_ALLOW(new Set(['move', 'jump', 'melee'])); window.TOUCH_LABEL && window.TOUCH_LABEL('melee', 'AKSI');
+    this.allow = new Set(['move', 'jump', 'fire']);   // Player: the Pulse Blaster (no recoil jumps), no melee or dash in co-op
+    window.TOUCH_ALLOW && window.TOUCH_ALLOW(new Set(['move', 'jump', 'melee', 'fire'])); window.TOUCH_LABEL && window.TOUCH_LABEL('melee', 'AKSI');
     window.TOUCH_NEAR && window.TOUCH_NEAR(false, true); window.TOUCH_SHOW && window.TOUCH_SHOW(true);
     this.backdrop(); this.buildWorld();
+    this.projectiles = new Projectiles(this);
+    if (geo.foes.length) this.foes = new Foes(this);
+    if (geo.boss) this.boss = new Boss(this);
     const me = net.seat || 1, st = this.startState && (this.startState.players || []).find(p => p.seat === me);
     const sp = st && st.level === this.levelId ? { x: st.x, y: st.y } : geo.spawn[me];
     this.checkpoint = { x: sp.x, y: sp.y - BODY.h / 2 };
     this.player = new Player(this, sp.x, sp.y - BODY.h / 2); this.player.b.setMaxVelocity(900, 1250);
     const p = this.player, die = p.die.bind(p), input = p.input.bind(p);
     p.die = (fell) => { if (p.dead) return; net.action({ t: 'RESPAWN' }); this.sfx('disappear', 0.5); die(fell); };
+    const fire = p.fire.bind(p); p.fire = (now, I, gr) => { fire(now, I, gr); net.action({ t: 'SHOT', d: p.face }); };   // the partner sees the shot
     p.input = () => { const i = input(); if (this.menuOpen || this.hud?.busy) { i.left = i.right = i.jump = i.down = 0; } if (this.carrying()) i.jump = 0; return i; };   // the lantern is heavy: no jumping
     this.colliders();
     this.monumentBuilt = false; this.monument();
@@ -75,6 +82,14 @@ export class PulauScene extends Phaser.Scene {
   sfx(n, v = 0.5) { try { if (!this.sound.locked && this.cache.audio.exists('sfx_' + n)) this.sound.play('sfx_' + n, { volume: v }); } catch (e) { /* never break the loop */ } }
   shake(i, d) { this.cameras.main.shake(d, i); }
   hitstop() {}
+  /** A big title in the middle of the screen (the boss's entrance). */
+  title(text) {
+    const cam = this.cameras.main, t = this.label(0, 0, text, 96, '#FFCF3F').setScrollFactor(0).setDepth(60).setOrigin(0.5);
+    const z = cam.zoom; t.setScale(1 / z).setPosition(cam.width / 2, cam.height * 0.32);
+    if (RM()) { this.time.delayedCall(1600, () => t.destroy()); return; }
+    t.setAlpha(0); this.tweens.add({ targets: t, alpha: 1, scale: { from: 0.4 / z, to: 1 / z }, duration: 320, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 400, onComplete: () => t.destroy() });
+  }
 
   // ── drawing ──
   backdrop() {
@@ -284,6 +299,8 @@ export class PulauScene extends Phaser.Scene {
       if (!quiet) this.sfx('magic', 0.5);
     });
     this.seesawObjs.forEach(o => this.setTilt(o, w.seesaws[o.ss.id], quiet));
+    if (this.foes) this.foes.sync(w);
+    if (this.boss) this.boss.sync(w.boss);
     if (this.crate && w.crate !== null && w.crate !== undefined) this.moveCrate(w.crate, quiet);
     this.relicObjs.forEach(o => { if (w.relics[o.r.id] && !o.got) this.takeRelic(o, w.relics[o.r.id], true); });
     this.hud && this.hud.relics(w.relicTotal || 0, this.geo.relics.length);
@@ -431,12 +448,15 @@ export class PulauScene extends Phaser.Scene {
       case 'LEVEL_START': if (m.level === this.levelId) this.begin(); break;
       case 'PLAYER_MOVED': if (m.seat === net.seat) { if (m.correction) this.placeLocal(m.x, m.y); } else this.partnerMove(m); break;
       case 'PLAYER_RESPAWNED':
-        if (m.seat === net.seat) { this.checkpoint = { x: m.x, y: m.y - BODY.h / 2 }; if (!this.player.dead) this.placeLocal(m.x, m.y); }
+        if (m.seat === net.seat) { this.checkpoint = { x: m.x, y: m.y - BODY.h / 2 }; this.safeUntil = this.time.now + 1500; if (!this.player.dead) this.placeLocal(m.x, m.y); }
         else this.partnerMove({ ...m, snap: true });
         break;
       case 'LAUNCH': if (m.seat === net.seat) this.launch(); else this.hud.toast('Rakan terpelanting!'); break;
       case 'SEESAW': break;
       case 'ACTED': this.acted(m); break;
+      case 'FOE': if (this.foes) this.foes.knocked(m.id, m.ms); break;
+      case 'BOSS': if (this.boss) this.boss.event(m); break;
+      case 'SHOT': if (this.partner && m.seat !== net.seat && this.partner.here !== false) this.projectiles.shoot(this.partner.x + m.d * 34, this.partner.y - BODY.h / 2 - 12, { x: m.d, y: 0 }, true); break;
       case 'CRATE': if (this.crate) this.moveCrate(m.x); break;
       case 'COIN_TAKEN': { const o = this.relicObjs.find(q => q.r.id === m.id); o && this.takeRelic(o, m.seat, false); this.hud.relics(m.total, this.geo.relics.length); break; }
       case 'EMOTE': if (m.e === FIVE) { this.highFive(false); break; } if (this.partner && EMOTES[m.e]) { this.bubble(this.partner.x, this.partner.y - BODY.h, EMOTES[m.e].text, false); this.sfx('select', 0.5); this.hud.toast('Rakan: ' + EMOTES[m.e].text); } break;
@@ -457,6 +477,10 @@ export class PulauScene extends Phaser.Scene {
   }
   acted(m) {
     const mine = m.seat === net.seat;
+    if (m.kind === 'lever' && this.boss && m.group === this.geo.boss.group && m.boss) {   // Tahap 6: the levers wake the boss, then drop the stone
+      this.boss.lever(m.boss); this.leverObjs.forEach(o => { o.left = 0; o.spr.setFrame('lever_left'); });
+      return;
+    }
     if (m.kind === 'lever') {
       const o = this.leverObjs.find(q => q.lv.id === m.id); if (o && !m.opened) { o.spr.setFrame('lever_right'); o.left = this.time.now + m.window; }
       if (m.opened) { this.sfx('magic', 0.7); this.fx.stars.explode(16, o ? o.lv.x : 0, o ? o.lv.y - 60 : 0); this.hud.toast(m.openMs ? `Serentak! Pintu terbuka ${Math.round(m.openMs / 1000)} saat: lalu cepat!` : 'Serentak! Berjaya!'); }
@@ -551,6 +575,9 @@ export class PulauScene extends Phaser.Scene {
     this.drawPartner(now, dt);
     const tm = !!(window.TOUCH && window.TOUCH.melee); if (tm && !this.tmPrev) this.aksi(); this.tmPrev = tm;   // the AKSI button
     p.update(now, dt);
+    this.projectiles.update(now);
+    if (this.foes) this.foes.tick(now);
+    if (this.boss) this.boss.tick(now);
     this.ladderTick();
     // water
     if (!p.dead) for (const w of this.geo.water) { const x = b.center.x; if (x > w.x0 && x < w.x1 && b.bottom > WATER + 30 && !this.overBridge(x)) { this.fx.dust.explode(8, x, WATER); p.die(true); break; } }
