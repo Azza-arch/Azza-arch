@@ -1,6 +1,6 @@
 // Fasa 3 Denai: World 4's eight levels. With worlds 1-3 done, door 4 on the meadow opens World 4's room ("Pasar Lama", sand); its
-// level 1 is open; the scale map builds at the right plank count and drops planks when short; the fountain rises at the equivalent ratio
-// and opens its gate; a ratio stone that is not equivalent sinks; every level loads and goes on to the next; the last finishes world 4.
+// level 1 is open; the scale map builds at the right plank count and drops planks when short; the coin stall pays the toll at the exact
+// silver for its rate; a ratio stone that is not equivalent sinks; every level loads and goes on to the next; the last finishes world 4.
 // Usage: node tests/e2e/f3d-dunia4.cjs [--shots <dir>]
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
@@ -71,18 +71,18 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       ok(r.short && /lebih lebar/.test(r.toastShort) && r.solved && /Tepat/.test(r.toast), `level ${n}: short planks fall, ${'the right count'} builds the bridge`, JSON.stringify(r));
       if (shotDir) await p.screenshot({ path: `${shotDir}/w4l${n}-scale.png` });
     }
-    if (info.kinds.includes('mix')) {   // the recipe number alone is wrong; the equivalent ratio starts the fountain and opens the gate
+    if (info.kinds.includes('trade')) {   // paying the toll number in silver is wrong; the exact silver for the rate pays it and opens the gate
       const r = await ev(async () => {
-        const a = window.__arena, t = a.lay.things.find(t => t.k === 'mix'), need = t.dye * t.ratio[1] / t.ratio[0], wait = ms => new Promise(r => setTimeout(r, ms));
-        const m = a.missions.find(q => q.key === 'mix'); a.player.b.reset(m.x0 + 120, t.part.y - 40); await wait(400);
-        a.mixDial.to(t.ratio[1]); a.switches.mix.hit(1, 0, 'tap'); const wrong = !a.solved.has('mix'), toastWrong = a.scene.get('HUD').toast.text; await wait(2200);
-        a.mixDial.to(need); a.switches.mix.hit(1, 0, 'tap'); await wait(600);
-        return { need, wrong, toastWrong, solved: a.solved.has('mix'), toast: a.scene.get('HUD').toast.text };
+        const a = window.__arena, t = a.lay.things.find(t => t.k === 'trade'), need = t.want * t.rate[0] / t.rate[1], wait = ms => new Promise(r => setTimeout(r, ms));
+        const m = a.missions.find(q => q.key === 'trade'); a.player.b.reset(m.x0 + 120, t.part.y - 40); await wait(400);
+        a.tradeDial.to(t.want); a.switches.trade.hit(1, 0, 'tap'); await wait(3200); const wrong = !a.solved.has('trade'), toastWrong = a.scene.get('HUD').toast.text;
+        a.tradeDial.to(need); a.switches.trade.hit(1, 0, 'tap'); await wait(2000);
+        return { need, wrong, toastWrong, solved: a.solved.has('trade'), toast: a.scene.get('HUD').toast.text };
       });
-      ok(r.wrong && /pekat|cair/.test(r.toastWrong) && r.solved && /Air pancut naik/.test(r.toast), `level ${n}: a wrong mix sputters, the equivalent ratio starts the fountain`, JSON.stringify(r));
-      if (shotDir) await p.screenshot({ path: `${shotDir}/w4l${n}-mix.png` });
+      ok(r.wrong && /emas|habis/.test(r.toastWrong) && r.solved && /Tol dibayar/.test(r.toast), `level ${n}: a wrong payment rattles the gate, the exact silver pays the toll`, JSON.stringify(r));
+      if (shotDir) await p.screenshot({ path: `${shotDir}/w4l${n}-trade.png` });
     }
-    if (shotDir && !/scale|mix|stones/.test(info.kinds)) await p.screenshot({ path: `${shotDir}/w4l${n}.png` });
+    if (shotDir && !/scale|trade|stones/.test(info.kinds)) await p.screenshot({ path: `${shotDir}/w4l${n}.png` });
     await finish();
     await p.waitForFunction(n => (document.querySelector('[data-results]')?.textContent || '').includes('TAHAP ' + n), n, { timeout: 10000 }); await p.waitForTimeout(300);
     if (n < 8) await p.click('[data-act=res-next]');

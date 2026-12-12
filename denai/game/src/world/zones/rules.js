@@ -78,6 +78,16 @@ export function tankCheck(w, T) {   // T: the dye and the recipe (the Dunia 4 le
   return { ok: true, text: `${p} : ${q} = ${T.dye} : ${need}. Air pancut naik!` };
 }
 
+// Dunia 4: the coin exchange. The toll gate wants `want` gold coins; the stall changes p silver for q gold. Pay exactly enough silver.
+export const tradeNeed = T => T.want * T.rate[0] / T.rate[1];
+export function tradeCheck(silver, T) {
+  const [p, q] = T.rate, gold = silver * q / p, need = tradeNeed(T);
+  if (!Number.isInteger(gold)) return { ok: false, gold: Math.floor(gold), text: `${silver} perak tak boleh ditukar habis. Cuba lagi!` };
+  if (silver < need) return { ok: false, gold, text: `${silver} perak = ${gold} emas. Tol perlu ${T.want}!` };
+  if (silver > need) return { ok: false, gold, text: `${silver} perak = ${gold} emas. Terlebih bayar!` };
+  return { ok: true, gold, text: `${p} : ${q} = ${silver} : ${gold}. Tol dibayar!` };
+}
+
 // Zone 5a: a key with x teeth costs 3x + 2 coins. The lock has 4 pins, so x = 4.
 export const KEY = { perTooth: 3, fee: 2, teeth: 4, max: 20 };
 export const keyPrice = () => KEY.perTooth * KEY.teeth + KEY.fee;

@@ -7,8 +7,8 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Fountain, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tankCheck, tankNeed } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -23,7 +23,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['mix', 'lift'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -65,7 +65,7 @@ export function populateLevel(s) {
       case 'kstk': kstk(s, t); break;
       case 'stones': stones(s, t); break;
       case 'scale': scale(s, t); break;
-      case 'mix': mix(s, t); break;
+      case 'trade': trade(s, t); break;
       case 'ladder': s.ledge(t.x + 32, Y(t.h), 3, s.W.set); P.push(new Ladder(s, t.x, Y(t.h) - 64, t.gy)); break;
       case 'crate': s.tile(t.x, t.gy - 64, 'block_planks', 1.2); s.block(t.x, t.gy - 64, 64, 64); break;
       default: break;
@@ -238,25 +238,46 @@ function scale(s, t) {
     how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: `${t.mapCm} cm × ${t.mPerCm} m = ? m. Bahagi dengan ${t.plankM} m sekeping.`, now: () => `Papan diambil: ${dial.value}` });
 }
 
-// The fountain (Dunia 4): a recipe sign (dye : water), dye already in the basin, a lever that pours buckets of water (the board shows
-// dye : water) and Hidupkan on the basin. Only the equivalent ratio makes the water rise, and the gate at the end of the ground opens.
-// As Zone 4 of the long map, with this level's own recipe.
-function mix(s, t) {
-  const f = t.part, gy = f.y, key = 'mix', T = { dye: t.dye, ratio: t.ratio }, need = tankNeed(T);
-  new Sign(s, f.x0 + 48, gy, `${t.ratio[0]} : ${t.ratio[1]}`);
-  const fountain = new Fountain(s, f.x0 + 304, gy); s.pickups.push(fountain);
-  const board = new Sign(s, f.x0 + 432, gy, `${t.dye} : 0`);
-  const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_blue');
-  const dial = new Dial(s, f.x0 + 176, gy, { min: 0, max: t.max, value: 0, fmt: w => `${w} baldi`, onChange: w => board.set(`${t.dye} : ${w}`) });
-  label(s, f.x0 + 304, gy - 84, 'Hidupkan', 20);
-  const sw = new PulseSwitch(s, f.x0 + 304, gy, x => {
-    const v = tankCheck(dial.value, T); s.registry.set('toast', v.text);
-    if (v.ok) { solve(false); return; }
-    s.miss(key); fountain.sputter(); s.time.delayedCall(RM() ? 900 : 1800, () => x.rearm());
+// The coin stall (Dunia 4): a toll gate wants `want` gold coins and the stall changes p silver for q gold. The lever counts the silver
+// to pay; Tukar pays it. The silver flies into the stall and the gold it buys flies to the gate: the exact amount opens it; too little
+// or too much rattles the gate, and silver that does not change into whole gold coins bounces back. Kenney coins and blocks only.
+function trade(s, t) {
+  const f = t.part, gy = f.y, key = 'trade', T = { rate: t.rate, want: t.want }, need = tradeNeed(T), [p, q] = t.rate;
+  new Sign(s, f.x0 + 48, gy, `${p} perak\n= ${q} emas`);
+  const mx = f.x0 + 288, sx = mx + 88;   // the stall: a brick post with a coin block on top; its Tukar switch beside it
+  s.add.image(mx, gy, 'tiles', 'bricks_brown').setOrigin(0.5, 1).setScale(R).setDepth(2.2);
+  const box = s.add.image(mx, gy - 64, 'tiles', 'block_strong_coin').setOrigin(0.5, 1).setScale(R).setDepth(2.3);
+  s.add.image(mx - 26, gy - 152, 'tiles', 'coin_silver').setScale(R * 0.45).setDepth(2.3); s.add.image(mx + 26, gy - 152, 'tiles', 'coin_gold').setScale(R * 0.45).setDepth(2.3);
+  label(s, mx, gy - 152, '→', 16, 2.4);
+  const toll = new Sign(s, f.x1 - 160, gy, `tol\n${t.want} emas`);
+  const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_yellow');
+  const dial = new Dial(s, f.x0 + 160, gy, { min: 0, max: t.max, value: 0, fmt: n => `${n} perak` });
+  label(s, sx, gy - 84, 'Tukar', 20);
+  const fly = (frame, x0, y0, x1, y1, i, done) => {
+    const c = s.add.image(x0, y0, 'tiles', frame).setScale(R * 0.6).setDepth(7);
+    s.tweens.add({ targets: c, x: x1, y: y1, duration: 420, delay: i * 70, ease: 'Quad.easeInOut', onComplete: () => { c.destroy(); done && done(); } });
+  };
+  let busy = false;
+  const sw = new PulseSwitch(s, sx, gy, x => {
+    if (busy) return; busy = true;
+    const n = dial.value, v = tradeCheck(n, T), gold = Math.max(0, v.gold || 0);
+    const after = () => {
+      s.registry.set('toast', v.text); busy = false;
+      if (v.ok) { solve(false); return; }
+      s.miss(key); gate.shake(); s.time.delayedCall(RM() ? 600 : 900, () => x.rearm());
+    };
+    if (RM() || !n) { after(); return; }
+    const k = Math.min(n, 10);
+    for (let i = 0; i < k; i++) fly('coin_silver', f.x0 + 160, gy - 60, mx, gy - 100, i, i === k - 1 ? () => {
+      box.setFrame('block_strong_coin_active'); s.sfx('coin', 0.5); s.time.delayedCall(250, () => box.setFrame('block_strong_coin'));
+      if (!Number.isInteger(n * q / p)) { for (let j = 0; j < k; j++) fly('coin_silver', mx, gy - 100, f.x0 + 160, gy - 40, j, j === k - 1 ? after : null); return; }
+      const g = Math.min(gold, 10); if (!g) { after(); return; }
+      for (let j = 0; j < g; j++) fly('coin_gold', mx, gy - 100, gate.x + 32, gy - 120, j, j === g - 1 ? after : null);
+    } : null);
   });
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
-  const solve = q => { fountain.start(q); dial.disable(); dial.to(need); board.set(`${t.dye} : ${need} ✓`); gate.open(q); s.solved.add(key); };
-  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.mixDial = dial;
-  s.missions.push({ key, x0: f.x0, x1: f.x1, title: 'Air pancut', goal: `Resipi pewarna : air = ${t.ratio[0]} : ${t.ratio[1]}. Dalam kolam ada ${t.dye} baldi pewarna.`, ask: 'Berapa baldi air perlu dituang?',
-    how: 'Ketik tuas: tambah baldi air · ketik suis Hidupkan', hint: `${t.ratio[0]} baldi pewarna perlu ${t.ratio[1]} baldi air. ${t.dye} baldi perlu?`, now: () => `Pewarna : air = ${t.dye} : ${dial.value}` });
+  const solve = q2 => { dial.disable(); dial.to(need); toll.set(`${t.want} emas ✓`); gate.open(q2); s.solved.add(key); if (!q2) s.sfx('magic', 0.6); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.tradeDial = dial;
+  s.missions.push({ key, x0: f.x0, x1: f.x1, title: 'Kedai tukar', goal: `Pintu tol minta ${t.want} syiling emas. Kadar tukar: ${p} perak = ${q} emas.`, ask: 'Berapa syiling perak perlu ditukar?',
+    how: 'Ketik tuas: kira syiling perak · ketik suis Tukar', hint: `${q} emas perlu ${p} perak. ${t.want} emas = ${t.want / q} kali ${q} emas.`, now: () => `Bayar: ${dial.value} perak` });
 }

@@ -1,20 +1,20 @@
 // Dunia 4 "Pasar Lama": eight levels on sand. Every level can be played through with the player's own jump (or the spring, ledge,
-// plank bridge, number stones the level puts there); every scale map needs exactly as many planks as its gap is wide; every fountain
-// recipe has a whole answer on its lever; the ratio stones can be crossed on equivalent ratios alone; world 4 opens after world 3.
+// plank bridge, number stones the level puts there); every scale map needs exactly as many planks as its gap is wide; every coin
+// stall has a whole answer on its lever; the ratio stones can be crossed on equivalent ratios alone; world 4 opens after world 3.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, WORLD, levelLayout, JUMP } from '../../src/world/levels/dunia4.js';
 import { WORLDS, hasLevels, levelOf } from '../../src/world/levels/index.js';
 import { blank, levelStates, finishLevel, doors, roomOf, clean } from '../../src/learn/dunia.js';
 import { PROPS, ZONE_SPEC } from '../../src/world/zones/layout.js';
-import { skalaCheck, skalaNeed, tankCheck, tankNeed, stoneOk, stoneCheck, stoneRule } from '../../src/world/zones/rules.js';
+import { skalaCheck, skalaNeed, tradeCheck, tradeNeed, stoneOk, stoneCheck, stoneRule } from '../../src/world/zones/rules.js';
 
 const all = k => LEVELS.flatMap(l => { const lay = levelLayout(l); return lay.things.filter(t => t.k === k).map(t => ({ l, t, lay })); });
 
 test('world 4 is the zone map\'s fourth zone, with its ground and skill', () => {
   assert.ok(hasLevels(3)); assert.equal(WORLDS[3].WORLD, WORLD);
   assert.equal(WORLD.index, 3); assert.equal(WORLD.name, ZONE_SPEC[3].name); assert.equal(WORLD.set, ZONE_SPEC[3].set); assert.equal(WORLD.skill, ZONE_SPEC[3].skill);
-  assert.equal(levelOf(3, 4).name, 'Air pancut');
+  assert.equal(levelOf(3, 4).name, 'Kedai tukar');
 });
 
 test('eight levels, each with a name, a short hint, gems and one exit on its last ground', () => {
@@ -63,19 +63,21 @@ test('scale maps: the gap is as many tiles as the planks it needs, too wide to j
   assert.equal(new Set(needs).size, needs.length);
 });
 
-test('fountains: room on the ground, a whole number of buckets on the lever, the gate stands before the end of the ground', () => {
-  const mx = all('mix'); assert.deepEqual(mx.map(r => r.l.n), [4, 7, 8]);
-  const needs = mx.map(({ l, t, lay }) => {
-    const T = { dye: t.dye, ratio: t.ratio }, need = tankNeed(T);
-    assert.equal(t.part.kind, 's'); assert.ok(t.part.x1 - t.part.x0 >= 9 * 64, `L${l.n}: room for the fountain`);
-    assert.ok(Number.isInteger(need) && need > 0 && need < t.max, `L${l.n}: ${need} buckets on the lever`);
-    assert.ok(need !== t.ratio[1] && need !== t.dye + t.ratio[1], `L${l.n}: not just the recipe number or an added guess`);
-    assert.ok(tankCheck(need, T).ok && !tankCheck(need - 1, T).ok && !tankCheck(need + 1, T).ok);
-    for (let w = 0; w <= t.max; w++) assert.ok(tankCheck(w, T).text.length <= 56);
-    assert.ok(lay.things.every(o => o === t || o.part !== t.part || o.k === 'gem'), `L${l.n}: nothing else on the fountain ground`);
+test('coin stalls: room on the ground, a whole silver amount on the lever, only the exact amount pays the toll', () => {
+  const tr = all('trade'); assert.deepEqual(tr.map(r => r.l.n), [4, 7, 8]);
+  const needs = tr.map(({ l, t, lay }) => {
+    const T = { rate: t.rate, want: t.want }, need = tradeNeed(T), [p, q] = t.rate;
+    assert.equal(t.part.kind, 's'); assert.ok(t.part.x1 - t.part.x0 >= 10 * 64, `L${l.n}: room for the stall`);
+    assert.ok(Number.isInteger(need) && need > 0 && need < t.max, `L${l.n}: ${need} silver on the lever`);
+    assert.ok(Number.isInteger(t.want / q), `L${l.n}: the toll is a whole number of trades`);
+    assert.ok(need !== t.want && need !== t.want + p - q, `L${l.n}: not the toll number itself or an added guess`);
+    assert.ok(tradeCheck(need, T).ok && !tradeCheck(need - 1, T).ok && !tradeCheck(need + 1, T).ok && !tradeCheck(need + p, T).ok);
+    for (let n = 0; n <= t.max; n++) assert.ok(tradeCheck(n, T).text.length <= 56, tradeCheck(n, T).text);
+    assert.ok(lay.things.every(o => o === t || o.part !== t.part || o.k === 'gem'), `L${l.n}: nothing else on the stall ground`);
     return need;
   });
   assert.equal(new Set(needs).size, needs.length);
+  assert.ok(tr.some(({ t }) => t.rate[1] > 1), 'one rate gives more than one gold coin per trade');
 });
 
 test('ratio stones: one per tile, equivalent ratios a jump apart, near misses for the rest, short labels', () => {
@@ -98,7 +100,7 @@ test('ratio stones: one per tile, equivalent ratios a jump apart, near misses fo
 test('levels get harder and level 8 uses every idea of the world', () => {
   const w = LEVELS.map(l => levelLayout(l).w);
   assert.ok(w[7] > w[0] && w[6] > w[1]);
-  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['scale', 'stones', 'mix', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
+  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['scale', 'stones', 'trade', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
 });
 
 test('progress: world 4 opens after world 3, its levels one by one, all eight open door 5', () => {
