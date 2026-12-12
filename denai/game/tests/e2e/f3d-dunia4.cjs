@@ -64,7 +64,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       const r = await ev(async () => {
         const a = window.__arena, t = a.lay.things.find(t => t.k === 'scale'), need = t.mapCm * t.mPerCm / t.plankM, wait = ms => new Promise(r => setTimeout(r, ms));
         const m = a.missions.find(q => q.key === 'scale'); a.player.b.reset(m.x0 + 60, t.part.prev.y - 40); await wait(400);
-        a.scaleDial.to(need - 1); a.switches.scale.hit(1, 0, 'tap'); const short = !a.solved.has('scale'), toastShort = a.scene.get('HUD').toast.text; await wait(2200);
+        a.scaleDial.to(need - 1); a.switches.scale.hit(1, 0, 'tap'); const short = !a.solved.has('scale'), toastShort = a.scene.get('HUD').toast.text; for (let i = 0; i < 80 && a.switches.scale.lit; i++) await wait(100); await wait(200);
         a.scaleDial.to(need); a.switches.scale.hit(1, 0, 'tap'); await wait(200);
         return { need, short, toastShort, solved: a.solved.has('scale'), toast: a.scene.get('HUD').toast.text };
       });
@@ -75,8 +75,8 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       const r = await ev(async () => {
         const a = window.__arena, t = a.lay.things.find(t => t.k === 'trade'), need = t.want * t.rate[0] / t.rate[1], wait = ms => new Promise(r => setTimeout(r, ms));
         const m = a.missions.find(q => q.key === 'trade'); a.player.b.reset(m.x0 + 120, t.part.y - 40); await wait(400);
-        a.tradeDial.to(t.want); a.switches.trade.hit(1, 0, 'tap'); await wait(3200); const wrong = !a.solved.has('trade'), toastWrong = a.scene.get('HUD').toast.text;
-        a.tradeDial.to(need); a.switches.trade.hit(1, 0, 'tap'); await wait(2000);
+        a.tradeDial.to(t.want); a.switches.trade.hit(1, 0, 'tap'); for (let i = 0; i < 80 && a.switches.trade.lit; i++) await wait(100); await wait(200); const wrong = !a.solved.has('trade'), toastWrong = a.scene.get('HUD').toast.text;
+        a.tradeDial.to(need); a.switches.trade.hit(1, 0, 'tap'); for (let i = 0; i < 80 && !a.solved.has('trade'); i++) await wait(100);
         return { need, wrong, toastWrong, solved: a.solved.has('trade'), toast: a.scene.get('HUD').toast.text };
       });
       ok(r.wrong && /emas|habis/.test(r.toastWrong) && r.solved && /Tol dibayar/.test(r.toast), `level ${n}: a wrong payment rattles the gate, the exact silver pays the toll`, JSON.stringify(r));
