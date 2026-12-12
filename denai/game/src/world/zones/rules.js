@@ -37,6 +37,16 @@ export function kstkCheck(T, K) {   // K: the two periods (the Dunia 2 levels us
   return { ok: true, best: T === lcm(K.a, K.b), text: `Saat ${T}: A dan B turun serentak!` };
 }
 
+// Dunia 3: number stones over a river. A stone holds if its number fits the rule, else it sinks: common multiples ('cm') or common
+// factors ('cf') of a and b.
+export const stoneOk = (n, r) => (r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0);
+export const stoneRule = r => `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`;
+export function stoneCheck(n, r) {
+  const w = r.kind === 'cm' ? 'gandaan' : 'faktor', A = r.kind === 'cm' ? n % r.a === 0 : r.a % n === 0, B = r.kind === 'cm' ? n % r.b === 0 : r.b % n === 0;
+  if (A && B) return { ok: true, text: `${n}: ${w} ${r.a} dan ${r.b} ✓` };
+  return { ok: false, text: `${n} bukan ${w} ${A ? r.b : r.a}. Batu tenggelam!` };
+}
+
 // Zone 4a: scale map. The gap is 2 cm on the map, the scale is 1 cm : 2 m, each plank is 1 m.
 export const SKALA = { mapCm: 2, mPerCm: 2, plankM: 1, max: 9 };
 export const skalaNeed = () => SKALA.mapCm * SKALA.mPerCm / SKALA.plankM;

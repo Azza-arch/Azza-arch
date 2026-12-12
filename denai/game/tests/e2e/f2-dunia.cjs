@@ -52,14 +52,17 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   await p.waitForFunction(() => window.__dunia && window.__dunia.room == null && window.__dunia.scene.isActive() && window.__dunia.player, null, { timeout: 30000 });
   ok(Math.abs(await ev(() => window.__dunia.player.b.center.x) - 800) < 120, 'Keluar: back on the meadow in front of door 1');
 
-  // progress: worlds 1-2 done, door 3 opens and starts at zone 3 with earlier puzzles solved
+  // progress: worlds 1-2 done, door 3 opens its room; the room's Peta penuh starts at zone 3 with earlier puzzles solved
   await ev(() => { localStorage.setItem('denai.dunia.v1', JSON.stringify({ v: 1, reached: 2, done: [0, 1], last: 1 })); window.__dunia.scene.restart({}); });
   await dunia(); await p.waitForTimeout(700);
   ok(await ev(() => window.__dunia.states.join()) === 'done,done,open,locked,locked', 'two worlds done: door 3 opens', await ev(() => window.__dunia.states.join()));
   ok(await ev(() => document.querySelectorAll('.dunia-gems i.is-done').length) === 2, 'two diamonds filled');
   if (shotDir) await p.screenshot({ path: `${shotDir}/dunia-2.png` });
-  await ev(() => window.__dunia.enter(window.__dunia.objs.z2.s)); await arena(); await p.waitForTimeout(500);
-  ok(Math.abs(await ev(() => window.__arena.player.b.center.x) - 3900) < 80, 'door 3 starts at the start of world 3', await ev(() => window.__arena.player.b.center.x));
+  await ev(() => window.__dunia.enter(window.__dunia.objs.z2.s));
+  await p.waitForFunction(() => window.__dunia && window.__dunia.room === 2 && window.__dunia.scene.isActive() && window.__dunia.player, null, { timeout: 30000 }); await p.waitForTimeout(500);
+  ok(true, 'door 3 opens world 3\'s room of levels');
+  await ev(() => window.__dunia.enter(window.__dunia.map.STATIONS.find(s => s.id === 'penuh'))); await arena(); await p.waitForTimeout(500);
+  ok(Math.abs(await ev(() => window.__arena.player.b.center.x) - 3900) < 80, 'its Peta penuh starts at the start of world 3', await ev(() => window.__arena.player.b.center.x));
   ok(await ev(() => ['gate1', 'pool', 'bridge'].every(n => window.__arena.solved.has(n))), 'earlier puzzles count as solved');
 
   // the menu button goes to the title
