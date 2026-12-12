@@ -1,0 +1,27 @@
+// The parts every Dunia world's levels share (world/levels/dunia1.js, dunia2.js ...): the layout of a level from its row and things,
+// its stars, and what the player's jump can clear. Pure, no Phaser: the game scene draws levels, the unit tests check them.
+import { buildLayout, Y, TILE } from '../zones/layout.js';
+export { TILE };
+
+/** The level's ground and gaps (in the five-zone map's own format, all of the world's ground type), with every thing placed. */
+export function levelLayout(level, world) {
+  const lay = buildLayout([{ set: world.set, row: level.row }]);
+  const things = level.things.map(t => { const p = lay.id[t.at]; return { ...t, part: p, x: p.x0 + (t.dx || 0), gy: p.kind === 's' ? p.y : p.bank }; });
+  const gems = things.reduce((n, t) => n + (t.k === 'arc' ? 3 : t.k === 'gem' ? 1 : 0), 0);
+  const cps = things.filter(t => t.k === 'cp').map(t => [t.x, t.gy]);
+  return { ...lay, things, gems, cps, spawn: { x: 120, y: Y(level.row[0][1]) - 72 } };
+}
+
+// Stars for a finished level: 1 for the finish, 1 for every gem, 1 for no fall (0 tumbang) or at most 1 in level 6 to 8.
+export function levelStars(level, { gems, total, deaths }) {
+  return 1 + (total > 0 && gems >= total ? 1 : 0) + (deaths <= (level.n >= 6 ? 1 : 0) ? 1 : 0);
+}
+
+// For the tests: the lift and the gauge can always be solved with their two levers (breadth-first over the allowed range).
+export function reachable(start, target, up, down, lo, hi) {
+  const seen = new Set([start]), q = [[start, 0]];
+  while (q.length) { const [v, d] = q.shift(); if (v === target) return d; for (const n of [v + up, v - down]) if (n >= lo && n <= hi && !seen.has(n)) { seen.add(n); q.push([n, d + 1]); } }
+  return -1;
+}
+// what the player can clear: tiles across, tiles up (crateStep: with a crate on the lower ground, two ordinary jumps)
+export const JUMP = { gap: 2, ledgeGap: 4, step: 1, springStep: 3, crateStep: 2 };

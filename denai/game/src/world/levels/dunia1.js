@@ -4,7 +4,8 @@
 // Every level is on one ground type (grass) with only that ground's props (PROPS.grass), so a world reads as one place.
 // Skill: NUM.RAT.OP (integers and rational numbers). Questions come from that pack; two levels use integer machines in the world:
 // the water gauge (L4, L8: levers add and take away metres) and the mine lift (L6, L8: floors below zero).
-import { buildLayout, Y, TILE } from '../zones/layout.js';
+import { levelLayout as layoutIn } from './common.js';
+export { levelStars, reachable, JUMP, TILE } from './common.js';
 
 export const WORLD = { index: 0, name: 'Pinggir Hutan', set: 'grass', skill: 'NUM.RAT.OP', color: '#7ccf5a' };
 
@@ -51,26 +52,5 @@ export const LEVELS = [
 ];
 export const COUNT = LEVELS.length;
 export const levelOf = n => LEVELS.find(l => l.n === n) || null;
-
 /** The level's ground and gaps (as the zone map's), with every thing at an absolute position. */
-export function levelLayout(level) {
-  const lay = buildLayout([{ set: WORLD.set, row: level.row }]);
-  const things = level.things.map(t => { const p = lay.id[t.at]; return { ...t, part: p, x: p.x0 + (t.dx || 0), gy: p.kind === 's' ? p.y : p.bank }; });
-  const gems = things.reduce((n, t) => n + (t.k === 'arc' ? 3 : t.k === 'gem' ? 1 : 0), 0);
-  const cps = things.filter(t => t.k === 'cp').map(t => [t.x, t.gy]);
-  return { ...lay, things, gems, cps, spawn: { x: 120, y: Y(level.row[0][1]) - 72 } };
-}
-
-// Stars for a finished level: 1 for the finish, 1 for every gem, 1 for no fall (0 tumbang) or at most 1 in level 6 to 8.
-export function levelStars(level, { gems, total, deaths }) {
-  return 1 + (total > 0 && gems >= total ? 1 : 0) + (deaths <= (level.n >= 6 ? 1 : 0) ? 1 : 0);
-}
-
-// For the tests: the lift and the gauge can always be solved with their two levers (breadth-first over the allowed range).
-export function reachable(start, target, up, down, lo, hi) {
-  const seen = new Set([start]), q = [[start, 0]];
-  while (q.length) { const [v, d] = q.shift(); if (v === target) return d; for (const n of [v + up, v - down]) if (n >= lo && n <= hi && !seen.has(n)) { seen.add(n); q.push([n, d + 1]); } }
-  return -1;
-}
-export const JUMP = { gap: 2, ledgeGap: 4, step: 1, springStep: 3 };   // what the player can clear: tiles across, tiles up
-export { TILE };
+export const levelLayout = level => layoutIn(level, WORLD);

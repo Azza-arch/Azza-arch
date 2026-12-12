@@ -11,7 +11,7 @@ export function results(c, act) {
   const stat = (key, icon, label, value) => value == null ? null : h('li', { class: 'res-stat', 'data-stat': key }, h('img', { src: KS + icon, alt: '', 'aria-hidden': 'true' }), h('span', { class: 'res-stat__label', text: label }), h('strong', { class: 'res-stat__value', text: value }));
   const frac = (a, b) => okNum(a) && okNum(b) && b > 0 ? `${a} / ${b}` : null;
   const stars = okNum(c.stars) ? Math.max(0, Math.min(3, Math.round(c.stars))) : null;
-  const note = !rec.saved ? null : LV ? (rec.first ? (LV.next ? `Tahap ${LV.n + 1} kini terbuka!` : 'Semua tahap Dunia 1 siap!') : null) : rec.newTime ? 'Masa terbaik baharu!' : rec.first ? 'Kali pertama selesai' : okNum(rec.bestTime) ? 'Masa terbaik: ' + mmss(rec.bestTime) : null;
+  const note = !rec.saved ? null : LV ? (rec.first ? (LV.next ? `Tahap ${LV.n + 1} kini terbuka!` : `Semua tahap Dunia ${LV.world} siap!`) : null) : rec.newTime ? 'Masa terbaik baharu!' : rec.first ? 'Kali pertama selesai' : okNum(rec.bestTime) ? 'Masa terbaik: ' + mmss(rec.bestTime) : null;
   const canNext = LV && LV.next && act.next;
   const pathBtn = h('button', { class: canNext ? 'btn btn--secondary btn--block' : 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'res-path', onclick: e => go('path', e.currentTarget) }, LV ? 'Peta tahap' : 'Kembali ke menu');
   const nextBtn = canNext ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'res-next', onclick: e => go('next', e.currentTarget) }, `Tahap ${LV.n + 1} →`) : null;

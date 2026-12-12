@@ -1,26 +1,27 @@
-// Fasa 3: the Dunia levels (world/levels/dunia1.js) drawn by the five-zone scene in "level mode" (zones.js). The ground and gaps
+// Fasa 3: the Dunia levels (world/levels/dunia1.js, dunia2.js) drawn by the five-zone scene in "level mode" (zones.js). The ground and gaps
 // come from the zone scene's own buildWorld (same tiles, same rules); this file places a level's things on them, and its props.
 // Questions come from the world's skill pack (Hooks.items.pickSkill), so answers count as mastery evidence like the zone gates.
 // A question gate never blocks the way: a wrong answer still opens it (the worked answer is shown), as everywhere in DENAI.
 import { Y, PROPS } from '../../world/zones/layout.js';
-import { WORLD } from '../../world/levels/dunia1.js';
 import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, LockGate, WaterGauge, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, LockGate, WaterGauge, PlankBridge, HangPlatform, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
 import { UI } from '../ui.js';
 import { R } from '../../config.js';
 
+// the question gate's words for each world's skill
+const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra' };
 const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 
 /** Props of the level's own ground only, in small groups on plain ground (never at a thing the player must touch or reach). */
 export function dressLevel(s) {
-  const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[WORLD.set];
+  const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -35,6 +36,7 @@ export function populateLevel(s) {
   const lay = s.lay, E = s.enemies, P = s.pickups;
   s.bands[0].imgs.forEach(im => im.setTexture(UI.smoothClouds(s))); s.fill.setPosition(-480, 448).setSize(lay.w + 960, 2400);
   s.solve = {}; s.switches = {}; s.missions = []; s.dials = []; s.missionKey = ''; s.quiz = { asked: 0, right: 0, gates: 0 };
+  s.kstkClock = false; s.kstkT = 0; s.board3 = null;   // the scene object is reused between runs: no jump clock left over from another level
   // enemies first: the levers and switches below add themselves to the targets list after them
   lay.things.forEach(t => {
     const p = t.part;
@@ -51,12 +53,15 @@ export function populateLevel(s) {
     switch (t.k) {
       case 'arc': arc(p.x0 - 40, p.prev.y, p.x1 + 40, p.next.y); break;
       case 'gem': gems.push(new Gem(s, t.x, t.gy - (t.dy || 60))); break;
-      case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, WORLD.set); break;
+      case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
       case 'spring': P.push(new Spring(s, t.x, t.gy)); break;
       case 'tspike': s.hazards.push(new TimedSpikes(s, t.x, t.gy, 0)); break;
       case 'qgate': questionGate(s, t, 'soalan' + (++qi)); break;
       case 'gauge': gauge(s, t); break;
       case 'lift': lift(s, t); break;
+      case 'saw': saw(s, t); break;
+      case 'kstk': kstk(s, t); break;
+      case 'crate': s.tile(t.x, t.gy - 64, 'block_planks', 1.2); s.block(t.x, t.gy - 64, 64, 64); break;
       default: break;
     }
   });
@@ -73,14 +78,14 @@ function questionGate(s, t, key) {
   label(s, t.x + 224, t.gy - 3 * 64 - 26, '?', 30, 2.5).setColor('#ffd36b');
   label(s, t.x, t.gy - 84, 'Soalan', 20);
   s.quiz.gates++;
-  const sw = new PulseSwitch(s, t.x, t.gy, () => Ask.ask(s, Hooks.items.pickSkill(WORLD.skill), res => {
+  const sw = new PulseSwitch(s, t.x, t.gy, () => Ask.ask(s, Hooks.items.pickSkill(s.W.skill), res => {
     if (res && !res.skipped) { s.quiz.asked++; if (res.ok && res.tries === 1) s.quiz.right++; }
     s.registry.set('toast', res && res.ok ? 'Betul! Pintu terbuka.' : 'Pintu terbuka. Semak jawapan tadi ya.');
     gate.open(false); s.solved.add(key);
   }, { label: 'Soalan pintu' }));
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
   s.switches[key] = sw;
-  s.missions.push({ key, x0: t.x - 128, x1: t.x + 256, title: 'Pintu soalan', goal: 'Pintu berkunci. Satu soalan nombor nisbah membukanya.', ask: 'Sedia untuk menjawab?', how: 'Pukul atau ketik suis merah', now: () => '' });
+  s.missions.push({ key, x0: t.x - 128, x1: t.x + 256, title: 'Pintu soalan', goal: `Pintu berkunci. Satu soalan ${TOPIC[s.W.skill] || 'matematik'} membukanya.`, ask: 'Sedia untuk menjawab?', how: 'Pukul atau ketik suis merah', now: () => '' });
 }
 
 // The water gauge on a 'pool' gap: the levers on the ground before it add `up` metres or take away `down` metres; at 0 m the raft is
@@ -124,4 +129,44 @@ function lift(s, t) {
   s.solve[key] = solve; s.dials.push(...levers);
   s.missions.push({ key, x0: gx - 32, x1: gx + 384, title: 'Lif lombong', goal: `Kunci ada di tingkat ${fmtInt(L.key)}. Lif bermula di tingkat 0.`, ask: `Bagaimana lif boleh berhenti tepat di ${fmtInt(L.key)}?`,
     how: `Tuas kiri ▼ turun ${t.down} · tuas kanan ▲ naik ${t.up}`, now: () => `Lif di tingkat ${floor ? fmtInt(floor) : '0'} · gerakan: ${moves}` });
+}
+
+// The saw (Dunia 2): two logs on the bank before a river, a lever that sets the plank length and a Potong switch. Each log shows what
+// it would turn into ("12 m = 6 + 6 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"); a length with nothing left over builds the bridge.
+// As Zone 2 of the long map, with this level's own logs. The longest plank is the logs' FSTB (the hint after two misses says so).
+function saw(s, t) {
+  const rv = t.part, lg = rv.prev, gy = lg.y, key = 'saw', [a, b] = t.logs, best = gcd(a, b);
+  [[lg.x0 + 40, a <= b ? 2 : 3], [lg.x0 + 112, a <= b ? 3 : 2]].forEach(([x, n]) => { for (let i = 0; i < n; i++) s.tile(x - 32, gy - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); });
+  const bridge = new PlankBridge(s, rv.x0, rv.x1, gy); s.pickups.push(bridge);
+  const lines = t.logs.map((len, i) => label(s, lg.x0 + 110, gy - 128 + i * 24, '', 18, 2.5));
+  const show = L => t.logs.forEach((len, i) => { const tx = sawLine(len, L); lines[i].setText(tx).setColor(tx.endsWith('✓') ? '#b9f6a0' : '#ffb4a0'); });
+  const dial = new Dial(s, lg.x0 + 192, gy, { min: 1, max: t.max, value: 1, fmt: L => `${L} m`, onChange: show }); show(1);
+  label(s, lg.x0 + 320, gy - 84, 'Potong', 20);
+  const sw = new PulseSwitch(s, lg.x0 + 320, gy, x => {
+    const v = sawCut(dial.value, t.logs); s.registry.set('toast', v.text);
+    if (!v.ok) { s.miss(key); bridge.fall(2); s.time.delayedCall(RM() ? 600 : 1600, () => x.rearm()); return; }
+    solve(false);
+  });
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = q => { bridge.build(q); if (q) { dial.to(best); show(best); } dial.disable(); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.sawDial = dial;
+  s.missions.push({ key, x0: lg.x0, x1: rv.x1, title: 'Jambatan kayu', goal: `Kayu ${a} m dan ${b} m dipotong jadi papan yang sama panjang, tanpa sisa.`, ask: 'Papan paling panjang berapa meter?',
+    how: 'Ketik tuas: tukar panjang · ketik suis Potong', hint: `Cari nombor terbesar yang membahagi ${a} dan ${b} tanpa baki (FSTB).`, now: () => `Panjang papan: ${dial.value} m` });
+}
+
+// Swinging platforms (Dunia 2): A and B hang over a chasm from a stone beam and drop to the bank every a and b seconds, for 2 s.
+// The lever on the bank before sets the jump clock; the board counts down to it and says "Lompat!" (ZonesScene.mapUpdate). At a common
+// multiple both are down together; the first is their GSTK. As Zone 3 of the long map, with this level's own periods.
+function kstk(s, t) {
+  const ch = t.part, bk = ch.prev, top = bk.y, key = 'kstk', K = { a: t.a, b: t.b }, best = lcm(t.a, t.b);
+  const hang = [new HangPlatform(s, ch.x0 + 104, top, top - 228, t.a * 1000, `A · ${t.a} s`, { set: s.W.set }), new HangPlatform(s, ch.x0 + 272, top, top - 228, t.b * 1000, `B · ${t.b} s`, { set: s.W.set })];
+  s.pickups.push(...hang); s.canopyBeam(ch, top - 228);
+  s.board3 = new Sign(s, bk.x0 + 256, top, '? s');
+  const dial = new Dial(s, bk.x0 + 96, top, { min: 1, max: t.max, value: 1, fmt: T => `${T} s`, onChange: T => {
+    s.kstkT = T; s.kstkClock = true; const v = kstkCheck(T, K); s.registry.set('toast', v.text);
+    if (v.ok) s.solved.add(key); else { s.solved.delete(key); s.miss(key); } } });
+  s.solve[key] = q => { if (q) { s.kstkT = best; dial.to(best); } s.kstkClock = true; s.solved.add(key); };
+  s.dials.push(dial.lever); s.kstkDial = dial;
+  s.missions.push({ key, x0: bk.x0, x1: ch.x1, title: 'Platform berayun', goal: `Platform A turun setiap ${t.a} s. Platform B turun setiap ${t.b} s.`, ask: 'Pada saat ke berapa kedua-duanya turun serentak?',
+    how: 'Ketik tuas: set jam · lompat bila papan kata "Lompat!"', hint: `Gandaan ${t.a} dan gandaan ${t.b}: cari yang sama (GSTK).`, now: () => s.kstkClock ? `Jam lompat: ${s.kstkT} s` : 'Jam lompat belum diset', done: () => s.player.b.x > ch.x1 });
 }
