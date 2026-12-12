@@ -118,6 +118,38 @@ export class Hud {
     if (mark) { mark.classList.add('is-voted'); mark.textContent = `${mark.dataset.label} (rakan pilih ini)`; return; }
     this.toast(`Rakan mahu ke ${name}.`, { text: 'Ikut', fn: () => this.s.vote(level) });
   }
+  // ── the level ending (pulau-scene.js ending()): letterbox bars, the chapter's story line, tap to skip ──
+  cinema(on, onSkip) {
+    this.cine && this.cine.remove(); this.cine = null; this.onSkip = on ? onSkip : null;
+    this.root.classList.toggle('is-cine', !!on);
+    if (!on) return;
+    this.talk.hidden = true; this.hintEl.hidden = true; this.toastEl.hidden = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false);
+    this.storyEl = el('p', { class: 'pulau-story', role: 'status', 'aria-live': 'polite' });
+    this.cine = el('div', { class: 'pulau-cine', 'data-cine': '1', onclick: () => this.skip() },
+      el('div', { class: 'pulau-cine-bar is-top' }, el('b', { class: 'pulau-cine-title', text: this.s.geo.n === 6 ? 'Ekspedisi berjaya!' : 'Berjaya berdua!' })),
+      el('div', { class: 'pulau-cine-bar is-bottom' }, this.storyEl, el('span', { class: 'pulau-cine-skip', text: window.IS_TOUCH ? 'Ketik untuk teruskan' : 'Ketik / Enter untuk teruskan' })));
+    this.root.append(this.cine);
+  }
+  story(t) { if (!this.storyEl || !t) return; this.storyEl.textContent = t; this.storyEl.classList.add('is-on'); }
+  skip() { const f = this.onSkip; if (f) { this.onSkip = null; f(); } }
+  // Tahap 6 only: the expedition's finale, between the ending and the results card
+  finale(res, next) {
+    const pr = Prog.load(), per = [1, 2, 3, 4, 5, 6].map((n) => pr.stars['p' + n] || 0), total = per.reduce((a, b) => a + b, 0);
+    const count = el('b', { class: 'pulau-fin-total', 'data-total': total, text: `★ 0 / 18` });
+    const doors = el('ol', { class: 'pulau-fin-doors', 'aria-label': 'Bintang setiap tahap' }, per.map((st, i) => el('li', { style: `--i:${i}` },
+      el('span', { class: 'pulau-fin-n', text: String(i + 1) }), el('span', { class: 'pulau-fin-st', text: '★'.repeat(st) + '☆'.repeat(3 - st) }), el('small', { text: geometry('p' + (i + 1)).name }))));
+    this.open(el('section', { class: 'pulau-card pulau-finale', 'aria-label': 'Ekspedisi berjaya' },
+      el('p', { class: 'pulau-kicker', text: 'Tamat · Ekspedisi Berdua' }),
+      el('h2', { text: 'Ekspedisi berjaya!' }),
+      el('p', { class: 'pulau-learn', text: 'Kamu dan rakan sampai ke puncak Pulau Kembar. Enam pintu, enam cara bekerjasama: semuanya kamu buka berdua.' }),
+      doors, count,
+      el('p', { class: 'pulau-line', text: 'Terima kasih kerana bekerjasama!' }),
+      el('p', { class: 'pulau-fine', text: 'Sebuah patung pasukan kamu kini berdiri di Pulau Kembar.' }),
+      btn('Lihat keputusan', () => { this.close(); next(); }, 'btn btn--primary btn--lg btn--block', 'finale-next')), 'finale');
+    const RMq = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+    if (RMq) { count.textContent = `★ ${total} / 18`; return; }
+    let k = 0; const t = setInterval(() => { k++; count.textContent = `★ ${Math.min(k, total)} / 18`; if (k >= total) clearInterval(t); }, 90);
+  }
   // the same results card as solo play (ui/results-dialog.js): mascot, stars popping in, time, relics, permata
   results(r) {
     const s = this.s; this.close(); this.talk.hidden = true; this.hintEl.hidden = true;

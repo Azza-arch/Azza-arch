@@ -91,14 +91,30 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   ok('a talk phrase reaches the partner', /Jom/.test((await view(B)).toast), (await view(B)).toast);
 
   // both at the exit: results, permata, vote for the next level
-  const finishLevel = async (id) => {
+  const finishLevel = async (id, { watch = false } = {}) => {
     const g = await geo(A, id);
     await place(1, g.exit.x - 10, g.exit.y); await place(2, g.exit.x + 10, g.exit.y);
+    const cine = await until(() => A.evaluate(() => !!document.querySelector('[data-cine]')), 6000);
+    ok(`${id}: the ending plays before the card`, cine);
+    if (watch) {   // let it play: the chapter's story line appears, then the card comes by itself
+      await sleep(1600); await A.screenshot({ path: path.join(OUT, `ending-${id}.png`) });
+      const story = await A.evaluate(() => document.querySelector('.pulau-story.is-on')?.textContent || '');
+      const want = (await geo(A, id)).outro;
+      ok(`${id}: the story line ends the chapter`, story === want, story);
+    } else { await A.evaluate(() => document.querySelector('[data-cine]')?.click()); }
+    await B.evaluate(() => document.querySelector('[data-cine]')?.click());
+    if (id === 'p6') {
+      const fin = await until(async () => (await view(A)).card === 'finale', watch ? 9000 : 4000);
+      ok('p6: the expedition finale card comes before the results', fin);
+      await sleep(2400); await A.screenshot({ path: path.join(OUT, '08-p6-finale.png') });
+      ok('p6: the finale counts every level\'s stars', await A.evaluate(() => { const t = document.querySelector('.pulau-fin-total'); return !!t && t.textContent === `★ ${t.dataset.total} / 18` && document.querySelectorAll('.pulau-fin-doors li').length === 6; }));
+      for (const p of [A, B]) await p.evaluate(() => { const b = document.querySelector('[data-act=finale-next]'); b && b.click(); });
+    }
     const ra = await until(async () => { const v = await view(A); return v && v.card === 'results' && v; }, 8000);
     const rb = await until(async () => { const v = await view(B); return v && v.card === 'results' && v; }, 8000);
     return !!ra && !!rb;
   };
-  ok('both at the exit finish Tahap 1 on both screens', await finishLevel('p1'));
+  ok('both at the exit finish Tahap 1 on both screens', await finishLevel('p1', { watch: true }));
   await sleep(600); await A.screenshot({ path: path.join(OUT, '05-p1-keputusan.png') });
   const earn = await A.evaluate(() => (document.querySelector('[data-res-earn]') || {}).dataset?.resEarn || null);
   ok('results show permata earned', +earn >= 3, `+${earn}`);
@@ -141,7 +157,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       ok('carried light makes crystals solid', lit2 > lit, `${lit} → ${lit2}`);
       await A.screenshot({ path: path.join(OUT, '07-p5-gelap.png') });
     }
-    ok(`both finish ${id}`, await finishLevel(id));
+    ok(`both finish ${id}`, await finishLevel(id, { watch: id === 'p6' }));
     if (id !== 'p6') await next();
   }
   await sleep(600); await A.screenshot({ path: path.join(OUT, '08-p6-tamat.png') });
@@ -150,6 +166,8 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   const back = await until(async () => { const v = await view(A); return v && v.level === 'pulau' && v.started && v; }, 12000);
   ok('back to the island together', !!back);
   await sleep(800);
+  await place(1, 32 * 64, 640); await sleep(1500); await A.screenshot({ path: path.join(OUT, '10-pulau-patung.png') });
+  ok('a team statue stands on the island after the expedition', await A.evaluate(() => !!window.__pulau.monumentBuilt));
   ok('all six doors open after the expedition', await A.evaluate(() => window.__pulau.doorObjs.every(o => !o.lock.visible)));
   await A.screenshot({ path: path.join(OUT, '09-pulau-semua.png') });
   ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

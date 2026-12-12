@@ -54,7 +54,7 @@ export function geometry(id) {
     exit: L.exit ? { x: cx(L.exit.x), y: Y(L.exit.h), flag: !!L.exit.flag } : null,
     doors: (L.doors || []).map((d) => ({ id: d.id, n: d.n, x: cx(d.x), y: Y(d.h) })),
     signs: (L.signs || []).map((s) => ({ x: cx(s.x), y: Y(s.h), text: s.text })),
-    target: L.target || 0, learn: L.learn || '', line: L.line || '',
+    target: L.target || 0, learn: L.learn || '', line: L.line || '', outro: L.outro || '',
   };
   CACHE.set(id, geo);
   return geo;

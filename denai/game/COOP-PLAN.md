@@ -132,10 +132,24 @@ Zon 1 berdua yang lama (tuas integer) **dibuang dari menu** bila Tahap 1–3 sia
 - Tamat bila kedua-dua pemain berdiri di pintu keluar. Ganjaran: bintang (tamat, 3 relik, dalam masa sasaran) dan permata (3 + 2 × relik).
 - Ke tahap seterusnya atau kembali ke Pulau: **kedua-dua pemain mesti memilih**.
 
+**Penamat tahap (keputusan pemilik: semua tahap ada penamat, tahap akhir lain sikit):**
+- **Tahap 1–5** (lebih kurang 3 saat):
+  - bar sinematik atas dan bawah, kamera mendekati kedua-dua pemain;
+  - pemain melompat gembira, bintang meletup di antara mereka (*high five*);
+  - satu ayat cerita (`outro` dalam `levels.js`) menyambung ke tahap seterusnya;
+  - kemudian kad bintang yang sama seperti main seorang.
+- **Tahap 6** (penamat ekspedisi): bendera berkibar, bunga api, kamera naik ke puncak. Selepas itu kad **"Ekspedisi berjaya!"**:
+  - 6 pintu dengan bintang setiap tahap;
+  - jumlah bintang dikira naik (contoh ★ 12/18);
+  - ucapan terima kasih;
+  - kemudian kad keputusan.
+- **Ganjaran di Pulau:** patung emas pasukan bersama jumlah bintang, di sebelah pintu 6.
+- Ketik / Enter / Space untuk langkau. Dengan "kurangkan gerakan", terus ke kad.
+
 **Ujian:**
 - `tests/unit/pulau.test.mjs` (19 ujian peraturan dan rekod).
 - `workers/denai-coop/tests/pulau-unit.test.mjs` (5 ujian: tahap bilik, pintu, protokol, had gerakan dengan lonjakan).
-- `tests/e2e/berdua.cjs`: dua pelayar dari Pulau sampai tamat Tahap 6, dengan tangkapan skrin setiap tahap (36 semakan).
+- `tests/e2e/berdua.cjs`: dua pelayar dari Pulau sampai tamat Tahap 6, dengan tangkapan skrin setiap tahap, penamat, kad Tahap 6 dan patung (47 semakan).
 
 Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dikekalkan, tetapi `z1-coop` dibuang daripada `ENABLED_LEVELS`.
 

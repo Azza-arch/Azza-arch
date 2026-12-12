@@ -46,12 +46,14 @@ export class PulauScene extends Phaser.Scene {
     p.die = (fell) => { if (p.dead) return; net.action({ t: 'RESPAWN' }); this.sfx('disappear', 0.5); die(fell); };
     p.input = () => { const i = input(); if (this.menuOpen || this.hud?.busy) { i.left = i.right = i.jump = i.down = 0; } if (this.carrying()) i.jump = 0; return i; };   // the lantern is heavy: no jumping
     this.colliders();
+    this.monumentBuilt = false; this.monument();
     const cam = this.cameras.main; cam.setBounds(0, geo.top - 160, geo.w, BOTTOM - geo.top + 60).startFollow(p.zone, true, 0.14, 0.1).setDeadzone(24, 96).setFollowOffset(0, 60);
     cam.setBackgroundColor(geo.dark ? '#1a1f2e' : '#c3e3ff');
     this.fit(); this.scale.on('resize', this.fitBound = () => this.fit());
     const K = this.input.keyboard;
     ['E', 'K', 'ENTER'].forEach(k => K.on('keydown-' + k, () => this.aksi()));
     K.on('keydown-ESC', () => this.hud && this.hud.menu());
+    K.on('keydown-SPACE', () => { if (this.done) this.hud.skip(); });
     for (let i = 0; i < EMOTES.length; i++) K.on('keydown-' + ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'][i], () => this.emote(i));
     this.pinging();
     this.hud = new Hud(this);
@@ -184,9 +186,9 @@ export class PulauScene extends Phaser.Scene {
       const prog = this.prog.stars['p' + d.n] || 0;
       const door = this.add.image(d.x, d.y, 'tiles', 'door_open').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
       const top = this.add.image(d.x, d.y - 79, 'tiles', 'door_open_top').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
-      const num = this.label(d.x, d.y - 196, String(d.n), 48);
-      const name = this.label(d.x, d.y - 150, geometry(d.id).name, 22);
-      const st = this.label(d.x, d.y - 124, prog ? '★'.repeat(prog) + '☆'.repeat(3 - prog) : '', 18).setColor('#FFCF3F');
+      const num = this.label(d.x, d.y - 236, String(d.n), 48);
+      const name = this.label(d.x, d.y - 186, geometry(d.id).name, 22);
+      const st = this.label(d.x, d.y - 158, prog ? '★'.repeat(prog) + '☆'.repeat(3 - prog) : '', 18).setColor('#FFCF3F');
       const lock = this.add.image(d.x, d.y - 46, 'tiles', 'lock_yellow').setScale(R * 0.9).setDepth(4);
       return { d, door, top, num, name, st, lock };
     });
@@ -244,7 +246,7 @@ export class PulauScene extends Phaser.Scene {
 
   // ── state from the server ──
   applyRoom(rs, quiet) {
-    if (rs.done !== undefined && rs.done !== this.unlocked) { this.unlocked = Math.max(rs.done, this.prog.done); if (this.doorObjs.length) this.showDoors(); }
+    if (rs.done !== undefined && rs.done !== this.unlocked) { this.unlocked = Math.max(rs.done, this.prog.done); if (this.doorObjs.length) this.showDoors(); this.monument(); }
     if (rs.game && rs.game.level === this.levelId) this.applyWorld(rs.game, quiet);
     for (const p of rs.players || []) if (p.seat !== net.seat) this.partnerState(p);
     if (!(rs.players || []).some(p => p.seat !== net.seat) && this.partner) this.partner.gone = true;
@@ -344,6 +346,7 @@ export class PulauScene extends Phaser.Scene {
     return null;
   }
   aksi() {
+    if (this.done) { this.hud.skip(); return; }
     if (this.menuOpen || this.hud.busy || this.player.dead) return;
     const n = this.nearest(); if (!n) { this.hud.toast('Tiada apa untuk diguna di sini'); return; }
     if (n.kind === 'door') {
@@ -447,11 +450,59 @@ export class PulauScene extends Phaser.Scene {
     this.sfx('magic', 0.8); this.fx.stars.explode(30, p.b.center.x, p.b.center.y - 30);
     if (this.exitSpr) this.exitSpr.setFrame('flag_green_a');
     if (this.partner && !this.partner.gone) this.fx.stars.explode(30, this.partner.x, this.partner.y - 70);   // both get the burst, as solo play does at the goal
-    if (!RM()) { const t = this.label(p.b.center.x, p.b.top - 30, 'Berjaya berdua!', 40, '#FFCF3F').setDepth(40).setScale(0.3); this.tweens.add({ targets: t, scale: 1, y: t.y - 40, duration: 420, ease: 'Back.easeOut' }); }
     const st = starsFor(this.geo, { relics, time });
     const cur = Prog.load(), r = Prog.finish({ ...cur, ms: Math.max(cur.ms, this.prog.day === cur.day ? this.prog.ms : 0) }, n, st); Prog.save(r.state); this.prog = r.state;
     const gems = 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
-    this.time.delayedCall(RM() ? 0 : 1100, () => { if (!this.leaving) this.hud.results({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog) }); });
+    this.ending({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog) });
+  }
+  // The ending of a level, before the stars card. Tahap 1–5: the camera closes in on both players, they hop, stars burst
+  // between them and the level's story line ends the chapter (about 3 s). Tahap 6, the expedition's finale: the flag
+  // waves, fireworks, the camera rises over the summit, then the finale card (all doors, all stars) before the results.
+  // A tap, Enter, Space or E skips to the card. Reduced motion: no camera moves, straight to the cards.
+  ending(res) {
+    const final = this.geo.n === 6, p = this.player, cam = this.cameras.main, q = this.partner && !this.partner.gone ? this.partner : null;
+    this.endShown = false; this.endEvents = [];
+    const show = () => {
+      if (this.endShown || this.leaving) return; this.endShown = true;
+      this.endEvents.forEach((e) => e.remove(false)); this.hud.cinema(false);
+      if (final) this.hud.finale(res, () => this.hud.results(res)); else this.hud.results(res);
+    };
+    if (RM()) { show(); return; }
+    const at = (ms, fn) => this.endEvents.push(this.time.delayedCall(ms, fn));
+    const hop = () => { if (!p.dead) p.b.setVelocityY(-520); };
+    const mx = q ? (p.b.center.x + q.x) / 2 : p.b.center.x, my = (q ? Math.min(p.b.bottom, q.y) : p.b.bottom) - 90, z = cam.zoom;
+    cam.stopFollow(); this.hud.cinema(true, show);
+    if (!final) {
+      cam.pan(mx, my, 700, 'Sine.easeInOut'); cam.zoomTo(z * 1.4, 700, 'Sine.easeInOut');
+      at(250, hop); at(950, hop);
+      at(480, () => { this.fx.stars.explode(22, mx, my - 20); this.fx.ring.emitParticleAt(mx, my - 20); this.sfx('coin', 0.6); });   // the high five
+      at(800, () => this.hud.story(this.geo.outro));
+      at(3400, show);
+    } else {
+      const ex = this.geo.exit;
+      if (this.exitSpr) this.endEvents.push(this.time.addEvent({ delay: 200, loop: true, callback: () => this.exitSpr.setFrame(this.exitSpr.frame.name === 'flag_green_a' ? 'flag_green_b' : 'flag_green_a') }));
+      cam.pan(ex.x, ex.y - 220, 2000, 'Sine.easeInOut'); cam.zoomTo(z * 0.78, 2000, 'Sine.easeInOut');
+      this.endEvents.push(this.time.addEvent({ delay: 280, repeat: 16, callback: () => {   // fireworks over the summit
+        const v = cam.worldView, x = v.x + v.width * (0.15 + Math.random() * 0.7), y = v.y + v.height * (0.1 + Math.random() * 0.35);
+        this.fx.stars.explode(18, x, y); this.fx.ring.emitParticleAt(x, y); this.sfx('coin', 0.3);
+      } }));
+      at(300, hop); at(1100, hop); at(1900, hop);
+      at(900, () => this.hud.story(this.geo.outro));
+      at(4600, show);
+    }
+  }
+  // Island reward once the expedition is finished: a golden statue of the team, with the stars won.
+  monument() {
+    if (!this.isHub || this.monumentBuilt || Math.max(this.unlocked, this.prog.done) < 6) return; this.monumentBuilt = true;
+    const x = 32.5 * T, y = G, gold = 0xffd75e, total = Object.values(Prog.load().stars).reduce((a, b) => a + b, 0);
+    this.add.image(x - 32, y, 'tiles', 'block_strong_empty').setOrigin(0.5, 1).setScale(R).setDepth(2).setTint(gold);
+    this.add.image(x + 32, y, 'tiles', 'block_strong_empty').setOrigin(0.5, 1).setScale(R).setDepth(2).setTint(gold);
+    const who = this.player.who || 'green', mate = (this.partner && this.partner.look) || 'pink';
+    this.statue = [this.add.image(x - 30, y - 64, 'chars', `character_${who}_idle`).setOrigin(0.5, 1).setScale(R).setDepth(2.1).setTint(gold),
+      this.add.image(x + 30, y - 64, 'chars', `character_${mate}_idle`).setOrigin(0.5, 1).setScale(R).setDepth(2.1).setTint(gold).setFlipX(true)];
+    this.label(x, y - 160, 'Pasukan Ekspedisi', 22, '#FFCF3F');
+    this.label(x, y - 184 - 8, `★ ${total} / 18`, 26, '#FFCF3F');
+    if (!RM()) this.time.addEvent({ delay: 900, loop: true, callback: () => this.fx.stars.explode(3, x + (Math.random() - 0.5) * 120, y - 120 - Math.random() * 60) });
   }
 
   // ── every frame ──
