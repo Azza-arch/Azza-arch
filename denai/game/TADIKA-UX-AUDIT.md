@@ -22,12 +22,16 @@ Ujian: `npm test`, `f1-peta`, `k2-taman`, `k1-katak` dan `d4-kids` semuanya lulu
 
 Rujukan: Hirsh-Pasek et al. (2015) *Putting Education in "Educational" Apps*, iaitu empat tiang aplikasi pendidikan: aktif, fokus, bermakna dan sosial. Juga amalan apl kanak-kanak yang berjaya (Khan Academy Kids, Endless Numbers dan Duolingo ABC): suara dahulu, teks kemudian; satu tindakan untuk satu skrin; dan petunjuk tangan jika budak tidak bergerak.
 
-### Keutamaan tinggi
-1. **Tiada demo "apa nak buat".** Budak 4–5 tahun tak boleh membaca kapsyen. Cadangan: jika tiada ketikan selama 6 saat, tunjukkan animasi tangan 👆 yang mengetik *sebarang* lalat atau kepik (bukan jawapan dalam Tangkap Lebah), dan ulang suara arahan.
-2. **Skrin peta tiada suara.** Bila masuk, budak tak tahu nak tekan apa. Cadangan: "Ketik tahap satu untuk mula!" dengan tangan menunjuk nod yang terbuka. (Pelayar menyekat suara sebelum ketikan pertama, jadi suara diputar selepas ketikan pertama di mana-mana.)
-3. **Main bebas melangkau kurikulum.** Tangkap Lebah bebas terus guna nombor 1–9, dan menu Katak membuka Tambah/Tolak tanpa kunci, sedangkan peta bermula dengan 1–3. Cadangan: julat dalam main bebas ikut tahap tertinggi yang sudah siap di peta (contohnya selepas tahap 4, lebah guna 1–5).
-4. **Ketik dan Kira dengan 1 kepik** sahaja: soalan "Berapa kepik?" dengan pilihan 1/2/3 terlalu mudah. Dalam main bebas, mulakan dengan sekurang-kurangnya 2 kepik.
-5. **Tahap 4 dan 7 hampir sama** (Kenal 1–5 dengan 3 lebah, dan Cari 1–5 dengan 4 lebah). Cadangan: tahap 7 menjadi "Cari 1 hingga 7", supaya kemajuan lebih jelas sebelum Jejak Nombor 1–10.
+### Keutamaan tinggi: ✅ SIAP (13 Dis 2026)
+1. ✅ **Hint tangan bila budak diam.** Jika tiada ketikan selama 6 saat (kemudian setiap 10 saat), tangan 👆 mengetik sesuatu yang *sentiasa betul* untuk diketik, dan arahan diulang:
+   - Katak: lalat yang masih terbang. Kira: kepik seterusnya. Jejak: butang Putar atau petak seterusnya.
+   - Tangkap Lebah: butang suara (bukan lebah, supaya jawapan tidak didedahkan).
+   - Soalan pilihan (Berapa?): suara sahaja, tiada tangan pada jawapan.
+   (`common.js` `idle()` / `hand()`)
+2. ✅ **Peta bersuara:** "Ketik tahap satu untuk main!", dan tangan menunjuk tahap yang terbuka. Menu Katak: "Pilih satu tahap untuk main."
+3. ✅ **Main bebas ikut peta** (`peta-logic.js` `freeRange`): Tangkap Lebah bermula dengan 1–3 (3 lebah), kemudian 1–5 dan 1–7, dan 1–9 selepas peta siap. Ketik dan Kira bermula dengan 2–3 dan berkembang ikut peta. Menu Katak kini berkunci mengikut urutan (Tambah/Tolak hanya selepas tahap kira).
+4. ✅ **Kepik tidak lagi 1 ekor** dalam main bebas (sekurang-kurangnya 2).
+5. ✅ **Tahap 7 = "Cari 1 hingga 7"** (4 lebah).
 
 ### Keutamaan sederhana
 6. **Kapsyen terlalu kecil** (lebih kurang 14px) dan diletakkan dalam bar atas yang panjang. Ibu bapa yang membaca bersama perlukan teks sekurang-kurangnya 18px. Di landskap, kapsyen boleh dipendekkan.
@@ -46,4 +50,4 @@ Rujukan: Hirsh-Pasek et al. (2015) *Putting Education in "Educational" Apps*, ia
 - ⚠️ Katak: mengetik lalat yang berlebihan tidak menolak apa-apa. Ini baik, tetapi tiada maklum balas "kenyang" yang visual selain goyangan. Cadangan: katak menggeleng atau memegang perut.
 
 ## C. Susunan (urutan) yang disyorkan
-Peta: **Lebah (kenal) → Kepik (kira) → Katak (beri)**, diulang dengan julat 1–3, kemudian 1–5, kemudian 3–6/banding, dan diakhiri Jejak 1–10. Susunan ini betul secara pedagogi: kenal simbol, kemudian kira objek, kemudian hasilkan kuantiti. Butang Main bebas juga mengikut urutan yang sama. Yang perlu diubah hanya tahap 7 (lihat B5).
+Peta: **Lebah (kenal) → Kepik (kira) → Katak (beri)**, diulang dengan julat 1–3, kemudian 1–5, kemudian 3–6/banding, dan diakhiri Jejak 1–10. Susunan ini betul secara pedagogi: kenal simbol, kemudian kira objek, kemudian hasilkan kuantiti. Butang Main bebas juga mengikut urutan yang sama. Tahap 7 sudah diubah (B5).

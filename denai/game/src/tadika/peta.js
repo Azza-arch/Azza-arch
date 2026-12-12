@@ -1,7 +1,7 @@
 // Fasa 1 KidDenai: the Taman map is now the Taman Nombor home screen (data-screen=hub). Ten levels on a winding path, the
 // sticker book, the soft daily limit, and the three games still free to play below the map ("Main bebas").
 // Progress goes into the unified save (areas.kids.peta, see learn/profile.js sanitizeKids). No name, age or form is asked.
-import { app, el, img, ICON, iconBtn, say, hush, setCaption, clearTimers, later, RM, EN, TI } from './common.js';
+import { app, el, img, ICON, iconBtn, say, hush, setCaption, clearTimers, later, RM, EN, TI, idle } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
 import { frame, lebah } from './lebah.js';
 import { kira } from './kira.js';
@@ -47,7 +47,12 @@ export function mapScreen(games) {
     const note = { katak: k && k.katak.done.length ? `Tahap siap: ${k.katak.done.length} / 5` : '', lebah: k && k.lebah.plays ? `Dimain ${k.lebah.plays} kali` : '', kira: k && k.kira.plays ? `Dimain ${k.kira.plays} kali` : '' };
     root.querySelectorAll('.game').forEach(b => { const t = note[b.dataset.game]; if (t && !b.querySelector('.game__note')) b.append(el('small', { class: 'game__note', text: t })); });
     const count = stickers(p).length; if (count) book.append(el('small', { class: 'book-btn__n', text: String(count) }));
-    if (sleepy(p.time, localDate())) restCard(root);
+    if (sleepy(p.time, localDate())) return restCard(root);
+    // say what to do (a four-year-old cannot read the map); no tap for a while: the hand taps the open level
+    const open = mapState(p.done).find(L => L.state === 'open');
+    const line = open ? `Ketik tahap ${WORDS[open.n]} untuk main!` : 'Hebat! Pilih mana-mana tahap untuk main lagi.';
+    say(line);
+    idle(() => ({ at: root.querySelector('.tnode--open') || root.querySelector('.tnode'), line }));
   });
 
   function draw(done, real) {

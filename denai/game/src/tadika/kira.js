@@ -1,7 +1,7 @@
 // K2 "Ketik dan Kira" (prototype only): tap each ladybug to count it (each gets its number), then choose how many.
 // Ported from the zip's Taman Nombor (kids_games.js kira) onto the Kenney stage: the ladybugs stand on the meadow and on
 // floating grass ledges, like a platformer level. A wrong answer brings the ladybugs back to count again.
-import { el, img, say, later, EN, TI, shell, finishCard, topBottom, PRAISE } from './common.js';
+import { el, img, say, later, EN, TI, shell, finishCard, topBottom, PRAISE, idle } from './common.js';
 import { ROUNDS, kiraRound } from './taman-logic.js';
 import { WORDS } from './katak-logic.js';
 import { meadow } from './lebah.js';
@@ -15,13 +15,15 @@ export function kira(goHub, tahap = null) {
   kidsLoad().then(k => { Object.keys(miss).forEach(n => delete miss[n]); Object.assign(miss, k.kira.miss); });
   const S = shell('kira', 'Kembali ke Taman Nombor', goHub, ROUNDS);
   const next = () => { r++; S.drawDots(r); if (r >= ROUNDS) return finish(); later(start, 700); };
-  const finish = () => { kidsUpdate(k => { k.kira.plays++; k.kira.miss = foldMiss(k.kira.miss, missed, firstTry); }); if (tahap) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'ladybug_rest.png', 'Hebat!', 'Semua kepik dikira.', [
-    { act: 'again', label: 'Main lagi', go: true, fn: () => kira(goHub) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
+  const finish = () => { kidsUpdate(k => { k.kira.plays++; k.kira.miss = foldMiss(k.kira.miss, missed, firstTry); }); if (tahap && tahap.finish) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'ladybug_rest.png', 'Hebat!', 'Semua kepik dikira.', [
+    { act: 'again', label: 'Main lagi', go: true, fn: () => kira(goHub, tahap) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
   const start = () => {
     const q = kiraRound(r, prev, miss, Math.random, tahap || {}); prev = q.n;
     S.root.dataset.round = r; S.root.dataset.target = q.n; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
     meadow(S.stage);
     let counted = 0, phase = 'count', wrong = false;
+    // no tap: counting -> the hand taps the next ladybug to count; choosing -> the question is said again (no hand on an answer)
+    idle(() => (phase === 'count' ? { at: S.stage.querySelector('.bug:not([data-counted])'), line: 'Ketik setiap kepik dan kira!' } : phase === 'ask' ? { at: null, line: 'Berapa kepik? Pilih satu nombor.' } : {}));
     // rows: the meadow, then floating grass ledges above it. Pick the number of rows that gives the biggest ladybugs that fit
     // between the top bar and the meadow (each ledge row needs the bug, its ledge and room for the number tag).
     const avail = innerHeight - topBottom() - S.stage.querySelector('.bank').getBoundingClientRect().height - 12, wide = innerWidth * 0.92;

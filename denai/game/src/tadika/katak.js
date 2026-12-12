@@ -7,7 +7,7 @@ import { LEVELS, ROUNDS, WORDS, makeRound, tapFly } from './katak-logic.js';
 
 let goHub = () => {};
 export const setHub = fn => { goHub = fn; };
-import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI } from './common.js';
+import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI, idle } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
 import { frame } from './lebah.js';
 
@@ -30,12 +30,15 @@ export function menu() {
   root.append(el('div', { class: 'bank bank--full' }, frame()));   // the same corner frame as the hub and the games
   root.append(el('div', { class: 'menu-body' },
     el('h1', { text: 'Katak makan lalat' }),
-    el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level', type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: () => play(L.id) },
+    el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level' + (L.id > 1 ? ' is-locked' : ''), type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: e => tryLevel(e.currentTarget, L.id) },
       img(L.kind === 'compare' ? EN + 'frog_idle.png' : EN + 'fly_a.png'), el('b', { text: String(L.id) }), el('span', { text: L.title }))))));
+  // levels open in order, like the map: Tambah and Tolak only once counting is done. A locked level wiggles and says why.
+  const tryLevel = (b, id) => { if (!b.classList.contains('is-locked')) return play(id); b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Siapkan tahap ${WORDS[id - 1]} dulu.`); };
   root.append(el('header', { class: 'top' }, iconBtn('', 'hub', 'Kembali ke Taman Nombor', ICON.back, () => goHub())));
   app.replaceChildren(root);
   root.querySelector('.level').focus({ preventScroll: true });
-  kidsLoad().then(k => k.katak.done.forEach(id => { const b = root.querySelector(`.level[data-level="${id}"]`); if (!b || b.dataset.done) return; b.dataset.done = '1'; b.setAttribute('aria-label', b.getAttribute('aria-label') + ', selesai'); b.append(img(TI + 'gem_blue.png', 'level__done')); }));
+  idle(() => ({ at: root.querySelector('.level:not(.is-locked):not([data-done])') || root.querySelector('.level'), line: 'Pilih satu tahap untuk main.' }));
+  kidsLoad().then(k => { root.querySelectorAll('.level').forEach(b => { const id = Number(b.dataset.level); if (id === 1 || k.katak.done.includes(id - 1) || k.katak.done.includes(id)) b.classList.remove('is-locked'); else b.setAttribute('aria-label', b.getAttribute('aria-label') + ', berkunci'); }); k.katak.done.forEach(id => { const b = root.querySelector(`.level[data-level="${id}"]`); if (!b || b.dataset.done) return; b.dataset.done = '1'; b.setAttribute('aria-label', b.getAttribute('aria-label') + ', selesai'); b.append(img(TI + 'gem_blue.png', 'level__done')); }); });
 }
 
 // ---------- one level: five rounds ----------
@@ -86,6 +89,8 @@ export function play(levelId, tahap = null) {
 function feedRound(stage, q, root, done, setRepeat) {
   let eaten = 0, over = false;
   let cols = 8, rows = 2;
+  // no tap: the hand taps a fly that is still flying (any fly is right to tap) and the frog asks again
+  idle(() => (over ? {} : { at: stage.querySelector('.fly:not([data-taken])'), line: q.say }));
   const sign = el('div', { class: 'sign', 'aria-hidden': 'true' }, el('b', { text: String(q.target) }), el('i', {}, Array.from({ length: q.target }, () => el('span'))));
   const frogImg = img(EN + 'frog_idle.png'), frog = el('div', { class: 'frog', 'aria-hidden': 'true' }, frogImg);
   const wrap = el('div', { class: 'frog-wrap' }, frog, el('div', { class: 'log' }));
@@ -150,6 +155,7 @@ function askNumber(stage, q, root, frog, frogImg, done, setRepeat) {
   const box = el('div', { class: 'ask', role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
     el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v) }, String(v)))));
   stage.append(box); setRepeat(q.ask); say(q.ask); box.querySelector('button').focus({ preventScroll: true });
+  idle(() => (solved ? {} : { at: null, line: q.ask + ' ' + (q.kind === 'add' ? 'Kira lalat dalam perut katak.' : 'Kira lalat yang masih terbang.') }));
   let solved = false;
   function pick(btn, v) {
     if (solved || btn.getAttribute('aria-disabled') === 'true') return;
@@ -168,6 +174,7 @@ function compareRound(stage, q, root, done, setRepeat) {
   };
   stage.append(el('div', { class: 'cmp' }, side(q.left, 'left'), side(q.right, 'right')));
   root.dataset.target = '';
+  idle(() => (solved ? {} : { at: null, line: q.say + ' Kira lalat di atas setiap katak.' }));
   function pick(key, frog, frogImg) {
     if (solved || frog.classList.contains('is-off')) return;
     if (key === q.answer) { solved = true; win(frog, frogImg, done, q.more ? 'Ya, katak ini makan lebih banyak!' : 'Ya, katak ini makan lebih sedikit!'); }

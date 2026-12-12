@@ -11,12 +11,23 @@ export const TAMAN = [
   { n: 4, game: 'lebah', title: 'Kenal 1 hingga 5', lo: 1, hi: 5, bees: 3 },
   { n: 5, game: 'kira', title: 'Kira hingga 5', lo: 1, hi: 5 },
   { n: 6, game: 'katak', title: 'Beri katak 1 hingga 5', level: { id: 6, kind: 'feed', title: 'Kira 1 hingga 5', lo: 1, hi: 5, tray: 5 } },
-  { n: 7, game: 'lebah', title: 'Cari 1 hingga 5', lo: 1, hi: 5, bees: 4 },
+  { n: 7, game: 'lebah', title: 'Cari 1 hingga 7', lo: 1, hi: 7, bees: 4 },
   { n: 8, game: 'kira', title: 'Kira 3 hingga 6', lo: 3, hi: 6 },
   { n: 9, game: 'katak', title: 'Lebih atau kurang', level: { id: 9, kind: 'compare', title: 'Lebih atau kurang', lo: 1, hi: 5 } },
   { n: 10, game: 'jejak', title: 'Jejak Nombor 1 hingga 10' },
 ];
 export const MAP_NAME = 'Taman';
+
+/** "Main bebas" follows the map: a free game uses the widest range of the map levels done so far for that game (the first
+ *  level's range before any), and its full range once the whole map is done. Ketik dan Kira never asks about one ladybug. */
+export function freeRange(game, done = []) {
+  if (mapDone(done)) return game === 'kira' ? { lo: 2 } : {};
+  const mine = TAMAN.filter(L => L.game === game), got = mine.filter(L => done.includes(L.n)), L = got.length ? got[got.length - 1] : mine[0];
+  if (!L) return {};
+  if (game === 'lebah') return { lo: 1, hi: L.hi, bees: L.hi <= 3 ? 3 : 0 };
+  if (game === 'kira') return { lo: 2, hi: Math.max(3, L.hi) };
+  return {};
+}
 export const LIMIT_MS = 15 * 60e3, EXTRA_MS = 5 * 60e3, MAX_EXTRA_MS = 60 * 60e3, LEVEL_CAP_MS = 10 * 60e3;
 
 export const blankPeta = () => ({ done: [], days: [], time: { day: null, ms: 0, extra: 0 } });

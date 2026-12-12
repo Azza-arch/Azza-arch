@@ -1,25 +1,27 @@
 // K2 "Tangkap Lebah" (prototype only): hear a number, catch the bee that carries it. Ported from the zip's Taman Nombor
 // (kids_games.js lebah) onto the Kenney stage of K1: sky, clouds, pale hills, a meadow, big bees under the top bar.
 // A wrong bee wiggles and the number is said again; after two misses the sign on the meadow shows the number.
-import { el, img, say, later, RM, EN, TI, shell, finishCard, topBottom, PRAISE } from './common.js';
+import { el, img, say, later, RM, EN, TI, shell, finishCard, topBottom, PRAISE, idle } from './common.js';
 import { ROUNDS, lebahRound } from './taman-logic.js';
 import { WORDS } from './katak-logic.js';
 import { kidsLoad, kidsUpdate, foldMiss } from './kids-save.js';
 
 const miss = {};   // missed numbers come back more often; D4: seeded from the save when a game starts, saved when it ends
 
-// tahap (optional, a map level from peta-logic.js): its range, and finish(root) in place of the usual finish card.
+// tahap (optional): a range { lo, hi, bees } (a map level, or the free-play range from freeRange), and for a map level
+// finish(root) in place of the usual finish card.
 export function lebah(goHub, tahap = null) {
   let r = 0, prev = 0; const missed = {}, firstTry = [];
   kidsLoad().then(k => { Object.keys(miss).forEach(n => delete miss[n]); Object.assign(miss, k.lebah.miss); });
   const S = shell('lebah', 'Kembali ke Taman Nombor', goHub, ROUNDS);
   const next = () => { r++; S.drawDots(r); if (r >= ROUNDS) return finish(); later(start, 700); };
-  const finish = () => { kidsUpdate(k => { k.lebah.plays++; k.lebah.miss = foldMiss(k.lebah.miss, missed, firstTry); }); if (tahap) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'bee_a.png', 'Hebat!', 'Semua lebah ditangkap.', [
-    { act: 'again', label: 'Main lagi', go: true, fn: () => lebah(goHub) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
+  const finish = () => { kidsUpdate(k => { k.lebah.plays++; k.lebah.miss = foldMiss(k.lebah.miss, missed, firstTry); }); if (tahap && tahap.finish) return tahap.finish(S.root); say('Hebat! ' + PRAISE[Math.floor(Math.random() * PRAISE.length)]); finishCard(S.root, EN + 'bee_a.png', 'Hebat!', 'Semua lebah ditangkap.', [
+    { act: 'again', label: 'Main lagi', go: true, fn: () => lebah(goHub, tahap) }, { act: 'hub', label: 'Pilih permainan lain', fn: goHub }]); };
   const start = () => {
     const q = lebahRound(r, prev, miss, Math.random, tahap || {}); prev = q.target;
     S.root.dataset.round = r; S.root.dataset.target = q.target; S.stage.replaceChildren(); S.setRepeat(q.say); say(q.say);
     meadow(S.stage, { sign: true });   // the hint sign stands in the left corner
+    idle(() => ({ at: S.top.querySelector('.voice'), line: q.say }));   // no tap: hear the number again (the hand shows the voice button, never the bee)
     const sign = el('div', { class: 'sign sign--hint', 'aria-hidden': 'true' }, el('b', { text: '?' }));
     const sky = el('div', { class: 'sky-area' });
     S.stage.append(sign, sky);

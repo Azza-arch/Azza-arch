@@ -37,7 +37,31 @@ export const hush = () => { try { speechSynthesis.cancel(); } catch (e) { /* non
 // ---------- timers that die with the screen ----------
 let timers = [];
 export const later = (fn, ms) => { const t = setTimeout(fn, RM() ? Math.min(ms, 250) : ms); timers.push(t); return t; };
-export const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+export const clearTimers = () => { timers.forEach(clearTimeout); timers = []; idle(null); };
+
+// ---------- idle hint: no tap for a while -> a hand taps the thing to touch and the line is said again ----------
+// fn() returns { at: element or null, line: text or '' }; it runs after IDLE_MS without a tap, then again every IDLE_AGAIN_MS.
+// Never shows the answer: callers point only at something that is always right to tap (a fly, a ladybug, the voice button).
+const IDLE_MS = 6000, IDLE_AGAIN_MS = 10000;
+let idleFn = null, idleT = null;
+const armIdle = ms => { clearTimeout(idleT); idleT = idleFn ? setTimeout(fireIdle, ms) : null; };
+function fireIdle() {
+  if (!idleFn || document.querySelector('[data-done], [data-rest]')) return armIdle(IDLE_AGAIN_MS);
+  const h = idleFn() || {};
+  if (h.line) say(h.line);
+  if (h.at && h.at.isConnected) hand(h.at);
+  armIdle(IDLE_AGAIN_MS);
+}
+export function idle(fn) { idleFn = fn; document.querySelectorAll('.hand').forEach(e => e.remove()); armIdle(IDLE_MS); }
+const poke = () => { document.querySelectorAll('.hand').forEach(e => e.remove()); if (idleFn) armIdle(IDLE_MS); };
+document.addEventListener('pointerdown', poke, true); document.addEventListener('keydown', poke, true);
+const HAND = '<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M17 30V8a4 4 0 018 0v16l2-1a4 4 0 014 1l1 1a4 4 0 015 1l1 1a4 4 0 015 3v9c0 9-6 15-15 15h-2c-6 0-10-3-13-8l-7-12a4 4 0 016-5z" fill="#fff" stroke="#233B2C" stroke-width="3.4" stroke-linejoin="round"/></svg>';
+export function hand(target) {
+  document.querySelectorAll('.hand').forEach(e => e.remove());
+  const r = target.getBoundingClientRect(), h = el('div', { class: 'hand', 'aria-hidden': 'true', style: `left:${Math.round(r.left + r.width / 2)}px;top:${Math.round(r.top + r.height / 2)}px` });
+  h.innerHTML = HAND; app.append(h);
+  setTimeout(() => h.remove(), 2600);
+}
 
 ICON.back = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" stroke="#233B2C" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const shuffle = (a, rnd = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
