@@ -2,10 +2,11 @@
 // at its zone, as before. Add a world here once its levels file exists (owner plan, Dec 2026: 5 worlds × 8 levels).
 import * as D1 from './dunia1.js';
 import * as D2 from './dunia2.js';
+import * as D3 from './dunia3.js';
 import { levelLayout as layoutIn } from './common.js';
 export { levelStars, reachable, JUMP } from './common.js';
 
-export const WORLDS = [D1, D2];
+export const WORLDS = [D1, D2, D3];
 export const PER_WORLD = 8;   // every world has eight levels (the save keeps level numbers 1-8)
 export const hasLevels = w => Number.isInteger(w) && !!WORLDS[w];
 export const worldOf = w => (hasLevels(w) ? WORLDS[w].WORLD : null);

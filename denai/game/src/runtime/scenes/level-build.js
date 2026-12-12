@@ -7,8 +7,8 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, LockGate, WaterGauge, PlankBridge, HangPlatform, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -61,6 +61,8 @@ export function populateLevel(s) {
       case 'lift': lift(s, t); break;
       case 'saw': saw(s, t); break;
       case 'kstk': kstk(s, t); break;
+      case 'stones': stones(s, t); break;
+      case 'ladder': s.ledge(t.x + 32, Y(t.h), 3, s.W.set); P.push(new Ladder(s, t.x, Y(t.h) - 64, t.gy)); break;
       case 'crate': s.tile(t.x, t.gy - 64, 'block_planks', 1.2); s.block(t.x, t.gy - 64, 64, 64); break;
       default: break;
     }
@@ -169,4 +171,43 @@ function kstk(s, t) {
   s.dials.push(dial.lever); s.kstkDial = dial;
   s.missions.push({ key, x0: bk.x0, x1: ch.x1, title: 'Platform berayun', goal: `Platform A turun setiap ${t.a} s. Platform B turun setiap ${t.b} s.`, ask: 'Pada saat ke berapa kedua-duanya turun serentak?',
     how: 'Ketik tuas: set jam · lompat bila papan kata "Lompat!"', hint: `Gandaan ${t.a} dan gandaan ${t.b}: cari yang sama (GSTK).`, now: () => s.kstkClock ? `Jam lompat: ${s.kstkT} s` : 'Jam lompat belum diset', done: () => s.player.b.x > ch.x1 });
+}
+
+// Number stones (Dunia 3): one floating stone per tile across a river, each with a number on it. Standing on one that fits the rule
+// (a common multiple, or a common factor, of a and b) lights it green; any other gives way at once (its body goes, so running over it
+// does not work), drops into the water with the player (back to the checkpoint) and comes back up. The sign on the bank gives the rule.
+class NumberStones {
+  constructor(s, t) {
+    const p = t.part, y = p.prev.y;
+    Object.assign(this, { s, rule: t.rule, y0: y });
+    this.st = t.nums.map((n, i) => {
+      const cx = p.x0 + i * 64 + 32, pl = new LiftPlatform(s, cx, y, 1, () => 'terrain_' + s.W.set + '_horizontal_middle', { depth: 3, lip: 0 });
+      return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: label(s, cx, y + 40, String(n), 22, 3.6) };
+    });
+  }
+  solid(o, on) { const w = this.s.physics.world, b = o.pl.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
+  update(now, dt) {
+    const s = this.s;
+    this.st.forEach(o => {
+      if (o.state === 'idle' && o.pl.standing()) {
+        s.registry.set('toast', o.v.text);
+        if (o.v.ok) { o.state = 'lit'; o.pl.tiles.forEach(t => t.setTint(0xc8f7c0)); o.tag.setColor('#b9f6a0'); s.sfx('magic', 0.4); }
+        else { o.state = 'sink'; o.at = now; this.solid(o, false); s.sfx('bump', 0.4); if (s.miss) s.miss('stones'); }
+      }
+      if (o.state === 'sink') {   // the tiles drop and fade; the body is already gone
+        const k = Math.min(1, (now - o.at) / 500); o.pl.tiles.forEach(t => { t.y = this.y0 - 0.64 + k * 140; t.setAlpha(1 - k * 0.8); }); o.tag.y = this.y0 + 40 + k * 140; o.tag.setAlpha(1 - k);
+        if (now - o.at > 2200) { o.state = 'idle'; o.pl.tiles.forEach(t => { t.y = this.y0 - 0.64; t.setAlpha(1); }); o.tag.y = this.y0 + 40; o.tag.setAlpha(1); this.solid(o, true); }
+      }
+    });
+  }
+}
+function stones(s, t) {
+  const p = t.part, key = 'stones', rs = stoneRule(t.rule);
+  s.pickups.push(s.stones = new NumberStones(s, t));
+  new Sign(s, p.prev.x1 - 96, p.prev.y, t.rule.kind === 'cm' ? `gandaan\n${t.rule.a} & ${t.rule.b}` : `faktor\n${t.rule.a} & ${t.rule.b}`);
+  const list = (n, k) => Array.from({ length: k }, (_, i) => n * (i + 1)).join(', ');
+  const fac = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0).join(', ');
+  s.missions.push({ key, x0: p.prev.x1 - 192, x1: p.x1, title: 'Batu nombor', goal: `Hanya batu ${rs} yang kukuh. Batu lain tenggelam.`, ask: 'Batu mana yang selamat dipijak?',
+    how: 'Lompat dari batu ke batu', hint: t.rule.kind === 'cm' ? `Gandaan ${t.rule.a}: ${list(t.rule.a, 5)} … Gandaan ${t.rule.b}: ${list(t.rule.b, 4)} …` : `Faktor ${t.rule.a}: ${fac(t.rule.a)} · Faktor ${t.rule.b}: ${fac(t.rule.b)}`,
+    now: () => '', done: () => s.player.b.x > p.x1 });
 }

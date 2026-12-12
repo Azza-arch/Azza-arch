@@ -10,7 +10,7 @@ import { PROPS, ZONE_SPEC } from '../../src/world/zones/layout.js';
 import { sawCut, kstkCheck, gcd, lcm, sawLine } from '../../src/world/zones/rules.js';
 
 test('world 2 is the zone map\'s second zone, on dirt, with the factors and multiples skill', () => {
-  assert.equal(WORLDS.length, 2); assert.ok(hasLevels(1)); assert.ok(!hasLevels(2));
+  assert.ok(WORLDS.length >= 2); assert.ok(hasLevels(1)); assert.ok(!hasLevels(WORLDS.length)); assert.equal(WORLDS[1].WORLD, WORLD);
   assert.equal(WORLD.index, 1); assert.equal(WORLD.name, ZONE_SPEC[1].name); assert.equal(WORLD.set, ZONE_SPEC[1].set); assert.equal(WORLD.skill, ZONE_SPEC[1].skill);
   assert.equal(levelOf(1, 3).name, LEVELS[2].name);
 });
@@ -103,5 +103,5 @@ test('the room of world 2: dirt ground and props, its eight doors, and Peta penu
   assert.ok(st.filter(s => s.kind === 'level').every((s, i) => s.name.includes(LEVELS[i].name)));
   assert.equal(st.find(s => s.id === 'penuh').zone, 1);
   R.SEGMENTS.forEach(g => assert.equal(g.set, 'dirt')); R.PROPS_AT.forEach(p => assert.ok(PROPS.dirt.includes(p.frame)));
-  assert.equal(roomOf(2), null, 'no room for a world without levels yet');
+  assert.equal(roomOf(WORLDS.length), null, 'no room for a world without levels yet');
 });
