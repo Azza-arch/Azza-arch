@@ -1,14 +1,18 @@
 // DENAI co-op multiplayer server — PRODUCTION configuration (public preview). Deployed separately from the website:
 //   cd workers/denai-coop && npm ci && npx wrangler login && npx wrangler deploy
-// No secrets are used. No debug endpoints (DEBUG_ENDPOINTS is deliberately absent; they also refuse non-localhost hosts).
+// Secrets (optional, for the weekly Telegram report in src/stats.js): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+//   npx wrangler secret put TELEGRAM_BOT_TOKEN   (or Cloudflare dashboard > Workers > denai-coop > Settings > Variables and Secrets)
+// Without them the counter still runs; only the Telegram message is skipped. No debug endpoints (DEBUG_ENDPOINTS is deliberately absent; they also refuse non-localhost hosts).
 {
   "name": "denai-coop",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  // SQLite-backed Durable Objects (available on the Workers Free plan).
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "STATS", "class_name": "Stats" }] },
+  // SQLite-backed Durable Objects (available on the Workers Free plan). v2: Stats, the anonymous weekly player counter.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Stats"] }],
+  // Monday 01:07 UTC = 09:07 Malaysia time: last week's player counts go to Telegram (src/stats.js sendWeekly).
+  "triggers": { "crons": ["7 1 * * 1"] },
   // Per-IP limits across ALL rooms (Workers Rate Limiting binding; counted per Cloudflare location, period 10 or 60 s).
   // A school class behind one IP shares them, so they are generous: ~20 room codes and ~120 room connections a minute.
   "ratelimits": [

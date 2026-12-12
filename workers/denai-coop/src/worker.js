@@ -2,7 +2,8 @@
 // WebSocket to exactly one Durable Object (idFromName(roomCode)).
 import { Room, previewEnded } from './room.js';
 import { ROOM_RE } from './protocol.js';
-export { Room };
+import { Stats, statsStub, sendWeekly } from './stats.js';
+export { Room, Stats };
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newRoomCode() {
@@ -60,6 +61,15 @@ export default {
       if (!ROOM_RE.test(room)) return json({ error: 'BAD_ROOM_CODE' }, 400);
       return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(new Request('https://room/debug'));
     }
+    if (url.pathname === '/api/debug/stats' && debugAllowed(url, env)) {   // tests: this week's counts, or ?send=1 runs the weekly report
+      if (url.searchParams.get('send')) return json(await sendWeekly(env, Number(url.searchParams.get('now')) || Date.now()));
+      const stub = statsStub(env);
+      return json({ total: await stub.total() });
+    }
     return json({ error: 'NOT_FOUND' }, 404);   // (local dev: static files are served by the assets layer before this)
+  },
+  // Cron trigger (wrangler.jsonc): every Monday morning, last week's player counts go to Telegram.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(sendWeekly(env, controller.scheduledTime).then((r) => console.log('weekly report', r.sent ? 'sent' : r.reason || r.status)));
   },
 };
