@@ -1,0 +1,53 @@
+# Audit UX/UI: Taman Nombor (DENAI Tadika)
+
+Disemak pada 12 Dis 2026, pada skrin landskap 1331×559 dan telefon potret 390×844.
+
+## A. Pepijat yang sudah dibaiki
+
+| # | Masalah | Punca | Pembaikan |
+|---|---|---|---|
+| 1 | Lebah dan lalat hiasan di peta terbang **mengundur** | Sprite Kenney menghadap kiri, tapi animasi `fly-by` menggerakkan mereka ke kanan | Sprite diterbalikkan (`scaleX(-1)`) supaya menghadap arah terbang |
+| 2 | Lebah di peta **tiada animasi** (kepak tak bergerak) | Hanya satu bingkai (`bee_a`) yang dipakai | Dua bingkai `bee_a` dan `bee_b` silih ganti (kepak), sama seperti dalam permainan |
+| 3 | Dalam Tangkap Lebah, lebah sebelah kanan menghadap **keluar** skrin, dan lebah bergerak ke belakang semasa terapung | Logik flip terbalik (kod kata "menghadap tengah" tapi buat sebaliknya); arah muka tak ikut arah gerak | Lebah sentiasa menghadap arah dia bergerak, dan berpusing dengan lembut (`transition`). Bila animasi dikurangkan (reduced motion), lebah menghadap ke tengah |
+| 4 | Dalam Katak makan lalat, semua lalat menghadap **jauh dari katak** | Flip yang sama terbalik | Lalat di kiri pula yang diterbalikkan, jadi semua menghadap katak |
+| 5 | Susunan peta **1–5 kemudian 10, 9, 8, 7, 6** (barisan bawah dari kanan ke kiri) | Susunan "ular" | Kini dibaca macam garis nombor, dari kiri ke kanan: satu baris 1–10 di landskap, dan 1–5 di atas 6–10 di potret. Siegler & Ramani (2008), kajian yang dirujuk dalam kod sendiri, menunjukkan papan nombor yang **lurus dari kiri ke kanan** paling membantu |
+| 6 | Katak di peta menutup ikon tahap 1 | Katak diletakkan di atas sudut nod | Katak kini berdiri di atas nod, dan nombor tahap tidak tertutup |
+| 7 | Arahan soalan kurang jelas: "Beri katak tiga lalat" (beri macam mana?) | Arahan tak sebut apa yang perlu ditekan | "Katak lapar! **Ketik** tiga lalat untuk katak." dan "…**Ketik** empat lalat lagi." |
+| 8 | Papan tanda "?" kosong dalam Tangkap Lebah mengelirukan budak, kerana nampak macam ada soalan lain | Papan dipaparkan sejak awal | Papan tersembunyi, dan hanya muncul (bersama nombor) selepas 2 cubaan salah |
+| 9 | Label "Main bebas" nampak macam butang padahal bukan | Gaya yang sama dengan butang (sempadan dan latar) | Kini hanya tajuk teks di atas tiga butang permainan |
+
+Ujian: `npm test`, `f1-peta`, `k2-taman`, `k1-katak` dan `d4-kids` semuanya lulus.
+
+## B. Kritikan UX dan cadangan (belum dibuat, perlu keputusan)
+
+Rujukan: Hirsh-Pasek et al. (2015) *Putting Education in "Educational" Apps*, iaitu empat tiang aplikasi pendidikan: aktif, fokus, bermakna dan sosial. Juga amalan apl kanak-kanak yang berjaya (Khan Academy Kids, Endless Numbers dan Duolingo ABC): suara dahulu, teks kemudian; satu tindakan untuk satu skrin; dan petunjuk tangan jika budak tidak bergerak.
+
+### Keutamaan tinggi: ✅ SIAP (13 Dis 2026)
+1. ✅ **Hint tangan bila budak diam.** Jika tiada ketikan selama 6 saat (kemudian setiap 10 saat), tangan 👆 mengetik sesuatu yang *sentiasa betul* untuk diketik, dan arahan diulang:
+   - Katak: lalat yang masih terbang. Kira: kepik seterusnya. Jejak: butang Putar atau petak seterusnya.
+   - Tangkap Lebah: butang suara (bukan lebah, supaya jawapan tidak didedahkan).
+   - Soalan pilihan (Berapa?): suara sahaja, tiada tangan pada jawapan.
+   (`common.js` `idle()` / `hand()`)
+2. ✅ **Peta bersuara:** "Ketik tahap satu untuk main!", dan tangan menunjuk tahap yang terbuka. Menu Katak: "Pilih satu tahap untuk main."
+3. ✅ **Main bebas ikut peta** (`peta-logic.js` `freeRange`): Tangkap Lebah bermula dengan 1–3 (3 lebah), kemudian 1–5 dan 1–7, dan 1–9 selepas peta siap. Ketik dan Kira bermula dengan 2–3 dan berkembang ikut peta. Menu Katak kini berkunci mengikut urutan (Tambah/Tolak hanya selepas tahap kira).
+4. ✅ **Kepik tidak lagi 1 ekor** dalam main bebas (sekurang-kurangnya 2).
+5. ✅ **Tahap 7 = "Cari 1 hingga 7"** (4 lebah).
+
+### Keutamaan sederhana: ✅ SIAP (13 Dis 2026)
+6. ✅ **Kapsyen lebih besar:** 18–24px (dulu 15px).
+7. ✅ **"Berapa kepik?" tidak lagi muncul dua kali.** Bila kotak jawapan muncul, kapsyen di atas disembunyikan (ruangnya kekal, jadi susun atur tidak melompat), dan ia muncul semula bila ada petunjuk baharu.
+8. ✅ **Papan tanda menunjukkan ayat matematik** semasa soalan akhir: "3 + 2" (tambah) dan "6 − 2" (tolak).
+9. ✅ **Menu Katak** menunjukkan simbol yang budak boleh baca (1 – 5, 6 – 10, 3 < 5, 2 + 3, 5 − 2). Perkataan dikekalkan, lebih kecil, untuk ibu bapa.
+10. ✅ **Potret:** butang Main bebas kini ada nama kecil di bawah gambar.
+11. ✅ **Peta di potret:** tiada lagi garisan pepenjuru 5→6. Setiap baris ada garisan sendiri, dan ada anak panah melengkung di hujung baris pertama.
+
+### Peraturan permainan (game rules) yang disemak
+- ✅ Tiada perkataan "salah". Jawapan yang salah hanya digoyang dan diberi petunjuk suara.
+- ✅ Nombor yang selalu salah keluar lebih kerap, dan nombor yang sama tidak keluar dua kali berturut-turut.
+- ✅ Had harian lembut 15 minit, dan ibu bapa tekan-tahan untuk tambah 5 minit.
+- ✅ Pelekat hanya bertambah (tiada streak yang boleh hilang).
+- ⚠️ Kepik yang dikira menunjukkan nombor (1, 2, 3…), jadi soalan "Berapa?" sebenarnya hanya mengulang nombor terakhir. Ini sengaja (prinsip kardinal: nombor terakhir = jumlah), tetapi pada tahap 8 boleh disembunyikan tag sebelum soalan untuk menguji.
+- ✅ Katak: mengetik lalat yang berlebihan tidak menolak apa-apa, dan katak kini **menggeleng** (maklum balas "kenyang" yang boleh dilihat).
+
+## C. Susunan (urutan) yang disyorkan
+Peta: **Lebah (kenal) → Kepik (kira) → Katak (beri)**, diulang dengan julat 1–3, kemudian 1–5, kemudian 3–6/banding, dan diakhiri Jejak 1–10. Susunan ini betul secara pedagogi: kenal simbol, kemudian kira objek, kemudian hasilkan kuantiti. Butang Main bebas juga mengikut urutan yang sama. Tahap 7 sudah diubah (B5).

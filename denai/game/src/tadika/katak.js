@@ -7,7 +7,7 @@ import { LEVELS, ROUNDS, WORDS, makeRound, tapFly } from './katak-logic.js';
 
 let goHub = () => {};
 export const setHub = fn => { goHub = fn; };
-import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI } from './common.js';
+import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI, idle, captionDup } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
 import { frame } from './lebah.js';
 
@@ -24,18 +24,22 @@ function scenery(root, compare) {
 }
 
 // ---------- level menu ----------
+const SYM = ['1 – 5', '6 – 10', '3 < 5', '2 + 3', '5 − 2'];   // B9: a child reads numbers and signs before words
 export function menu() {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene', 'data-screen': 'katak-menu' });
   root.append(el('div', { class: 'bank bank--full' }, frame()));   // the same corner frame as the hub and the games
   root.append(el('div', { class: 'menu-body' },
     el('h1', { text: 'Katak makan lalat' }),
-    el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level', type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: () => play(L.id) },
-      img(L.kind === 'compare' ? EN + 'frog_idle.png' : EN + 'fly_a.png'), el('b', { text: String(L.id) }), el('span', { text: L.title }))))));
+    el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level' + (L.id > 1 ? ' is-locked' : ''), type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: e => tryLevel(e.currentTarget, L.id) },
+      img(L.kind === 'compare' ? EN + 'frog_idle.png' : EN + 'fly_a.png'), el('b', { text: String(L.id) }), el('em', { class: 'level__sym', 'aria-hidden': 'true', text: SYM[L.id - 1] }), el('span', { text: L.title }))))));
+  // levels open in order, like the map: Tambah and Tolak only once counting is done. A locked level wiggles and says why.
+  const tryLevel = (b, id) => { if (!b.classList.contains('is-locked')) return play(id); b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Siapkan tahap ${WORDS[id - 1]} dulu.`); };
   root.append(el('header', { class: 'top' }, iconBtn('', 'hub', 'Kembali ke Taman Nombor', ICON.back, () => goHub())));
   app.replaceChildren(root);
   root.querySelector('.level').focus({ preventScroll: true });
-  kidsLoad().then(k => k.katak.done.forEach(id => { const b = root.querySelector(`.level[data-level="${id}"]`); if (!b || b.dataset.done) return; b.dataset.done = '1'; b.setAttribute('aria-label', b.getAttribute('aria-label') + ', selesai'); b.append(img(TI + 'gem_blue.png', 'level__done')); }));
+  idle(() => ({ at: root.querySelector('.level:not(.is-locked):not([data-done])') || root.querySelector('.level'), line: 'Pilih satu tahap untuk main.' }));
+  kidsLoad().then(k => { root.querySelectorAll('.level').forEach(b => { const id = Number(b.dataset.level); if (id === 1 || k.katak.done.includes(id - 1) || k.katak.done.includes(id)) b.classList.remove('is-locked'); else b.setAttribute('aria-label', b.getAttribute('aria-label') + ', berkunci'); }); k.katak.done.forEach(id => { const b = root.querySelector(`.level[data-level="${id}"]`); if (!b || b.dataset.done) return; b.dataset.done = '1'; b.setAttribute('aria-label', b.getAttribute('aria-label') + ', selesai'); b.append(img(TI + 'gem_blue.png', 'level__done')); }); });
 }
 
 // ---------- one level: five rounds ----------
@@ -86,6 +90,8 @@ export function play(levelId, tahap = null) {
 function feedRound(stage, q, root, done, setRepeat) {
   let eaten = 0, over = false;
   let cols = 8, rows = 2;
+  // no tap: the hand taps a fly that is still flying (any fly is right to tap) and the frog asks again
+  idle(() => (over ? {} : { at: stage.querySelector('.fly:not([data-taken])'), line: q.say }));
   const sign = el('div', { class: 'sign', 'aria-hidden': 'true' }, el('b', { text: String(q.target) }), el('i', {}, Array.from({ length: q.target }, () => el('span'))));
   const frogImg = img(EN + 'frog_idle.png'), frog = el('div', { class: 'frog', 'aria-hidden': 'true' }, frogImg);
   const wrap = el('div', { class: 'frog-wrap' }, frog, el('div', { class: 'log' }));
@@ -105,7 +111,7 @@ function feedRound(stage, q, root, done, setRepeat) {
   cells.forEach((cell, i) => {
     const b = el('button', { class: 'fly' + (RM() ? '' : ' bob'), type: 'button', 'data-fly': i, 'aria-label': 'Lalat', style: `grid-column:${cell % cols + 1};grid-row:${Math.floor(cell / cols) + 1};animation-delay:${-(i * 0.37).toFixed(2)}s` },
       img(EN + 'fly_a.png', 'a'), img(EN + 'fly_b.png', 'b'));
-    if (cell % cols >= cols / 2) b.querySelectorAll('img').forEach(im => { im.style.transform = 'scaleX(-1)'; });   // flies on the right face the frog
+    if (cell % cols < cols / 2) b.querySelectorAll('img').forEach(im => { im.style.transform = 'scaleX(-1)'; });   // Kenney's fly faces left: flip the left-hand flies so all face the frog
     b.addEventListener('click', () => tap(b));
     flies.append(b);
   });
@@ -113,9 +119,9 @@ function feedRound(stage, q, root, done, setRepeat) {
 
   function tap(b) {
     if (b.dataset.taken) return;   // a fly already on its way to the tray cannot be counted twice (fast double taps)
-    if (over) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); return; }   // full: the fly just wiggles, no penalty
+    if (over) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); frog.classList.remove('is-full'); void frog.offsetWidth; frog.classList.add('is-full'); return; }   // full: the fly just wiggles, no penalty
     const t = tapFly(q, eaten);
-    if (!t.eat) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); return; }
+    if (!t.eat) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); frog.classList.remove('is-full'); void frog.offsetWidth; frog.classList.add('is-full'); return; }
     eaten = t.eaten; root.dataset.eaten = String(eaten); b.dataset.taken = '1'; b.disabled = true;
     const slot = slots[t.inTray - 1];
     lick(frog, b);
@@ -147,9 +153,13 @@ function freeCells(box, cols, rows, avoid) {
 
 function askNumber(stage, q, root, frog, frogImg, done, setRepeat) {
   const hint = q.kind === 'add' ? 'Kira semua lalat dalam perut katak.' : 'Kira lalat yang masih terbang.';
-  const box = el('div', { class: 'ask', role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
+  const sign = stage.querySelector('.sign');   // B8: the sign now shows the sum the child just made, with the symbol
+  if (sign) { sign.classList.add('sign--sum'); sign.querySelector('b').textContent = q.kind === 'add' ? `${q.pre} + ${q.target}` : `${q.flies} − ${q.target}`; sign.querySelector('i').replaceChildren(); }
+  const box = el('div', { class: 'ask ' + (q.kind === 'add' ? 'ask--top' : 'ask--dock'), role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
     el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v) }, String(v)))));
-  stage.append(box); setRepeat(q.ask); say(q.ask); box.querySelector('button').focus({ preventScroll: true });
+  stage.append(box); if (q.kind === 'add') box.style.top = Math.ceil(document.querySelector('.top').getBoundingClientRect().bottom + 10) + 'px';
+  setRepeat(q.ask); say(q.ask); captionDup(); box.querySelector('button').focus({ preventScroll: true });
+  idle(() => (solved ? {} : { at: null, line: q.ask + ' ' + (q.kind === 'add' ? 'Kira lalat dalam perut katak.' : 'Kira lalat yang masih terbang.') }));
   let solved = false;
   function pick(btn, v) {
     if (solved || btn.getAttribute('aria-disabled') === 'true') return;
@@ -168,6 +178,7 @@ function compareRound(stage, q, root, done, setRepeat) {
   };
   stage.append(el('div', { class: 'cmp' }, side(q.left, 'left'), side(q.right, 'right')));
   root.dataset.target = '';
+  idle(() => (solved ? {} : { at: null, line: q.say + ' Kira lalat di atas setiap katak.' }));
   function pick(key, frog, frogImg) {
     if (solved || frog.classList.contains('is-off')) return;
     if (key === q.answer) { solved = true; win(frog, frogImg, done, q.more ? 'Ya, katak ini makan lebih banyak!' : 'Ya, katak ini makan lebih sedikit!'); }

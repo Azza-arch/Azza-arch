@@ -1,7 +1,7 @@
 // Fasa 1 KidDenai: the Taman map is now the Taman Nombor home screen (data-screen=hub). Ten levels on a winding path, the
 // sticker book, the soft daily limit, and the three games still free to play below the map ("Main bebas").
 // Progress goes into the unified save (areas.kids.peta, see learn/profile.js sanitizeKids). No name, age or form is asked.
-import { app, el, img, ICON, iconBtn, say, hush, setCaption, clearTimers, later, RM, EN, TI } from './common.js';
+import { app, el, img, ICON, iconBtn, say, hush, setCaption, clearTimers, later, RM, EN, TI, idle } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
 import { frame, lebah } from './lebah.js';
 import { kira } from './kira.js';
@@ -29,7 +29,7 @@ export function mapScreen(games) {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene scene--peta', 'data-screen': 'hub' });
   root.append(el('div', { class: 'bank bank--full' }, frame()));
-  if (!RM()) root.append(...[0, 1].map(i => el('div', { class: 'drifter drifter--' + i, 'aria-hidden': 'true' }, img(EN + (i ? 'fly_a' : 'bee_a') + '.png'))));   // a living garden (decoration only)
+  if (!RM()) root.append(...[0, 1].map(i => el('div', { class: 'drifter drifter--' + i, 'aria-hidden': 'true' }, img(EN + (i ? 'fly' : 'bee') + '_a.png', 'a'), img(EN + (i ? 'fly' : 'bee') + '_b.png', 'b'))));   // a living garden (decoration only)
   const path = el('ol', { class: 'tpath', 'aria-label': `Peta ${MAP_NAME}: 10 tahap` });
   const body = el('div', { class: 'menu-body menu-body--peta' },
     el('h1', { text: MAP_NAME }),
@@ -47,7 +47,12 @@ export function mapScreen(games) {
     const note = { katak: k && k.katak.done.length ? `Tahap siap: ${k.katak.done.length} / 5` : '', lebah: k && k.lebah.plays ? `Dimain ${k.lebah.plays} kali` : '', kira: k && k.kira.plays ? `Dimain ${k.kira.plays} kali` : '' };
     root.querySelectorAll('.game').forEach(b => { const t = note[b.dataset.game]; if (t && !b.querySelector('.game__note')) b.append(el('small', { class: 'game__note', text: t })); });
     const count = stickers(p).length; if (count) book.append(el('small', { class: 'book-btn__n', text: String(count) }));
-    if (sleepy(p.time, localDate())) restCard(root);
+    if (sleepy(p.time, localDate())) return restCard(root);
+    // say what to do (a four-year-old cannot read the map); no tap for a while: the hand taps the open level
+    const open = mapState(p.done).find(L => L.state === 'open');
+    const line = open ? `Ketik tahap ${WORDS[open.n]} untuk main!` : 'Hebat! Pilih mana-mana tahap untuk main lagi.';
+    say(line);
+    idle(() => ({ at: root.querySelector('.tnode--open') || root.querySelector('.tnode'), line }));
   });
 
   function draw(done, real) {
@@ -73,11 +78,16 @@ export function mapScreen(games) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'ttrack'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', path.scrollWidth); svg.setAttribute('height', path.scrollHeight);
     const line = (p, cls) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); l.setAttribute('points', p.map(q => q.join(',')).join(' ')); l.setAttribute('class', cls); svg.append(l); };
-    line(pts, 'ttrack__all'); if (lastDone) line(pts.slice(0, Math.min(pts.length, lastDone + 1)), 'ttrack__done');
-    path.querySelectorAll('.ttrack, .walker').forEach(e => e.remove());
+    // B11: one line per row (two rows on an upright phone): no diagonal across the map; an arrow at the end of a row says
+    // the path carries on at the start of the next one, like reading
+    const rows = []; lis.forEach((li, i) => { const r = rows[rows.length - 1]; if (r && Math.abs(lis[r[0]].offsetTop - li.offsetTop) < 4) r.push(i); else rows.push([i]); });
+    rows.forEach(r => { line(r.map(i => pts[i]), 'ttrack__all'); const d = r.filter(i => i + 1 <= lastDone || i === lastDone); if (lastDone && d.length > 1) line(d.map(i => pts[i]), 'ttrack__done'); });
+    path.querySelectorAll('.ttrack, .walker, .tpath__wrap').forEach(e => e.remove());
+    rows.slice(0, -1).forEach(r => { const li = lis[r[r.length - 1]], a = el('div', { class: 'tpath__wrap', 'aria-hidden': 'true', style: `left:${li.offsetLeft + li.offsetWidth - 6}px;top:${li.offsetTop + li.offsetHeight - 4}px` });
+      a.innerHTML = '<svg viewBox="0 0 34 34"><path d="M8 4c14 0 20 6 20 14S22 30 10 30" fill="none" stroke="#c9a86a" stroke-width="4" stroke-linecap="round"/><path d="M14 24l-6 6 6 5" fill="none" stroke="#c9a86a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; path.append(a); });
     path.prepend(svg);
     const w = el('div', { class: 'walker', 'aria-hidden': 'true' }, img(EN + 'frog_idle.png'));
-    const put = li => { w.style.left = (li.offsetLeft + li.offsetWidth * 0.62) + 'px'; w.style.top = (li.offsetTop - li.offsetHeight * 0.38) + 'px'; };
+    const put = li => { w.style.left = (li.offsetLeft + li.offsetWidth / 2) + 'px'; w.style.top = (li.offsetTop - li.offsetHeight * 0.56) + 'px'; };   // stands on top of the node, never over its number
     const from = hopFrom && at(hopFrom) && at(hopFrom) !== here ? at(hopFrom) : null; hopFrom = 0;
     put(from || here); path.append(w);
     if (from && !RM()) { void w.offsetWidth; w.classList.add('is-moving'); put(here); later(() => w.classList.remove('is-moving'), 700); }

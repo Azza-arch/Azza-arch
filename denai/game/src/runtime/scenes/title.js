@@ -96,9 +96,12 @@ export class TitleScene extends Phaser.Scene {
           h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
           h('div', { class: 'splash__energy' + (pass ? ' is-pass' : ev < 1 ? ' is-empty' : ''), 'data-act': 'energy', role: 'status' },
             h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
-            h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') })),
+            h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') }),
+            pass ? null : h('small', { class: 'splash__energy-why', text: 'Tenaga pulih sendiri. Setiap 5 jawapan betul = +1.' })),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
           h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => (dunia ? toDunia() : go(true)) }, dunia ? (cp ? 'Peta dunia' : [svg('play'), 'Main']) : cp ? 'Mula dari awal' : [svg('play'), 'Main']),
+          // co-op straight under Main (owner, Dec 2026): two friends, two devices, one room code
+          h('a', { class: 'btn btn--secondary btn--block splash__coop', href: 'berdua.html', 'data-act': 'coop' }, DenaiIcons.make('users'), 'Main berdua (Co-op)'),
           h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),

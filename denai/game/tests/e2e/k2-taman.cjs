@@ -26,7 +26,7 @@ const NO_SALAH = "![...document.querySelectorAll('#app *')].some(e => e.children
   for (let r = 0; r < 5; r++) {
     await waitRound(r); const d = await ds(); const target = d.target;
     const nums = await page.$$eval('.bee', bs => bs.map(x => x.dataset.n));
-    ok(nums.length === (r < 2 ? 3 : 4) && nums.includes(target), `lebah round ${r + 1}: ${r < 2 ? 3 : 4} bees, one carries the number`, `${target} in ${nums}`);
+    ok(nums.length === 3 && nums.includes(target) && nums.every(n => n >= 1 && n <= 3), `lebah round ${r + 1}: free play follows the map (nothing done yet: 3 bees, 1 to 3), one carries the number`, `${target} in ${nums}`);
     if (r === 0) {
       const wrong = nums.filter(n => n !== target);
       await page.click(`.bee[data-n="${wrong[0]}"]`, { force: true }); missChecked = /Itu nombor/.test(await said()) && /\?/.test(await page.textContent('.sign--hint'));
@@ -46,7 +46,7 @@ const NO_SALAH = "![...document.querySelectorAll('#app *')].some(e => e.children
   const countAll = async () => { const n = await page.$$eval('.bug:not([data-counted])', x => x.length); for (let i = 0; i < n; i++) { await page.click('.bug:not([data-counted])', { force: true }); await page.waitForTimeout(60); } };
   for (let r = 0; r < 5; r++) {
     await waitRound(r); const N = Number((await ds()).target);
-    ok((await page.$$('.bug')).length === N && N >= 1 && N <= (r < 2 ? 5 : 8), `kira round ${r + 1}: ${N} ladybugs, in range`);
+    ok((await page.$$('.bug')).length === N && N >= 2 && N <= 3, `kira round ${r + 1}: ${N} ladybugs, free play follows the map (2 to 3, never one)`);
     await countAll();
     if (r === 0) tagsChecked = (await page.$$eval('.bug__tag', t => t.map(x => Number(x.textContent)).sort((a, b) => a - b).join())) === Array.from({ length: N }, (_, i) => i + 1).join();
     await page.waitForSelector('[data-ask]', { timeout: 5000 });

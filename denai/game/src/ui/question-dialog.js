@@ -13,11 +13,11 @@ export function question(it, meta, cb) {
     : type === 'order' ? (it.question_type === 'step_order' && typeof it.q === 'string' && it.q ? fmt(it.q) + ' (ketik langkah mengikut urutan)' : 'Susun dari KECIL ke BESAR (ketik mengikut urutan).') : fmt(it.q);
   const qn = (meta && meta.n) || 0, qN = (meta && meta.total) || 0, bar = qN ? h('span', { style: `width:${Math.round((qn - 1) / qN * 100)}%` }) : null;
   let asked = false;
-  const tipBtn = h('button', { class: 'btn btn--ghost btn--icon q-tipbtn', type: 'button', 'data-act': 'hint', 'aria-label': 'Buka petunjuk', onclick: () => { if (done) return; asked = true; fb.replaceChildren(h('div', { class: 'tip' }, svg('bulb'), h('div', {}, h('strong', { text: 'Petunjuk: ' }), fmt(it.hints[0])))); dock.dataset.kind = 'tip'; } }, svg('bulb'));
+  const tipBtn = h('button', { class: 'btn btn--ghost btn--icon q-tipbtn', type: 'button', 'data-act': 'hint', 'aria-label': 'Buka petunjuk', onclick: () => { if (done) return; asked = true; fb.replaceChildren(h('div', { class: 'tip' }, svg('bulb'), h('div', {}, h('strong', { text: 'Petunjuk: ' }), fmt(it.hints[0])))); dock.dataset.kind = 'tip'; } }, svg('bulb'), h('span', { class: 'q-tipbtn__t', text: 'Petunjuk' }));   // the word, not only an icon: a child does not know what a bare bulb or ? does
   const dock = h('div', { class: 'q-dock', 'data-kind': '' }, fb, actions);
   const el = h('div', { class: 'dialog dialog--q', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-q', 'data-qid': it.id, 'data-mode': 't1', tabindex: '-1' },
     h('div', { class: 'q-top' }, h('div', { class: 'q-exit-slot' }), qN ? h('div', { class: 'progress q-prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(qN), 'aria-valuenow': String(qn - 1), 'aria-label': `Kemajuan: soalan ${qn} daripada ${qN}` }, bar) : h('div', { class: 'q-prog-spacer' }), tipBtn),
-    h('div', { class: 'dialog__head' }, h('span', { id: 'dlg-count', class: 'q-sub', text: meta && meta.label ? meta.label : 'Soalan' })),
+    h('div', { class: 'dialog__head' }, h('span', { id: 'dlg-count', class: 'q-sub', text: meta && meta.label ? meta.label : 'Soalan' }), meta && meta.why ? h('span', { class: 'q-why', text: meta.why }) : null),
     h('div', { class: 'q-body' }, h('h2', { id: 'dlg-q', class: 'q-text', 'data-qtext': '1' }, ...[].concat(title)), area), dock);
   const m = modal(el, null); m.scrim.classList.add('scrim--q'); m.scrim.dataset.mode = 't1';
   const setFb = (kind, head, expl) => { dock.dataset.kind = kind; fb.replaceChildren(h('div', { class: 'feedback feedback--' + kind }, svg(kind === 'right' ? 'check' : 'x'), mascot(kind === 'right' ? 'happy' : 'oops'), h('div', {}, head, expl ? h('span', { class: 'expl', text: expl }) : null))); };

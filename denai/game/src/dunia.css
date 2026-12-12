@@ -16,3 +16,6 @@
 @media (pointer: coarse) { .dunia-prompt { bottom: calc(110px + env(safe-area-inset-bottom)); } }   /* above the touch controls */
 @media (max-width: 700px) { .dunia-room { display: none; } }
 @media (max-width: 560px) { .dunia-bar { gap: 6px; font-size: 15px; } .dunia-gems { padding: 6px 8px; } }
+/* audit Dis 2026: on phones the card sat under the PECUT button and its title broke into one word per line */
+@media (pointer: coarse) { .dunia-prompt { bottom: calc(176px + env(safe-area-inset-bottom)); } }   /* above PECUT/LIBAS too, not only LOMPAT */
+@media (max-width: 599px) { .dunia-prompt { width: calc(100vw - 28px); box-sizing: border-box; } .dunia-prompt__t { flex: 1; min-width: 0; } }

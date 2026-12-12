@@ -1,12 +1,11 @@
-// Main berdua entry (berdua.html). Same boot as the solo game (learning store, energy, Kedai), with the room screen as
-// 'Title' and the co-op Zone 1 scene as 'Arena', so the solo HUD, pause, energy and results work unchanged.
+// Main berdua entry (berdua.html). Same boot as the solo game (Kedai, sounds), with the room screen as 'Title' and
+// Ekspedisi Berdua (the island hub and its six levels) as 'Pulau', which draws its own HUD, pause menu and results.
 import '../runtime/touch.js';
 import { boot } from '../boot.js';
 import { Hooks } from '../runtime/hooks.js';
-import { HUDScene } from '../runtime/scenes/hud.js';
 import { RM } from '../runtime/motion.js';
 import { CoopTitle } from './title.js';
-import { CoopScene } from './scene.js';
+import { PulauScene } from './pulau-scene.js';
 if (RM()) document.documentElement.classList.add('rm');
 
 boot().then(() => {
@@ -27,7 +26,7 @@ boot().then(() => {
     render: { antialias: true, roundPixels: false },
     physics: { default: 'arcade', arcade: { gravity: { y: 0 }, fps: 60 } },
     fps: { panicMax: 0 },
-    scene: [CoopTitle, CoopScene, HUDScene],
+    scene: [CoopTitle, PulauScene],
   });
   const resize = () => game.scale.resize(Math.round(window.innerWidth * dpr()), Math.round(window.innerHeight * dpr()));
   window.addEventListener('resize', resize);
