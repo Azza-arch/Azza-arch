@@ -12,7 +12,7 @@ music, a splash, whooshes and star chimes.
 | `clip.py` | A take's frames → a constant 60 fps clip. |
 | `sheet.py` | A contact sheet of a take, for checking it. |
 | `cards.html`, `render-cards.cjs` | The text cards (Baloo 2, DENAI colours), drawn frame by frame as transparent PNGs. |
-| `music.py` | The original music (124 BPM, synthesised in code, so no licence is needed), arranged on the trailer's bars. |
+| `music.py` | The original music (124 BPM; the twist: a dead stop at bar 29, then a boss theme in A minor; synthesised in code, so no licence is needed), arranged on the trailer's bars. |
 | `edit.py` | The cut (the journey runs through the six levels in order: whip pans with motion blur between levels, a route badge `r0`…`r6` filling in stop by stop, a dip to black into the cave): every shot is placed so its action lands on the beat; cards over blurred footage; split screen; captions; the game's sounds back where they happened. Writes `trailer-16x9.mp4` and `trailer-9x16.mp4`. |
 
 ## Running it

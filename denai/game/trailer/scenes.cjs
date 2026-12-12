@@ -192,16 +192,57 @@ const TAKES = {
     log(await world(A));
   },
   // 0:54 climax: the last two levers, the gate, the flag, the fireworks, the finale card and the stars.
+  // ── Tahap 6: the twist ──
+  // The last two levers should open the gate to the flag; instead the ground shakes and the Cacing Gergasi comes out.
+  // One function, several takes in a row (the boss's rounds carry on between them).
   async puncak(c) {
     const { A, B, place } = c;
-    for (const [x, y] of [[X(20.5), Y(4) - 8], [X(41.5), Y(7) - 8], [X(55.25), Y(10.5)]]) { await place(1, x, y); await vs(500); }
-    await place(1, X(60.5), Y(9)); await place(2, X(66.5), Y(9)); await vs(1500);
-    log(await world(A));
-    await take('puncak', A, async (mark) => {
-      await vs(400); mark('pull');
-      await A.keyboard.press('e'); await vs(110); await B.keyboard.press('e'); mark('gate');
-      await vs(500); mark('run');
-      await both(() => hold(A, 'd', 2650), async () => { await vs(300); await hold(B, 'd', 1000); });
+    await ensure(c, 'p6');
+    for (const [x, y] of [[X(20.5), Y(4) - 8], [X(41.5), Y(7) - 8], [X(55.25), Y(10.5)]]) { await place(1, x, y); await vs(500); }   // the three stars
+    const boss = () => A.evaluate(() => JSON.stringify(window.__pulau.world.boss));
+    const levers = async () => { await place(1, X(60.5), Y(9)); await place(2, X(66.5), Y(9)); await vs(500); };
+    const pull = async () => { await A.keyboard.press('e'); await vs(110); await B.keyboard.press('e'); };
+    const face = async (p, k) => { await p.keyboard.down(k); await vs(40); await p.keyboard.up(k); };
+    const fire = async (ms) => { await A.keyboard.down('j'); await B.keyboard.down('j'); await vs(ms); await A.keyboard.up('j'); await B.keyboard.up('j'); };
+    await levers(); await vs(1000);
+    // 1. the pull, the silence, the rise and the title
+    await take('bangun', A, async (mark) => {
+      await vs(500); mark('pull');
+      await pull();
+      await vs(2000); mark('title');
+      await vs(2600);
+    });
+    log('after bangun', await boss());
+    // 2. it lunges; P2 walks in at the wrong moment and is sent back (to P1)
+    await levers(); await vs(300);
+    await take('terkam', A, async (mark) => {
+      await vs(300); mark('walk');
+      await hold(B, 'a', 1500);
+      await vs(2600);
+    });
+    log('after terkam', await boss());
+    // 3. the stone: both levers together; 4. both shoot the dizzy worm until it hides
+    await levers(); await face(A, 'd'); await face(B, 'a'); await vs(200);
+    await take('batu', A, async (mark) => {
+      await vs(300); mark('pull');
+      await pull();
+      await vs(700); mark('fire');
+      await fire(2600);
+      await vs(1500);
+    });
+    log('after batu', await boss());
+    // round 2, off camera
+    await vs(1500); await levers(); await face(A, 'd'); await face(B, 'a'); await pull(); await vs(500); await fire(2600); await vs(2400);
+    log('after round 2', await boss());
+    // 5. the last round: it flees, the gate opens, the flag, the finale, the results
+    await levers(); await face(A, 'd'); await face(B, 'a'); await vs(200);
+    await take('lari', A, async (mark) => {
+      await vs(300); mark('pull');
+      await pull();
+      await vs(600); mark('fire');
+      await fire(2400); mark('gone');
+      await vs(1600); mark('run');
+      await both(() => hold(A, 'd', 2700), async () => { await vs(200); await hold(B, 'd', 1200); });
       mark('flag');
       await vs(5200); mark('finale');
       await vs(2600);
@@ -209,6 +250,20 @@ const TAKES = {
       mark('results');
       await vs(3400);
     });
+    log('after lari', await boss());
+  },
+  // the chaos montage: P1 shoots a snail that walks at them (Tahap 2)
+  async siput(c) {
+    const { A, B, place } = c;
+    await level(c, 'p2');
+    await place(1, X(63.6), Y(3)); await place(2, X(62.9), Y(3)); await vs(800);
+    await take('siput', A, async (mark) => {
+      await vs(400); await hold(A, 'd', 300); mark('fire');
+      await A.keyboard.down('j'); await vs(700); await A.keyboard.up('j');
+      await vs(300); await B.keyboard.press('5');   // "Bagus!"
+      await vs(2200);
+    });
+    log(await world(A));
   },
   // ── the island ──
   // reward + card backgrounds: the team statue, the six doors.

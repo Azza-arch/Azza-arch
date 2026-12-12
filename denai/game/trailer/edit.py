@@ -65,11 +65,14 @@ CUT = [
     dict(t=b(20), d=b(3), kind='shot', take='gua', anchor=('mark', 'hop'), at=0.3),
     dict(t=b(23), d=b(2), kind='shot', take='kacau', anchor=('mark', 'off'), at=1.1),
     dict(t=b(25), d=b(1), kind='card', card='kacau', take='kacau', src=('mark', 'jom'), off=0.0),
-    dict(t=b(26), d=b(2), kind='shot', take='geng', anchor=('mark', 'five'), at=0.35),
-    dict(t=b(28), d=b(1.5), kind='shot', take='kotak', anchor=('mark', 'push'), at=0.25, caption='Tolak berdua', badge='r6', enter='whip'),
-    dict(t=b(29.5), d=b(3.5), kind='shot', take='puncak', anchor=('mark', 'pull'), at=0.45, enter='whip'),
-    dict(t=b(33), d=b(1.5), kind='shot', take='puncak', anchor=('mark', 'results'), at=0.25),
-    dict(t=b(34.5), d=b(1.5), kind='shot', take='pulau', anchor=('mark', 'statue'), at=0.6),
+    dict(t=b(26), d=b(1), kind='shot', take='siput', anchor=('mark', 'fire'), at=0.25, caption='Tembak!'),
+    dict(t=b(27), d=b(1.5), kind='shot', take='kotak', anchor=('mark', 'push'), at=0.25, caption='Tolak berdua', badge='r6', enter='whip'),
+    # the twist: the last levers (bar 29: the music stops dead), the ground shakes, the title lands on bar 30
+    dict(t=b(28.5), d=b(2.5), kind='shot', take='bangun', anchor=('sfx', 'hurt'), at=b(1.5)),   # its roar (the title) on bar 30
+    dict(t=b(31), d=b(2), kind='shot', take='batu', anchor=('mark', 'pull'), at=0.2, caption='Jatuhkan batu, kemudian tembak!'),
+    dict(t=b(33), d=b(1), kind='shot', take='lari', anchor=('sfx', 'magic'), at=b(0.5)),   # it flees on the big major hit
+    dict(t=b(34), d=b(1), kind='shot', take='lari', anchor=('mark', 'flag'), at=0.45),
+    dict(t=b(35), d=b(1), kind='shot', take='lari', anchor=('mark', 'results'), at=0.2),
     dict(t=b(36), d=b(3) + 1.0, kind='card', card='end', take='pulau', src=('mark', 'walk'), off=0.0, end=True),
 ]
 TOTAL = CUT[-1]['t'] + CUT[-1]['d']
@@ -249,8 +252,8 @@ def mix(music_wav):
                 place(buf, load_ogg(e['n']), s['t'] + ts, e['v'] * GAIN[e['n']] * 1.3)
         if s['take'] == 'air':
             place(buf, splash(), s['t'] + anchor_time('air', ('sfx', 'disappear')) - s['src_in'] - 0.03, 0.9)
-        if s['take'] == 'puncak' and s['anchor'] == ('mark', 'results'):
-            base = s['t'] + anchor_time('puncak', ('mark', 'results')) - s['src_in']
+        if s['take'] == 'lari' and s['anchor'] == ('mark', 'results'):
+            base = s['t'] + anchor_time('lari', ('mark', 'results')) - s['src_in']
             for k in range(3): place(buf, resample(load_ogg('coin'), 1 / (1.0 + 0.12 * k)), base + 0.56 + 0.26 * k, 0.9)
     fade = int(1.4 * SR); buf[:, -fade:] *= np.linspace(1, 0, fade)
     peak = np.max(np.abs(buf))
@@ -286,8 +289,8 @@ def main():
     wide = os.path.join(OUT, 'trailer-16x9.mp4')
     run(['ffmpeg', '-loglevel', 'error', '-y', '-i', video, '-i', audio, '-vf', f'fade=out:st={TOTAL - 1.2:.3f}:d=1.2', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow',
          '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', wide])
-    # 9:16 (about 33 s): hook, chaos + climax, end card. The 16:9 picture sits in the middle over a blurred copy.
-    parts = [(b(0), b(4)), (b(23), b(33)), (b(36), TOTAL)]
+    # 9:16 (about 36 s): hook, the creature + the twist + the boss, end card. The 16:9 picture sits in the middle over a blurred copy.
+    parts = [(b(0), b(4)), (b(25), TOTAL)]
     vlist = os.path.join(WORK, 'v.txt'); files = []
     for k, (t0, t1) in enumerate(parts):
         f = os.path.join(WORK, f'v{k}.mp4'); files.append(f)

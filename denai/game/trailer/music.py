@@ -8,9 +8,11 @@ The arrangement follows the trailer's bars (TRAILER-PLAN.md §2), so every cut c
   bar  8    card             fill
   bar  9-19 six mechanics    groove + lead, builds
   bar 20-22 dark cave        drums out: pad, soft arpeggio, low drone
-  bar 23-27 chaos            bouncy groove back
-  bar 28-32 climax           everything, high lead
-  bar 33-35 reward           big chords, chimes
+  bar 23-26 chaos            bouncy groove back
+  bar 27-28 climax           everything, high lead: the last levers…
+  bar 29    the twist        everything stops dead: a rumble and a heartbeat (the Cacing Gergasi comes out)
+  bar 30-33 boss             A minor, heavy drums and toms, driving bass; a big C major hit at bar 33 beat 2 (it flees)
+  bar 34-35 reward           big chords, chimes
   bar 36-38 end card         final chord rings out
 
 Usage: python3 music.py out.wav
@@ -171,6 +173,12 @@ def riser(secs, gain=0.18):
     return out * (t / t[-1]) ** 2 * gain
 
 
+def rumble(d, gain=0.5):
+    n = int(d * SR); t = np.arange(n) / SR
+    x = lowpass(rng.normal(0, 1, n), 120) * 6
+    return x * np.minimum(1, t / 0.15) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t)) * np.exp(-t * 0.4) * gain
+
+
 # ── harmony: C – G – Am – F (one chord per bar) ──
 PROG = [(48, [60, 64, 67]), (43, [59, 62, 67]), (45, [60, 64, 69]), (41, [60, 65, 69])]
 MEL = [  # (beat, midi, beats): a 4-bar hook in C major pentatonic
@@ -179,6 +187,13 @@ MEL = [  # (beat, midi, beats): a 4-bar hook in C major pentatonic
     (8, 81, 1), (9, 79, 0.5), (9.5, 76, 0.5), (10, 74, 1), (11, 76, 1),
     (12, 72, 1.5), (13.5, 74, 0.5), (14, 72, 2)]
 STOP = t_at(1, 3.5)   # the splash: everything stops, half a beat of silence before bar 2
+BOSS_PROG = [(45, [57, 60, 64]), (41, [57, 60, 65]), (43, [55, 59, 62]), (40, [56, 59, 64])]   # Am – F – G – E
+BOSS_MEL = [(0, 69, 0.5), (0.5, 72, 0.5), (1, 76, 1), (2, 74, 0.5), (2.5, 72, 0.5), (3, 71, 1),
+            (4, 69, 0.5), (4.5, 72, 0.5), (5, 77, 1), (6, 76, 0.5), (6.5, 74, 0.5), (7, 72, 1),
+            (8, 71, 0.5), (8.5, 74, 0.5), (9, 79, 1), (10, 77, 0.5), (10.5, 76, 0.5), (11, 74, 1),
+            (12, 76, 0.5), (12.5, 75, 0.5), (13, 76, 1), (14, 80, 2)]
+TWIST = t_at(29)      # the hard stop before the boss
+WIN = t_at(33, 2)     # the boss flees: the big major hit
 
 
 def drums(bar, style):
@@ -199,6 +214,30 @@ def drums(bar, style):
         elif style == 'card':
             if b == 0: add(kick(), t); add(clap(), t, 0, 0.6)
             add(hat(True), t + BEAT / 2, 0.2, 0.35)
+
+
+def tom(f0=110, gain=0.6):
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    return np.sin(2 * np.pi * (f0 * (1 + 0.6 * np.exp(-t * 18))) * t) * np.exp(-t * 9) * gain
+
+
+def boss_bar(bar, last=False):
+    k = bar - 30; root, ch = BOSS_PROG[k % 4]
+    for b in range(4):
+        t = t_at(bar, b)
+        if last and t >= WIN: break
+        add(kick(), t, 0, 1.0); add(kick(0.5), t + BEAT / 2, 0, 0.35)
+        if b in (1, 3): add(snare(), t, 0.05, 0.7); add(clap(), t, -0.05, 0.45)
+        for q in range(4): add(hat(), t + q * BEAT / 4, (-0.3, 0.3)[q % 2], 0.35 if q % 2 else 0.55)
+        if b == 3 and k % 2 == 1: [add(tom(f, 0.55), t + i * BEAT / 4, (-0.4, -0.1, 0.2, 0.4)[i]) for i, f in enumerate([180, 150, 120, 95])]
+    for q in range(8):
+        t = t_at(bar, q / 2)
+        if last and t >= WIN: break
+        add(bass(root + (12 if q % 4 == 2 else 0), 0.5, 0.5), t, 0)
+        if q % 2 == 1: add(pluck(ch[q % 3] + 12, 0.4, 0.16, 2600), t, (-0.5, 0.5)[q % 4 == 1])
+    add(pad(ch, 2 if last else 4, 0.09, 1800), t_at(bar), 0)
+    for (bt, n, ln) in BOSS_MEL:
+        if k * 4 <= bt < k * 4 + 4 and t_at(bar, bt - k * 4) < (WIN if last else 1e9): add(lead(n, ln), t_at(bar, bt - k * 4), 0.1)
 
 
 def harmony(bar, style, lead_on=False, octave=0):
@@ -234,8 +273,15 @@ def build():
         elif bar == 8: drums(bar, 'fill'); harmony(bar, 'full')
         elif bar <= 19: drums(bar, 'full'); harmony(bar, 'full', lead_on=bar >= 13)
         elif bar <= 22: harmony(bar, 'cave')
-        elif bar <= 27: drums(bar, 'chaos'); harmony(bar, 'chaos', lead_on=bar >= 25)
-        elif bar <= 32: drums(bar, 'climax'); harmony(bar, 'climax', lead_on=True, octave=12 if bar >= 30 else 0)
+        elif bar <= 26: drums(bar, 'chaos'); harmony(bar, 'chaos', lead_on=bar >= 25)
+        elif bar <= 28: drums(bar, 'climax'); harmony(bar, 'climax', lead_on=True, octave=12 if bar == 28 else 0)
+        elif bar == 29:   # the twist: everything so far stops dead (the tails too), then a rumble and a heartbeat
+            i0 = int(TWIST * SR); i1 = i0 + int(0.05 * SR)
+            for ch_ in (L, R): ch_[i0:i1] *= np.linspace(1, 0, i1 - i0); ch_[i1:] = 0
+            add(drone(28, BAR, 0.16), t_at(bar)); add(rumble(BAR), t_at(bar))
+            for b in (0.5, 1.0, 2.5, 3.0): add(kick(0.7), t_at(bar, b), 0, 0.8)
+            add(riser(BAR * 0.5, 0.14), t_at(bar, 2))
+        elif bar <= 33: boss_bar(bar, last=bar == 33)
         elif bar <= 35:
             root, ch = PROG[bar % 4]
             add(pad(ch + [ch[0] + 12], 4, 0.12, 2600), t_at(bar)); add(bass(root, 4, 0.35), t_at(bar))
@@ -245,8 +291,11 @@ def build():
             add(kick(1.1), t_at(bar)); add(clap(), t_at(bar), 0, 0.7); add(hat(True), t_at(bar), 0, 0.6)
             add(pad([48, 55, 60, 64, 67, 72], 12, 0.16, 2600), t_at(bar)); add(bass(36, 8, 0.4), t_at(bar))
             for k, n in enumerate([72, 76, 79, 84]): add(bell(n, 0.16, 4.0), t_at(bar, k * 0.5), (-0.4, 0.4)[k % 2])
+    # the boss flees: a big C major hit that rings into the reward
+    add(kick(1.1), WIN); add(clap(), WIN, 0, 0.8); add(pad([48, 55, 60, 64, 67, 72], 3.5, 0.15, 2800), WIN); add(bass(36, 2, 0.45), WIN)
+    for k, n in enumerate([72, 76, 79, 84]): add(bell(n, 0.14, 2.0), WIN + k * BEAT / 4, (-0.4, 0.4)[k % 2])
     add(drone(36, 6 * BAR / 2, 0.10), t_at(20))           # cave drone
-    add(riser(2 * BAR), t_at(26))                         # into the climax
+    add(riser(BAR), t_at(26))                             # into the climax
     add(riser(BAR, 0.12), t_at(7))                        # into the second card
     # the hard stop at the splash: silence the hook's tail
     i0, i1 = int(STOP * SR), int(t_at(2) * SR)

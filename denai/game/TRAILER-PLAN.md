@@ -5,7 +5,10 @@ dirakam dalam gerak perlahan lalu dimainkan pada 60 fps. Muzik disintesis dengan
 URL di kad penutup belum diletak: tunggu alamat daripada pemilik.
 Versi 2 (maklum balas pemilik: "banyak level, patut ada smooth transition"): bahagian mekanik kini satu perjalanan
 ikut turutan tahap 1→6: shot lebar seluruh pulau (6 pintu), kamera masuk ke pintu 1, kemudian setiap tahap disambung
-dengan whip pan (kabur gerakan) dan lencana laluan "n/6" di penjuru atas yang terisi satu demi satu; masuk gua: gelap. Cara bina semula: `trailer/README.md`.
+dengan whip pan (kabur gerakan) dan lencana laluan "n/6" di penjuru atas yang terisi satu demi satu; masuk gua: gelap.
+Versi 3 (pemilik: "plot twist… boss akhir cacing"): kekacauan kini termasuk tembak siput; klimaks Tahap 6 ialah twist:
+tuas terakhir ditarik, muzik berhenti mati (bar 29), tanah bergegar, Cacing Gergasi keluar dan tajuknya jatuh tepat pada
+bar 30 (tema bos A minor), batu jatuh + tembak, cacing lari pada kord C major besar, bendera, bintang, kad penutup. Cara bina semula: `trailer/README.md`.
 Sasaran penonton: budak **dan** remaja.
 
 ## 1. Kajian: apa yang membuatkan treler game berkesan
