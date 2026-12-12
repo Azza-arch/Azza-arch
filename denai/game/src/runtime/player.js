@@ -43,6 +43,11 @@ export class Player {
     if (this.virtual) return this.virtual;
     const k = this.keys;
     const T = window.TOUCH || {};   // on-screen touch controls (systems/touch.js)
+    const A = this.s.allow;   // learn/controls.js: Dunia 1 adds one control per level (null: all)
+    if (A) { const i = this.rawInput(k, T); if (!A.has('fire')) i.fire = 0; if (!A.has('melee')) i.melee = 0; if (!A.has('dash')) i.dash = 0; return i; }
+    return this.rawInput(k, T);
+  }
+  rawInput(k, T) {
     return { left: k.A.isDown || k.LEFT.isDown || T.left, right: k.D.isDown || k.RIGHT.isDown || T.right, down: k.S.isDown || k.DOWN.isDown || T.down,
       jump: k.SPACE.isDown || k.W.isDown || k.UP.isDown || T.jump, fire: k.J.isDown || T.fire, melee: k.K.isDown || T.melee, dash: k.SHIFT.isDown || T.dash, hurt: !!(k.H && k.H.isDown) };
   }
@@ -116,7 +121,8 @@ export class Player {
     this.animate(now, dt, grounded, I);
   }
 
-  aimDir(I, grounded) { return (I.down && !grounded) ? { x: 0, y: 1 } : { x: this.face, y: 0 }; }
+  get pogo() { return !this.s.allow || this.s.allow.has('lonjak'); }   // shooting down / recoil in the air (LONJAK) is learnt in Dunia 1 level 3
+  aimDir(I, grounded) { return (I.down && !grounded && this.pogo) ? { x: 0, y: 1 } : { x: this.face, y: 0 }; }
 
   fire(now, I, grounded) {
     this.fireAt = now; const a = this.aimDir(I, grounded), b = this.b;
@@ -125,7 +131,7 @@ export class Player {
     this.s.fx[a.y ? 'muzzleD' : a.x > 0 ? 'muzzleR' : 'muzzleL'].emitParticleAt(mx + a.x * 22, my + a.y * 22);
     this.s.sfx('throw', 0.35); this.kick = -a.x * 6;
     // recoil is the movement mechanic: costs one air charge, restored on landing
-    if (!grounded && this.charges > 0) {
+    if (!grounded && this.charges > 0 && this.pogo) {
       this.charges--; this.s.registry.set('charges', this.charges);
       if (a.y) { b.velocity.y = Math.min(b.velocity.y, -PL.recoilUp); this.jumping = false; this.s.fx.dust.explode(3, b.center.x, b.bottom + 6); }
       else { b.velocity.x -= a.x * PL.recoilX; b.velocity.y = Math.min(b.velocity.y, 40) ; }

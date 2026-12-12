@@ -22,7 +22,14 @@ export class PulseSwitch {
   rearm() {   // planning puzzles: after a plan that did not work, the switch can be used again
     if (!this.lit) return; this.lit = false; this.spr.setFrame('switch_red'); this.glow.setTint(0xff7a5a).setAlpha(0.7).setScale(PS * 1.3); this.pulse.restart();
   }
-  update() { if (this.lit || !this.req) return; const ok = !!this.req(); if (ok === this.ok) return; this.ok = ok; this.glow.setTint(ok ? 0xff7a5a : 0x777777).setAlpha(ok ? 0.7 : 0.3); if (ok) this.pulse.resume(); else this.pulse.pause(); }
+  update() {
+    const p = this.s.player;   // walking into a switch presses it (once per touch: stepping off and on again is a new press)
+    if (p && p.b && !this.lit && this.s.time && !this.s.done) {
+      const b = p.b, on = Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height));
+      if (on && !this.touching) this.hit(1, p.face || 1, 'walk');
+      this.touching = on;
+    }
+    if (this.lit || !this.req) return; const ok = !!this.req(); if (ok === this.ok) return; this.ok = ok; this.glow.setTint(ok ? 0xff7a5a : 0x777777).setAlpha(ok ? 0.7 : 0.3); if (ok) this.pulse.resume(); else this.pulse.pause(); }
 }
 export class RootGate {   // solid wall; `need` switches (or runes) open it. Built only from Kenney tiles: dirt column (style 'dirt') or stone wall (style 'stone') with lock icons that turn green.
   constructor(s, x, gy, w, h, need, style = 'dirt') {

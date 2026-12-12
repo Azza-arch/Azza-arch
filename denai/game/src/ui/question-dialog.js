@@ -17,7 +17,7 @@ export function question(it, meta, cb) {
   const dock = h('div', { class: 'q-dock', 'data-kind': '' }, fb, actions);
   const el = h('div', { class: 'dialog dialog--q', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-q', 'data-qid': it.id, 'data-mode': 't1', tabindex: '-1' },
     h('div', { class: 'q-top' }, h('div', { class: 'q-exit-slot' }), qN ? h('div', { class: 'progress q-prog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(qN), 'aria-valuenow': String(qn - 1), 'aria-label': `Kemajuan: soalan ${qn} daripada ${qN}` }, bar) : h('div', { class: 'q-prog-spacer' }), tipBtn),
-    h('div', { class: 'dialog__head' }, h('span', { id: 'dlg-count', class: 'q-sub', text: meta && meta.label ? meta.label : 'Soalan' })),
+    h('div', { class: 'dialog__head' }, h('span', { id: 'dlg-count', class: 'q-sub', text: meta && meta.label ? meta.label : 'Soalan' }), meta && meta.why ? h('span', { class: 'q-why', text: meta.why }) : null),
     h('div', { class: 'q-body' }, h('h2', { id: 'dlg-q', class: 'q-text', 'data-qtext': '1' }, ...[].concat(title)), area), dock);
   const m = modal(el, null); m.scrim.classList.add('scrim--q'); m.scrim.dataset.mode = 't1';
   const setFb = (kind, head, expl) => { dock.dataset.kind = kind; fb.replaceChildren(h('div', { class: 'feedback feedback--' + kind }, svg(kind === 'right' ? 'check' : 'x'), mascot(kind === 'right' ? 'happy' : 'oops'), h('div', {}, head, expl ? h('span', { class: 'expl', text: expl }) : null))); };

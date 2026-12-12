@@ -61,6 +61,7 @@ export class DuniaScene extends Phaser.Scene {
     const cam = this.cameras.main; cam.setBounds(0, -400, W, 400 + G + 140).startFollow(this.player.zone, true, 0.14, 0.1).setFollowOffset(0, 60);
     this.fit(); this.scale.on('resize', this.fitBound = () => this.fit());
     this.events.once('shutdown', () => { this.scale.off('resize', this.fitBound); this.bar && this.bar.remove(); this.prompt && this.prompt.remove(); window.TOUCH_SHOW && window.TOUCH_SHOW(false); });
+    this.allow = new Set(['move', 'jump']); window.TOUCH_ALLOW && window.TOUCH_ALLOW(this.allow);   // nothing to shoot or hit here: no TEMBAK/LIBAS/PECUT
     window.TOUCH_SHOW && window.TOUCH_SHOW(true);
     this.input.keyboard.on('keydown-E', () => this.enterHere());
     this.input.keyboard.on('keydown-ENTER', () => this.enterHere());
@@ -164,7 +165,7 @@ export class DuniaScene extends Phaser.Scene {
         const b = this.add.image(s.x, groundY(s.x), 'tiles', 'sign').setOrigin(0.5, 1).setScale(R * 1.6).setDepth(3);
         const n = s.id === 'teka' ? (sk ? `🔥 ${sk}` : '?') : due ? String(due) : '✓';
         this.label(s.x, G - 50, n, 24, s.id === 'teka' ? '#FFCF3F' : due ? '#FF8A6B' : '#B8E986', 5);
-        this.label(s.x, G - 112, s.name, 20); this.label(s.x, G - 90, s.id === 'teka' ? 'Teka-teki hari ini' : due ? `${due} soalan menunggu` : 'Tiada yang menunggu', 14, '#FFE27A');
+        this.label(s.x, G - 112, s.name, 20); this.label(s.x, G - 90, s.id === 'teka' ? 'Satu teka-teki setiap hari' : due ? `${due} soalan menunggu` : 'Tiada yang menunggu', 14, '#FFE27A');
         b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
       }
     });

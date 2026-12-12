@@ -30,7 +30,10 @@ window.TOUCH = { left: 0, right: 0, down: 0, jump: 0, fire: 0, melee: 0, dash: 0
     root.appendChild(e); els[k] = e;
   });
   // HIT shows only when something the melee swing can reach is near (a lever, a switch, an enemy, a balance side): fewer buttons on screen
-  window.TOUCH_NEAR = v => { const e = els.melee; if (!e || e.classList.contains('gone') === !v) return; e.classList.toggle('gone', !v); if (!v) { window.TOUCH.melee = 0; e.classList.remove('on'); } };
+  // learn/controls.js: only the controls this level allows have a button (null: all)
+  let allowed = null;
+  window.TOUCH_ALLOW = a => { allowed = a; [['fire', 'fire'], ['dash', 'dash']].forEach(([k, c]) => { const on = !a || a.has(c); els[k].classList.toggle('gone', !on); if (!on) { window.TOUCH[k] = 0; els[k].classList.remove('on'); } }); if (a && !a.has('melee')) window.TOUCH_NEAR(false, true); };
+  window.TOUCH_NEAR = (v, force) => { const e = els.melee; if (allowed && !allowed.has('melee')) v = false; if (!e || (!force && e.classList.contains('gone') === !v)) return; e.classList.toggle('gone', !v); if (!v) { window.TOUCH.melee = 0; e.classList.remove('on'); } };
   window.TOUCH_NEAR(false);
   const ptr = new Map();   // pointerId -> key
   let jumpAt = 0, jumpTimer = 0;   // a quick tap must still give a usable hop: a tap = a full jump (hold >= 400 ms; apex is ~390 ms)

@@ -3,7 +3,7 @@ const { enterGame } = require('./enter.cjs');
 const { chromium } = require('playwright');
 const { start } = require('./server.cjs');
 const OUT = process.argv[2] || '.';
-const VIEWS = [['phone-portrait-360x740', { width: 360, height: 740 }, true], ['phone-landscape-812x375', { width: 812, height: 375 }, true], ['desktop-1280x800', { width: 1280, height: 800 }, false]];
+const VIEWS = [['phone-landscape-844x390', { width: 844, height: 390 }, true], ['phone-landscape-812x375', { width: 812, height: 375 }, true], ['desktop-1280x800', { width: 1280, height: 800 }, false]];
 (async () => {
   const { srv, url } = await start(0, 'peta=grove'); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
   for (const [name, viewport, touch] of VIEWS) {

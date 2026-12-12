@@ -13,6 +13,7 @@ import { W, H, R, BAKE, PS } from '../../config.js';
 import { GameAssets } from '../assets.js';
 import { UI } from '../ui.js';
 import { Player } from '../player.js';
+import { allowedFor, newControl, INFO } from '../../learn/controls.js';
 import { Projectiles } from '../projectiles.js';
 import { GroveStalker, SporeCaster, HollowBeast, Spores } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, MovingPlatform, ExitDoor } from '../../world/grove/pickups.js';
@@ -56,6 +57,9 @@ export class GroveScene extends Phaser.Scene {
     this.checkpoint = { ...start }; this.savedCp = this.checkpoint; this.frozen = false; this.done = false; this.startAt = this.time.now;
     ['gems', 'deaths'].forEach(k => this.registry.set(k, 0)); this.registry.set('complete', null); this.registry.set('toast', '');
     ['restored', 'runeA', 'runeB'].forEach(k => this.registry.set(k, false)); this.registry.set('boss', null);
+    // one new control per level (learn/controls.js): ZonesScene levels set world/level; the free maps allow everything
+    this.allow = this.level ? allowedFor(this.world, this.level.n) : null; this.registry.set('allow', this.allow ? [...this.allow] : null);
+    window.TOUCH_ALLOW && window.TOUCH_ALLOW(this.allow);
     window.TOUCH_SHOW && window.TOUCH_SHOW(true);
     this.buildWorld();
     this.projectiles = new Projectiles(this);
@@ -73,6 +77,8 @@ export class GroveScene extends Phaser.Scene {
     if (!this.sys.__u1Step) { const step = this.sys.step.bind(this.sys); this.sys.step = (t, d) => step(t - this.pauseMs, d); this.sys.__u1Step = true; }
     this.input.keyboard.on('keydown-ESC', () => this.requestPause());
     this.scene.launch('HUD');
+    const nc = this.level ? newControl(this.world, this.level.n) : null;   // a level that adds a control says so first, once, on a card
+    if (nc) this.time.delayedCall(600, () => { if (!this.done) this.registry.set('learn', { ...INFO[nc], at: Date.now() }); });
     window.__arena = this;
     this.pass = hasPass();   // DENAI Penuh: unlimited energy
     this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', this.pass ? Infinity : energyLevel(this.energy, Date.now()));   // play-time energy (learn/energy.js)

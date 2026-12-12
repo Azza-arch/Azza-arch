@@ -13,27 +13,27 @@ Disemak pada 13 Dis 2026 di landskap 1331×620 dan telefon potret 390×844. Alir
 
 Ujian: `f2-dunia`, `f3-levels`, `f3b-dunia2`, `f3e-dunia5`, `p2a-level`, `p2b-support` dan `p2c-progress` semuanya lulus.
 
-## B. Kritikan dan cadangan (belum dibuat)
+## B. Pusingan kedua: kritikan yang sudah dibaiki (13 Dis 2026)
 
-### Keutamaan tinggi
-1. **Tahap 1 mengajar terlalu banyak kawalan sekaligus.** Baris kekunci: "A/D gerak · Space lompat · J tembak (tahan ↓ di udara = lonjak) · K libas · Shift pecut". Tahap 1 ("Langkah pertama") hanya perlu **gerak dan lompat**. Cadangan: perkenalkan satu kawalan baharu bagi setiap tahap (tahap 2: tembak, tahap 3: libas, dan seterusnya), dengan papan tanda dalam dunia game, bukan teks di bawah skrin.
-2. **HUD guna jargon.** "LONJAK × 3" tidak difahami tanpa penerangan. Berlian "0/5" juga tidak menjelaskan berlian itu untuk apa. Cadangan: ikon dengan tooltip sekali sahaja ("Lonjak: tekan ↓ di udara untuk melantun"), dan berlian dikaitkan dengan bintang tahap.
-3. **Telefon potret tidak benar-benar disokong.** Game dikecilkan ke tengah, jadi HUD terapung di tengah skrin dengan teks sangat kecil, dan butang PECUT menindih kawasan permainan (lubang). Pilih satu:
-   (a) kunci kepada landskap dengan skrin "putar peranti" penuh semasa bermain, atau
-   (b) reka susun atur potret sebenar (kamera lebih tinggi, HUD di atas, butang di zon bawah yang kosong).
-   Pilihan (a) lebih cepat dan selamat.
-4. **Topik dunia dan soalan tidak sepadan.** Pintu Dunia 1 tertulis "Nombor nisbah", tetapi soalan pertama ialah "25 × 7 × 4". Ini perlu disemak dalam `Hooks.items.pickSkill(W.skill)`. Jika sengaja (ulang kaji), kad Dunia patut berkata begitu.
-5. **Soalan tanpa konteks ganjaran.** Pemain tidak tahu kenapa perlu menjawab. Cadangan: tambah baris kecil di bawah label, contohnya "Jawab betul untuk buka pintu", dan tunjukkan pintu terbuka (animasi) selepas betul.
+| # | Kritikan | Apa yang dibuat |
+|---|---|---|
+| 1 | Tahap 1 mengajar 6 kawalan sekaligus | **Satu kawalan baharu bagi setiap tahap Dunia 1** (`src/learn/controls.js`):<br>Tahap 1: gerak + lompat<br>Tahap 2: + TEMBAK<br>Tahap 3: + LONJAK<br>Tahap 4: + LIBAS (tuas paras air)<br>Tahap 5: + PECUT<br>Tahap 6 dan Dunia 2–5: semua kawalan.<br>Kawalan yang belum dibuka tidak berfungsi, butangnya tidak dipaparkan, dan baris kekunci hanya menyenaraikan yang ada. Tahap yang menambah kawalan bermula dengan kad **"Kawalan baharu: …"** (apa ia, kekuncinya, dan gunanya) |
+| 2 | Suis soalan hanya boleh ditembak atau dilibas (Tahap 1 tidak boleh tanpa tembak) | Suis kini juga **ditekan dengan berjalan ke arahnya** (di semua tahap). Masih boleh ditembak atau diketik |
+| 3 | "LONJAK × 3" ialah jargon | Disembunyikan sehingga Tahap 3, dan diperkenalkan dengan kad yang menerangkan "3 kali sebelum mendarat" |
+| 4 | Telefon potret | **Landskap sahaja**. Telefon yang dipegang tegak hanya nampak skrin penuh "Putar telefon ke mendatar". Tahap yang sedang dimainkan dijeda bila telefon diputar ke potret. Dalam app yang dipasang atau mod skrin penuh, orientasi dikunci kepada landskap. (Tadika tidak terlibat) |
+| 5 | Soalan tanpa konteks | Baris di bawah label: "Jawab untuk membuka pintu. Ada petunjuk jika perlu." |
+| 6 | Skrin utama terpotong pada tinggi 620px | Susun atur sebelah-menyebelah (logo dan maskot di kiri, menu di kanan) untuk semua landskap sehingga tinggi 760px |
+| 7 | Tenaga tidak diterangkan | Di bawah cip tenaga: "Tenaga pulih sendiri. Setiap 5 jawapan betul = +1." |
+| 8 | TEMBAK/PECUT di Dunia dan bilik tahap | Di skrin itu hanya ◀ ▶ ▼ dan LOMPAT dipaparkan |
+| 9 | "Teka harian / Teka-teki hari ini" berulang | Label kedua kini "Satu teka-teki setiap hari" |
+| 10 | Topik vs soalan ("Nombor nisbah" tapi soalan 25 × 7 × 4) | **Disemak, bukan pepijat**: soalan itu memang dari pek `num-rat-op.json` (sifat operasi integer, iaitu Bab 1 Nombor Nisbah Tingkatan 1) |
 
-### Keutamaan sederhana
-6. **Skrin utama di skrin pendek (tinggi 620px):** logo DENAI terpotong di atas, dan "Papan mata / Akaun" terkeluar di bawah. Cadangan: skala maskot ikut tinggi skrin.
-7. **Pintu 2 terpotong di tepi kanan** di Dunia (landskap). Ini OK sebagai "ada lagi di sana", tetapi nombor "2" yang terpotong nampak seperti pepijat. Cadangan: tambah anak panah "→" di tepi skrin.
-8. **Butang TEMBAK/PECUT dipaparkan di Dunia dan bilik tahap**, padahal tiada musuh di situ. Sembunyikan butang yang tidak berguna di skrin tersebut.
-9. **"Teka harian / Teka-teki hari ini"** ialah dua label yang sama maksud dan bertindih. Cukup satu.
-10. **Hutang reka bentuk CSS:** 9 lembaran gaya (`ui`, `v3`, `v4`, `v6`, `v7`, `style`, `dunia`, `proto`, `v8-ekspedisi`) saling menindih, dan banyak `!important`. Setiap pembetulan kecil perlu ditambah di lapisan terakhir. Cadangan: satukan kepada `tokens.css` dan satu `ui.css` sebelum ciri baharu ditambah.
+## C. Yang sengaja tidak dibuat
+- **Pintu 2 terpotong di tepi skrin Dunia:** ini cara biasa game platform menunjukkan ada lagi di sebelah (kamera mengikut pemain). Dibiarkan.
+- **Satukan 9 fail CSS:** kerja besar dan berisiko (semua skrin berubah). Patut dibuat sebagai projek berasingan, dengan tangkapan skrin sebelum dan selepas untuk setiap skrin. Semua pembaikan audit ini diletakkan di lapisan terakhir (`v8-ekspedisi.css`, `dunia.css`) supaya mudah dipindahkan nanti.
 
-### Peraturan game yang disemak
+## D. Peraturan game yang disemak
 - ✅ Percubaan soalan dihadkan (maksimum 3, tetapi tidak pernah sampai pilihan terakhir yang pasti betul melalui penyingkiran).
 - ✅ Jawapan salah memberi petunjuk, dan selepas habis cubaan jawapan ditunjukkan serta soalan itu dijadualkan untuk diulang.
 - ✅ Tahap dibuka mengikut urutan, dan pintu dunia seterusnya dibuka selepas 8 tahap.
-- ⚠️ Tenaga "5/5 ± 50 min main" di skrin utama tidak diterangkan kepada pemain baharu: apa jadi bila habis? Tambah satu ayat ("Tenaga pulih sendiri. 5 jawapan betul = +1").
+- ✅ Pintu soalan tetap terbuka walaupun jawapan salah ("Semak jawapan tadi ya"), jadi pemain tidak tersekat.
