@@ -41,60 +41,107 @@ def clip(take, page='A'):
     return out
 
 
-# ── the cut: (start bar, length in bars, kind, …) ──
-# shot: take, anchor, where the anchor lands (beats after the shot's start), caption
+# ── the cut: (start, length, kind, …) ──
+# shot: take, anchor, where the anchor lands (seconds after the shot's start), caption.
+# The journey (bars 9-23) runs through the six levels in order, the way the players meet them: the whole island, in
+# through door 1, then each level hands over to the next with a whip pan (the world slides left: the expedition moves
+# right), and a route badge at the top left fills in stop by stop. Into the dark cave: a dip to black.
+#   enter='whip'   whip pan from the shot before (overlaps WHIP s each side of the cut)
+#   fadein/fadeout dip through black; speed: footage played faster (the capture is slow motion, so it stays smooth)
+#   badge: a route badge (cards r0…r6) at the shot's start
+WHIP = 0.17
 CUT = [
     dict(t=b(0), d=b(2), kind='shot', take='air', anchor=('sfx', 'disappear'), at=b(1, 3.5) - b(0)),
     dict(t=b(2), d=b(2), kind='shot', take='jungkat', anchor=('sfx', 'jump'), at=0.12, flash=True),
     dict(t=b(4), d=b(1), kind='card', card='pemain', take='pulau', src=('mark', 'walk'), off=0.2),
     dict(t=b(5), d=b(3), kind='split', take='pintu', anchor=('mark', 'on'), at=1.3, caption='Setiap orang guna peranti sendiri'),
     dict(t=b(8), d=b(1), kind='card', card='seorang', take='pintu', src=('mark', 'go'), off=0.8),
-    dict(t=b(9), d=b(2), kind='shot', take='serentak', anchor=('mark', 'walk'), at=0.45, caption='Pijak butang'),
-    dict(t=b(11), d=b(2), kind='shot', take='bahu', anchor=('mark', 'jump1'), at=0.4, caption='Naik bahu'),
-    dict(t=b(13), d=b(2), kind='shot', take='jungkat2', anchor=('mark', 'land'), at=1.0, caption='Terpelanting'),
-    dict(t=b(15), d=b(2), kind='shot', take='tuas', anchor=('mark', 'pull'), at=0.55, caption='Tarik serentak'),
-    dict(t=b(17), d=b(1.5), kind='shot', take='kotak', anchor=('mark', 'push'), at=0.25, caption='Tolak berdua'),
-    dict(t=b(18.5), d=b(1.5), kind='shot', take='gua', anchor=('mark', 'take'), at=0.9, caption='Bawa tanglung'),
+    dict(t=b(9), d=b(1.5), kind='shot', take='dunia', anchor=('mark', 'push'), at=0.4, speed=1.15, badge='r0', fadeout=0.2),
+    dict(t=b(10.5), d=b(2), kind='shot', take='serentak', anchor=('mark', 'walk'), at=0.45, caption='Pijak butang', badge='r1', fadein=0.22),
+    dict(t=b(12.5), d=b(2), kind='shot', take='bahu', anchor=('mark', 'jump1'), at=0.4, caption='Naik bahu', badge='r2', enter='whip'),
+    dict(t=b(14.5), d=b(2), kind='shot', take='jungkat2', anchor=('mark', 'land'), at=1.0, caption='Terpelanting', badge='r3', enter='whip'),
+    dict(t=b(16.5), d=b(2), kind='shot', take='tuas', anchor=('mark', 'pull'), at=0.55, caption='Tarik serentak', badge='r4', enter='whip', fadeout=0.28),
+    dict(t=b(18.5), d=b(1.5), kind='shot', take='gua', anchor=('mark', 'take'), at=0.9, caption='Bawa tanglung', badge='r5', fadein=0.3),
     dict(t=b(20), d=b(3), kind='shot', take='gua', anchor=('mark', 'hop'), at=0.3),
     dict(t=b(23), d=b(2), kind='shot', take='kacau', anchor=('mark', 'off'), at=1.1),
     dict(t=b(25), d=b(1), kind='card', card='kacau', take='kacau', src=('mark', 'jom'), off=0.0),
     dict(t=b(26), d=b(2), kind='shot', take='geng', anchor=('mark', 'five'), at=0.35),
-    dict(t=b(28), d=b(5), kind='shot', take='puncak', anchor=('mark', 'pull'), at=0.45),
+    dict(t=b(28), d=b(1.5), kind='shot', take='kotak', anchor=('mark', 'push'), at=0.25, caption='Tolak berdua', badge='r6', enter='whip'),
+    dict(t=b(29.5), d=b(3.5), kind='shot', take='puncak', anchor=('mark', 'pull'), at=0.45, enter='whip'),
     dict(t=b(33), d=b(1.5), kind='shot', take='puncak', anchor=('mark', 'results'), at=0.25),
     dict(t=b(34.5), d=b(1.5), kind='shot', take='pulau', anchor=('mark', 'statue'), at=0.6),
     dict(t=b(36), d=b(3) + 1.0, kind='card', card='end', take='pulau', src=('mark', 'walk'), off=0.0, end=True),
 ]
 TOTAL = CUT[-1]['t'] + CUT[-1]['d']
+for k, s in enumerate(CUT):   # handles: extra footage either side of a whip
+    s['hin'] = WHIP if s.get('enter') == 'whip' else 0.0
+    s['hout'] = WHIP if k + 1 < len(CUT) and CUT[k + 1].get('enter') == 'whip' else 0.0
 
 
-def caption_filter(text, d):
+def caption_filter(text, d, off=0.0):
     t = text.replace(':', r'\:').replace("'", r"\'")
+    tt = f'(t-{off:.4f})'
     return (f"drawtext=fontfile='{FONT}':text='{t}':fontsize=66:fontcolor=white:box=1:boxcolor=0x233B2C@0.86:boxborderw=26:"
-            f"x=(w-tw)/2:y=h-170+18*max(0\\,1-t/0.18):alpha='min(1\\,t/0.14)*min(1\\,({d:.3f}-t)/0.12)'")
+            f"x=(w-tw)/2:y=h-170+18*max(0\\,1-{tt}/0.18):alpha='max(0\\,min(1\\,{tt}/0.14)*min(1\\,({d:.3f}-{tt})/0.12))':"
+            f"enable='between(t\\,{off:.4f}\\,{off + d:.4f})'")
 
 
 def frames(d): return int(round(d * FPS))
 
 
 def seg_shot(i, s):
+    """The shot with its handles: covers [t - hin, t + d + hout] of the trailer."""
     src = clip(s['take'])
+    sp = s.get('speed', 1.0)
     a = anchor_time(s['take'], s['anchor'])
-    sin = a - s['at']
+    sin = a - s['at'] * sp           # source time at the shot's start (t)
     s['src_in'] = sin
+    hin, hout = s['hin'], s['hout']
+    ext = s['d'] + hin + hout
+    s0 = sin - hin * sp
     vf = []
     pre = ''
-    if sin < 0: pre = f'tpad=start_duration={-sin:.4f}:start_mode=clone,'; sin_ss = 0
-    else: sin_ss = sin
+    if s0 < 0: pre = f'tpad=start_duration={-s0:.4f}:start_mode=clone,'; s0_ss = 0
+    else: s0_ss = s0
     vf.append(pre + 'setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=3')   # never short (the cut is exact)
+    if sp != 1.0: vf.append(f'setpts=PTS/{sp},fps={FPS}')
     if s.get('zoom'):   # (scale, centre x 0-1, centre y 0-1): a closer framing of the same footage
         z, cx, cy = s['zoom']; w, h = int(1920 / z) // 2 * 2, int(1080 / z) // 2 * 2
         x = min(max(0, int(cx * 1920 - w / 2)), 1920 - w); y = min(max(0, int(cy * 1080 - h / 2)), 1080 - h)
         vf.append(f'crop={w}:{h}:{x}:{y},scale=1920:1080:flags=lanczos')
-    if s.get('flash'): vf.append('fade=in:st=0:d=0.16:color=white')
-    if s.get('caption'): vf.append(caption_filter(s['caption'], s['d']))
+    if s.get('flash'): vf.append(f'fade=in:st={hin:.4f}:d=0.16:color=white')
+    if s.get('fadein'): vf.append(f"fade=in:st={hin:.4f}:d={s['fadein']:.3f}")
+    if s.get('fadeout'): vf.append(f"fade=out:st={hin + s['d'] - s['fadeout']:.4f}:d={s['fadeout']:.3f}")
+    if s.get('caption'):   # not on screen while a whip is moving: in after it, gone before the next
+        c0 = hin + (WHIP + 0.04 if hin else 0)
+        vf.append(caption_filter(s['caption'], hin + s['d'] - hout - (0.1 if hout else 0) - c0, c0))
     out = os.path.join(WORK, f'seg{i:02d}.mp4')
-    run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', f'{sin_ss:.4f}', '-i', src, '-vf', ','.join(vf), '-frames:v', str(frames(s['d'])),
-         '-r', str(FPS), '-c:v', 'libx264', '-crf', '15', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-an', out])
+    args = ['ffmpeg', '-loglevel', 'error', '-y', '-ss', f'{s0_ss:.4f}', '-i', src]
+    if s.get('badge'):
+        args += ['-framerate', str(FPS), '-i', os.path.join(CARDS, s['badge'], '%05d.png'),
+                 '-filter_complex', f"[0:v]{','.join(vf)}[v0];[1:v]format=rgba,setpts=PTS-STARTPTS+{hin + 0.12:.4f}/TB[bd];[v0][bd]overlay=0:0:eof_action=pass[v]", '-map', '[v]']
+    else:
+        args += ['-vf', ','.join(vf)]
+    run(args + ['-frames:v', str(frames(ext)), '-r', str(FPS), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-an', out])
+    return out
+
+
+def cut_piece(src, t0, d, out):
+    run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-vf', f'trim=start_frame={frames(t0)}:end_frame={frames(t0) + frames(d)},setpts=PTS-STARTPTS',
+         '-r', str(FPS), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-an', out])
+    return out
+
+
+def whip(a_src, a_t0, b_src, out):
+    """Whip pan: the outgoing shot slides off to the left as the incoming one slides in, eased, with motion blur
+    (drawn at 480 fps, then 8 frames blended into each 60 fps frame)."""
+    T2 = 2 * WHIP; n = frames(T2)
+    fa, fb = frames(a_t0), 0
+    fc = (f"[0:v]trim=start_frame={fa}:end_frame={fa + n},setpts=PTS-STARTPTS,fps=480[a];"
+          f"[1:v]trim=start_frame={fb}:end_frame={fb + n},setpts=PTS-STARTPTS,fps=480[b];"
+          f"[a][b]hstack,crop=1920:1080:x='1920*(0.5-0.5*cos(PI*min(1\\,t/{T2 - 1 / 480:.5f})))':y=0,tmix=frames=8,fps={FPS}[v]")
+    run(['ffmpeg', '-loglevel', 'error', '-y', '-i', a_src, '-i', b_src, '-filter_complex', fc, '-map', '[v]', '-frames:v', str(n),
+         '-r', str(FPS), '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-an', out])
     return out
 
 
@@ -193,9 +240,11 @@ def mix(music_wav):
             place(buf, whoosh(0.45), s['t'] - 0.22, 0.5)
             continue
         if s.get('src_in') is None: continue
+        if s.get('enter') == 'whip': place(buf, whoosh(0.42), s['t'] - 0.21, 0.55)
+        if s.get('fadein'): place(buf, whoosh(0.6), s['t'] - 0.3, 0.3)
         ev = meta(s['take'])['sfx']['A']
         for e in ev:
-            ts = e['t'] / 1000 - s['src_in']
+            ts = (e['t'] / 1000 - s['src_in']) / s.get('speed', 1.0)
             if 0 <= ts < s['d'] - 0.05 and e['n'] in GAIN:
                 place(buf, load_ogg(e['n']), s['t'] + ts, e['v'] * GAIN[e['n']] * 1.3)
         if s['take'] == 'air':
@@ -213,10 +262,21 @@ def mix(music_wav):
 
 
 def main():
-    segs = []
+    exts = []
     for i, s in enumerate(CUT):
         f = {'shot': seg_shot, 'card': seg_card, 'split': seg_split}[s['kind']](i, s)
-        segs.append(f); print(f"{i:02d} {s['t']:6.2f}–{s['t'] + s['d']:6.2f} {s['kind']:5s} {s.get('take', '')} {s.get('card', '')}")
+        exts.append(f); print(f"{i:02d} {s['t']:6.2f}–{s['t'] + s['d']:6.2f} {s['kind']:5s} {s.get('take', '')} {s.get('card', '')} {s.get('enter', '')}")
+    # pieces: each shot's body (less the parts a whip takes), and the whips themselves
+    segs = []
+    for i, s in enumerate(CUT):
+        if s.get('enter') == 'whip':
+            p = CUT[i - 1]
+            segs.append(whip(exts[i - 1], p.get('hin', 0) + p['d'] - WHIP, exts[i], os.path.join(WORK, f'whip{i:02d}.mp4')))
+        hin, hout = s.get('hin', 0), s.get('hout', 0)
+        if hin or hout:
+            segs.append(cut_piece(exts[i], 2 * hin, s['d'] - hin - hout, os.path.join(WORK, f'body{i:02d}.mp4')))
+        else:
+            segs.append(exts[i])
     lst = os.path.join(WORK, 'segs.txt')
     open(lst, 'w').write(''.join(f"file '{f}'\n" for f in segs))
     video = os.path.join(WORK, 'video.mp4')

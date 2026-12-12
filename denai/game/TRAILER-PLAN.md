@@ -2,7 +2,10 @@
 
 Status: **dibuat** (12 Dis 2026). Semua rakaman ialah permainan sebenar (dua pemain, pelayan co-op tempatan),
 dirakam dalam gerak perlahan lalu dimainkan pada 60 fps. Muzik disintesis dengan kod (boleh ganti trek berlesen).
-URL di kad penutup belum diletak: tunggu alamat daripada pemilik. Cara bina semula: `trailer/README.md`.
+URL di kad penutup belum diletak: tunggu alamat daripada pemilik.
+Versi 2 (maklum balas pemilik: "banyak level, patut ada smooth transition"): bahagian mekanik kini satu perjalanan
+ikut turutan tahap 1→6: shot lebar seluruh pulau (6 pintu), kamera masuk ke pintu 1, kemudian setiap tahap disambung
+dengan whip pan (kabur gerakan) dan lencana laluan "n/6" di penjuru atas yang terisi satu demi satu; masuk gua: gelap. Cara bina semula: `trailer/README.md`.
 Sasaran penonton: budak **dan** remaja.
 
 ## 1. Kajian: apa yang membuatkan treler game berkesan

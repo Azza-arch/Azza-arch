@@ -152,8 +152,9 @@ const TAKES = {
     await take('tuas', A, async (mark) => {
       await vs(500); mark('pull');
       await A.keyboard.press('e'); await vs(110); await B.keyboard.press('e'); mark('bridge');
-      await vs(900); await hold(A, 'd', 1500);
-      await vs(800);
+      await vs(900);
+      await both(() => hold(A, 'd', 2600), async () => { await vs(150); await hold(B, 'd', 2600); });   // both run on over the bridge
+      await vs(500);
     });
     log(await world(A));
   },
@@ -211,6 +212,39 @@ const TAKES = {
   },
   // ── the island ──
   // reward + card backgrounds: the team statue, the six doors.
+  // 0:15 the whole island: a wide shot of the six doors, the camera pushes in to door 1 and the two walk in.
+  // The camera is the game's own (zoomed out, then its zoom/pan effects); the doors, players and fade are real play.
+  async dunia(c) {
+    const { A, B, place } = c;
+    await L.go(c, 'pulau');
+    for (const p of [A, B]) await clean(p);
+    await place(1, X(3.9), Y(0)); await place(2, X(3.0), Y(0)); await vs(1200);
+    const cam = (fn, ...a) => A.evaluate(([f, a]) => { const s = window.__pulau, cam = s.cameras.main; return new Function('s', 'cam', 'a', f)(s, cam, a); }, [fn, a]);
+    // The sky bands are screen-fixed and sized for the normal zoom: while zoomed out, scale them back to how they
+    // look in play (every frame, after the scene has placed them), so the wide shot has the game's own sky.
+    await cam(`const z0 = cam.zoom; s.__z0 = z0;
+      const rect = s.children.list.find(o => o.type === 'Rectangle' && o.scrollFactorX === 0 && o.depth === -8);
+      const items = [...s.bands.flatMap(b => b.imgs), rect].map(o => ({ o, sx: o.scaleX, sy: o.scaleY, x: o.x, y: o.y }));
+      s.__bgfix = () => { const k = z0 / cam.zoom, W = cam.width / 2, H = cam.height / 2;
+        for (const it of items) { const o = it.o, x = o === rect ? it.x : o.x, y = o === rect ? it.y : o.y;
+          o.x = W + (x - W) * k; o.y = H + (y - H) * k; o.setScale(it.sx * k, it.sy * k); } };
+      s.events.on('postupdate', s.__bgfix);
+      cam.stopFollow(); cam.removeBounds(); cam.setZoom(0.9); cam.centerOn(1200, 960 - 540 / 0.9);`);
+    await vs(400);
+    await take('dunia', A, async (mark) => {
+      await vs(900); mark('push');
+      await cam(`cam.zoomTo(1.64, 1700, 'Sine.easeInOut'); cam.pan(560, 588, 1700, 'Sine.easeInOut');`);
+      await vs(250);
+      await both(async () => { await A.keyboard.down('d'); await L.until(async () => (await L.view(A)).x >= 562, 120000); await A.keyboard.up('d'); },
+        async () => { await vs(120); await B.keyboard.down('d'); await L.until(async () => (await L.view(B)).x >= 526, 120000); await B.keyboard.up('d'); });
+      await vs(600); mark('door');
+      await A.keyboard.press('e'); mark('enter');
+      await L.until(async () => (await L.view(A)).level === 'p1', 30000);
+      mark('in'); await vs(1600);
+    });
+    await A.evaluate(() => { const s = window.__pulau; s.events.off('postupdate', s.__bgfix); });
+    await L.closeCard(A); await L.closeCard(B);
+  },
   async pulau(c) {
     const { A, B, place } = c;
     await L.go(c, 'pulau');

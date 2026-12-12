@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { start } = require('../tests/e2e/server.cjs');
 const OUT = process.argv[2], IDS = process.argv.slice(3);
-const ALL = ['pemain', 'seorang', 'kacau', 'end', 'split'];
+const ALL = ['pemain', 'seorang', 'kacau', 'end', 'split', 'r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
 
 (async () => {
   const srv = await start(8766);
@@ -21,7 +21,7 @@ const ALL = ['pemain', 'seorang', 'kacau', 'end', 'split'];
     let last = null;
     for (let i = 0; i < n; i++) {
       const file = path.join(dir, `${String(i).padStart(5, '0')}.png`);
-      if (i > 96 && last) { fs.copyFileSync(last, file); continue; }
+      if (i > 96 && last && !id.startsWith('r')) { fs.copyFileSync(last, file); continue; }
       await page.evaluate((t) => window.seek(t), i * 1000 / 60);
       await page.screenshot({ path: file, omitBackground: true });   // transparent except the split backdrop
       last = file;

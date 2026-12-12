@@ -26,6 +26,17 @@
   .pill { font-weight: 800; font-size: 44px; padding: 10px 34px 6px; border-radius: 999px; background: #fff; color: #233B2C; box-shadow: 0 6px 0 rgba(20, 40, 25, .35); }
   .pill.go { background: #2A8417; color: #fff; box-shadow: 0 6px 0 #1F6410; }
   .url { font-weight: 800; font-size: 60px; margin-top: 40px; letter-spacing: .02em; text-shadow: 0 5px 0 rgba(20, 40, 25, .55); }
+  /* route badge: the six levels as a trail, top left; the current one lights up */
+  .rw { position: absolute; inset: 0; }
+  .route { position: absolute; left: 64px; top: 52px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .route .head { font-weight: 800; font-size: 46px; line-height: 1; padding: 14px 30px 8px; border-radius: 22px; background: #233B2C; color: #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,.22); white-space: nowrap; }
+  .route .head .n { color: #F7C44F; margin-right: 14px; }
+  .route .trail { position: relative; display: flex; gap: 30px; padding: 12px 22px; border-radius: 999px; background: rgba(35,59,44,.82); box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+  .route .dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: #4d6655; border: 4px solid #6f8a77; box-sizing: border-box; }
+  .route .dot.done { background: #F7C44F; border-color: #fff3c9; }
+  .route .dot.now { background: #fff; border-color: #F7C44F; }
+  .route .line { position: absolute; z-index: 0; left: 37px; top: 25px; height: 6px; background: #F7C44F; border-radius: 3px; transform-origin: left center; }
   /* split screen backdrop: the two devices; the edit puts the two real recordings into the screens */
   .split { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #3a9a26 0%, #2A8417 55%, #1F6410 100%); }
   .lap { position: absolute; left: 102px; top: 172px; width: 1092px; height: 630px; background: #1d2a22; border-radius: 26px; box-shadow: 0 14px 0 rgba(0,0,0,.25); }
@@ -61,6 +72,16 @@ const tags = { tagP1: { ms: 6000, html: `<div class="tag a" data-d="0" data-k="c
 Object.assign(CARDS, tags);
 for (const [k, t] of Object.entries({ cButang: 'Pijak butang', cBahu: 'Naik bahu', cJungkat: 'Terpelanting', cTuas: 'Tarik serentak', cKotak: 'Tolak berdua', cTanglung: 'Bawa tanglung', cPeranti: 'Setiap orang guna peranti sendiri' })) CARDS[k] = cap(t);
 
+// Route badges: r0 = the whole island (six empty stops), r1…r6 = arriving at a level (the trail grows to its stop).
+const NAMES = ['Pintu Kembar', 'Menara Bahu', 'Jungkat-jungkit', 'Tuas Serentak', 'Gua Gelap', 'Puncak Ekspedisi'];
+const STEP = 60;   // px between stops (30 dot + 30 gap)
+for (let n = 0; n <= 6; n++) {
+  const dots = NAMES.map((_, i) => `<span class="dot ${i + 1 < n ? 'done' : ''} ${i + 1 === n ? 'now' : ''}" ${i + 1 === n ? 'data-pop="1"' : ''}></span>`).join('');
+  const line = n > 1 ? `<span class="line" data-from="${(n - 2) * STEP}" data-to="${(n - 1) * STEP}"></span>` : '';
+  const head = n ? `<span class="n">${n}/6</span>${NAMES[n - 1]}` : `<span class="n">6</span>tahap · 1 pulau`;
+  CARDS['r' + n] = { ms: 2400, route: true, html: `<div class="rw"><div class="route a" data-d="0" data-k="cap"><div class="head">${head}</div><div class="trail">${line}${dots}</div></div></div>` };
+}
+
 CARDS.split = { ms: 17, html: `<div class="split"><div class="lap"></div><div class="lapbase"></div><div class="ph"></div>
   <div class="lab" style="left:102px;top:84px"><b>P1</b> · laptop</div><div class="lab" style="left:1272px;top:244px"><b>P2</b> · telefon</div></div>` };
 const id = new URLSearchParams(location.search).get('card');
@@ -74,6 +95,12 @@ for (const el of document.querySelectorAll('.a')) {
     ? [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }]
     : [{ transform: 'scale(.55) translateY(40px)', opacity: 0 }, { transform: 'scale(1.08) translateY(-6px)', opacity: 1, offset: .7 }, { transform: 'scale(1) translateY(0)', opacity: 1 }];
   anims.push(el.animate(pop, { duration: small ? 220 : 360, delay: d, fill: 'both', easing: 'cubic-bezier(.2,.8,.3,1)' }));
+}
+// route badges: the trail grows to the new stop, the stop pops, and the whole badge leaves at the end
+if (C.route) {
+  for (const el of document.querySelectorAll('.line')) anims.push(el.animate([{ width: el.dataset.from + 'px' }, { width: el.dataset.to + 'px' }], { duration: 380, delay: 200, fill: 'both', easing: 'cubic-bezier(.3,.7,.3,1)' }));
+  for (const el of document.querySelectorAll('[data-pop]')) anims.push(el.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.5)', offset: .6 }, { transform: 'scale(1.15)' }], { duration: 360, delay: 520, fill: 'both', easing: 'ease-out' }));
+  anims.push(document.querySelector('.rw').animate([{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 260, delay: C.ms - 280, fill: 'both', easing: 'ease-in' }));
 }
 window.seek = (ms) => { for (const a of anims) { a.pause(); a.currentTime = ms; } };
 window.seek(0);
