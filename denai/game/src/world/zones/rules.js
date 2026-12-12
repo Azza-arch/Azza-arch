@@ -39,9 +39,18 @@ export function kstkCheck(T, K) {   // K: the two periods (the Dunia 2 levels us
 
 // Dunia 3: number stones over a river. A stone holds if its number fits the rule, else it sinks: common multiples ('cm') or common
 // factors ('cf') of a and b.
-export const stoneOk = (n, r) => (r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0);
-export const stoneRule = r => `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`;
+// Dunia 4 adds 'eq': stones carry ratios "p:q", and a stone holds if p : q is equivalent to a : b.
+const ratioOf = n => String(n).split(':').map(Number);
+export const stoneOk = (n, r) => {
+  if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
+  return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
+};
+export const stoneRule = r => (r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'eq') {
+    const [p, q] = ratioOf(n), k = p / r.a;
+    return stoneOk(n, r) ? { ok: true, text: `${p} : ${q} = ${r.a} : ${r.b} (× ${k}) ✓` } : { ok: false, text: `${p} : ${q} tidak setara ${r.a} : ${r.b}. Batu tenggelam!` };
+  }
   const w = r.kind === 'cm' ? 'gandaan' : 'faktor', A = r.kind === 'cm' ? n % r.a === 0 : r.a % n === 0, B = r.kind === 'cm' ? n % r.b === 0 : r.b % n === 0;
   if (A && B) return { ok: true, text: `${n}: ${w} ${r.a} dan ${r.b} ✓` };
   return { ok: false, text: `${n} bukan ${w} ${A ? r.b : r.a}. Batu tenggelam!` };
@@ -49,22 +58,34 @@ export function stoneCheck(n, r) {
 
 // Zone 4a: scale map. The gap is 2 cm on the map, the scale is 1 cm : 2 m, each plank is 1 m.
 export const SKALA = { mapCm: 2, mPerCm: 2, plankM: 1, max: 9 };
-export const skalaNeed = () => SKALA.mapCm * SKALA.mPerCm / SKALA.plankM;
-export function skalaCheck(planks) {
-  const need = skalaNeed();
-  if (planks < need) return { ok: false, need, text: `${planks} papan = ${planks} m. Jurang lebih lebar!` };
-  if (planks === need) return { ok: true, need, text: `2 cm × 2 = ${need} m. Tepat ${need} papan!` };
+export const skalaNeed = (S = SKALA) => S.mapCm * S.mPerCm / S.plankM;
+export function skalaCheck(planks, S) {   // S: the map's numbers (the Dunia 4 levels use their own)
+  if (!S || !S.mapCm) S = SKALA;   // also when called from Array.map (an index)
+  const need = skalaNeed(S), m = S.mapCm * S.mPerCm;
+  if (planks < need) return { ok: false, need, text: `${planks} papan = ${planks * S.plankM} m. Jurang lebih lebar!` };
+  if (planks === need) return { ok: true, need, text: `${S.mapCm} cm × ${S.mPerCm} = ${m} m. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir.` };
 }
 
 // Zone 4b: mix 3 buckets of dye with water at dye : water = 1 : 4.
 export const TANK = { dye: 3, ratio: [1, 4], max: 20 };
-export const tankNeed = () => TANK.dye * TANK.ratio[1] / TANK.ratio[0];
-export function tankCheck(w) {
-  const need = tankNeed();
-  if (w < need) return { ok: false, text: `3 : ${w} terlalu pekat. Air tersumbat!` };
-  if (w > need) return { ok: false, text: `3 : ${w} terlalu cair. Pancutan lemah!` };
-  return { ok: true, text: `1 : 4 = 3 : ${need}. Air pancut naik!` };
+export const tankNeed = (T = TANK) => T.dye * T.ratio[1] / T.ratio[0];
+export function tankCheck(w, T) {   // T: the dye and the recipe (the Dunia 4 levels use their own)
+  if (!T || !T.ratio) T = TANK;
+  const need = tankNeed(T), [p, q] = T.ratio;
+  if (w < need) return { ok: false, text: `${T.dye} : ${w} terlalu pekat. Air tersumbat!` };
+  if (w > need) return { ok: false, text: `${T.dye} : ${w} terlalu cair. Pancutan lemah!` };
+  return { ok: true, text: `${p} : ${q} = ${T.dye} : ${need}. Air pancut naik!` };
+}
+
+// Dunia 4: the coin exchange. The toll gate wants `want` gold coins; the stall changes p silver for q gold. Pay exactly enough silver.
+export const tradeNeed = T => T.want * T.rate[0] / T.rate[1];
+export function tradeCheck(silver, T) {
+  const [p, q] = T.rate, gold = silver * q / p, need = tradeNeed(T);
+  if (!Number.isInteger(gold)) return { ok: false, gold: Math.floor(gold), text: `${silver} perak tak boleh ditukar habis. Cuba lagi!` };
+  if (silver < need) return { ok: false, gold, text: `${silver} perak = ${gold} emas. Tol perlu ${T.want}!` };
+  if (silver > need) return { ok: false, gold, text: `${silver} perak = ${gold} emas. Terlebih bayar!` };
+  return { ok: true, gold, text: `${p} : ${q} = ${silver} : ${gold}. Tol dibayar!` };
 }
 
 // Zone 5a: a key with x teeth costs 3x + 2 coins. The lock has 4 pins, so x = 4.
