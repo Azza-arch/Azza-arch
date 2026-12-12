@@ -162,3 +162,9 @@ Zon 1 berdua yang lama (tuas integer) **dibuang dari menu** bila Tahap 1–3 sia
 Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dikekalkan, tetapi `z1-coop` dibuang daripada `ENABLED_LEVELS`.
 
 **Pemilik perlu deploy pelayan:** `cd workers/denai-coop && npx wrangler deploy`. Halaman baharu memerlukan pelayan baharu. Jika halaman dipush tanpa deploy, bilik akan gagal dengan "Main berdua belum dibuka di pelayan".
+
+## 9. Pepijat yang dijumpai semasa merakam treler (12 Dis 2026)
+- p6: ditolak rakan boleh menyelinap P1 menembusi kotak. Kini `shove(dx)` menyekat pada dinding, kotak dan pagar tertutup
+  (ujian e2e "p6: being pushed by the partner stops at the crate").
+- High-five: toleransi menegak `nearest()` naik dari 40 ke 140 kerana rakan masih dalam lompatan high-five;
+  sebelum ini kombo hampir tidak pernah menjadi.

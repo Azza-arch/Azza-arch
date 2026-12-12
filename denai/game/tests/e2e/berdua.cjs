@@ -176,6 +176,13 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       ok('carried light makes crystals solid', lit2 > lit, `${lit} → ${lit2}`);
       await A.screenshot({ path: path.join(OUT, '07-p5-gelap.png') });
     }
+    if (id === 'p6') {   // solid bodies: the partner walking into me can never squeeze me into the giant crate
+      const g = await geo(A, 'p6'), cx = g.crate.x;
+      await place(1, cx - 22, g.crate.y); await place(2, cx - 90, g.crate.y); await sleep(900);
+      await B.keyboard.down('d'); await sleep(1800); await B.keyboard.up('d'); await sleep(500);
+      const a = await view(A), crateNow = await A.evaluate(() => window.__pulau.crate.x);
+      ok('p6: being pushed by the partner stops at the crate', a.x + 18 <= crateNow + 2, `P1 ${a.x.toFixed(0)}, crate ${crateNow}`);
+    }
     ok(`both finish ${id}`, await finishLevel(id, { watch: id === 'p6' }));
     if (id !== 'p6') await next();
   }

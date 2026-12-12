@@ -305,6 +305,21 @@ export class PulauScene extends Phaser.Scene {
     const t = this.children.getByName('crateTag'); t && t.setX(c.x + T);
     const b = this.player.b; if (b.touching.down && Math.abs(b.bottom - (g.y - T)) < 6 && b.right > c.x - 2 && b.left < c.x + 2 * T + 2) this.player.zone.x += dx;   // riding on top
   }
+  // Being pushed by the partner moves my body directly, so it must stop at whatever is solid: walls, the giant crate and
+  // closed gates (found while filming the trailer: P2 walking into P1 squeezed P1 through the crate).
+  shove(dx) {
+    const b = this.player.b;
+    if ((dx > 0 && (b.blocked.right || b.touching.right)) || (dx < 0 && (b.blocked.left || b.touching.left))) return;
+    const walls = [];
+    if (this.crate) { const g = this.geo.crate; walls.push({ x0: this.crate.x, x1: this.crate.x + g.w, top: g.y - g.h, bottom: g.y }); }
+    for (const o of this.gateObjs || []) if (o.body.body.enable) walls.push({ x0: o.gt.x0, x1: o.gt.x1, top: o.gt.top, bottom: o.gt.bottom });
+    for (const w of walls) {
+      if (!(b.bottom > w.top + 4 && b.top < w.bottom)) continue;
+      if (dx > 0 && b.right <= w.x0 + 1) dx = Math.min(dx, Math.max(0, w.x0 - b.right));
+      if (dx < 0 && b.left >= w.x1 - 1) dx = Math.max(dx, Math.min(0, w.x1 - b.left));
+    }
+    if (dx) this.player.zone.x += dx;
+  }
   takeRelic(o, by, quiet) {
     if (o.got) return; o.got = true; this.tweens.killTweensOf(o.spr);
     if (quiet) { o.spr.destroy(); return; }
@@ -337,7 +352,7 @@ export class PulauScene extends Phaser.Scene {
     const b = this.player.b, onHead = vis && b.touching.down && Math.abs(b.bottom - (q.y - BODY.h)) < 8 && Math.abs(b.center.x - q.x) < 40;
     if (onHead && Math.abs(q.dx) < 40) this.player.zone.x += q.dx;
     const mdx = b.center.x - q.x;   // pushed: the partner walks into my body (their page lets them, see pushTick)
-    if (vis && !onHead && !this.player.dead && Math.abs(mdx) < 38 && Math.abs(b.bottom - q.y) < 30 && q.dx && Math.sign(q.dx) === Math.sign(mdx || 1) && Math.abs(q.dx) < 20) this.player.zone.x += q.dx;
+    if (vis && !onHead && !this.player.dead && Math.abs(mdx) < 38 && Math.abs(b.bottom - q.y) < 30 && q.dx && Math.sign(q.dx) === Math.sign(mdx || 1) && Math.abs(q.dx) < 20) this.shove(q.dx);
     if (vis) { this.head.body.reset(q.x, q.y - BODY.h + 6); this.side.body.reset(q.x, q.y - (BODY.h - 18) / 2); } else { this.head.body.reset(-500, -500); this.side.body.reset(-500, -500); }
   }
 
@@ -353,7 +368,7 @@ export class PulauScene extends Phaser.Scene {
       for (const o of this.postObjs) if (near(o.po) && ((L.by === net.seat && !L.post) || (!L.by && L.post === o.po.id))) return { kind: 'post', id: o.po.id };
       for (const o of this.winchObjs) if (near(o.w) && !L.by && L.post === o.w.from) return { kind: 'winch', id: o.w.id };
     }
-    const q = this.partner; if (q && !q.gone && q.here !== false && Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 40) return { kind: 'five' };
+    const q = this.partner; if (q && !q.gone && q.here !== false && Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 140) return { kind: 'five' };   // 140: the partner is still in their high-five hop
     return null;
   }
   aksi() {

@@ -1,6 +1,8 @@
 # Pelan Treler: "DENAI · Ekspedisi Berdua" (1 min 15 s)
 
-Status: **pelan sahaja, belum dibuat** (permintaan pemilik, 12 Dis 2026).
+Status: **dibuat** (12 Dis 2026). Semua rakaman ialah permainan sebenar (dua pemain, pelayan co-op tempatan),
+dirakam dalam gerak perlahan lalu dimainkan pada 60 fps. Muzik disintesis dengan kod (boleh ganti trek berlesen).
+URL di kad penutup belum diletak: tunggu alamat daripada pemilik. Cara bina semula: `trailer/README.md`.
 Sasaran penonton: budak **dan** remaja.
 
 ## 1. Kajian: apa yang membuatkan treler game berkesan

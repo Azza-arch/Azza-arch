@@ -1,0 +1,31 @@
+# DENAI · Ekspedisi Berdua: trailer
+
+How the trailer is made (plan and research: `../TRAILER-PLAN.md`). Every shot is **real two-player play** on the real
+co-op server: no mock-ups, no generated images. The only things added in the edit are the text cards, the captions, the
+music, a splash, whooshes and star chimes.
+
+| File | What it does |
+|---|---|
+| `lib.cjs` | Two real Chromium pages: P1 on a laptop (1080p) and P2 on a phone (with touch controls). The machine here renders only about 17 fps, so each page runs in **slow motion**: its clock runs at `K` × real time. A take films the page with the DevTools screencast and maps every frame back to game time: smooth 60 fps footage. The game's own sound calls are logged with their time. |
+| `worker-warp.mjs` | The real co-op server (`workers/denai-coop`) on the same slowed clock, so its timing rules (lever windows, seesaw landings, crate pushes) hold. For filming only, never deployed. |
+| `scenes.cjs` | The 13 takes of the storyboard, scripted with real keyboard input (positions set between takes with the debug "place" endpoint). |
+| `clip.py` | A take's frames → a constant 60 fps clip. |
+| `sheet.py` | A contact sheet of a take, for checking it. |
+| `cards.html`, `render-cards.cjs` | The text cards (Baloo 2, DENAI colours), drawn frame by frame as transparent PNGs. |
+| `music.py` | The original music (124 BPM, synthesised in code, so no licence is needed), arranged on the trailer's bars. |
+| `edit.py` | The cut: every shot is placed so its action lands on the beat; cards over blurred footage; split screen; captions; the game's sounds back where they happened. Writes `trailer-16x9.mp4` and `trailer-9x16.mp4`. |
+
+## Running it
+
+```bash
+# 1. the server on the slowed clock (from workers/denai-coop)
+npx wrangler dev ../../denai/game/trailer/worker-warp.mjs -c wrangler.jsonc --define TRAILER_K:0.12 --local --ip 127.0.0.1 --port 8787 --var ALLOWED_ORIGINS:http://127.0.0.1:8765 --var DEBUG_ENDPOINTS:1 --var HEARTBEAT_TIMEOUT_MS:20000
+# 2. the takes (from denai/game); the dark cave is heavier: film it with K=0.04 (server and pages)
+TAKES=/tmp/takes node trailer/scenes.cjs
+K=0.04 TAKES=/tmp/takes node trailer/scenes.cjs gua pulau
+# 3. cards, then the edit (fonts: Baloo 2 as TTF in <work>/../fonts, see edit.py)
+node trailer/render-cards.cjs /tmp/cards
+python3 trailer/edit.py /tmp/takes /tmp/cards /tmp/work /tmp/out
+```
+
+Needs: ffmpeg, Python 3 with numpy and scipy, and the Playwright Chromium.
