@@ -6,11 +6,16 @@ import { LEVELS } from './katak-logic.js';
 import { lebah } from './lebah.js';
 import { kira } from './kira.js';
 import { mapScreen, startLevel } from './peta.js';
+import { kidsLoad } from './kids-save.js';
+import { freeRange } from './peta-logic.js';
+
+// "Main bebas" uses the range the child has reached on the map (freeRange), so it never jumps ahead of the map
+const free = async game => { const k = await kidsLoad(); return freeRange(game, (k && k.peta && k.peta.done) || []); };
 
 const GAMES = [
   // easiest first: know the numbers, then count one by one, then the frog's five levels (count, compare, add, subtract)
-  ['lebah', 'Tangkap Lebah', EN + 'bee_a.png', 'Kenal nombor 1 hingga 9', () => lebah(hub)],
-  ['kira', 'Ketik dan Kira', EN + 'ladybug_rest.png', 'Kira satu demi satu', () => kira(hub)],
+  ['lebah', 'Tangkap Lebah', EN + 'bee_a.png', 'Kenal nombor', async () => lebah(hub, await free('lebah'))],
+  ['kira', 'Ketik dan Kira', EN + 'ladybug_rest.png', 'Kira satu demi satu', async () => kira(hub, await free('kira'))],
   ['katak', 'Katak makan lalat', EN + 'frog_idle.png', 'Kira, banding, tambah, tolak', () => katakMenu()],
 ];
 

@@ -1,7 +1,7 @@
 // Fasa 1 KidDenai: "Jejak Nombor", level 10 of the Taman map. A straight board 1 to 10 (Siegler & Ramani 2008: linear, not
 // circular). The child taps the spinner (1 or 2), then taps each square the frog hops to; every square says its number.
 // A tap on the wrong square only gets a gentle hint. Reaching 10 finishes the level.
-import { el, img, say, later, EN, TI, shell, topBottom } from './common.js';
+import { el, img, say, later, EN, TI, shell, topBottom, idle } from './common.js';
 import { WORDS } from './katak-logic.js';
 import { BOARD, spin, stepTo } from './peta-logic.js';
 
@@ -26,6 +26,8 @@ export function jejak(goHub, tahap) {
   place();
   const intro = 'Putar, kemudian ketik petak untuk katak melompat!';
   S.setRepeat(intro); say(intro);
+  // no tap: the hand shows the spinner, or the next square to hop to
+  idle(() => (phase === 'spin' ? { at: spinBtn, line: 'Ketik Putar!' } : phase === 'hop' ? { at: squares[pos].firstChild, line: `Lompat ke petak ${WORDS[pos + 1]}.` } : {}));
 
   function place() {   // the frog sits on its square (or at the start bush before the first hop)
     const host = pos ? squares[pos - 1].firstChild : start;

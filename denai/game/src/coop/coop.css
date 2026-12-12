@@ -22,3 +22,72 @@
 html.touch .berdua-chip, .is-touch .berdua-chip { bottom: auto; top: calc(56px + env(safe-area-inset-top, 0px)); }
 /* the room code must read from across a table: beat the generic #ui paragraph rules */
 #ui .berdua .berdua-code, .berdua p.berdua-code { font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 800; letter-spacing: .3em; padding: .55rem 1.1rem; }
+
+/* ── Ekspedisi Berdua (pulau-hud.js) ── */
+.pulau { position: fixed; inset: 0; z-index: 20; pointer-events: none; font-family: var(--ek-body, 'Nunito Sans', sans-serif); color: var(--ek-ink, #1f3b2c); }
+.pulau > * { pointer-events: auto; }
+.pulau-top { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.pulau-top > * { pointer-events: auto; }
+.pulau-icon { width: 44px; height: 44px; flex: none; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 12px; background: #fff; font: 800 1.2rem/1 system-ui; box-shadow: 3px 3px 0 var(--ek-ink, #1f3b2c); cursor: pointer; }
+.pulau-icon:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ek-ink, #1f3b2c); }
+.pulau-title { display: flex; flex-direction: column; padding: 3px 12px; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 12px; background: #fffdf5; box-shadow: 3px 3px 0 var(--ek-ink, #1f3b2c); min-width: 0; }
+.pulau-n { font: 700 .7rem/1.2 var(--ek-mono, 'JetBrains Mono', monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--ek-pen, #d9452b); }
+.pulau-name { font: 800 1rem/1.2 var(--ek-head, 'Baloo 2', sans-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pulau-stats { display: flex; gap: 6px; margin-left: auto; }
+.pulau-top > .pulau-time:not(.pulau-stats *) { margin-left: auto; }
+.pulau-relic, .pulau-time { padding: 6px 12px; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 12px; background: #fff; font: 800 1rem/1.2 var(--ek-head, 'Baloo 2', sans-serif); box-shadow: 3px 3px 0 var(--ek-ink, #1f3b2c); font-variant-numeric: tabular-nums; }
+.pulau-relic { color: #b07800; } .pulau-relic.is-full { background: #fff3c4; }
+.pulau-time.is-late { color: #8a8f8b; }
+.pulau-talk { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 6px; }
+.pulau-talk[hidden] { display: none; }
+.pulau-say { min-height: 40px; padding: 0 14px; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 12px; background: #e8f6ff; font: 800 1rem/1 var(--ek-head, 'Baloo 2', sans-serif); text-align: left; cursor: pointer; }
+.pulau-banner { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 14px; background: rgba(31, 59, 44, .88); color: #fff; font: 800 1.2rem/1.3 var(--ek-head, 'Baloo 2', sans-serif); }
+.pulau-toast { position: absolute; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px);
+  padding: 8px 16px; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 14px; background: #fffdf5; font: 800 1rem/1.3 var(--ek-head, 'Baloo 2', sans-serif); box-shadow: 3px 3px 0 var(--ek-ink, #1f3b2c); text-align: center; }
+.pulau-toast[hidden], .pulau-banner[hidden], .pulau-hint[hidden], .pulau-arrow[hidden] { display: none; }
+.pulau-toast-btn { min-height: 36px; padding: 0 14px; flex: none; }
+.pulau-hint { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: #ffcf3f; border: 3px solid var(--ek-ink, #1f3b2c); font: 800 1rem/1.2 var(--ek-head, 'Baloo 2', sans-serif); pointer-events: none; }
+.pulau.is-touch .pulau-chip { bottom: auto; top: calc(60px + env(safe-area-inset-top, 0px)); font-size: .7rem; }
+.pulau-chip { pointer-events: none; }
+.pulau-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.pulau-arrow b { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #c2185b; color: #fff; border: 3px solid #fff; font: 800 .8rem/1 var(--ek-head, 'Baloo 2', sans-serif); }
+.pulau-arrow-tip { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; }
+.pulau-arrow-tip::after { content: ''; position: absolute; right: -6px; top: 18px; border: 8px solid transparent; border-left: 12px solid #c2185b; }
+.pulau-arrow.is-ping b { background: #f5b82e; color: var(--ek-ink, #1f3b2c); }
+.pulau-arrow.is-ping .pulau-arrow-tip::after { border-left-color: #f5b82e; }
+.pulau-veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(16, 21, 28, .55); overflow: auto; }
+.pulau-card { width: min(94vw, 440px); max-height: calc(100vh - 24px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px;
+  border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 18px; background: #fffdf5; box-shadow: 6px 6px 0 var(--ek-ink, #1f3b2c); }
+.pulau-card h2 { margin: 0; font: 800 1.6rem/1.1 var(--ek-head, 'Baloo 2', sans-serif); }
+.pulau-kicker { margin: 0; font: 700 .75rem/1.2 var(--ek-mono, 'JetBrains Mono', monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--ek-pen, #d9452b); }
+.pulau-learn { margin: 0; font: 700 1.1rem/1.4 var(--ek-body, 'Nunito Sans', sans-serif); }
+.pulau-line { margin: 0; font: 700 1.05rem/1.3 var(--ek-hand, 'Kalam', cursive); color: #2e7d12; }
+.pulau-fine { margin: 0; font: 600 .85rem/1.4 var(--ek-body, 'Nunito Sans', sans-serif); color: #4b6355; }
+@media (max-height: 420px) { .pulau-card { gap: 6px; padding: 12px 16px; } .pulau-card h2 { font-size: 1.25rem; } }
+.pulau.is-results .pulau-top, .pulau.is-results .pulau-talk, .pulau.is-results .pulau-hint, .pulau.is-results .pulau-arrow, .pulau.is-results .pulau-chip { display: none; }
+#ui .dialog--res .is-voted { outline: 4px solid #f5b82e; outline-offset: 2px; }
+#ui .dialog--res .is-mine { opacity: .8; }
+/* level ending: letterbox bars + story line; Tahap 6 finale card */
+.pulau.is-cine .pulau-top, .pulau.is-cine .pulau-talk, .pulau.is-cine .pulau-hint, .pulau.is-cine .pulau-arrow, .pulau.is-cine .pulau-chip, .pulau.is-cine .pulau-toast { display: none; }
+.pulau-cine { position: absolute; inset: 0; cursor: pointer; }
+.pulau-cine-bar { position: absolute; left: 0; right: 0; height: 17%; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #10151c; color: #fff; text-align: center; padding: 0 16px;
+  animation: pulau-bar 420ms cubic-bezier(.33, 1, .68, 1) both; }
+.pulau-cine-bar.is-top { top: 0; transform-origin: top; } .pulau-cine-bar.is-bottom { bottom: 0; transform-origin: bottom; }
+@keyframes pulau-bar { from { transform: scaleY(0); } to { transform: none; } }
+.pulau-cine-title { font: 800 clamp(1.3rem, 4vw, 2.1rem)/1.1 var(--ek-head, 'Baloo 2', sans-serif); color: #ffcf3f; letter-spacing: .01em; animation: pulau-pop 520ms 250ms both; }
+@keyframes pulau-pop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: none; } }
+.pulau-story { margin: 0; max-width: 720px; font: 700 clamp(.95rem, 2.4vw, 1.2rem)/1.35 var(--ek-body, 'Nunito Sans', sans-serif); opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; }
+.pulau-story.is-on { opacity: 1; transform: none; }
+.pulau-cine-skip { font: 700 .72rem/1 var(--ek-mono, 'JetBrains Mono', monospace); letter-spacing: .08em; text-transform: uppercase; color: #9fb3a6; }
+.pulau-finale { width: min(94vw, 560px); text-align: center; align-items: center; }
+.pulau-finale h2 { font-size: 2rem; color: #2e7d12; }
+.pulau-fin-doors { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; }
+.pulau-fin-doors li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 3px solid var(--ek-ink, #1f3b2c); border-radius: 12px; background: #fff7dc; animation: pulau-pop 420ms calc(300ms + var(--i) * 160ms) both; }
+.pulau-fin-n { font: 800 1.3rem/1 var(--ek-head, 'Baloo 2', sans-serif); }
+.pulau-fin-st { font-size: .8rem; color: #e0a100; letter-spacing: -.05em; white-space: nowrap; }
+.pulau-fin-doors small { font: 700 .62rem/1.1 var(--ek-body, 'Nunito Sans', sans-serif); color: #4b6355; }
+.pulau-fin-total { font: 800 2.2rem/1 var(--ek-head, 'Baloo 2', sans-serif); color: #e0a100; text-shadow: 2px 2px 0 var(--ek-ink, #1f3b2c); font-variant-numeric: tabular-nums; }
+@media (max-height: 420px) { .pulau-finale h2 { font-size: 1.4rem; } .pulau-fin-total { font-size: 1.6rem; } .pulau-fin-doors small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pulau-cine-bar, .pulau-cine-title, .pulau-fin-doors li { animation: none; } .pulau-story { transition: none; } }
+.rm .pulau-cine-bar, .rm .pulau-cine-title, .rm .pulau-fin-doors li { animation: none; }

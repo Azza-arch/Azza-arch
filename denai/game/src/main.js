@@ -37,5 +37,12 @@ boot().then(async () => {
   const resize = () => game.scale.resize(Math.round(window.innerWidth * dpr()), Math.round(window.innerHeight * dpr()));
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+  // landscape only (owner decision, Dec 2026). Browsers allow a lock only in an installed app or fullscreen, so try it on the
+  // first tap; otherwise the "Putar telefon" screen (CSS, phones held upright) covers the game and a running level pauses.
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* not allowed here */ } };
+  window.addEventListener('pointerdown', lock, { once: true });
+  const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  const onTurn = () => { if (!upright.matches) return; const a = window.__arena; if (a && a.scene && a.scene.isActive() && !a.paused && !a.done && a.requestPause) a.requestPause(); };
+  upright.addEventListener ? upright.addEventListener('change', onTurn) : upright.addListener(onTurn); onTurn();
   window.__game = game;
 });

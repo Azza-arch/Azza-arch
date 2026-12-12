@@ -12,7 +12,7 @@ const KEY = 'denai.energy.v1', put = u => `localStorage.setItem('${KEY}', JSON.s
   const p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); const errors = [];
   p.on('pageerror', e => errors.push(e.message));
   await p.goto(url); await p.evaluate(`localStorage.clear(); ${put(3.4)}`); await p.reload(); await p.waitForSelector('[data-act=play]');
-  ok(/^3\/5± 3\d min main · \+1 dalam 3\d min$/.test(await p.textContent('[data-act=energy]')), 'title shows units, minutes of play and the next +1', await p.textContent('[data-act=energy]'));
+  ok(/^3\/5± 3\d min main · \+1 dalam 3\d min(Tenaga pulih sendiri\. Setiap 5 jawapan betul = \+1\.)?$/.test(await p.textContent('[data-act=energy]')), 'title shows units, minutes of play and the next +1', await p.textContent('[data-act=energy]'));
   await enterGame(p); await p.waitForFunction(() => window.__arena && window.__arena.missions, null, { timeout: 20000 }); await p.waitForTimeout(1500);
   const lv = await p.evaluate(() => window.__arena.registry.get('energy'));
   ok(lv > 3.3 && lv < 3.41, 'the HUD gets the energy level', lv);

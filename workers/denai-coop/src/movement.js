@@ -159,7 +159,9 @@ export function validatePlatformerMove(prev, msg, now, level, m = DENAI_MOTION, 
   const dx = Math.abs(x - prev.x), dy = y - prev.y;          // dy > 0 = down
   if (dx > mv.bud.x + env.slackPx) return fail('MOVE_TOO_FAR', `horizontal ${dx.toFixed(1)} px > allowance ${(mv.bud.x + env.slackPx).toFixed(1)}`);
   if (dy > 0 && dy > mv.bud.down + env.slackPx) return fail('FALL_TOO_FAST', `fall ${dy.toFixed(1)} px > allowance ${(mv.bud.down + env.slackPx).toFixed(1)}`);
-  if (dy < 0 && -dy > mv.bud.up + env.slackPx) return fail('RISE_TOO_FAST', `rise ${(-dy).toFixed(1)} px > allowance ${(mv.bud.up + env.slackPx).toFixed(1)}`);
+  // Ekspedisi Berdua: a seesaw launch (granted by the rules) allows a higher rise for a moment
+  const boost = prev.boost && now < prev.boost.until ? prev.boost.px : 0;
+  if (dy < 0 && -dy > mv.bud.up + env.slackPx + boost) return fail('RISE_TOO_FAST', `rise ${(-dy).toFixed(1)} px > allowance ${(mv.bud.up + env.slackPx).toFixed(1)}`);
 
   const map = level.map || null;
   const ladder = msg.climbing && map ? onLadder(map, x, y, env) : null;   // climbing is only honoured on a known ladder
@@ -177,7 +179,7 @@ export function validatePlatformerMove(prev, msg, now, level, m = DENAI_MOTION, 
     const tauT = airSince === null ? 0 : Math.max(0, (now - airSince) / 1000 - env.lagAllowanceSec);
     const tauX = airSince === null ? 0 : Math.max(0, (airDx + dx) / m.speed - env.airDxMarginSec);
     const tau = Math.max(tauT, tauX);
-    const rise = refY - y, allowed = maxRiseAt(tau, m) + env.apexSlackPx;
+    const rise = refY - y, allowed = maxRiseAt(tau, m) + env.apexSlackPx + boost;
     if (rise > allowed) return fail('JUMP_TOO_HIGH', `${rise.toFixed(1)} px above take-off > envelope ${allowed.toFixed(1)} (air ${tau.toFixed(2)} s after allowance)`);
   }
   if (map) {

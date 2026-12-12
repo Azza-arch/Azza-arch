@@ -71,3 +71,20 @@ test('kids save: the map part is sanitized (levels 1-10, past days, today\'s tim
   assert.deepEqual(sanitizeKids({ fmt: 'taman-1', peta: { time: { day: '2026-12-10', ms: 5 } } }, '2026-12-11').peta.time, { day: null, ms: 0, extra: 0 });
   assert.deepEqual(sanitizeKids({ fmt: 'taman-1' }, '2026-12-11').peta, blankKids().peta);
 });
+
+test('free play follows the map: the range of the levels done so far, never one ladybug, full range once the map is done', async () => {
+  const { freeRange, TAMAN } = await import('../../src/tadika/peta-logic.js');
+  assert.deepEqual(freeRange('lebah', []), { lo: 1, hi: 3, bees: 3 });
+  assert.deepEqual(freeRange('lebah', [1, 2, 3, 4]), { lo: 1, hi: 5, bees: 0 });
+  assert.deepEqual(freeRange('lebah', [1, 2, 3, 4, 5, 6, 7]), { lo: 1, hi: 7, bees: 0 });
+  assert.deepEqual(freeRange('kira', []), { lo: 2, hi: 3 });
+  assert.deepEqual(freeRange('kira', [1, 2, 3, 4, 5]), { lo: 2, hi: 5 });
+  assert.deepEqual(freeRange('kira', [1, 2, 3, 4, 5, 6, 7, 8]), { lo: 2, hi: 6 });
+  const all = TAMAN.map(L => L.n);
+  assert.deepEqual(freeRange('lebah', all), {}); assert.deepEqual(freeRange('kira', all), { lo: 2 });
+});
+
+test('the map grows: level 7 finds numbers up to 7', async () => {
+  const { TAMAN } = await import('../../src/tadika/peta-logic.js');
+  const L = TAMAN.find(x => x.n === 7); assert.equal(L.hi, 7); assert.equal(L.bees, 4);
+});

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>DENAI trailer cards</title>
+<!-- Text cards of the trailer, drawn as transparent 1920×1080 frames (render-cards.cjs steps the animation frame by
+     frame). The edit lays them over blurred, darkened game footage. DENAI's own type (Baloo 2) and colours. -->
+<style>
+  @font-face { font-family: 'Baloo 2'; font-weight: 600; src: url('../assets/fonts/baloo-2/baloo-2-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Baloo 2'; font-weight: 800; src: url('../assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2') format('woff2'); }
+  html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+  body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; display: grid; place-items: center; }
+  .card { text-align: center; }
+  .line { font-weight: 800; font-size: 132px; line-height: 1.02; letter-spacing: .01em;
+    text-shadow: 0 8px 0 rgba(20, 40, 25, .55), 0 18px 40px rgba(0, 0, 0, .35); }
+  .line .w { display: inline-block; margin: 0 .04em; }
+  .gold { color: #F7C44F; }
+  .small { font-weight: 600; font-size: 54px; margin-top: 26px; color: #F4FAF1; text-shadow: 0 4px 0 rgba(20, 40, 25, .5); }
+  /* end card */
+  .end { display: flex; flex-direction: column; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 34px; }
+  .brand img { width: 210px; height: 210px; filter: drop-shadow(0 12px 0 rgba(20, 50, 10, .45)); }
+  .brand .name { font-weight: 800; font-size: 250px; line-height: .9; letter-spacing: .05em; text-shadow: 0 12px 0 #1f6410, 0 26px 50px rgba(0, 0, 0, .35); }
+  .sub { font-weight: 800; font-size: 92px; color: #F7C44F; margin-top: 8px; text-shadow: 0 7px 0 rgba(20, 40, 25, .55); }
+  .facts { display: flex; gap: 22px; margin-top: 46px; }
+  .pill { font-weight: 800; font-size: 44px; padding: 10px 34px 6px; border-radius: 999px; background: #fff; color: #233B2C; box-shadow: 0 6px 0 rgba(20, 40, 25, .35); }
+  .pill.go { background: #2A8417; color: #fff; box-shadow: 0 6px 0 #1F6410; }
+  .url { font-weight: 800; font-size: 60px; margin-top: 40px; letter-spacing: .02em; text-shadow: 0 5px 0 rgba(20, 40, 25, .55); }
+  /* route badge: the six levels as a trail, top left; the current one lights up */
+  .rw { position: absolute; inset: 0; }
+  .route { position: absolute; left: 64px; top: 52px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .route .head { font-weight: 800; font-size: 46px; line-height: 1; padding: 14px 30px 8px; border-radius: 22px; background: #233B2C; color: #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,.22); white-space: nowrap; }
+  .route .head .n { color: #F7C44F; margin-right: 14px; }
+  .route .trail { position: relative; display: flex; gap: 30px; padding: 12px 22px; border-radius: 999px; background: rgba(35,59,44,.82); box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+  .route .dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; background: #4d6655; border: 4px solid #6f8a77; box-sizing: border-box; }
+  .route .dot.done { background: #F7C44F; border-color: #fff3c9; }
+  .route .dot.now { background: #fff; border-color: #F7C44F; }
+  .route .line { position: absolute; z-index: 0; left: 37px; top: 25px; height: 6px; background: #F7C44F; border-radius: 3px; transform-origin: left center; }
+  /* split screen backdrop: the two devices; the edit puts the two real recordings into the screens */
+  .split { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #3a9a26 0%, #2A8417 55%, #1F6410 100%); }
+  .lap { position: absolute; left: 102px; top: 172px; width: 1092px; height: 630px; background: #1d2a22; border-radius: 26px; box-shadow: 0 14px 0 rgba(0,0,0,.25); }
+  .lapbase { position: absolute; left: 40px; top: 802px; width: 1216px; height: 34px; background: linear-gradient(#dfe8e2, #b9c8bf); border-radius: 0 0 40px 40px; box-shadow: 0 12px 0 rgba(0,0,0,.25); }
+  .lapbase::before { content: ''; position: absolute; left: 50%; top: 0; width: 180px; height: 12px; margin-left: -90px; background: #a9b8af; border-radius: 0 0 12px 12px; }
+  .ph { position: absolute; left: 1272px; top: 332px; width: 576px; height: 296px; background: #111a15; border-radius: 48px; box-shadow: 0 14px 0 rgba(0,0,0,.25); }
+  .ph::before { content: ''; position: absolute; left: 10px; top: 50%; width: 10px; height: 60px; margin-top: -30px; background: #2b3a31; border-radius: 6px; }
+  .lab { position: absolute; font-weight: 800; font-size: 48px; padding: 8px 30px 2px; border-radius: 999px; background: #fff; color: #233B2C; box-shadow: 0 6px 0 rgba(0,0,0,.2); }
+  .lab b { color: #2471A8; }
+  .tag { position: absolute; left: 80px; top: 64px; font-weight: 800; font-size: 40px; padding: 8px 26px 4px; border-radius: 14px; background: rgba(255, 255, 255, .95); color: #233B2C; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+  .cap { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; }
+  .cap span { font-weight: 800; font-size: 64px; padding: 10px 40px 4px; border-radius: 18px; background: rgba(35, 59, 44, .88); color: #fff; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// ?card=<id>. Each card lists its parts; every part pops in at its own delay (ms). render-cards.cjs reads window.CARD_MS.
+const CARDS = {
+  pemain: { ms: 1935, html: `<div class="card"><div class="line"><span class="w a" data-d="0">2 pemain.</span> <span class="w a" data-d="240">2 peranti.</span></div><div class="line gold"><span class="w a" data-d="480">1 pulau.</span></div></div>` },
+  seorang: { ms: 1935, html: `<div class="card"><div class="line"><span class="w a" data-d="0">Tiada siapa</span> <span class="w a" data-d="160">boleh siap</span></div><div class="line gold"><span class="w a" data-d="380">seorang diri.</span></div></div>` },
+  kacau: { ms: 1935, html: `<div class="card"><div class="line"><span class="w a" data-d="0">Kerjasama…</span></div><div class="line gold"><span class="w a" data-d="420">atau kekacauan?</span></div></div>` },
+  end: { ms: 6800, html: `<div class="end">
+      <div class="brand a" data-d="0"><img src="../../img/logo/mark.svg" alt=""><span class="name">DENAI</span></div>
+      <div class="sub a" data-d="260">Ekspedisi Berdua</div>
+      <div class="facts"><span class="pill a" data-d="700">Percuma di pelayar</span><span class="pill a" data-d="820">Telefon &amp; komputer</span></div>
+      <div class="url a" data-d="1150">Ajak kawan dengan kod bilik 6 huruf</div>
+    </div>` },
+};
+// Captions: a small label at the bottom, or a tag at the top left (the split screen).
+const cap = (t) => ({ ms: 2000, html: `<div class="cap"><span class="a" data-d="0" data-k="cap">${t}</span></div>` });
+const tags = { tagP1: { ms: 6000, html: `<div class="tag a" data-d="0" data-k="cap">P1 · telefon</div>` }, tagP2: { ms: 6000, html: `<div class="tag a" data-d="0" data-k="cap">P2 · laptop</div>` } };
+Object.assign(CARDS, tags);
+for (const [k, t] of Object.entries({ cButang: 'Pijak butang', cBahu: 'Naik bahu', cJungkat: 'Terpelanting', cTuas: 'Tarik serentak', cKotak: 'Tolak berdua', cTanglung: 'Bawa tanglung', cPeranti: 'Setiap orang guna peranti sendiri' })) CARDS[k] = cap(t);
+
+// Route badges: r0 = the whole island (six empty stops), r1…r6 = arriving at a level (the trail grows to its stop).
+const NAMES = ['Pintu Kembar', 'Menara Bahu', 'Jungkat-jungkit', 'Tuas Serentak', 'Gua Gelap', 'Puncak Ekspedisi'];
+const STEP = 60;   // px between stops (30 dot + 30 gap)
+for (let n = 0; n <= 6; n++) {
+  const dots = NAMES.map((_, i) => `<span class="dot ${i + 1 < n ? 'done' : ''} ${i + 1 === n ? 'now' : ''}" ${i + 1 === n ? 'data-pop="1"' : ''}></span>`).join('');
+  const line = n > 1 ? `<span class="line" data-from="${(n - 2) * STEP}" data-to="${(n - 1) * STEP}"></span>` : '';
+  const head = n ? `<span class="n">${n}/6</span>${NAMES[n - 1]}` : `<span class="n">6</span>tahap · 1 pulau`;
+  CARDS['r' + n] = { ms: 2400, route: true, html: `<div class="rw"><div class="route a" data-d="0" data-k="cap"><div class="head">${head}</div><div class="trail">${line}${dots}</div></div></div>` };
+}
+
+CARDS.split = { ms: 17, html: `<div class="split"><div class="lap"></div><div class="lapbase"></div><div class="ph"></div>
+  <div class="lab" style="left:102px;top:84px"><b>P1</b> · laptop</div><div class="lab" style="left:1272px;top:244px"><b>P2</b> · telefon</div></div>` };
+const id = new URLSearchParams(location.search).get('card');
+const C = CARDS[id];
+document.getElementById('root').innerHTML = C.html;
+window.CARD_MS = C.ms;
+const anims = [];
+for (const el of document.querySelectorAll('.a')) {
+  const d = +el.dataset.d, small = el.dataset.k === 'cap';
+  const pop = small
+    ? [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }]
+    : [{ transform: 'scale(.55) translateY(40px)', opacity: 0 }, { transform: 'scale(1.08) translateY(-6px)', opacity: 1, offset: .7 }, { transform: 'scale(1) translateY(0)', opacity: 1 }];
+  anims.push(el.animate(pop, { duration: small ? 220 : 360, delay: d, fill: 'both', easing: 'cubic-bezier(.2,.8,.3,1)' }));
+}
+// route badges: the trail grows to the new stop, the stop pops, and the whole badge leaves at the end
+if (C.route) {
+  for (const el of document.querySelectorAll('.line')) anims.push(el.animate([{ width: el.dataset.from + 'px' }, { width: el.dataset.to + 'px' }], { duration: 380, delay: 200, fill: 'both', easing: 'cubic-bezier(.3,.7,.3,1)' }));
+  for (const el of document.querySelectorAll('[data-pop]')) anims.push(el.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.5)', offset: .6 }, { transform: 'scale(1.15)' }], { duration: 360, delay: 520, fill: 'both', easing: 'ease-out' }));
+  anims.push(document.querySelector('.rw').animate([{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 260, delay: C.ms - 280, fill: 'both', easing: 'ease-in' }));
+}
+window.seek = (ms) => { for (const a of anims) { a.pause(); a.currentTime = ms; } };
+window.seek(0);
+</script>
+</body>
+</html>

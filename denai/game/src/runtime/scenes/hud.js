@@ -6,6 +6,7 @@ import { DenaiIcons } from '../../ui/icons.js';
 import { mount } from '../../ui/dom.js';
 import { results } from '../../ui/results-dialog.js';
 import { RM } from '../motion.js';
+import { keyLine } from '../../learn/controls.js';
 
 export class HUDScene extends Phaser.Scene {
   constructor() { super('HUD'); }
@@ -20,7 +21,23 @@ export class HUDScene extends Phaser.Scene {
     this.airX = this.add.image(HX - 68, 15, 'tiles', 'hud_character_multiply').setOrigin(0).setScale(R * 0.4);
     this.airN = this.add.image(HX - 44, 9, 'tiles', 'hud_character_3').setOrigin(0).setScale(R * 0.52);
     this.help = tx(W / 2, H - 14, 'A/D gerak · Space lompat · J tembak (tahan ↓ di udara = lonjak) · K libas · Shift pecut', { fontFamily: FB, fontSize: '17px', fontStyle: '600', color: '#ffffff', backgroundColor: '#233B2CCC', padding: { x: 12, y: 5 } }).setOrigin(0.5, 1);
-    if (window.IS_TOUCH) this.help.setText('Ketik terus tuas dan suis pada skrin').setY(H - 96);   // touch: the one thing the buttons do not say
+    // only the controls this level allows (learn/controls.js); touch: the one thing the buttons do not say
+    const allow0 = this.registry.get('allow'), A0 = allow0 ? new Set(allow0) : null;
+    this.help.setText(keyLine(A0, !!window.IS_TOUCH)); if (window.IS_TOUCH) this.help.setY(H - 96);
+    // LONJAK (air jumps) only once it is learnt; it says what it is: "Lonjak udara"
+    this.airLbl.setText('LONJAK').setX(HX - 146); if (A0 && !A0.has('lonjak')) [this.airLbl, this.airX, this.airN].forEach(o => o.setVisible(false));
+    // the card that introduces a new control (registry 'learn', set by the level at its start)
+    this.learnBox = this.add.container(W / 2, 150).setAlpha(0).setDepth(9);
+    const lbBg = this.add.graphics(), lbTitle = tx(0, -44, '', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#233B2C' }).setOrigin(0.5, 0);
+    const lbKey = tx(0, -6, '', { fontFamily: FH, fontSize: '22px', fontStyle: '800', color: '#1B6AAE' }).setOrigin(0.5, 0), lbLine = tx(0, 26, '', { fontFamily: FB, fontSize: '18px', fontStyle: '700', color: '#4A433C', align: 'center', wordWrap: { width: 520 } }).setOrigin(0.5, 0);
+    this.learnBox.add([lbBg, lbTitle, lbKey, lbLine]);
+    this.showLearn = c => {
+      lbTitle.setText('Kawalan baharu: ' + c.name); lbKey.setText(window.IS_TOUCH ? 'Butang ' + c.touch : 'Tekan ' + c.key); lbLine.setText(c.line || '');
+      const h = 86 + lbLine.height, w = 580; lbBg.clear().fillStyle(0x233B2C, 1).fillRoundedRect(-w / 2, -56 + 5, w, h, 18).fillStyle(0xFFF8E7, 1).fillRoundedRect(-w / 2, -56, w, h, 18).lineStyle(3, 0x233B2C, 1).strokeRoundedRect(-w / 2, -56, w, h, 18);
+      this.tweens.killTweensOf(this.learnBox); this.learnBox.setAlpha(0).setScale(0.9);
+      this.tweens.add({ targets: this.learnBox, alpha: 1, scale: 1, duration: RM() ? 0 : 260, ease: 'Back.Out' });
+      this.tweens.add({ targets: this.learnBox, alpha: 0, delay: 6500, duration: 600 });
+    };
     this.tweens.add({ targets: this.help, alpha: 0, delay: 9000, duration: 1500 });
     this.gemIcon = this.add.image(12, 8, 'tiles', 'gem_blue').setOrigin(0).setScale(R * 0.7);
     this.gemTxt = tx(54, 6, '0', { fontFamily: FH, fontSize: '30px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 6 });
@@ -58,6 +75,7 @@ export class HUDScene extends Phaser.Scene {
       const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
       const bo = r.get('boss'); this.bossBar.setVisible(!!bo);
       if (bo) { this.bbFill.setSize(396 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.'); }
+      const lc = r.get('learn'); if (lc) { r.set('learn', null); this.showLearn(lc); }
       const gf = r.get('gemFly'); if (gf) { r.set('gemFly', null); this.flyGem(gf); }
       const c = r.get('complete'); if (c && !this.resShown) this.showResults(c);
     };

@@ -31,18 +31,18 @@ export function makeRound(level, rnd, prev = null) {
   if (L.kind === 'feed') {
     let n; do { n = int(rnd, L.lo, L.hi); } while (n === prev && L.hi > L.lo);
     const flies = Math.min(MAX_FLIES, n + int(rnd, 2, 3));
-    return { kind: 'feed', key: n, target: n, pre: 0, tray: L.tray, flies, say: `Katak lapar! Beri katak ${WORDS[n]} lalat.` };
+    return { kind: 'feed', key: n, target: n, pre: 0, tray: L.tray, flies, say: `Katak lapar! Ketik ${WORDS[n]} lalat.` };
   }
   if (L.kind === 'add') {
     let a, b; do { a = int(rnd, 1, 6); b = int(rnd, 1, Math.min(4, L.hi - a)); } while (a + b === prev);
     const sum = a + b;
     return { kind: 'add', key: sum, target: b, pre: a, tray: sum > 5 ? 10 : 5, flies: Math.min(MAX_FLIES, b + int(rnd, 2, 3)), answer: sum, options: choices(sum, rnd),
-      say: `Katak sudah makan ${WORDS[a]} lalat. Beri ${WORDS[b]} lagi.`, ask: 'Berapa lalat semuanya?' };
+      say: `Katak sudah makan ${WORDS[a]} lalat. Ketik ${WORDS[b]} lalat lagi.`, ask: 'Berapa lalat semuanya?' };
   }
   if (L.kind === 'sub') {
     let t, e; do { t = int(rnd, 4, L.hi); e = int(rnd, 1, Math.min(5, t - 1)); } while (t - e === prev);
     return { kind: 'sub', key: t - e, target: e, pre: 0, tray: e > 5 ? 10 : 5, flies: t, answer: t - e, options: choices(t - e, rnd),
-      say: `Ada ${WORDS[t]} lalat. Ketik ${WORDS[e]} lalat untuk katak makan.`, ask: 'Berapa lalat masih terbang?' };   // say what to tap
+      say: `Ada ${WORDS[t]} lalat. Ketik ${WORDS[e]} lalat.`, ask: 'Berapa lalat masih terbang?' };   // say what to tap
   }
   // compare
   let x, y; do { x = int(rnd, L.lo, L.hi); y = int(rnd, L.lo, L.hi); } while (Math.abs(x - y) < 1 || (prev && x * 100 + y === prev));

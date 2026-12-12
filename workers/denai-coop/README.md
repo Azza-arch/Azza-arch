@@ -39,7 +39,7 @@ The printed address must then be set in `denai/coop/common/config.js` (`PRODUCTI
 | Variable | Value | Meaning |
 |---|---|---|
 | `ALLOWED_ORIGINS` | `https://haziqbuilds.com` | Only the DENAI website may create rooms or open room sockets |
-| `ENABLED_LEVELS` | `hub,w1-l2-coop,w2-coop` | The released co-op levels only |
+| `ENABLED_LEVELS` | `hub,w1-l2-coop,w2-coop,pulau,p1,p2,p3,p4,p5,p6` | The released co-op levels only. `pulau` + `p1`..`p6` are Ekspedisi Berdua (Main berdua page `denai/game/berdua.html`; rules shared with the page in `denai/game/src/coop/pulau/world.js`) |
 | `HEARTBEAT_TIMEOUT_MS` | 10000 | A silent connection is treated as dropped after 10 s |
 | `GRACE_MS` | 30000 | A dropped player keeps their seat for 30 s |
 | `TRANSITION_GRACE_MS` | 60000 | Time allowed to load the next page (hub ↔ level) |

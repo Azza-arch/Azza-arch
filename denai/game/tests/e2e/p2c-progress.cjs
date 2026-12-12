@@ -26,7 +26,7 @@ const PROFILE = {
 
 (async () => {
   const { srv, url } = await start(0, 'peta=grove'); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
-  for (const [name, viewport, touch] of [['phone-portrait-360x740', { width: 360, height: 740 }, true], ['phone-landscape-812x375', { width: 812, height: 375 }, true], ['desktop-1280x800', { width: 1280, height: 800 }, false]]) {
+  for (const [name, viewport, touch] of [['phone-landscape-844x390', { width: 844, height: 390 }, true], ['phone-landscape-812x375', { width: 812, height: 375 }, true], ['desktop-1280x800', { width: 1280, height: 800 }, false]]) {
     const ctx = await b.newContext({ viewport, deviceScaleFactor: OUT ? 2 : 1, isMobile: touch, hasTouch: touch }); const page = await ctx.newPage(); const errors = [];
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     await page.goto(url); await page.evaluate(p => { localStorage.clear(); localStorage.setItem('denai-unified-v1', JSON.stringify(p)); }, PROFILE); await page.reload();
@@ -58,5 +58,9 @@ const PROFILE = {
     ok(errors.length === 0, `${name}: no console errors`, errors.slice(0, 2).join(' | '));
     await ctx.close();
   }
+  // landscape only (Dec 2026): a phone held upright sees only the "Putar telefon" screen, which covers the whole game
+  { const ctx = await b.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); await page.goto(url); await page.waitForTimeout(800);
+    const r = await page.evaluate(() => { const e = document.getElementById('rotate-hint'), b = e.getBoundingClientRect(); return { show: getComputedStyle(e).display !== 'none', full: b.width >= innerWidth - 1 && b.height >= innerHeight - 1, text: e.textContent }; });
+    ok(r.show && r.full && /Putar telefon/.test(r.text), 'phone upright: the full "Putar telefon ke mendatar" screen covers the game', JSON.stringify(r)); await ctx.close(); }
   await b.close(); srv.close(); console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
 })();
