@@ -17,6 +17,7 @@ import { ARENA, LIMITS, PROTOCOL_VERSION, parseClientMessage, inBounds, plausibl
 import { LEVELS, DEFAULT_LEVEL, levelSpawn } from './levels.js';
 import { createMover, validatePlatformerMove, validationTime } from './movement.js';
 import { doneCount } from './pulau.js';
+import { statsStub } from './stats.js';
 // M3A: every co-op level supplies L.rules (coop.js / coop22.js) with one interface; the room only calls that.
 const HB_REQUEST = '{"t":"HB"}', HB_RESPONSE = '{"t":"HB_ACK"}';   // exact strings (auto-response)
 // PREVIEW_ENDS_AT (ISO date): public-preview expiry, enforced by this object and the Worker; unset = no expiry.
@@ -62,6 +63,7 @@ export class Room extends DurableObject {
       this.phase = (await ctx.storage.get('phase')) || null;
       this.game = (await ctx.storage.get('game')) || null;   // M1 co-op gameplay state for the current run
       this.history = (await ctx.storage.get('history')) || {}; // M3A: completions per co-op level (replay variant)
+      this.counted = (await ctx.storage.get('counted')) || []; // seat tokens already counted as players (src/stats.js)
       this.storedEmptySince = this.emptySince;
       this.dirtyPos = false;
       // Rooms stored by the C1 version have seats but no phase: treat them as an existing lobby room.
@@ -178,6 +180,7 @@ export class Room extends DurableObject {
     this.game.completed = true; this.rev++;
     this.history[R.historyKey] = (this.history[R.historyKey] || 0) + 1;
     await this.persist();
+    this.tally({ ['done:' + this.phase.level]: 1 });
     this.broadcast({ t: 'LEVEL_COMPLETE', level: this.phase.level, run: this.phase.run, coins: Object.keys(this.game.coins || this.game.gems || this.game.relics || {}).length });
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
   }
@@ -349,6 +352,7 @@ export class Room extends DurableObject {
     if (![1, 2].every((k) => this.seats[k]?.connected && this.seats[k].arrived)) return;
     this.phase.started = true; this.stats.levelStarts++;
     await this.persist();
+    await this.countStart();
     this.broadcast({ t: 'LEVEL_START', level: this.phase.level, run: this.phase.run });
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
   }
@@ -443,7 +447,7 @@ export class Room extends DurableObject {
     }
     if (this.phase && !this.anyConnected() && now >= this.cleanupAt() - 5) {
       for (const ws of this.ctx.getWebSockets()) try { ws.close(1001, 'room expired'); } catch {}
-      this.seats = { 1: null, 2: null }; this.rev = 0; this.emptySince = null; this.storedEmptySince = null; this.phase = null; this.game = null; this.history = {};
+      this.seats = { 1: null, 2: null }; this.rev = 0; this.emptySince = null; this.storedEmptySince = null; this.phase = null; this.game = null; this.history = {}; this.counted = [];
       this.movers.clear(); this.lastMoveAt.clear();
       await this.ctx.storage.deleteAlarm();
       await this.ctx.storage.deleteAll();     // the room is gone: no storage left behind
@@ -451,6 +455,23 @@ export class Room extends DurableObject {
     }
     if (changed || this.dirtyPos) await this.persist();   // a plain heartbeat sweep writes nothing
     await this.scheduleAlarm();
+  }
+
+  // ───── player counter (anonymous weekly totals, src/stats.js) ─────
+  async countStart() {
+    const items = { ['start:' + this.phase.level]: 1 };
+    const fresh = [1, 2].map((k) => this.seats[k]?.token).filter((t) => t && !this.counted.includes(t));
+    if (fresh.length) {
+      items.players = fresh.length;
+      if (!this.counted.length) items.rooms = 1;
+      this.counted = [...this.counted, ...fresh].slice(-8);
+      await this.ctx.storage.put('counted', this.counted);
+    }
+    this.tally(items);
+  }
+  tally(items) {   // never blocks or breaks the game: a failed count is only logged
+    const stub = statsStub(this.env);
+    if (stub) stub.add(items).catch((e) => console.log('stats add failed', String(e)));
   }
 
   // ───── helpers ─────
