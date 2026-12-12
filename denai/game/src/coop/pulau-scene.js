@@ -446,10 +446,12 @@ export class PulauScene extends Phaser.Scene {
     const p = this.player, time = Math.round(this.timeMs / 1000), relics = this.world ? this.world.relicTotal || 0 : 0, n = this.geo.n;
     this.sfx('magic', 0.8); this.fx.stars.explode(30, p.b.center.x, p.b.center.y - 30);
     if (this.exitSpr) this.exitSpr.setFrame('flag_green_a');
+    if (this.partner && !this.partner.gone) this.fx.stars.explode(30, this.partner.x, this.partner.y - 70);   // both get the burst, as solo play does at the goal
+    if (!RM()) { const t = this.label(p.b.center.x, p.b.top - 30, 'Berjaya berdua!', 40, '#FFCF3F').setDepth(40).setScale(0.3); this.tweens.add({ targets: t, scale: 1, y: t.y - 40, duration: 420, ease: 'Back.easeOut' }); }
     const st = starsFor(this.geo, { relics, time });
     const cur = Prog.load(), r = Prog.finish({ ...cur, ms: Math.max(cur.ms, this.prog.day === cur.day ? this.prog.ms : 0) }, n, st); Prog.save(r.state); this.prog = r.state;
-    const gems = 3 + 2 * relics; try { credit(gems); } catch (e) { /* storage blocked */ }
-    this.hud.results({ n, name: this.geo.name, stars: st, best: r.best, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog) });
+    const gems = 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
+    this.time.delayedCall(RM() ? 0 : 1100, () => { if (!this.leaving) this.hud.results({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog) }); });
   }
 
   // ── every frame ──

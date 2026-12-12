@@ -4,6 +4,8 @@
 import { geometry, HUB } from './pulau/world.js';
 import * as Prog from './pulau/progress.js';
 import { net } from './net.js';
+import { results as resultsCard } from '../ui/results-dialog.js';
+import { mount, S } from '../ui/dom.js';
 
 export const EMOTES = [{ text: 'Sini!' }, { text: 'Tunggu' }, { text: 'Jom!' }, { text: 'Tolong!' }, { text: 'Bagus!' }];
 const el = (tag, attrs = {}, ...kids) => {
@@ -40,8 +42,9 @@ export class Hud {
     document.body.append(this.root);
     this.chip();
   }
-  get busy() { return !!this.modal; }
-  destroy() { clearTimeout(this.toastT); this.root.remove(); }
+  get busy() { return !!this.modal || !!this.res; }
+  destroy() { clearTimeout(this.toastT); this.closeRes(); this.root.remove(); }
+  closeRes() { if (!this.res) return; const m = this.res; this.res = null; this.resEl = null; m.close(); S.keepRoot = false; S.root && (S.root.hidden = true); this.root.classList.remove('is-results'); this.s.menuOpen = false; }
   banner(t) { this.bannerEl.textContent = t; this.bannerEl.hidden = !t; }
   toast(t, action) {
     if (!t) return; clearTimeout(this.toastT);
@@ -87,7 +90,7 @@ export class Hud {
     window.TOUCH_SHOW && window.TOUCH_SHOW(false);
     const f = card.querySelector('button'); f && f.focus({ preventScroll: true });
   }
-  close() { if (!this.modal) return; this.modal.remove(); this.modal = null; this.s.menuOpen = false; if (!this.s.done || this.s.leaving) window.TOUCH_SHOW && window.TOUCH_SHOW(true); }
+  close() { this.closeRes(); if (!this.modal) return; this.modal.remove(); this.modal = null; this.s.menuOpen = false; if (!this.s.done || this.s.leaving) window.TOUCH_SHOW && window.TOUCH_SHOW(true); }
   learn(geo) {
     if (!geo.learn || this.s.done) return;
     this.open(el('section', { class: 'pulau-card', 'aria-label': 'Kerjasama baharu' },
@@ -111,27 +114,23 @@ export class Hud {
   }
   vote(level) {
     const name = level === HUB ? 'Pulau' : `Tahap ${geometry(level).n}: ${geometry(level).name}`;
-    const mark = this.modal && this.modal.querySelector(`[data-go="${level}"]`);
+    const box = this.resEl || this.modal, mark = box && box.querySelector(`[data-go="${level}"]`);
     if (mark) { mark.classList.add('is-voted'); mark.textContent = `${mark.dataset.label} (rakan pilih ini)`; return; }
     this.toast(`Rakan mahu ke ${name}.`, { text: 'Ikut', fn: () => this.s.vote(level) });
   }
+  // the same results card as solo play (ui/results-dialog.js): mascot, stars popping in, time, relics, permata
   results(r) {
-    const s = this.s, starRow = el('p', { class: 'pulau-stars', 'aria-label': `${r.stars} bintang` }, [0, 1, 2].map((i) => el('span', { class: i < r.stars ? 'on' : '', text: '★' })));
-    const go = (level, label, cls) => { const b = btn(label, () => { s.vote(level); b.classList.add('is-mine'); b.textContent = `${label} · menunggu rakan…`; }, cls, 'go'); b.dataset.go = level; b.dataset.label = label; return b; };
-    const card = el('section', { class: 'pulau-card is-results', 'aria-label': 'Tahap selesai' },
-      el('p', { class: 'pulau-kicker', text: `Tahap ${r.n} · ${r.name}` }),
-      el('h2', { text: r.n === 6 ? 'Ekspedisi berjaya!' : 'Berjaya berdua!' }),
-      starRow,
-      el('ul', { class: 'pulau-res' },
-        el('li', {}, el('span', { text: 'Tamat bersama' }), el('b', { text: '★' })),
-        el('li', {}, el('span', { text: `Relik ${r.relics}/${r.total}` }), el('b', { text: r.relics >= 3 ? '★' : '–' })),
-        el('li', {}, el('span', { text: `Masa ${mmss(r.time)} (sasaran ${mmss(r.target)})` }), el('b', { text: r.target && r.time <= r.target ? '★' : '–' }))),
-      el('p', { class: 'pulau-earn', 'data-res-earn': r.gems, text: `+${r.gems} permata` }),
-      r.cap ? el('p', { class: 'pulau-fine', text: 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' }) : null,
-      !r.cap && r.next ? go(r.next, `Tahap seterusnya: ${geometry(r.next).name}`, 'btn btn--primary btn--lg btn--block') : null,
-      !r.cap ? go(HUB, 'Kembali ke Pulau', 'btn btn--secondary btn--block') : null,
-      btn('Keluar bilik', () => { this.close(); s.leaveRoom(); }, 'btn btn--ghost btn--block', 'leave'));
-    this.open(card, 'results');
+    const s = this.s; this.close(); this.talk.hidden = true; this.hintEl.hidden = true;
+    const go = (level, label, cls) => ({ label, cls, go: level, act: 'go', onclick: (b) => { s.vote(level); b.classList.add('is-mine'); b.textContent = `${label} · menunggu rakan…`; } });
+    const actions = [
+      !r.cap && r.next ? go(r.next, `Tahap ${r.n + 1}: ${geometry(r.next).name} →`, 'btn btn--primary btn--lg btn--block') : null,
+      !r.cap ? go(HUB, 'Kembali ke Pulau', r.next ? 'btn btn--secondary btn--block' : 'btn btn--primary btn--lg btn--block') : null,
+      { label: 'Keluar bilik', cls: 'btn btn--ghost btn--block', act: 'leave', onclick: () => { this.close(); s.leaveRoom(); } },
+    ].filter(Boolean);
+    const note = r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : r.best > r.stars ? `Rekod terbaik: ${r.best} bintang` : r.next && r.first ? `Pintu ${r.n + 1} di Pulau kini terbuka!` : null;
+    mount(s); window.TOUCH_SHOW && window.TOUCH_SHOW(false);
+    this.res = resultsCard({ stars: r.stars, time: r.time, earned: r.gems, wallet: r.wallet, pulau: { n: r.n, name: r.name, relics: r.relics, total: r.total, target: r.target, note, actions } }, {});
+    this.resEl = this.res.scrim.querySelector('.dialog--res'); this.root.classList.add('is-results'); s.menuOpen = true;
     for (const [seat, lv] of Object.entries(s.votes)) if (+seat !== net.seat) this.vote(lv);
   }
   capOver() {

@@ -31,7 +31,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   const view = p => p.evaluate(() => { const s = window.__pulau; if (!s || !s.scene.isActive()) return null; const b = s.player.b, w = s.world;
     return { level: s.levelId, seat: window.__berduaNet.seat, room: window.__berduaNet.room, x: b.center.x, feet: b.bottom, started: s.started, done: s.done, who: s.player.who,
       partner: s.partner && { x: s.partner.x, y: s.partner.y, look: s.partner.look, gone: s.partner.gone }, gates: w ? w.gates : {}, relics: w ? w.relicTotal : 0,
-      card: (document.querySelector('.pulau-veil') || {}).dataset?.card || null, toast: (document.querySelector('.pulau-toast:not([hidden])') || {}).textContent || '' }; });
+      card: document.querySelector('#ui .dialog--res') ? 'results' : (document.querySelector('.pulau-veil') || {}).dataset?.card || null, toast: (document.querySelector('.pulau-toast:not([hidden])') || {}).textContent || '' }; });
   const until = async (fn, ms = 8000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await fn(); if (v) return v; await sleep(150); } return v; };
   const geo = (p, id) => p.evaluate(id => import('./src/coop/pulau/world.js').then(m => { const g = m.geometry(id); return JSON.parse(JSON.stringify(g)); }), id);
   let code;
@@ -104,9 +104,9 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   ok('results show permata earned', +earn >= 3, `+${earn}`);
   ok('progress saved on the device', (await A.evaluate(() => JSON.parse(localStorage.getItem('denai.pulau.v1') || '{}').done)) === 1);
   const next = async () => {
-    await A.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').click()); await sleep(700);
-    const waiting = (await view(A)).card === 'results' && /rakan/i.test(await B.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').textContent));
-    await B.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').click());
+    await A.evaluate(() => document.querySelector('#ui .dialog--res [data-go]:not([data-go=pulau])').click()); await sleep(700);
+    const waiting = (await view(A)).card === 'results' && /rakan/i.test(await B.evaluate(() => document.querySelector('#ui .dialog--res [data-go]:not([data-go=pulau])').textContent));
+    await B.evaluate(() => document.querySelector('#ui .dialog--res [data-go]:not([data-go=pulau])').click());
     return waiting;
   };
   ok('one vote waits for the partner\'s choice', await next());
@@ -145,8 +145,8 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
     if (id !== 'p6') await next();
   }
   await sleep(600); await A.screenshot({ path: path.join(OUT, '08-p6-tamat.png') });
-  ok('the last level offers no next level', await A.evaluate(() => document.querySelectorAll('.pulau-veil [data-go]').length === 1));
-  await A.evaluate(() => document.querySelector('.pulau-veil [data-go=pulau]').click()); await B.evaluate(() => document.querySelector('.pulau-veil [data-go=pulau]').click());
+  ok('the last level offers no next level', await A.evaluate(() => document.querySelectorAll('#ui .dialog--res [data-go]').length === 1));
+  await A.evaluate(() => document.querySelector('#ui .dialog--res [data-go=pulau]').click()); await B.evaluate(() => document.querySelector('#ui .dialog--res [data-go=pulau]').click());
   const back = await until(async () => { const v = await view(A); return v && v.level === 'pulau' && v.started && v; }, 12000);
   ok('back to the island together', !!back);
   await sleep(800);
