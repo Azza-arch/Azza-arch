@@ -35,6 +35,7 @@ window.TOUCH = { left: 0, right: 0, down: 0, jump: 0, fire: 0, melee: 0, dash: 0
   window.TOUCH_ALLOW = a => { allowed = a; [['fire', 'fire'], ['dash', 'dash']].forEach(([k, c]) => { const on = !a || a.has(c); els[k].classList.toggle('gone', !on); if (!on) { window.TOUCH[k] = 0; els[k].classList.remove('on'); } }); if (a && !a.has('melee')) window.TOUCH_NEAR(false, true); };
   window.TOUCH_NEAR = (v, force) => { const e = els.melee; if (allowed && !allowed.has('melee')) v = false; if (!e || (!force && e.classList.contains('gone') === !v)) return; e.classList.toggle('gone', !v); if (!v) { window.TOUCH.melee = 0; e.classList.remove('on'); } };
   window.TOUCH_NEAR(false);
+  window.TOUCH_LABEL = (k, text) => { if (els[k]) els[k].textContent = text; };   // co-op: the melee button is the AKSI button
   const ptr = new Map();   // pointerId -> key
   let jumpAt = 0, jumpTimer = 0;   // a quick tap must still give a usable hop: a tap = a full jump (hold >= 400 ms; apex is ~390 ms)
   const set = (k, v) => {

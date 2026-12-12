@@ -1,8 +1,9 @@
-// Main berdua e2e: two Chromium pages on one local co-op server (wrangler dev, level z1-coop).
+// Ekspedisi Berdua e2e: two Chromium pages on one local co-op server (wrangler dev, levels pulau + p1..p6).
 // Needs: `npx wrangler dev --local --ip 127.0.0.1 --port 8787 --var ALLOWED_ORIGINS:http://127.0.0.1:8765 --var DEBUG_ENDPOINTS:1`
 // in workers/denai-coop. Usage: node tests/e2e/berdua.cjs [shots-dir]
-// Covers: create + join by link, both see each other with their Kedai character, lever roles, both machines need both
-// players, shared gems and flag, energy drains, the door needs both players, results with permata.
+// Covers: create + join by link, both land on the island with their Kedai character, shared movement, a door needs both,
+// plates open gates on both screens, relics are shared, talk phrases reach the partner, both at the exit finish,
+// results with stars and permata, both must choose the next level, and a screenshot of every level on the way to p6.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { start } = require('./server.cjs');
@@ -14,78 +15,144 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
 (async () => {
   const srv = await start(8765);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
+  const errors = [];
   const mk = async (who) => {
     const ctx = await browser.newContext({ viewport: { width: 1100, height: 620 } });
-    await ctx.addInitScript((who) => { localStorage.setItem('denai.shop.v1', JSON.stringify({ owned: ['watak-ungu', 'watak-merah'], skin: who === 'A' ? 'watak-ungu' : 'watak-merah', trail: 'jejak-tiada', gems: 0 })); }, who);
-    const page = await ctx.newPage(); page.on('pageerror', e => console.log(`[${who} pageerror]`, e.message)); page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') console.log(`[${who} ${m.type()}]`, m.text().slice(0, 300)); });
+    await ctx.addInitScript((who) => {
+      localStorage.setItem('denai.shop.v1', JSON.stringify({ owned: ['watak-ungu', 'watak-merah'], skin: who === 'A' ? 'watak-ungu' : 'watak-merah', trail: 'jejak-tiada', gems: 0 }));
+      localStorage.removeItem('denai.pulau.v1');
+    }, who);
+    const page = await ctx.newPage();
+    page.on('pageerror', e => { errors.push(`${who}: ${e.message}`); console.log(`[${who} pageerror]`, e.message); });
+    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${who} ${m.type()}]`, m.text().slice(0, 300)); });
     return page;
   };
   const A = await mk('A'), B = await mk('B');
-  const arena = p => p.evaluate(() => { const s = window.__arena; if (!s || !s.scene.isActive()) return null; const b = s.player.b;
-    return { seat: window.__berduaNet.seat, room: window.__berduaNet.room, x: b.center.x, feet: b.bottom, partner: s.partner && { x: s.partner.x, y: s.partner.y, look: s.partner.look, gone: s.partner.gone },
-      floor: s.floor, L: s.gauge.L, solved: [...s.solved], gems: s.registry.get('gems'), door: !s.exit.locked, done: s.done, complete: s.registry.get('complete'), energy: s.registry.get('energy'), who: s.player.who }; });
+  const view = p => p.evaluate(() => { const s = window.__pulau; if (!s || !s.scene.isActive()) return null; const b = s.player.b, w = s.world;
+    return { level: s.levelId, seat: window.__berduaNet.seat, room: window.__berduaNet.room, x: b.center.x, feet: b.bottom, started: s.started, done: s.done, who: s.player.who,
+      partner: s.partner && { x: s.partner.x, y: s.partner.y, look: s.partner.look, gone: s.partner.gone }, gates: w ? w.gates : {}, relics: w ? w.relicTotal : 0,
+      card: (document.querySelector('.pulau-veil') || {}).dataset?.card || null, toast: (document.querySelector('.pulau-toast:not([hidden])') || {}).textContent || '' }; });
   const until = async (fn, ms = 8000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await fn(); if (v) return v; await sleep(150); } return v; };
+  const geo = (p, id) => p.evaluate(id => import('./src/coop/pulau/world.js').then(m => { const g = m.geometry(id); return JSON.parse(JSON.stringify(g)); }), id);
+  let code;
+  const place = async (seat, x, y) => { await fetch(`${API}/api/debug/place?room=${code}&seat=${seat}&x=${x}&y=${y}`); };
+  const closeCard = async (p) => { await p.waitForSelector('.pulau-veil [data-act=start]', { timeout: 4000 }).catch(() => {}); await p.evaluate(() => { const b = document.querySelector('.pulau-veil [data-act=start]'); b && b.click(); }); };
 
   await A.goto('http://127.0.0.1:8765/berdua.html');
   await A.waitForSelector('[data-act=create]', { timeout: 20000 }); await sleep(400);
   await A.screenshot({ path: path.join(OUT, '01-lobi.png') });
+  const fine = await A.evaluate(() => document.querySelector('.berdua-fine')?.textContent || '');
+  ok('lobby says no energy, 30 min a day', /tiada tenaga/i.test(fine) && /30 minit/.test(fine), fine);
   await A.click('[data-act=create]');
-  const code = await (await A.waitForSelector('[data-code]', { timeout: 10000 })).getAttribute('data-code');
-  await sleep(1500); await A.screenshot({ path: path.join(OUT, '02-tunggu.png') });
+  code = await (await A.waitForSelector('[data-code]', { timeout: 10000 })).getAttribute('data-code');
   ok('room created', /^[A-Z2-9]{6}$/.test(code), code);
   await B.goto(`http://127.0.0.1:8765/berdua.html?bilik=${code}`);
-  const a0 = await until(() => arena(A), 20000), b0 = await until(() => arena(B), 20000);
-  ok('both players start the level', !!a0 && !!b0 && a0.seat === 1 && b0.seat === 2);
-  await A.evaluate(() => { window.__msgs = []; window.__berduaNet.on(m => window.__msgs.push(m.t)); });
-  await sleep(1200);
-  const a1 = await arena(A), b1 = await arena(B);
-  ok('each sees the partner in their Kedai character', a1.partner && a1.partner.look === 'pink' && b1.partner && b1.partner.look === 'purple' && a1.who === 'purple', `${a1.partner && a1.partner.look}/${b1.partner && b1.partner.look}`);
-  await A.screenshot({ path: path.join(OUT, '03-mula-A.png') });
+  const a0 = await until(async () => { const v = await view(A); return v && v.started && v; }, 20000), b0 = await until(async () => { const v = await view(B); return v && v.started && v; }, 20000);
+  ok('both land on Pulau Kembar', a0 && b0 && a0.level === 'pulau' && b0.level === 'pulau' && a0.seat === 1 && b0.seat === 2);
+  await sleep(1000);
+  const a1 = await view(A), b1 = await view(B);
+  ok('each sees the partner in their Kedai character', a1.partner && a1.partner.look === 'pink' && b1.partner && b1.partner.look === 'purple', `${a1.partner && a1.partner.look}/${b1.partner && b1.partner.look}`);
+  await A.screenshot({ path: path.join(OUT, '02-pulau-A.png') });
 
-  // walk right with real keys for a moment: B must see A move
-  await A.keyboard.down('d'); await sleep(900); await A.keyboard.up('d'); await sleep(600);
-  const a2 = await arena(A), b2 = await arena(B);
-  ok('movement is shared', Math.abs(b2.partner.x - a2.x) < 20 && a2.x > a1.x + 60, `A ${a2.x.toFixed(0)} seen by B at ${b2.partner.x.toFixed(0)}`);
+  await A.keyboard.down('d'); await sleep(900); await A.keyboard.up('d'); await sleep(700);
+  const a2 = await view(A), b2 = await view(B);
+  ok('movement is shared', Math.abs(b2.partner.x - a2.x) < 24 && a2.x > a1.x + 60, `A ${a2.x.toFixed(0)} seen by B at ${b2.partner.x.toFixed(0)}`);
 
-  const place = async (seat, x, y) => { await fetch(`${API}/api/debug/place?room=${code}&seat=${seat}&x=${x}&y=${y}`); await sleep(500); };
-  const L = await A.evaluate(() => import('./src/coop/z1-map.js').then(m => ({ LEVERS: m.LEVERS, GEMS: m.GEMS, CPS: m.CHECKPOINTS, DOOR: m.DOOR })));
-  const pull = async (p, id) => { await p.evaluate(id => window.__arena.levers[id].hit(), id); await sleep(650); };
-  // lift: P2 cannot use P1's lever; P1 −3 −3, P2 +2
-  await place(1, L.LEVERS.liftD.x + 10, L.LEVERS.liftD.gy); await place(2, L.LEVERS.liftU.x + 10, L.LEVERS.liftU.gy);
-  await pull(B, 'liftD');
-  ok('a lever belongs to one player', (await arena(A)).floor === 0);
-  await pull(A, 'liftD'); await pull(A, 'liftD'); await pull(B, 'liftU'); await sleep(500);
-  const a3 = await arena(A), b3 = await arena(B);
-  ok('lift needs both: −3 −3 +2 = −4 opens the gate on both screens', a3.solved.includes('gate1') && b3.solved.includes('gate1') && b3.floor === -4);
-  await B.screenshot({ path: path.join(OUT, '04-lif-B.png') });
-  // river: P2 +2 four times, P1 −3
-  await place(2, L.LEVERS.poolU.x + 10, L.LEVERS.poolU.gy); await place(1, L.LEVERS.poolD.x - 10, L.LEVERS.poolD.gy);
-  for (let i = 0; i < 4; i++) await pull(B, 'poolU');
-  ok('river level follows the partner', (await arena(A)).L === 3);
-  await pull(A, 'poolD'); await sleep(1200);
-  const a4 = await arena(A);
-  ok('river needs both: −5 +2+2+2+2 −3 = 0, door opens', a4.solved.includes('pool') && a4.door, `L ${a4.L}`);
-  await A.screenshot({ path: path.join(OUT, '05-air-A.png') });
+  // door 1 needs both
+  const hub = await geo(A, 'pulau'), d1 = hub.doors[0], d2 = hub.doors[1];
+  await place(1, d2.x, d2.y); await sleep(600); await A.keyboard.press('e'); await sleep(400);
+  ok('door 2 is locked at the start', /terkunci/.test((await view(A)).toast), (await view(A)).toast);
+  await place(1, d1.x, d1.y); await sleep(600); await A.keyboard.press('e'); await sleep(500);
+  ok('one player at a door does not go in', (await view(A)).level === 'pulau' && /rakan/i.test((await view(A)).toast), (await view(A)).toast);
+  await place(2, d1.x + 8, d1.y); await sleep(700); await A.keyboard.press('e');
+  const a3 = await until(async () => { const v = await view(A); return v && v.level === 'p1' && v.started && v; }, 12000), b3 = await until(async () => { const v = await view(B); return v && v.level === 'p1' && v; }, 12000);
+  ok('both at door 1 enter Tahap 1 together', !!a3 && !!b3);
+  await sleep(500);
+  ok('a learn card opens the level', (await view(A)).card === 'learn');
+  await A.screenshot({ path: path.join(OUT, '03-p1-kad.png') });
+  await closeCard(A); await closeCard(B); await sleep(300);
 
-  // a gem and a flag are shared
-  const g = L.GEMS[0]; await place(1, g.x, g.y + 50); await sleep(600);
-  ok('a gem taken by one counts for both', (await arena(B)).gems >= 1);
-  const c = L.CPS[2]; await place(2, c.x, c.y); await sleep(700);
-  ok('a flag reached by one is the team checkpoint', (await A.evaluate(() => window.__arena.checkpoint.x)) === c.x);
+  // plates and gates
+  const p1 = await geo(A, 'p1'), pa1 = p1.plates.find(p => p.id === 'a1');
+  await place(1, pa1.x, pa1.y); await sleep(1200);
+  const a4 = await view(A), b4 = await view(B);
+  ok('standing on a plate opens its gate on both screens', a4.gates.g1 && b4.gates.g1, JSON.stringify(b4.gates));
+  ok('the open gate has no body on the partner\'s screen', await B.evaluate(() => window.__pulau.gateObjs.find(o => o.gt.id === 'g1').body.body.enable === false));
+  await A.screenshot({ path: path.join(OUT, '04-p1-suis.png') });
+  await place(1, pa1.x - 300, pa1.y); await sleep(1200);
+  ok('stepping off closes it again', !(await view(B)).gates.g1);
 
-  // energy drains while playing (no DENAI Penuh)
-  ok('energy is used in co-op', a4.energy < 5, `energy ${a4.energy && a4.energy.toFixed(3)}`);
+  // relic shared
+  const r = p1.relics[0]; await place(2, r.x, r.y + 40); await sleep(900);
+  ok('a relic found by one counts for both', (await view(A)).relics >= 1, `${(await view(A)).relics}`);
 
-  // the door needs both players
-  await place(1, L.DOOR.x, L.DOOR.y); await sleep(800);
-  ok('one player at the door does not finish', !(await arena(A)).done);
-  await place(2, L.DOOR.x + 10, L.DOOR.y); await sleep(1500);
-  const a5 = await arena(A), b5 = await arena(B);
-  if (!a5.done) console.log(JSON.stringify(await A.evaluate(() => window.__msgs.filter(t => t !== 'PLAYER_MOVED').slice(-15))), JSON.stringify(await (await fetch(`${API}/api/debug/room?room=${code}`)).json()).slice(0, 1500), JSON.stringify(a5));
-  ok('both at the door finish the level on both screens', a5.done && b5.done && a5.complete && a5.complete.coop);
-  await sleep(1200); await A.screenshot({ path: path.join(OUT, '06-tamat-A.png') });
+  // talk phrase
+  await A.keyboard.press('3'); await sleep(500);
+  ok('a talk phrase reaches the partner', /Jom/.test((await view(B)).toast), (await view(B)).toast);
+
+  // both at the exit: results, permata, vote for the next level
+  const finishLevel = async (id) => {
+    const g = await geo(A, id);
+    await place(1, g.exit.x - 10, g.exit.y); await place(2, g.exit.x + 10, g.exit.y);
+    const ra = await until(async () => { const v = await view(A); return v && v.card === 'results' && v; }, 8000);
+    const rb = await until(async () => { const v = await view(B); return v && v.card === 'results' && v; }, 8000);
+    return !!ra && !!rb;
+  };
+  ok('both at the exit finish Tahap 1 on both screens', await finishLevel('p1'));
+  await sleep(600); await A.screenshot({ path: path.join(OUT, '05-p1-keputusan.png') });
   const earn = await A.evaluate(() => (document.querySelector('[data-res-earn]') || {}).dataset?.resEarn || null);
-  ok('results card shows permata earned', !!earn, `+${earn}`);
+  ok('results show permata earned', +earn >= 3, `+${earn}`);
+  ok('progress saved on the device', (await A.evaluate(() => JSON.parse(localStorage.getItem('denai.pulau.v1') || '{}').done)) === 1);
+  const next = async () => {
+    await A.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').click()); await sleep(700);
+    const waiting = (await view(A)).card === 'results' && /rakan/i.test(await B.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').textContent));
+    await B.evaluate(() => document.querySelector('.pulau-veil [data-go]:not([data-go=pulau])').click());
+    return waiting;
+  };
+  ok('one vote waits for the partner\'s choice', await next());
+
+  for (const id of ['p2', 'p3', 'p4', 'p5', 'p6']) {
+    const va = await until(async () => { const v = await view(A); return v && v.level === id && v.started && v; }, 12000);
+    await until(async () => { const v = await view(B); return v && v.level === id && v; }, 12000);
+    ok(`both reach ${id}`, !!va);
+    await sleep(600); await closeCard(A); await closeCard(B); await sleep(700);
+    await A.screenshot({ path: path.join(OUT, `06-${id}-mula.png`) });
+    if (id === 'p2') {   // an anchor drops a ladder for the partner
+      const g = await geo(A, 'p2'), an = g.anchors[0];
+      await place(1, an.x, an.y); await sleep(700); await A.keyboard.press('e'); await sleep(800);
+      ok('an anchor drops a ladder on both screens', await B.evaluate(id => window.__pulau.world.anchors[id] === true && window.__pulau.ladders.length === 1, an.id));
+      await A.screenshot({ path: path.join(OUT, '07-p2-tangga.png') });
+    }
+    if (id === 'p4') {   // levers: one pull alone does nothing, both within the window open the bridge
+      const g = await geo(A, 'p4'), [l1, l2] = g.levers;
+      await place(1, l1.x, l1.y); await place(2, l2.x, l2.y); await sleep(800);
+      await A.keyboard.press('e'); await sleep(250); await B.keyboard.press('e'); await sleep(900);
+      ok('two levers pulled together lay the bridge', await B.evaluate(() => window.__pulau.world.bridges.j1 === true));
+      await B.screenshot({ path: path.join(OUT, '07-p4-tuas.png') });
+    }
+    if (id === 'p5') {   // dark cave: the lantern lights crystals that only then stand
+      const lit = await A.evaluate(() => window.__pulau.crystalObjs.filter(o => o.lit).length);
+      const g = await geo(A, 'p5'), pa = g.posts[0];
+      await place(1, pa.x, pa.y); await sleep(700); await A.keyboard.press('e'); await sleep(700);
+      const dbg = await A.evaluate(() => { const s = window.__pulau; return JSON.stringify({ L: s.world.lantern, near: s.nearest(), x: s.player.b.center.x, feet: s.player.b.bottom, busy: s.hud.busy, menu: s.menuOpen, dead: s.player.dead }); });
+      ok('the lantern can be taken', await A.evaluate(() => window.__pulau.world.lantern.by === 1), dbg);
+      await place(1, g.crystals[0].x - 120, g.crystals[0].y + 64); await sleep(900);
+      const lit2 = await A.evaluate(() => window.__pulau.crystalObjs.filter(o => o.lit).length);
+      ok('carried light makes crystals solid', lit2 > lit, `${lit} → ${lit2}`);
+      await A.screenshot({ path: path.join(OUT, '07-p5-gelap.png') });
+    }
+    ok(`both finish ${id}`, await finishLevel(id));
+    if (id !== 'p6') await next();
+  }
+  await sleep(600); await A.screenshot({ path: path.join(OUT, '08-p6-tamat.png') });
+  ok('the last level offers no next level', await A.evaluate(() => document.querySelectorAll('.pulau-veil [data-go]').length === 1));
+  await A.evaluate(() => document.querySelector('.pulau-veil [data-go=pulau]').click()); await B.evaluate(() => document.querySelector('.pulau-veil [data-go=pulau]').click());
+  const back = await until(async () => { const v = await view(A); return v && v.level === 'pulau' && v.started && v; }, 12000);
+  ok('back to the island together', !!back);
+  await sleep(800);
+  ok('all six doors open after the expedition', await A.evaluate(() => window.__pulau.doorObjs.every(o => !o.lock.visible)));
+  await A.screenshot({ path: path.join(OUT, '09-pulau-semua.png') });
+  ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close(); srv.close && srv.close();
   const fail = results.filter(r => !r.pass).length; console.log(`\n${results.length - fail}/${results.length} passed`); process.exit(fail ? 1 : 0);

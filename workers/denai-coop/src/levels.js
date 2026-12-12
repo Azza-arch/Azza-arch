@@ -13,6 +13,7 @@ import * as HUB from '../../../denai/coop/hub/hub-data.js';
 import { mapFromDenaiLevel } from './movement.js';
 import { RULES as Z1_RULES, mapFor as z1Map } from './coopz1.js';
 import * as Z1 from '../../../denai/game/src/coop/z1-map.js';
+import { pulauLevels } from './pulau.js';
 
 export const DEFAULT_LEVEL = 'lobby';
 export const LEVELS = Object.freeze({
@@ -32,6 +33,8 @@ export const LEVELS = Object.freeze({
   'w1-l2-coop': { mode: 'platformer', coop: true, rules: L12_RULES, world: { w: L12.WORLD.width, h: L12.WORLD.height }, spawn: L12.SPAWN, map: L12.collision({}) },
   // Dec 2026: co-op Zone 1 on the new game (Form 1 integers). Its own movement limits (new player physics) and world top.
   'z1-coop': { mode: 'platformer', coop: true, rules: Z1_RULES, world: { w: Z1.WORLD.w, h: Z1.WORLD.h, top: Z1.WORLD.top }, spawn: Z1.SPAWN, motion: Z1.MOTION, map: z1Map(null) },
+  // Dec 2026: Ekspedisi Berdua on Pulau Kembar (no questions): the hub 'pulau' and levels p1..p6 (pulau.js)
+  ...pulauLevels(),
   'test-b': { mode: 'platformer', synthetic: true, world: { w: 2400, h: 900 }, spawn: { 1: { x: 200, y: 260 }, 2: { x: 320, y: 260 } }, map: null },
 });
 export const levelSpawn = (level, seat) => ({ ...LEVELS[level].spawn[seat] });

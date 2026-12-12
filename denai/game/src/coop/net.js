@@ -1,7 +1,9 @@
 // Main berdua: the co-op room connection (protocol v2 of workers/denai-coop). Adapted from denai/coop/common/net.js:
 // seat token per tab and room (sessionStorage), 1 Hz heartbeat, watchdog + back-off reconnection, correction epoch.
-// Additions: the level is 'z1-coop', JOIN carries the player's Kedai character (`look`), MOVE carries `climbing`.
-import { LEVEL } from './z1-map.js';
+// Additions: JOIN carries the player's Kedai character (`look`) and, for Ekspedisi Berdua, the highest level this device has
+// finished (`done`, opens the island's doors); MOVE carries `climbing`. One page plays every level: after GO the page loads
+// the new level and says ARRIVE (no reload).
+import { HUB } from './pulau/world.js';
 
 export const PRODUCTION_SERVER = 'https://denai-coop.syhaziqdev.workers.dev';
 const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
@@ -13,7 +15,7 @@ const FATAL = { 4000: 'full', 4004: 'missing', 4005: 'version', 4006: 'exists', 
 
 class Net {
   constructor() {
-    this.listeners = new Set(); this.seat = null; this.room = null; this.epoch = 0; this.seq = 0; this.status = 'idle'; this.tries = 0; this.look = 'green';
+    this.listeners = new Set(); this.seat = null; this.room = null; this.epoch = 0; this.seq = 0; this.status = 'idle'; this.tries = 0; this.look = 'green'; this.level = HUB; this.done = 0;
     setInterval(() => { if (this.seat && this.ws?.readyState === 1) this.ws.send('{"t":"HB"}'); }, 1000);
     setInterval(() => { if (this.ws && this.seat && Date.now() - this.lastMsg > 5000) { this.setStatus('lost'); this.drop(); this.retry(); } }, 500);
   }
@@ -25,12 +27,12 @@ class Net {
     if (!r.ok || !j.room) throw new Error(j.error || 'HTTP ' + r.status);
     return j.room;
   }
-  connect(room, { create = false, look } = {}) {
-    if (look) this.look = look;
+  connect(room, { create = false, look, done } = {}) {
+    if (look) this.look = look; if (Number.isInteger(done)) this.done = done;
     this.room = String(room).toUpperCase(); this.seat = null; this.closedByUser = false; this.create = create;
     const ws = new WebSocket(`${WS_BASE}/ws?room=${this.room}`);
     this.ws = ws; this.lastMsg = Date.now(); this.setStatus('connecting');
-    ws.onopen = () => { const j = { t: 'JOIN', v: 2, level: LEVEL, look: this.look }; const tok = store.get(tokenKey(this.room)); if (tok) j.token = tok; if (this.create && !tok) j.create = true; this.send(j); };
+    ws.onopen = () => { const j = { t: 'JOIN', v: 2, level: this.level, look: this.look, done: this.done }; const tok = store.get(tokenKey(this.room)); if (tok) j.token = tok; if (this.create && !tok) j.create = true; this.send(j); };
     ws.onmessage = (e) => {
       if (this.ws !== ws) return; this.lastMsg = Date.now();
       let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -56,6 +58,9 @@ class Net {
     if (climbing) o.climbing = true; this.send(o);
   }
   action(o) { if (this.seat) this.send(o); }
+  arrive(level) { this.level = level; if (this.seat) this.send({ t: 'ARRIVE', level }); }
+  emote(e) { this.action({ t: 'EMOTE', e }); }
+  ping(x, y) { this.action({ t: 'PING_AT', x: Math.round(x), y: Math.round(y) }); }
 }
 export const net = new Net();
 window.__berduaNet = net;

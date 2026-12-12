@@ -16,11 +16,13 @@ import { DurableObject } from 'cloudflare:workers';
 import { ARENA, LIMITS, PROTOCOL_VERSION, parseClientMessage, inBounds, plausibleStep } from './protocol.js';
 import { LEVELS, DEFAULT_LEVEL, levelSpawn } from './levels.js';
 import { createMover, validatePlatformerMove, validationTime } from './movement.js';
+import { doneCount } from './pulau.js';
 // M3A: every co-op level supplies L.rules (coop.js / coop22.js) with one interface; the room only calls that.
 const HB_REQUEST = '{"t":"HB"}', HB_RESPONSE = '{"t":"HB_ACK"}';   // exact strings (auto-response)
 // PREVIEW_ENDS_AT (ISO date): public-preview expiry, enforced by this object and the Worker; unset = no expiry.
 export const previewEnded = (env, now = Date.now()) => !!env.PREVIEW_ENDS_AT && now >= Date.parse(env.PREVIEW_ENDS_AT);
-const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN'];
+const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN', 'ACT', 'PUSH'];
+const SIGNAL_GAP_MS = 400;          // Ekspedisi Berdua: emotes and map pings, at most about two a second per player
 const rulesOf = (level) => (level && LEVELS[level]?.rules) || null;
 // ENABLED_LEVELS (comma list): production exposes only the released levels (hub, 1-2, 2-2); unset = all (tests).
 const levelOk = (env, level) => !!LEVELS[level] && (!env.ENABLED_LEVELS || env.ENABLED_LEVELS.split(',').map((s) => s.trim()).includes(level));
@@ -44,6 +46,8 @@ export class Room extends DurableObject {
     this.movers = new Map();        // seat -> platformer validator state (rebuilt from the seat when missing)
     this.lastAttempt = new Map();   // seat -> ms of last judged station answer (M1)
     this.lastRespawn = new Map();   // seat -> ms of last respawn (M1)
+    this.lastSignal = new Map();    // seat -> ms of last emote / ping (Ekspedisi Berdua)
+    this.votes = {};                // seat -> level the player chose next (Ekspedisi Berdua: both must choose the same)
     this.stats = { accepted: 0, rejected: {}, stale: 0, preCorrection: 0, heartbeatTimeouts: 0, transitions: 0,
       duplicateTransitions: 0, levelStarts: 0, expiredMessages: 0, floodClosed: 0, wsMessages: 0, flags: {} };
     this.posFlushMs = num(env.POSITION_FLUSH_MS, 1000);
@@ -122,6 +126,8 @@ export class Room extends DurableObject {
     if (m.t === 'MOVE') return this.onMove(ws, att.seat, m);
     if (m.t === 'LEAVE') return this.onLeave(ws, att.seat);
     if (m.t === 'TRANSITION') return this.onTransition(ws, att.seat, m);
+    if (m.t === 'ARRIVE') return this.onArrive(ws, att.seat, m);
+    if (m.t === 'EMOTE' || m.t === 'PING_AT') return this.onSignal(ws, att.seat, m);
     if (GAME_ACTIONS.includes(m.t)) return this.onGameAction(ws, att.seat, m);
   }
 
@@ -137,12 +143,14 @@ export class Room extends DurableObject {
     if (m.t === 'RESPAWN') {
       if (now - (this.lastRespawn.get(seat) ?? 0) < 1000) return this.reject(ws, 'TOO_FAST', 'respawn at most once per second');
       this.lastRespawn.set(seat, now);
-      return this.placeSeat(seat, R.respawnPoint(this.game), 'respawn');
+      return this.placeSeat(seat, R.respawnPoint(this.game, seat, this.seats, !!m.home), m.home ? 'home' : 'respawn');
     }
-    const r = R.act(this.game, seat, pos, m, now, this.lastAttempt.get(seat));
+    const r = R.act(this.game, seat, pos, m, now, this.lastAttempt.get(seat), this.seats);
     if (r.ok && (m.t === 'STATION_INPUT' || m.t === 'STATION_ACT' || m.t === 'MACHINE_RUN')) this.lastAttempt.set(seat, now);
     if (!r.ok) return this.reject(ws, r.code, r.msg);
+    if (!r.event) return;                         // accepted, nothing changed (one player pushing the crate alone)
     this.rev++;
+    if (r.event.t === 'CRATE') { this.broadcast(r.event); this.dirtyGame = true; this.dirtyPos = true; this.schedulePosFlush(); return; }   // frequent: saved with positions
     await this.persist();
     this.broadcast(r.event);
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
@@ -162,7 +170,7 @@ export class Room extends DurableObject {
     this.game.completed = true; this.rev++;
     this.history[R.historyKey] = (this.history[R.historyKey] || 0) + 1;
     await this.persist();
-    this.broadcast({ t: 'LEVEL_COMPLETE', level: this.phase.level, run: this.phase.run, coins: Object.keys(this.game.coins || this.game.gems || {}).length });
+    this.broadcast({ t: 'LEVEL_COMPLETE', level: this.phase.level, run: this.phase.run, coins: Object.keys(this.game.coins || this.game.gems || this.game.relics || {}).length });
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
   }
 
@@ -195,7 +203,7 @@ export class Room extends DurableObject {
       this.movers.delete(seat); this.lastMoveAt.delete(seat);
     }
     const s = this.seats[seat], now = Date.now();
-    s.connected = true; s.droppedAt = null; s.level = level; if (m.look) s.look = m.look;
+    s.connected = true; s.droppedAt = null; s.level = level; if (m.look) s.look = m.look; if (m.done !== undefined) s.done = Math.max(s.done || 0, m.done);
     s.arrived = level === this.phase.level;
     if (s.arrived) {
       s.transitionUntil = null;
@@ -232,7 +240,7 @@ export class Room extends DurableObject {
       this.lastMoveAt.set(seat, now);
     } else {
       const mv0 = this.mover(seat, now), { clock, vt } = validationTime(mv0.clock, now, m.ms);   // M3A: client physics time, clamped
-      const r = validatePlatformerMove(mv0, m, vt, L.rules && this.game ? { ...L, map: L.rules.mapFor(this.game) } : L, L.motion);
+      const r = validatePlatformerMove(mv0, m, vt, L.rules && this.game ? { ...L, map: L.rules.mapFor(this.game, this.seats, seat) } : L, L.motion);
       r.mover.clock = clock; this.movers.set(seat, r.mover);
       for (const f of Object.keys(r.flags)) if (f !== 'ladder') this.stats.flags[f] = (this.stats.flags[f] || 0) + 1;
       if (!r.ok) return this.correct(ws, seat, r.code, r.detail);
@@ -243,7 +251,38 @@ export class Room extends DurableObject {
     for (const k of ['vx', 'vy', 'grounded', 'climbing']) if (m[k] !== undefined) out[k] = m[k];   // relayed for animation only
     this.broadcast(out, ws);
     this.dirtyPos = true; this.schedulePosFlush();
+    if (L.rules?.onMove && this.game && this.phase.started && !this.game.completed) {   // Ekspedisi Berdua: plates, gates, the seesaw
+      const w = L.rules.onMove(this.game, seat, this.seats, now);
+      for (const b of w.boosts) { const mv = this.mover(b.seat, now); mv.boost = { px: b.px, until: now + b.ms }; }
+      for (const e of w.events) this.broadcast(e);
+      if (w.changed) { this.rev++; this.broadcast({ t: 'WORLD', game: L.rules.publicGame(this.game), rev: this.rev }); this.dirtyGame = true; }
+    }
     if (L.rules && this.game && !this.game.completed && L.rules.anySolved(this.game)) this.maybeComplete().catch(() => {});
+  }
+
+  // Ekspedisi Berdua: the page has loaded the room's new level (one page, no reload between levels).
+  async onArrive(ws, seat, m) {
+    const s = this.seats[seat];
+    if (!s) return this.reject(ws, 'NOT_JOINED', 'seat no longer held');
+    if (m.level !== this.phase.level) return this.send(ws, { t: 'GO', level: this.phase.level, run: this.phase.run, reason: 'wrong-level' });
+    if (!s.arrived) {
+      Object.assign(s, { arrived: true, level: m.level, transitionUntil: null, air: false, gx: s.x, gy: s.y });
+      this.movers.delete(seat); this.lastMoveAt.set(seat, Date.now());
+      await this.persist();
+    }
+    this.send(ws, { t: 'ARRIVED', level: m.level, x: s.x, y: s.y, epoch: s.epoch || 0, state: this.roomState() });
+    this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
+    await this.maybeStartLevel();
+    await this.scheduleAlarm();
+  }
+  // Ekspedisi Berdua: five fixed phrases and map pings for the partner (no free text: players are children).
+  onSignal(ws, seat, m) {
+    const s = this.seats[seat], now = Date.now();
+    if (!s?.arrived) return;
+    if (now - (this.lastSignal.get(seat) ?? 0) < SIGNAL_GAP_MS) return this.count('SIGNAL_TOO_FAST');
+    this.lastSignal.set(seat, now);
+    if (m.t === 'EMOTE') this.broadcast({ t: 'EMOTE', seat, e: m.e }, ws);
+    else { const W = LEVELS[this.phase.level].world; this.broadcast({ t: 'PING', seat, x: Math.max(0, Math.min(W.w, m.x)), y: Math.max(W.top ?? -2000, Math.min(W.h, m.y)) }, ws); }
   }
 
   async onTransition(ws, seat, m) {
@@ -259,10 +298,16 @@ export class Room extends DurableObject {
     const cur = LEVELS[ph.level];
     if (cur.doors) {   // M3A hub: a level is entered only through its unlocked door, with BOTH players at it
       const door = cur.doors.find((d) => d.target === m.level);
-      if (!door || door.locked) return this.reject(ws, 'DOOR_LOCKED', 'that level is not available');
+      if (!door || (cur.doorLocked ? cur.doorLocked(door, doneCount(this.seats, this.history)) : door.locked)) return this.reject(ws, 'DOOR_LOCKED', 'that level is not available');
       const at = (k) => { const q = this.seats[k]; return q && q.connected && q.arrived && Math.abs(q.x - door.x) <= cur.doorReach + 12 && Math.abs(q.y - door.feet) <= 12; };
       if (!at(1) || !at(2)) return this.reject(ws, 'DOOR_NEEDS_BOTH', 'both players must stand at the door');
+    } else if (cur.vote) {   // Ekspedisi Berdua: back to the island any time, the next level once finished; both players choose
+      const okTarget = m.level === 'pulau' || (this.game?.completed && m.level === cur.next);
+      if (!okTarget) return this.reject(ws, this.game?.completed ? 'TRANSITION_NOT_ALLOWED' : 'LEVEL_NOT_COMPLETE', 'not a way out of this level');
+      this.votes[seat] = m.level;
+      if (this.votes[seat === 1 ? 2 : 1] !== m.level) { this.broadcast({ t: 'VOTE', seat, level: m.level }); return; }
     } else if (cur.rules && !this.game?.completed) return this.reject(ws, 'LEVEL_NOT_COMPLETE', 'finish the level together before leaving');
+    this.votes = {};
     const now = Date.now();
     this.phase = { level: m.level, run: ph.run + 1, started: false, from: ph.level, at: now };
     this.game = this.newGame(m.level, this.phase.run);
@@ -421,11 +466,11 @@ export class Room extends DurableObject {
   }
   newGame(level, run) { const R = rulesOf(level); return R ? R.createGame(run, { completions: this.history?.[R.historyKey] || 0 }) : null; }
   publicGameState() { const R = this.phase && rulesOf(this.phase.level); return R && this.game ? R.publicGame(this.game) : null; }
-  roomState() { const o = { players: this.publicSeats().filter((p) => !p.empty), rev: this.rev, phase: this.phaseState() }; const g = this.publicGameState(); if (g) o.game = g; return o; }
-  async persist() { this.dirtyPos = false; await this.ctx.storage.put({ seats: this.seats, rev: this.rev, emptySince: this.emptySince ?? null, phase: this.phase, game: this.game, history: this.history }); this.storedEmptySince = this.emptySince ?? null; }
+  roomState() { const o = { players: this.publicSeats().filter((p) => !p.empty), rev: this.rev, phase: this.phaseState() }; const g = this.publicGameState(); if (g) o.game = g; if (this.phase && LEVELS[this.phase.level]?.pulau) o.done = doneCount(this.seats, this.history); return o; }
+  async persist() { this.dirtyPos = false; this.dirtyGame = false; await this.ctx.storage.put({ seats: this.seats, rev: this.rev, emptySince: this.emptySince ?? null, phase: this.phase, game: this.game, history: this.history }); this.storedEmptySince = this.emptySince ?? null; }
   schedulePosFlush() {   // positions: at most one write per POSITION_FLUSH_MS, of the 'seats' key only (rows written are billed)
     if (this.flushTimer) return;
-    this.flushTimer = setTimeout(async () => { this.flushTimer = null; if (this.dirtyPos && this.phase) { this.dirtyPos = false; await this.ctx.storage.put('seats', this.seats); } }, this.posFlushMs);
+    this.flushTimer = setTimeout(async () => { this.flushTimer = null; if (this.dirtyPos && this.phase) { this.dirtyPos = false; const g = this.dirtyGame; this.dirtyGame = false; await this.ctx.storage.put(g ? { seats: this.seats, game: this.game } : { seats: this.seats }); } }, this.posFlushMs);
   }
   allowRate(ws, att) {
     const now = Date.now(), r = this.rate.get(ws) || { tokens: LIMITS.maxMsgsPerSec, at: now, warned: 0, drops: 0, dropsSince: now };

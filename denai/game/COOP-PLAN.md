@@ -106,9 +106,37 @@ Saiz anggaran:
 
 Zon 1 berdua yang lama (tuas integer) **dibuang dari menu** bila Tahap 1–3 siap, kerana ia ada soalan.
 
-## 7. Keputusan yang diperlukan daripada pemilik
+## 7. Keputusan pemilik (13 Dis 2026: "Yes for all, buat real terus, no prototype")
 
-1. **Tenaga:** co-op tiada soalan, jadi tiada cara untuk "+1 setiap 5 jawapan betul". Cadangan: **co-op tidak menggunakan tenaga** (ia ganjaran dan bersosial), tetapi dihadkan secara lembut, contohnya 30 minit sehari. Atau: co-op guna tenaga seperti solo?
-2. **Peranan:** cadangan **kedua-dua pemain sama kebolehan** (lebih mudah untuk kanak-kanak dan pelayan). Asimetri datang daripada kedudukan dan tanglung, bukan watak berbeza. Atau: dua watak berbeza (seorang ringan dan boleh lompat tinggi, seorang kuat dan boleh tolak kotak)?
-3. **Tema:** "Pulau Kembar" (pantai, gua dan runtuhan) OK, atau tema lain?
-4. **Mula dengan F1 + Tahap 1 (Pintu Kembar)** sebagai prototaip untuk dicuba dahulu sebelum membina semua 6 tahap?
+1. **Tenaga:** co-op **tidak menggunakan tenaga**. Hadnya lembut: **30 minit sehari** setiap peranti (`src/coop/pulau/progress.js`). Tahap yang sedang dimainkan tidak pernah dipotong; had diperiksa di Pulau dan di kad keputusan.
+2. **Peranan:** **kedua-dua pemain sama kebolehan** (gerak, lompat, AKSI).
+3. **Tema:** **Pulau Kembar**.
+4. **Tiada prototaip:** semua 6 tahap dan Pulau (bilik pintu) dibina terus.
+
+## 8. Apa yang sudah dibina
+
+| Bahagian | Fail |
+|---|---|
+| Data tahap (unit petak, 64 px) | `src/coop/pulau/levels.js` |
+| Peraturan bersama halaman + pelayan (suis, pintu, tuas serentak, jungkat-jungkit, kotak, tanglung, relik, titik muncul semula) | `src/coop/pulau/world.js` |
+| Rekod peranti (tahap siap, bintang, had 30 minit) | `src/coop/pulau/progress.js` |
+| Babak permainan (Pulau + 6 tahap dalam satu babak, tanpa muat semula) | `src/coop/pulau-scene.js` |
+| HUD DOM: jeda, relik, masa, 5 frasa bual, tanda tempat, anak panah rakan, kad belajar, undian, keputusan | `src/coop/pulau-hud.js`, `src/coop/coop.css` |
+| Skrin bilik (tiada tenaga, had harian) | `src/coop/title.js` |
+| Pelayan: tahap `pulau`, `p1`..`p6`, ARRIVE, EMOTE, PING_AT, ACT, PUSH, undian, lonjakan | `workers/denai-coop/src/pulau.js`, `room.js`, `protocol.js`, `movement.js` |
+
+**Cara bermain:**
+- Kedua-dua pemain bermula di Pulau. Berdiri berdua di pintu bernombor dan tekan AKSI (E / K / Enter / butang AKSI) untuk masuk.
+- Pintu n dibuka bila tahap n−1 sudah siap, sama ada oleh mana-mana pemain atau dalam bilik ini.
+- Jatuh ke air tidak menghukum: pemain muncul semula di sebelah rakan.
+- Tamat bila kedua-dua pemain berdiri di pintu keluar. Ganjaran: bintang (tamat, 3 relik, dalam masa sasaran) dan permata (3 + 2 × relik).
+- Ke tahap seterusnya atau kembali ke Pulau: **kedua-dua pemain mesti memilih**.
+
+**Ujian:**
+- `tests/unit/pulau.test.mjs` (19 ujian peraturan dan rekod).
+- `workers/denai-coop/tests/pulau-unit.test.mjs` (5 ujian: tahap bilik, pintu, protokol, had gerakan dengan lonjakan).
+- `tests/e2e/berdua.cjs`: dua pelayar dari Pulau sampai tamat Tahap 6, dengan tangkapan skrin setiap tahap (36 semakan).
+
+Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dikekalkan, tetapi `z1-coop` dibuang daripada `ENABLED_LEVELS`.
+
+**Pemilik perlu deploy pelayan:** `cd workers/denai-coop && npx wrangler deploy`. Halaman baharu memerlukan pelayan baharu. Jika halaman dipush tanpa deploy, bilik akan gagal dengan "Main berdua belum dibuka di pelayan".

@@ -1,12 +1,12 @@
 // Main berdua: the room screen. Same canvas backdrop as the solo title (TitleScene), with a room card instead of the menu:
-// create a room (and share its code or link) or join a friend's code. Energy is checked first, as for solo play.
-// When both players are in the room, the level starts on both devices.
+// create a room (and share its code or link) or join a friend's code. Ekspedisi Berdua uses no energy and asks no questions:
+// only a soft daily limit (30 minutes, pulau/progress.js). When both players are in the room, both land on Pulau Kembar.
 import { TitleScene } from '../runtime/scenes/title.js';
 import { h, svg, mount, S } from '../ui/dom.js';
 import { DenaiIcons } from '../ui/icons.js';
-import { load as energyLoad, level as energyLevel, playMin, untilNext, fmtWait, ENERGY } from '../learn/energy.js';
-import { energyOut } from '../ui/energy-dialog.js';
-import { hasPass, looks } from '../learn/shop.js';
+import { looks } from '../learn/shop.js';
+import * as Prog from './pulau/progress.js';
+import { HUB } from './pulau/world.js';
 import { net } from './net.js';
 
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -21,17 +21,17 @@ export class CoopTitle extends TitleScene {
     super.create();
   }
   cloud() {}   // the solo title's cloud sync is not needed here
-  energyOk(then) {
-    if (hasPass() || energyLevel(energyLoad(), Date.now()) >= 1) { then(); return; }
-    energyOut({ play: () => this.energyOk(then), menu: () => {}, menuLabel: 'Kembali' });
+  energyOk(then) {   // no energy in co-op: only the daily limit
+    if (!Prog.capReached(Prog.load())) { then(); return; }
+    this.showCard('menu', 'Masa main berdua hari ini sudah habis (30 minit). Jumpa lagi esok!');
   }
   showCard(view = 'menu', msg = '') {
     mount(this); if (this.hero) this.hero.setFrame(`character_${looks().who}_idle`);
     this.view = view;
-    const pass = hasPass(), now = Date.now(), es = energyLoad(), ev = energyLevel(es, now), next = untilNext(es, now);
-    const energy = h('div', { class: 'splash__energy' + (pass ? ' is-pass' : ev < 1 ? ' is-empty' : ''), role: 'status' },
-      h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
-      h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` }));
+    const pr = Prog.load(), left = Prog.minutesLeft(pr), done = pr.done;
+    const energy = h('div', { class: 'splash__energy' + (left < 1 ? ' is-empty' : ''), role: 'status' },
+      h('b', { class: 'splash__energy-n' }, DenaiIcons.make('star', { fill: true }), `${done}/6`),
+      h('span', { class: 'splash__energy-t', text: left < 1 ? 'Masa hari ini habis · jumpa esok' : `Tiada tenaga digunakan · ${left} min lagi hari ini` }));
     let body;
     if (view === 'wait') {
       const link = `${location.origin}${location.pathname}?bilik=${net.room}`;
@@ -51,12 +51,12 @@ export class CoopTitle extends TitleScene {
       input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
       const join = (e) => { e && e.preventDefault(); const c = input.value.trim().toUpperCase(); if (!CODE_RE.test(c)) { this.showCard('menu', 'Kod bilik ialah 6 huruf atau nombor.'); return; } this.energyOk(() => this.join(c)); };
       body = [
-        h('p', { class: 'splash__tag', text: 'Dua pemain, dua peranti. Setiap orang pegang tuil sendiri: kamu perlu bekerjasama untuk buka jalan.' }),
+        h('p', { class: 'splash__tag', text: 'Ekspedisi Berdua di Pulau Kembar: dua pemain, dua peranti. Tiada soalan, hanya kerjasama: pijak suis, panjat bahu, tarik tuas serentak.' }),
         energy,
         h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'create', onclick: () => this.energyOk(() => this.createRoom()) }, svg('play'), 'Cipta bilik'),
         h('form', { class: 'berdua-join', onsubmit: join }, input, h('button', { class: 'btn btn--secondary', type: 'submit', 'data-act': 'join' }, 'Sertai')),
         msg ? h('p', { class: 'berdua-err', role: 'alert', text: msg }) : null,
-        h('p', { class: 'berdua-fine', text: 'Zon 1 Pinggir Hutan · nombor integer. Tenaga digunakan seperti main seorang. Watak dari Kedai kamu dilihat oleh rakan.' }),
+        h('p', { class: 'berdua-fine', text: '6 tahap pengembaraan · tiada tenaga · had 30 minit sehari. Watak dari Kedai kamu dilihat oleh rakan.' }),
         h('a', { class: 'btn btn--ghost btn--block', href: './', 'data-act': 'solo' }, 'Main seorang'),
       ];
     }
@@ -72,10 +72,10 @@ export class CoopTitle extends TitleScene {
   }
   async createRoom() {
     this.showCard('busy', 'Mencipta bilik…');
-    try { const room = await net.newRoom(); net.connect(room, { create: true, look: looks().who }); }
+    try { const room = await net.newRoom(); net.level = HUB; net.connect(room, { create: true, look: looks().who, done: Prog.load().done }); }
     catch (e) { this.showCard('menu', /RATE/.test(e.message) ? 'Terlalu banyak bilik dicipta. Tunggu sebentar.' : 'Tidak dapat menghubungi pelayan. Semak internet dan cuba lagi.'); }
   }
-  join(code) { this.showCard('busy', `Masuk bilik ${code}…`); net.connect(code, { look: looks().who }); }
+  join(code) { this.showCard('busy', `Masuk bilik ${code}…`); net.level = HUB; net.connect(code, { look: looks().who, done: Prog.load().done }); }
   onNet(m) {
     if (m.t === '_STATUS' && m.status === 'refused') { this.showCard('menu', WHY[m.why] || 'Tidak dapat masuk bilik.'); return; }
     if (m.t === '_STATUS' && m.status === 'disconnected' && this.view === 'busy' && !net.seat) { this.showCard('menu', 'Tidak dapat menghubungi pelayan. Cuba lagi.'); net.leave(); return; }
@@ -86,7 +86,8 @@ export class CoopTitle extends TitleScene {
     if (!rs || !rs.phase || !rs.phase.started || this.starting) return false;
     const me = (rs.players || []).find(p => p.seat === net.seat); if (!me) return false;
     this.starting = true; this.card && this.card.remove(); this.card = null; S.current = null; S.root.hidden = true;
-    this.scene.start('Arena', { fresh: true, at: { x: me.x, y: me.y }, state: rs });
+    const level = rs.phase.level || HUB; net.level = level;
+    this.scene.start('Pulau', { level, state: rs });
     return true;
   }
 }

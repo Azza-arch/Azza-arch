@@ -1,0 +1,41 @@
+// Ekspedisi Berdua (Pulau Kembar): the co-op world with no questions (denai/game/COOP-PLAN.md). The level data and the
+// rules live in the game's own pure module (denai/game/src/coop/pulau/world.js), so the page and the server use the
+// same numbers. This file only adapts them to the room's rules interface (see room.js and coopz1.js).
+import { geometry, createGame, onMove, act, respawnPoint, isComplete, publicGame, collision, doorOpen, nextOf, MOTION, HUB, LEVEL_IDS } from '../../../denai/game/src/coop/pulau/world.js';
+export { HUB, LEVEL_IDS };
+
+const rulesFor = (id) => ({
+  historyKey: id,
+  createGame: () => createGame(id),
+  mapFor: (game, seats, seat) => collision(game, seats, seat),
+  respawnPoint: (game, seat, seats, home) => respawnPoint(game, seat, seats, home),
+  isComplete: (game, seats) => isComplete(game, [null, ...seats]),
+  publicGame: (game) => publicGame(game),
+  anySolved: () => true,                       // the only finish rule is "both at the exit"
+  onMove: (game, seat, seats, now) => onMove(game, seat, seats, now),
+  act: (game, seat, pos, m, now, _lastAttemptAt, seats) => act(game, seat, pos, m, now, seats),
+});
+
+/** Room level entries for the hub and the six levels. */
+export function pulauLevels() {
+  const out = {};
+  for (const id of [HUB, ...LEVEL_IDS]) {
+    const g = geometry(id);
+    const e = { mode: 'platformer', pulau: true, vote: true, coop: true, rules: rulesFor(id), world: { w: g.w, h: 1100, top: g.top - 200 },
+      spawn: g.spawn, motion: MOTION, map: collision(createGame(id), null, null), next: nextOf(id) };
+    if (id === HUB) {
+      e.doors = g.doors.map((d) => ({ x: d.x, feet: d.y, target: d.id, n: d.n }));
+      e.doorReach = 40;
+      e.doorLocked = (door, done) => !doorOpen(door.n, done);
+    }
+    out[id] = e;
+  }
+  return out;
+}
+/** The highest level the team has finished: either player's own record (sent in JOIN) or this room's history. */
+export function doneCount(seats, history) {
+  let n = 0;
+  for (const k of [1, 2]) if (seats[k] && Number.isInteger(seats[k].done)) n = Math.max(n, seats[k].done);
+  LEVEL_IDS.forEach((id, i) => { if ((history?.[id] || 0) > 0) n = Math.max(n, i + 1); });
+  return Math.min(n, LEVEL_IDS.length);
+}
