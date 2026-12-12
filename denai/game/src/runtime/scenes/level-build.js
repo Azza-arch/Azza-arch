@@ -92,6 +92,7 @@ function questionGate(s, t, key) {
     gate.open(false); s.solved.add(key);
   }, { label: 'Soalan pintu', why: 'Jawab untuk membuka pintu. Ada petunjuk jika perlu.' }));
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  sw.walk = true;   // a question gate opens by walking into its switch (Dunia 1 level 1 has no shooting yet)
   s.switches[key] = sw;
   s.missions.push({ key, x0: t.x - 128, x1: t.x + 256, title: 'Pintu soalan', goal: `Pintu berkunci. Satu soalan ${TOPIC[s.W.skill] || 'matematik'} membukanya.`, ask: 'Sedia untuk menjawab?', how: 'Jalan ke suis merah (atau tembak / ketik suis)', now: () => '' });
 }

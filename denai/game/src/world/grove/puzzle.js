@@ -23,8 +23,9 @@ export class PulseSwitch {
     if (!this.lit) return; this.lit = false; this.spr.setFrame('switch_red'); this.glow.setTint(0xff7a5a).setAlpha(0.7).setScale(PS * 1.3); this.pulse.restart();
   }
   update() {
-    const p = this.s.player;   // walking into a switch presses it (once per touch: stepping off and on again is a new press)
-    if (p && p.b && !this.lit && this.s.time && !this.s.done) {
+    const p = this.s.player;   // walk: a question-gate switch presses when walked into (once per touch); puzzle switches never do,
+    // so a plan never runs before the player has set it
+    if (this.walk && p && p.b && !this.lit && this.s.time && !this.s.done) {
       const b = p.b, on = Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height));
       if (on && !this.touching) this.hit(1, p.face || 1, 'walk');
       this.touching = on;
