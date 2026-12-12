@@ -21,7 +21,7 @@ import { doneCount } from './pulau.js';
 const HB_REQUEST = '{"t":"HB"}', HB_RESPONSE = '{"t":"HB_ACK"}';   // exact strings (auto-response)
 // PREVIEW_ENDS_AT (ISO date): public-preview expiry, enforced by this object and the Worker; unset = no expiry.
 export const previewEnded = (env, now = Date.now()) => !!env.PREVIEW_ENDS_AT && now >= Date.parse(env.PREVIEW_ENDS_AT);
-const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN', 'ACT', 'PUSH', 'HIT'];
+const GAME_ACTIONS = ['STATION_INPUT', 'STATION_ACT', 'MACHINE_RUN', 'CLAIM_COIN', 'CLAIM_CHECKPOINT', 'CLAIM_SECRET', 'RESPAWN', 'ACT', 'PUSH', 'HIT', 'STONE'];
 const SIGNAL_GAP_MS = 400;          // Ekspedisi Berdua: emotes and map pings, at most about two a second per player
 const rulesOf = (level) => (level && LEVELS[level]?.rules) || null;
 // ENABLED_LEVELS (comma list): production exposes only the released levels (hub, 1-2, 2-2); unset = all (tests).
@@ -145,6 +145,8 @@ export class Room extends DurableObject {
     if (m.t === 'RESPAWN') {
       if (now - (this.lastRespawn.get(seat) ?? 0) < 1000) return this.reject(ws, 'TOO_FAST', 'respawn at most once per second');
       this.lastRespawn.set(seat, now);
+      const dr = R.onRespawn ? R.onRespawn(this.game, seat, this.seats, now) : null;   // Ekspedisi Berdua: a carried key drops
+      if (dr && dr.changed) { this.rev++; for (const e of dr.events) this.broadcast(e); this.broadcast({ t: 'WORLD', game: R.publicGame(this.game), rev: this.rev }); this.dirtyGame = true; }
       return this.placeSeat(seat, R.respawnPoint(this.game, seat, this.seats, !!m.home), m.home ? 'home' : 'respawn');
     }
     const r = R.act(this.game, seat, pos, m, now, this.lastAttempt.get(seat), this.seats);
@@ -152,7 +154,11 @@ export class Room extends DurableObject {
     if (!r.ok) return this.reject(ws, r.code, r.msg);
     if (!r.event) return;                         // accepted, nothing changed (one player pushing the crate alone)
     this.rev++;
-    if (r.event.t === 'CRATE') { this.broadcast(r.event); this.dirtyGame = true; this.dirtyPos = true; this.schedulePosFlush(); return; }   // frequent: saved with positions
+    if (r.event.t === 'CRATE' || (r.event.t === 'STONE' && !r.event.sunk)) {   // frequent: saved with positions
+      this.broadcast(r.event);
+      if (r.event.t === 'STONE') this.broadcast({ t: 'WORLD', game: R.publicGame(this.game), rev: this.rev });   // a stone may press a plate
+      this.dirtyGame = true; this.dirtyPos = true; this.schedulePosFlush(); return;
+    }
     await this.persist();
     this.broadcast(r.event);
     this.broadcast({ t: 'ROOM_STATE', ...this.roomState() });
@@ -255,7 +261,10 @@ export class Room extends DurableObject {
     this.dirtyPos = true; this.schedulePosFlush();
     if (L.rules?.onMove && this.game && this.phase.started && !this.game.completed) {   // Ekspedisi Berdua: plates, gates, the seesaw
       const w = L.rules.onMove(this.game, seat, this.seats, now);
-      for (const b of w.boosts) { const mv = this.mover(b.seat, now); mv.boost = { px: b.px, until: now + b.ms }; }
+      for (const b of w.boosts) {
+        const mv = this.mover(b.seat, now); mv.boost = { px: b.px, until: now + b.ms };
+        if (b.hold) { const q = this.seats[b.seat]; Object.assign(mv, { refY: q.y, airSince: null, airDx: 0 }); }   // held by the rope, like a ladder
+      }
       for (const e of w.events) this.broadcast(e);
       if (w.changed) { this.rev++; this.broadcast({ t: 'WORLD', game: L.rules.publicGame(this.game), rev: this.rev }); this.dirtyGame = true; }
     }

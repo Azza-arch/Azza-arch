@@ -18,7 +18,7 @@ test('six levels and the island, each with the parts the page needs', () => {
     if (id === HUB) { assert.equal(g.doors.length, 6); continue; }
     assert.equal(g.n, LEVEL_IDS.indexOf(id) + 1);
     assert.ok(g.exit && g.name && g.learn && g.target > 0, id + ' exit, name, learn card, target time');
-    assert.equal(g.relics.length, 3, id + ' has three relics');
+    assert.equal(g.relics.length, 5, id + ' has five relics (about one per act)');
     for (const r of g.relics) assert.ok(r.x > 0 && r.x < g.w && r.y > g.top, `${id} relic ${r.id} inside the world`);
     for (const z of g.zones) assert.ok(z.spawn.x >= z.x0 && z.spawn.x < z.x1, `${id} zone spawn inside its zone`);
   }
@@ -29,7 +29,7 @@ test('every gate can be opened by something that exists in its level', () => {
     const g = geometry(id), plates = new Set(g.plates.map((p) => p.id)), groups = new Set(g.groups.map((q) => q.id));
     for (const gt of g.gates) {
       const ids = [...(gt.any || []), ...(gt.all || [])];
-      assert.ok(ids.length || gt.group, `${id} ${gt.id} has a way to open`);
+      assert.ok(ids.length || gt.group || g.keys.some((k) => k.id === gt.key && k.lock === gt.id), `${id} ${gt.id} has a way to open`);
       for (const p of ids) assert.ok(plates.has(p), `${id} ${gt.id} plate ${p}`);
       if (gt.group) assert.ok(groups.has(gt.group), `${id} ${gt.id} group ${gt.group}`);
     }
@@ -185,11 +185,12 @@ test('the partner\'s head is something to stand on for the server too', () => {
   assert.ok(c.supports.some((s) => s.id === 'partner' && s.y === seats[2].y - BODY.h));
 });
 
-test('stars: finish, all three relics, inside the target time', () => {
+test('stars: finish, every relic, inside the target time', () => {
   const g = geometry('p1');
   assert.equal(stars(g, { relics: 0, time: g.target + 1 }), 1);
-  assert.equal(stars(g, { relics: 3, time: g.target + 1 }), 2);
-  assert.equal(stars(g, { relics: 3, time: g.target }), 3);
+  assert.equal(stars(g, { relics: 4, time: g.target + 1 }), 1, 'one relic missing');
+  assert.equal(stars(g, { relics: 5, time: g.target + 1 }), 2);
+  assert.equal(stars(g, { relics: 5, time: g.target }), 3);
 });
 
 test('progress: forged saves are cleaned, best stars kept, daily limit of 30 minutes', () => {
@@ -212,8 +213,8 @@ test('level data is in tiles and every level fits in the island\'s door list', (
 test('creatures walk inside their ground, on something solid, away from the stations', () => {
   for (const id of LEVEL_IDS) {
     const g = geometry(id);
-    if (id === 'p1') { assert.equal(g.foes.length, 0, 'Tahap 1 is for learning: no creatures'); continue; }
     assert.ok(g.foes.length >= 1, id + ' has a creature');
+    if (id === 'p1') assert.ok(g.foes.every((f) => f.kind === 'snail'), 'Tahap 1 is for learning: only slow snails');
     for (const f of g.foes) {
       for (let ms = 0; ms < 60000; ms += 250) {
         const a = foeAt(f, ms);
@@ -273,4 +274,110 @@ test('the boss: dizzy wears off (the ring comes back), it only hurts while out a
   const gap = Math.min(Math.abs(la.x - g.boss.x), Math.abs(lb.x - g.boss.x));
   assert.ok(reach > gap - BODY.w / 2, 'a lunge reaches a lever: step back when it winds up');
   assert.ok(reach < gap + 3 * T, 'but the arena has room to dodge');
+});
+
+// ── the longer levels (COOP-PLAN.md §11): four acts, springs, platforms, cracked blocks, stones, keys, the rope ──
+import { SPRING, CRUMBLE, STONE, ROPE, moverPhase, moverPos, crumbleState, ropeFor, onRespawn, Y as YH } from '../../src/coop/pulau/world.js';
+
+test('every level has four acts, each a respawn area, and is long enough for 5-7 minutes', () => {
+  for (const id of LEVEL_IDS) {
+    const g = geometry(id);
+    assert.equal(g.acts.length, 4, id + ' has four acts');
+    assert.equal(g.acts[0].x, 0, id + ' act 1 starts the level');
+    for (let i = 1; i < 4; i++) assert.ok(g.acts[i].x > g.acts[i - 1].x && g.acts[i].x < g.exit.x, `${id} act ${i + 1} in order`);
+    for (const a of g.acts) assert.ok(g.zones.some((z) => z.x0 <= a.x + 64 && z.x1 > a.x + 64), `${id} act at ${a.x / T} has a respawn area`);
+    assert.ok(g.w >= 120 * T, `${id} is ${g.w / T} tiles`);
+    assert.ok(g.target >= 400, id + ' target time fits a longer level');
+    for (const st of g.stones) assert.equal(standY(g, st.x + 32), st.y, `${id} stone ${st.id} stands on ground`);
+    for (const k of g.keys) assert.ok(g.gates.some((gt) => gt.id === k.lock && gt.key === k.id), `${id} key ${k.id} has its lock`);
+    for (const m of g.movers) for (const pid of [].concat(m.plate || [])) assert.ok(g.plates.some((p) => p.id === pid), `${id} lift ${m.id} plate ${pid}`);
+    for (const c of g.crumbles) assert.ok(!g.ground.some((r) => c.x + T > r.x0 && c.x < r.x1 && r.y <= c.y), `${id} ${c.id} is not inside ground`);
+  }
+});
+
+test('a timed platform pauses at both ends and moves smoothly; a lift follows its plate', () => {
+  const m = geometry('p2').movers[0];
+  assert.equal(moverPhase(m, 0), 0); assert.equal(moverPhase(m, 500), 0, 'pause at the start');
+  assert.equal(moverPhase(m, 700 + m.ms + 100), 1, 'pause at the far end');
+  const mid = moverPos(m, moverPhase(m, 700 + m.ms / 2)); assert.ok(Math.abs(mid.x - (m.x0 + m.x1) / 2) < 2);
+  const g = geometry('p4'), lift = g.movers[0], game = createGame('p4'), h1 = g.plates.find((p) => p.id === 'h1');
+  const seats = { 1: seat(h1.x, h1.y), 2: seat(g.spawn[2].x, g.spawn[2].y) };
+  onMove(game, 1, seats, 1000);
+  assert.equal(game.lifts[lift.id].dir, 1, 'pressed: the lift rides out');
+  assert.ok(Math.abs(publicGame(game, 1000 + lift.ms / 2).lifts[lift.id].p - 0.5) < 0.01);
+  seats[1] = seat(h1.x - 300, h1.y); onMove(game, 1, seats, 1000 + lift.ms / 2);
+  assert.equal(game.lifts[lift.id].dir, -1, 'released: it comes back');
+  assert.ok(Math.abs(publicGame(game, 1000 + lift.ms * 0.75).lifts[lift.id].p - 0.25) < 0.01, 'from where it was');
+  assert.equal(publicGame(game, 1000 + lift.ms * 3).lifts[lift.id].p, 0);
+  const sup = collision(game, seats, 1).supports.filter((s) => s.id === lift.id);
+  assert.ok(sup.some((s) => s.y === lift.y0) && sup.some((s) => s.y === lift.y1), 'the server accepts standing anywhere on its way');
+});
+
+test('a spring allows its bounce; the rope holds you like a ladder', () => {
+  const g = geometry('p2'), sp = g.springs[0], game = createGame('p2');
+  const r = onMove(game, 1, { 1: seat(sp.x, sp.y - 30), 2: seat(100, Y0(g)) }, 0);
+  assert.ok(r.boosts.some((b) => b.seat === 1 && b.px === SPRING.boostPx), 'near the pad');
+  assert.ok(!onMove(game, 1, { 1: seat(sp.x - 400, sp.y), 2: seat(100, Y0(g)) }, 50).boosts.length, 'not elsewhere');
+  assert.ok((SPRING.vy * SPRING.vy) / (2 * 1750) < 136 + SPRING.boostPx, 'the boost covers the bounce');
+  const g3 = geometry('p3'), rope = g3.ropes[0], game3 = createGame('p3');
+  const a = seat(rope.x0 + 100, YH(5)), b = seat(rope.x0 + 300, YH(5));
+  assert.ok(ropeFor(g3, a, b));
+  const r3 = onMove(game3, 1, { 1: a, 2: b }, 0);
+  assert.ok(r3.boosts.some((q) => q.seat === 1 && q.hold && q.px >= rope.len), 'tied: held like a ladder');
+  assert.equal(ropeFor(g3, a, seat(rope.x1 + 200, YH(5))), null, 'only while both are in the stretch');
+  assert.equal(ropeFor(g3, a, { ...b, connected: false }), null, 'never to a partner who has gone');
+});
+const Y0 = (g) => g.spawn[1].y;
+
+test('a cracked block shakes when stood on, falls away, then comes back', () => {
+  const g = geometry('p2'), c = g.crumbles[0], game = createGame('p2');
+  const r = onMove(game, 1, { 1: seat(c.x + 32, c.y), 2: seat(100, Y0(g)) }, 1000);
+  assert.ok(r.events.some((e) => e.t === 'CRUMBLE' && e.id === c.id));
+  assert.equal(crumbleState(game.crumble[c.id], 1000 + CRUMBLE.shakeMs - 1), 'shake');
+  assert.equal(crumbleState(game.crumble[c.id], 1000 + CRUMBLE.shakeMs + 1), 'gone');
+  assert.ok(publicGame(game, 1000 + CRUMBLE.shakeMs + 100).crumble[c.id] > 0);
+  assert.ok(!onMove(game, 1, { 1: seat(c.x + 32, c.y), 2: seat(100, Y0(g)) }, 1300).events.some((e) => e.t === 'CRUMBLE'), 'once per fall');
+  assert.equal(crumbleState(game.crumble[c.id], 1000 + CRUMBLE.shakeMs + CRUMBLE.goneMs + 1), 'solid');
+  assert.ok(!onMove(game, 1, { 1: seat(c.x + 32, c.y, { air: true }), 2: seat(100, Y0(g)) }, 9000).events.length, 'only when standing, not jumping past');
+  assert.ok(collision(game, null, null).supports.some((s) => s.id === c.id) && !collision(game, null, null).solids.some((s) => s.id === c.id), 'never a wall on the server');
+});
+
+test('one player pushes a small stone; it presses a plate, drops into a hole that fits and stops there', () => {
+  const g = geometry('p1'), game = createGame('p1'), s1 = g.stones.find((q) => q.id === 's1'), d1 = g.plates.find((p) => p.id === 'd1');
+  const seats = { 1: seat(0, 0), 2: seat(g.spawn[2].x, g.spawn[2].y) };
+  let t = 0, guard = 0;
+  while (game.stones.s1.x + 32 < d1.x - 8 && guard++ < 100) { seats[1] = seat(game.stones.s1.x - 20, s1.y); assert.ok(act(game, 1, seats[1], { t: 'STONE', id: 's1', d: 1 }, t += 100, seats).ok); }
+  assert.equal(game.plates.d1, true, 'the stone presses the plate'); assert.equal(game.gates.g4, true);
+  assert.equal(act(game, 1, seat(game.stones.s1.x - 20, s1.y), { t: 'STONE', id: 's1', d: 1 }, t + 20, seats).event, null, 'too soon after the last step');
+  assert.equal(act(game, 1, seat(game.stones.s1.x - 200, s1.y), { t: 'STONE', id: 's1', d: 1 }, t + 300, seats).event, null, 'too far behind it');
+  assert.equal(act(game, 1, seat(game.stones.s1.x - 20, s1.y), { t: 'STONE', id: 'nope', d: 1 }, t + 300, seats).code, 'UNKNOWN_STONE');
+  const g5 = geometry('p5'), game5 = createGame('p5'), st = g5.stones[0], seats5 = { 1: seat(0, 0), 2: seat(0, 0) };
+  t = 0; guard = 0; let ev = null;
+  while (game5.stones.s1.y === st.y && guard++ < 100) ev = act(game5, 1, seat(game5.stones.s1.x - 20, st.y), { t: 'STONE', id: 's1', d: 1 }, t += 100, seats5).event;
+  assert.equal(game5.stones.s1.x, 80 * T, 'it drops only once fully over the hole'); assert.equal(game5.stones.s1.y, YH(4)); assert.equal(ev.y, YH(4));
+  assert.equal(act(game5, 1, seat(game5.stones.s1.x - 20, YH(4)), { t: 'STONE', id: 's1', d: 1 }, t += 100, seats5).event, null, 'in the hole it cannot be pushed on');
+  assert.ok(collision(game5, null, null).supports.some((s) => s.id === 's1' && s.y === YH(5)), 'its top is now the floor');
+  const g1 = geometry('p1'), game1 = createGame('p1'), h = g1.stones.find((q) => q.id === 's3');
+  assert.equal(act(game1, 1, seat(h.x + T + 20, h.y), { t: 'STONE', id: 's3', d: -1 }, 100, seats).event, null, 'never pushed back toward the wall, where nobody could get behind it');
+  for (const id of LEVEL_IDS) for (const q of geometry(id).stones) assert.ok(q.min <= q.x && q.x <= q.max, `${id} ${q.id} starts inside its stretch`);
+});
+
+test('a key: taken by touching, one at a time, dropped when sent back, then opens its lock for good', () => {
+  const g = geometry('p1'), game = createGame('p1'), k = g.keys[0], gt = g.gates.find((q) => q.id === k.lock);
+  const seats = { 1: seat(k.x, k.y), 2: seat(k.x - 500, k.y) };
+  assert.equal(act(game, 2, seats[2], { t: 'ACT', id: k.id }, 0, seats).code, 'TOO_FAR');
+  assert.equal(act(game, 1, seats[1], { t: 'ACT', id: gt.id }, 0, seats).code, 'NO_KEY');
+  const r = act(game, 1, seats[1], { t: 'ACT', id: k.id }, 0, seats); assert.equal(r.event.t, 'KEY'); assert.equal(r.event.by, 1);
+  assert.equal(act(game, 2, seats[1], { t: 'ACT', id: k.id }, 0, seats).code, 'ALREADY_DONE', 'the partner has it');
+  const drop = onRespawn(game, 1, { 1: { ...seats[1], gx: k.x + 200, gy: k.y } }, 100);
+  assert.ok(drop.changed && drop.events[0].dropped === 1); assert.equal(game.keys[k.id].by, 0); assert.equal(game.keys[k.id].x, k.x + 200, 'where the carrier last stood');
+  assert.ok(!onRespawn(game, 2, seats, 100).changed, 'nothing to drop');
+  act(game, 1, seat(k.x + 200, k.y), { t: 'ACT', id: k.id }, 200, seats);
+  assert.equal(act(game, 1, seat(gt.x0 - 400, gt.bottom), { t: 'ACT', id: gt.id }, 300, seats).code, 'TOO_FAR');
+  assert.ok(!game.gates[gt.id]);
+  const u = act(game, 1, seat(gt.x0 - 30, gt.bottom), { t: 'ACT', id: gt.id }, 300, seats);
+  assert.ok(u.ok && u.event.used); assert.equal(game.gates[gt.id], true);
+  derive(game, { 1: seat(0, 0), 2: seat(0, 0) }, 400); assert.equal(game.gates[gt.id], true, 'for good');
+  assert.equal(publicGame(game, 400).keys[k.id].used, true);
+  assert.equal(act(game, 1, seat(k.x, k.y), { t: 'ACT', id: k.id }, 500, seats).code, 'ALREADY_DONE');
 });

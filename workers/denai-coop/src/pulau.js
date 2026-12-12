@@ -1,7 +1,7 @@
 // Ekspedisi Berdua (Pulau Kembar): the co-op world with no questions (denai/game/COOP-PLAN.md). The level data and the
 // rules live in the game's own pure module (denai/game/src/coop/pulau/world.js), so the page and the server use the
 // same numbers. This file only adapts them to the room's rules interface (see room.js and coopz1.js).
-import { geometry, createGame, onMove, act, respawnPoint, isComplete, publicGame, collision, doorOpen, nextOf, MOTION, HUB, LEVEL_IDS } from '../../../denai/game/src/coop/pulau/world.js';
+import { geometry, createGame, onMove, act, respawnPoint, isComplete, publicGame, collision, onRespawn, doorOpen, nextOf, MOTION, HUB, LEVEL_IDS } from '../../../denai/game/src/coop/pulau/world.js';
 export { HUB, LEVEL_IDS };
 
 const rulesFor = (id) => ({
@@ -14,6 +14,7 @@ const rulesFor = (id) => ({
   anySolved: () => true,                       // the only finish rule is "both at the exit"
   onMove: (game, seat, seats, now) => onMove(game, seat, seats, now),
   act: (game, seat, pos, m, now, _lastAttemptAt, seats) => act(game, seat, pos, m, now, seats),
+  onRespawn: (game, seat, seats, now) => onRespawn(game, seat, seats, now),
 });
 
 /** Room level entries for the hub and the six levels. */

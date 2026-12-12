@@ -179,3 +179,59 @@ Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dike
   gelang pecah, cacing pening 5.5 s dan tembakan dikira (8). Tiga pusingan, lalu ia lari dan pintu terbuka. Tiada mati:
   disentuh = kembali ke rakan. Peraturan dalam `pulau/world.js` (`bossNow`, `bossPose`, HIT), lukisan dalam `pulau-foes.js`.
 
+
+## 11. Tahap lebih panjang: 4 babak setiap tahap (13 Dis 2026, permintaan pemilik: "xlama, terlalu simple, xde enemy, logik/fizik kurang")
+Pilihan pemilik: 5–7 minit setiap tahap, 4 babak, dan semua mekanik baharu (platform bergerak + spring, kunci & pintu
+kunci, blok runtuh + batu tolak, tali antara pemain).
+
+**Kajian.** Nintendo membina tahap dengan *kishōtenketsu*: (1) kenal satu idea dengan selamat, (2) kembangkan ia,
+(3) pusingan: gabung dengan sesuatu yang baharu, (4) ujian akhir. (Super Mario 3D World:
+engadget.com/2015/03/17/super-mario-3d-world-design, mcvuk.com/development/video-nintendos-level-design-secrets-in-four-steps,
+kitsunethegame.blogspot.com/2016/03/kishotenketsu-nintendo-formula-for.html). Pico Park: setiap tahap satu idea co-op dan
+kunci yang mesti dibawa ke pintu (en.wikipedia.org/wiki/Pico_Park). Unravel Two: dua watak diikat seutas tali, yang
+digunakan untuk berayun, memanjat dan menarik rakan (ea.com/games/unravel/unravel-two/gameplay, ulasan GameSpot dan
+Destructoid).
+
+**Susunan.** Babak 1–2 ialah tahap asal (idea utama tahap itu). Babak 3–4 ialah bahagian baharu yang dibina di sebelah
+kanan. Setiap babak mempunyai kawasan kemunculan semula sendiri (checkpoint). Tajuk "Babak n: …" muncul kali pertama
+pemain sampai ke babak itu. Sekarang setiap tahap mempunyai 5 relik, dan bintang relik memerlukan semuanya.
+
+| Tahap | Babak 3 (pusingan) | Babak 4 (ujian) | Panjang |
+|---|---|---|---|
+| 1 Pintu Kembar | batu kecil: tekan butang, jadi tangga; batu + rakan untuk pintu "semua" | kunci emas di bilik berbutang, siput, pintu berkunci | 190 jubin |
+| 2 Menara Bahu | spring ke tebing 4 jubin, tangga untuk rakan, rakit bergerak | jambatan blok runtuh, bahu + tangga, blok runtuh di atas air | 192 |
+| 3 Jungkat-jungkit | **bertali**: dilontar ke tebing 5 jubin, kemudian tarik rakan naik | rakit merentas air, kumbang, lontar ke langkan tinggi | 172 |
+| 4 Tuas Serentak | lif batu: butang di bawah atau di atas menggerakkan lif | kunci di langkan (bahu), jambatan runtuh, tuas lagi | 172 |
+| 5 Gua Gelap | batu isi lubang supaya pembawa tanglung (tidak boleh lompat) boleh lalu | bahu, kemudian tali: rakan tarik pembawa tanglung ke atas; jambatan kristal | 150 |
+| 6 Puncak | spring ke kunci merah, rakit, tangga blok runtuh, tikus, pintu berkunci | Cacing Gergasi (sama seperti §10, dipindah ke puncak baharu) | 120 |
+
+Makhluk kecil kini ada di semua tahap. Di Tahap 1 hanya siput (perlahan).
+
+**Mekanik (peraturan dalam `pulau/world.js`, dikongsi dengan pelayan; lukisan dan fizik dalam `pulau-things.js`):**
+- **Spring** (`springs`): memijak spring melantun 333 px (kira-kira 5 jubin). Pelayan membenarkan lonjakan itu berhampiran spring (`SPRING.boostPx`).
+- **Platform bergerak** (`movers`): pergi-balik mengikut umur tahap (berhenti 0.7 s di setiap hujung). Dengan `plate`, ia
+  menjadi lif yang keluar selagi butang ditekan dan kembali bila butang dilepas. Pelayan menghantar `{p, dir}`. Pemain
+  yang berdiri di atasnya dibawa bersama. Pelayan menerima "berdiri" di mana-mana sepanjang laluannya.
+- **Blok runtuh** (`crumbles`): bergegar 0.65 s selepas dipijak, hilang, dan kembali selepas 3.4 s (tidak kembali di
+  dalam badan pemain). Di pelayan, blok ini hanya permukaan, bukan dinding.
+- **Batu kecil** (`stones`, tindakan `STONE {id, d}`): seorang pemain cukup untuk menolaknya. Batu menekan butang. Ia
+  jatuh ke lubang yang muat (dan mengisinya), atau tenggelam dalam air lalu kembali ke tempat asal.
+- **Kunci** (`keys`, pintu `key`): diambil dengan menyentuhnya, satu kunci seorang. Bila pembawa dihantar balik
+  (makhluk, jatuh), kunci jatuh di tempat terakhir dia berdiri (`onRespawn`, peristiwa KEY). Kunci membuka pintunya buat selamanya.
+- **Tali** (`ropes`): bila kedua-dua pemain berada dalam kawasan tali, mereka diikat (panjang `len`). Di tanah rata, tali
+  hanya menghalang mereka berpisah. Bila tergantung, pemain berayun atau memanjat (tahan LOMPAT). Bila rakan di atas
+  berjalan menjauh, pemain di bawah ditarik naik dan melepasi bibir tebing. Pelayan menganggap pemain yang diikat seperti
+  di atas tangga (`hold`): setiap langkah diukur dari langkah sebelumnya.
+
+**Pepijat lama yang dibetulkan:** pada peranti perlahan (kurang 30 fps), fizik melangkah lebih lama daripada graviti
+pemain (had 34 ms sebingkai), jadi lompatan dan spring terapung terlalu tinggi (spring 790 px pada 16 fps!). Kini fizik
+co-op juga dihadkan 34 ms sebingkai: peranti perlahan bermain dalam gerak perlahan yang betul, dan langkah dihantar
+dengan jam simulasi (`ms`), yang memang disokong oleh semakan pergerakan pelayan. Tembakan juga hidup 800 ms masa
+simulasi, jadi jaraknya sama pada peranti perlahan.
+
+**Ujian:** unit (`tests/unit/pulau.test.mjs`): babak, platform/lif, spring/tali, blok runtuh, batu, kunci.
+e2e baharu `tests/e2e/babak.cjs` (dua pelayar + pelayan tempatan) menguji setiap mekanik pada kedua-dua skrin, dan
+memastikan pelayan tidak membetulkan pergerakan (spring, menunggang rakit, ditarik tali, lif).
+
+**Belum dibuat:** demo "Cuba begini!" untuk mekanik baharu, dan treler belum dirakam semula dengan babak baharu
+(`trailer/scenes.cjs` masih memakai susunan lama tahap 6: puncak, tuas dan cacing kini di x+48).

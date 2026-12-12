@@ -4,6 +4,8 @@
 // the crate, the lantern and the relics. No questions, no energy: a fall, or touching a creature, brings you back next to
 // your partner. Controls: move, jump, Aksi (E / K / Enter, or the AKSI button) and TEMBAK (J, or the button): a shot
 // knocks a creature out for a while (pulau-foes.js; Tahap 6 ends with the Cacing Gergasi). Talk with five fixed phrases and map pings.
+// Each level has four acts (COOP-PLAN.md §11); springs, moving platforms, cracked blocks, stones, keys and the rope are
+// in pulau-things.js.
 import { W as VW, H as VH, R } from '../config.js';
 import { GameAssets } from '../runtime/assets.js';
 import { Player } from '../runtime/player.js';
@@ -18,6 +20,7 @@ import { net } from './net.js';
 import { runDemo, DEMOS } from './pulau/demo.js';
 import { Projectiles } from '../runtime/projectiles.js';
 import { Foes, Boss } from './pulau-foes.js';
+import { Things } from './pulau-things.js';
 
 const SEND_MS = 1000 / 15, ZOOM = 0.82;   // wider than solo play: both players should usually be on screen
 const COLORS = ['blue', 'red', 'yellow', 'green'];
@@ -32,10 +35,14 @@ export class PulauScene extends Phaser.Scene {
   create() {
     const geo = this.geo = geometry(this.levelId); this.dark = null; this.lightImg = null; this.sentOnce = false; this.tmPrev = false; this.crate = null; this.exitSpr = null; this.seen = {}; this.demo = null; this.demoTried = false; this.fiveAt = 0; this.fiveGot = 0; this.onLadder = false; this.climbing = false; this.nearAt = 0; this.progSavedAt = 0; this.pushToldAt = 0; this.startedAt = 0;
     this.isHub = this.levelId === HUB; this.done = false; this.started = false; this.leaving = false; this.menuOpen = false;
-    this.cfg = { deathY: BOTTOM - 40 }; this.targets = []; this.frozen = false; this.safeUntil = 0; this.foes = null; this.boss = null;
+    this.cfg = { deathY: BOTTOM - 40 }; this.targets = []; this.frozen = false; this.safeUntil = 0; this.foes = null; this.boss = null; this.quietUntil = 0;
     this.world = null; this.partner = null; this.sentAt = 0; this.lastSent = ''; this.idleSent = 0; this.claimAt = {}; this.pushAt = 0; this.timeMs = 0;
     this.prog = Prog.load(); this.unlocked = this.prog.done; this.votes = {};
     this.physics.world.setBounds(0, geo.top - 400, geo.w, BOTTOM - geo.top + 800); this.physics.world.gravity.y = 0;
+    // A slow device (long frames): the Player adds at most 34 ms of gravity a frame, so the physics must not step more
+    // either, or jumps and springs float far too high. The game then runs in slow motion instead, and the moves are
+    // stamped with this simulation clock, which the server's movement check is built for (movement.js, M3A).
+    this.physics.disableUpdate(); this.simMs = 0;
     this.fx = GameAssets.emitters(this);
     ['gems', 'deaths'].forEach(k => this.registry.set(k, 0));
     this.allow = new Set(['move', 'jump', 'fire']);   // Player: the Pulse Blaster (no recoil jumps), no melee or dash in co-op
@@ -43,6 +50,7 @@ export class PulauScene extends Phaser.Scene {
     window.TOUCH_NEAR && window.TOUCH_NEAR(false, true); window.TOUCH_SHOW && window.TOUCH_SHOW(true);
     this.backdrop(); this.buildWorld();
     this.projectiles = new Projectiles(this);
+    this.things = new Things(this);
     if (geo.foes.length) this.foes = new Foes(this);
     if (geo.boss) this.boss = new Boss(this);
     const me = net.seat || 1, st = this.startState && (this.startState.players || []).find(p => p.seat === me);
@@ -83,8 +91,8 @@ export class PulauScene extends Phaser.Scene {
   shake(i, d) { this.cameras.main.shake(d, i); }
   hitstop() {}
   /** A big title in the middle of the screen (the boss's entrance). */
-  title(text) {
-    const cam = this.cameras.main, t = this.label(0, 0, text, 96, '#FFCF3F').setScrollFactor(0).setDepth(60).setOrigin(0.5);
+  title(text, size = 96) {
+    const cam = this.cameras.main, t = this.label(0, 0, text, size, '#FFCF3F').setScrollFactor(0).setDepth(60).setOrigin(0.5);
     const z = cam.zoom; t.setScale(1 / z).setPosition(cam.width / 2, cam.height * 0.32);
     if (RM()) { this.time.delayedCall(1600, () => t.destroy()); return; }
     t.setAlpha(0); this.tweens.add({ targets: t, alpha: 1, scale: { from: 0.4 / z, to: 1 / z }, duration: 320, ease: 'Back.easeOut' });
@@ -233,6 +241,7 @@ export class PulauScene extends Phaser.Scene {
     ph.add.collider(p.zone, this.solids);
     this.seesawObjs.forEach(o => ['L', 'R'].forEach(s => ph.add.collider(p.zone, o.ends[s])));
     if (this.crate) ph.add.collider(p.zone, this.crate.body);
+    this.things.colliders(p.zone);
     this.crystalObjs.forEach(o => ph.add.collider(p.zone, o.body));
     // the partner's head is a platform (only from above)
     const hz = this.head = this.add.zone(-500, -500, 52, 12); ph.add.existing(hz); hz.body.setAllowGravity(false).setImmovable(true);
@@ -301,6 +310,7 @@ export class PulauScene extends Phaser.Scene {
     this.seesawObjs.forEach(o => this.setTilt(o, w.seesaws[o.ss.id], quiet));
     if (this.foes) this.foes.sync(w);
     if (this.boss) this.boss.sync(w.boss);
+    this.things.sync(w, quiet);
     if (this.crate && w.crate !== null && w.crate !== undefined) this.moveCrate(w.crate, quiet);
     this.relicObjs.forEach(o => { if (w.relics[o.r.id] && !o.got) this.takeRelic(o, w.relics[o.r.id], true); });
     this.hud && this.hud.relics(w.relicTotal || 0, this.geo.relics.length);
@@ -456,6 +466,7 @@ export class PulauScene extends Phaser.Scene {
       case 'ACTED': this.acted(m); break;
       case 'FOE': if (this.foes) this.foes.knocked(m.id, m.ms); break;
       case 'BOSS': if (this.boss) this.boss.event(m); break;
+      case 'CRUMBLE': case 'STONE': case 'KEY': this.things.event(m); break;
       case 'SHOT': if (this.partner && m.seat !== net.seat && this.partner.here !== false) this.projectiles.shoot(this.partner.x + m.d * 34, this.partner.y - BODY.h / 2 - 12, { x: m.d, y: 0 }, true); break;
       case 'CRATE': if (this.crate) this.moveCrate(m.x); break;
       case 'COIN_TAKEN': { const o = this.relicObjs.find(q => q.r.id === m.id); o && this.takeRelic(o, m.seat, false); this.hud.relics(m.total, this.geo.relics.length); break; }
@@ -471,8 +482,9 @@ export class PulauScene extends Phaser.Scene {
     }
   }
   error(code) {
+    if (this.time.now < this.quietUntil && ['TOO_FAR', 'ALREADY_DONE', 'HANDS_FULL', 'NO_KEY'].includes(code)) return;   // keys and locks are used by touching them
     const say = { DOOR_NEEDS_BOTH: 'Berdua mesti berdiri di pintu', DOOR_LOCKED: 'Pintu itu belum dibuka', TOO_FAR: 'Dekati dulu', NO_LANTERN: 'Tanglung tiada di tiang seberang',
-      NOTHING_HERE: 'Tanglung tiada di sini', LEVEL_NOT_COMPLETE: 'Siapkan tahap ini dulu', ALREADY_DONE: '' }[code];
+      NOTHING_HERE: 'Tanglung tiada di sini', NO_KEY: 'Bawa kunci dulu', HANDS_FULL: 'Satu kunci sahaja', LEVEL_NOT_COMPLETE: 'Siapkan tahap ini dulu', ALREADY_DONE: '' }[code];
     if (say) this.hud.toast(say);
   }
   acted(m) {
@@ -571,11 +583,13 @@ export class PulauScene extends Phaser.Scene {
 
   // ── every frame ──
   update(t, dt) {
+    const step = Math.min(dt, 34); this.physics.world.update(t, step); this.simMs += step;
     const now = this.time.now, p = this.player, b = p.b, cam = this.cameras.main;
     this.drawPartner(now, dt);
     const tm = !!(window.TOUCH && window.TOUCH.melee); if (tm && !this.tmPrev) this.aksi(); this.tmPrev = tm;   // the AKSI button
     p.update(now, dt);
-    this.projectiles.update(now);
+    this.things.tick(now, dt);
+    this.projectiles.update(this.simMs);   // shots live 800 ms of simulation time (their range stays the same on a slow device)
     if (this.foes) this.foes.tick(now);
     if (this.boss) this.boss.tick(now);
     this.ladderTick();
@@ -593,7 +607,7 @@ export class PulauScene extends Phaser.Scene {
     if (!p.dead && now - this.sentAt >= SEND_MS && net.seat) {
       this.sentAt = now;
       const grounded = b.blocked.down || b.touching.down, k = `${b.center.x.toFixed(1)},${b.bottom.toFixed(1)}`;
-      if (k !== this.lastSent || now - this.idleSent > 1000) { this.lastSent = k; this.idleSent = now; this.sentOnce = true; net.move(b.center.x, b.bottom, b.velocity.x, b.velocity.y, grounded, !!this.climbing, now); }
+      if (k !== this.lastSent || now - this.idleSent > 1000) { this.lastSent = k; this.idleSent = now; this.sentOnce = true; net.move(b.center.x, b.bottom, b.velocity.x, b.velocity.y, grounded, !!this.climbing, this.simMs); }
     }
     if (window.TOUCH_NEAR && now - (this.nearAt || 0) > 150) { this.nearAt = now; this.nearNow = !p.dead && !!this.nearest(); window.TOUCH_NEAR(this.nearNow); this.hud.hint(this.nearNow ? this.nearest() : null); }
     if (this.started && !this.done) this.timeMs += Math.min(dt, 100);
