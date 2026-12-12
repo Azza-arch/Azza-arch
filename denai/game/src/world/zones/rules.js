@@ -41,12 +41,23 @@ export function kstkCheck(T, K) {   // K: the two periods (the Dunia 2 levels us
 // factors ('cf') of a and b.
 // Dunia 4 adds 'eq': stones carry ratios "p:q", and a stone holds if p : q is equivalent to a : b.
 const ratioOf = n => String(n).split(':').map(Number);
+// Dunia 5 adds 'sol': stones carry simple linear equations ("2x+1=7", "x-2=3", "3x=9"); a stone holds if x = r.x makes it true.
+export function eqParse(e) {
+  const m = /^(\d*)x(?:([+-])(\d+))?=(\d+)$/.exec(String(e)); if (!m) return null;
+  return { a: m[1] ? +m[1] : 1, b: m[2] ? (m[2] === '-' ? -m[3] : +m[3]) : 0, c: +m[4] };
+}
+export const eqShow = e => String(e).replace(/-/g, '−').replace(/([+=−])/g, ' $1 ');
 export const stoneOk = (n, r) => {
+  if (r.kind === 'sol') { const q = eqParse(n); return !!q && q.a * r.x + q.b === q.c; }
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'sol') {
+    const q = eqParse(n), lhs = q.a * r.x + q.b, side = `${q.a === 1 ? r.x : `${q.a}(${r.x})`}${q.b ? (q.b > 0 ? ' + ' : ' − ') + Math.abs(q.b) : ''}`;
+    return lhs === q.c ? { ok: true, text: `${side} = ${q.c} ✓` } : { ok: false, text: `${side} = ${lhs}, bukan ${q.c}. Batu tenggelam!` };
+  }
   if (r.kind === 'eq') {
     const [p, q] = ratioOf(n), k = p / r.a;
     return stoneOk(n, r) ? { ok: true, text: `${p} : ${q} = ${r.a} : ${r.b} (× ${k}) ✓` } : { ok: false, text: `${p} : ${q} tidak setara ${r.a} : ${r.b}. Batu tenggelam!` };
@@ -90,10 +101,12 @@ export function tradeCheck(silver, T) {
 
 // Zone 5a: a key with x teeth costs 3x + 2 coins. The lock has 4 pins, so x = 4.
 export const KEY = { perTooth: 3, fee: 2, teeth: 4, max: 20 };
-export const keyPrice = () => KEY.perTooth * KEY.teeth + KEY.fee;
-export function keyCheck(pay) {
-  const p = keyPrice();
-  if (pay < p) return { ok: false, text: `${pay} syiling tak cukup. 3(4) + 2 = ?` };
-  if (pay > p) return { ok: true, text: `3(4) + 2 = ${p}. Baki ${pay - p} syiling dipulangkan.` };
-  return { ok: true, best: true, text: `3(4) + 2 = ${p} syiling. Pintu terbuka!` };
+export const keyPrice = (K = KEY) => K.perTooth * K.teeth + K.fee;
+export const keyExpr = (K = KEY) => `${K.perTooth}x + ${K.fee}`;
+export function keyCheck(pay, K) {   // K: the price ax + b and the teeth (the Dunia 5 levels use their own; they also set exact)
+  if (!K || !K.perTooth) K = KEY;
+  const p = keyPrice(K), sub = `${K.perTooth}(${K.teeth}) + ${K.fee}`;
+  if (pay < p) return { ok: false, text: `${pay} syiling tak cukup. ${sub} = ?` };
+  if (pay > p) return K.exact ? { ok: false, text: `${pay} syiling terlebih. ${sub} = ?` } : { ok: true, text: `${sub} = ${p}. Baki ${pay - p} syiling dipulangkan.` };
+  return { ok: true, best: true, text: `${sub} = ${p} syiling. Pintu terbuka!` };
 }
