@@ -12,8 +12,9 @@ import { Sign } from '../world/zones/mechanics.js';
 import { credit } from '../learn/shop.js';
 import { geometry, endTop, T, Y, G, WATER, BOTTOM, BODY, LAUNCH, LIGHT, REACH, HUB, nextOf, doorOpen, stars as starsFor } from './pulau/world.js';
 import * as Prog from './pulau/progress.js';
-import { Hud, EMOTES } from './pulau-hud.js';
+import { Hud, EMOTES, FIVE } from './pulau-hud.js';
 import { net } from './net.js';
+import { runDemo, DEMOS } from './pulau/demo.js';
 
 const SEND_MS = 1000 / 15, ZOOM = 0.82;   // wider than solo play: both players should usually be on screen
 const COLORS = ['blue', 'red', 'yellow', 'green'];
@@ -26,7 +27,7 @@ export class PulauScene extends Phaser.Scene {
   init(data) { this.levelId = (data && data.level) || HUB; this.startState = data && data.state; }
 
   create() {
-    const geo = this.geo = geometry(this.levelId); this.dark = null; this.lightImg = null; this.sentOnce = false; this.tmPrev = false; this.crate = null; this.exitSpr = null; this.onLadder = false; this.climbing = false; this.nearAt = 0; this.progSavedAt = 0; this.pushToldAt = 0; this.startedAt = 0;
+    const geo = this.geo = geometry(this.levelId); this.dark = null; this.lightImg = null; this.sentOnce = false; this.tmPrev = false; this.crate = null; this.exitSpr = null; this.seen = {}; this.demo = null; this.demoTried = false; this.fiveAt = 0; this.fiveGot = 0; this.onLadder = false; this.climbing = false; this.nearAt = 0; this.progSavedAt = 0; this.pushToldAt = 0; this.startedAt = 0;
     this.isHub = this.levelId === HUB; this.done = false; this.started = false; this.leaving = false; this.menuOpen = false;
     this.cfg = { deathY: BOTTOM - 40 }; this.targets = []; this.projectiles = { shoot() {} }; this.frozen = false;
     this.world = null; this.partner = null; this.sentAt = 0; this.lastSent = ''; this.idleSent = 0; this.claimAt = {}; this.pushAt = 0; this.timeMs = 0;
@@ -222,6 +223,10 @@ export class PulauScene extends Phaser.Scene {
     const hz = this.head = this.add.zone(-500, -500, 52, 12); ph.add.existing(hz); hz.body.setAllowGravity(false).setImmovable(true);
     hz.body.checkCollision.down = false; hz.body.checkCollision.left = false; hz.body.checkCollision.right = false;
     ph.add.collider(p.zone, hz, null, () => !!this.partner && !this.partner.gone && p.b.velocity.y >= -20 && p.b.bottom <= hz.body.top + 12);
+    // and the rest of the partner's body is solid too (Pico Park style): bump into each other, push each other along.
+    // Only a light overlap is separated, so two players who end up inside each other (a respawn) simply walk apart.
+    const sz = this.side = this.add.zone(-500, -500, 36, BODY.h - 18); ph.add.existing(sz); sz.body.setAllowGravity(false).setImmovable(true); sz.body.checkCollision.up = false;
+    ph.add.collider(p.zone, sz, null, () => { const q = this.partner; return !!q && !q.gone && q.here !== false && q.connected !== false && !q.climbing && !this.climbing && !p.dead && !this.pushingPartner && Math.abs(p.b.center.x - q.x) > 22; });
   }
 
   // ── darkness (Gua Gelap): only light circles show the cave; crystals stand only in the lantern's light ──
@@ -240,7 +245,7 @@ export class PulauScene extends Phaser.Scene {
   }
   drawDark(lights) {
     const v = this.cameras.main.worldView, rt = this.dark; rt.setPosition(v.x - 32, v.y - 32);
-    rt.clear(); rt.fill(0x05070d, 0.88);
+    rt.clear(); rt.fill(0x05070d, 0.94);
     for (const l of lights) { this.lightImg.setScale(l.r * 2 / 256).setPosition(l.x - rt.x, l.y - rt.y); rt.erase(this.lightImg); }
   }
 
@@ -282,6 +287,9 @@ export class PulauScene extends Phaser.Scene {
     if (this.crate && w.crate !== null && w.crate !== undefined) this.moveCrate(w.crate, quiet);
     this.relicObjs.forEach(o => { if (w.relics[o.r.id] && !o.got) this.takeRelic(o, w.relics[o.r.id], true); });
     this.hud && this.hud.relics(w.relicTotal || 0, this.geo.relics.length);
+    if (w.gates && Object.values(w.gates).some(Boolean)) Object.keys(w.gates).forEach((k) => { if (w.gates[k]) this.seen[k] = true; });
+    if (this.seesawObjs.some((o) => o.tilt !== o.ss.tilt)) this.seen.flip = true;
+    if (this.geo.crate && w.crate !== null && w.crate !== undefined && w.crate !== this.geo.crate.x) this.seen.crate = true;
     if (w.completed && !this.done && prev) this.finish();
   }
   gateOfGroup(gid) { const gt = this.geo.gates.find(g => g.group === gid); return gt ? gt.id : null; }
@@ -318,7 +326,7 @@ export class PulauScene extends Phaser.Scene {
     if (m.snap || Math.hypot(q.tx - q.x, q.ty - q.y) > 360) { q.x = q.tx; q.y = q.ty; }
   }
   drawPartner(now, dt) {
-    const q = this.partner; if (!q) { this.head.body.reset(-500, -500); return; }
+    const q = this.partner; if (!q) { this.head.body.reset(-500, -500); this.side.body.reset(-500, -500); return; }
     const k = 1 - Math.pow(0.0001, Math.min(dt, 50) / 1000 * 3), x0 = q.x; q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.dx = q.x - x0;
     if (Math.abs(q.vx) > 20) q.face = Math.sign(q.vx);
     const f = q.climbing ? (Math.floor(now / 160) % 2 ? 'climb_a' : 'climb_b') : !q.grounded ? 'jump' : Math.abs(q.vx) > 30 ? (Math.floor(now / 130) % 2 ? 'walk_b' : 'walk_a') : 'idle';
@@ -328,7 +336,9 @@ export class PulauScene extends Phaser.Scene {
     // riding on the partner's head: move with them
     const b = this.player.b, onHead = vis && b.touching.down && Math.abs(b.bottom - (q.y - BODY.h)) < 8 && Math.abs(b.center.x - q.x) < 40;
     if (onHead && Math.abs(q.dx) < 40) this.player.zone.x += q.dx;
-    if (vis) this.head.body.reset(q.x, q.y - BODY.h + 6); else this.head.body.reset(-500, -500);
+    const mdx = b.center.x - q.x;   // pushed: the partner walks into my body (their page lets them, see pushTick)
+    if (vis && !onHead && !this.player.dead && Math.abs(mdx) < 38 && Math.abs(b.bottom - q.y) < 30 && q.dx && Math.sign(q.dx) === Math.sign(mdx || 1) && Math.abs(q.dx) < 20) this.player.zone.x += q.dx;
+    if (vis) { this.head.body.reset(q.x, q.y - BODY.h + 6); this.side.body.reset(q.x, q.y - (BODY.h - 18) / 2); } else { this.head.body.reset(-500, -500); this.side.body.reset(-500, -500); }
   }
 
   // ── what the player can use (Aksi) ──
@@ -343,12 +353,14 @@ export class PulauScene extends Phaser.Scene {
       for (const o of this.postObjs) if (near(o.po) && ((L.by === net.seat && !L.post) || (!L.by && L.post === o.po.id))) return { kind: 'post', id: o.po.id };
       for (const o of this.winchObjs) if (near(o.w) && !L.by && L.post === o.w.from) return { kind: 'winch', id: o.w.id };
     }
+    const q = this.partner; if (q && !q.gone && q.here !== false && Math.abs(q.x - x) < 90 && Math.abs(q.y - y) < 40) return { kind: 'five' };
     return null;
   }
   aksi() {
     if (this.done) { this.hud.skip(); return; }
     if (this.menuOpen || this.hud.busy || this.player.dead) return;
     const n = this.nearest(); if (!n) { this.hud.toast('Tiada apa untuk diguna di sini'); return; }
+    if (n.kind === 'five') { this.highFive(true); return; }
     if (n.kind === 'door') {
       if (!doorOpen(n.d.n, this.unlocked)) { this.hud.toast(`Pintu ${n.d.n} terkunci: siapkan tahap ${n.d.n - 1} dulu`); return; }
       const q = this.partner, there = q && !q.gone && Math.abs(q.x - n.d.x) < 52 && Math.abs(q.y - n.d.y) < 24;
@@ -357,6 +369,19 @@ export class PulauScene extends Phaser.Scene {
     }
     net.action({ t: 'ACT', id: n.id });
     if (n.kind === 'lever') { const o = this.leverObjs.find(q => q.lv.id === n.id); o.spr.setFrame('lever_right'); this.sfx('select', 0.5); }
+  }
+  // High five: Aksi next to the partner. Both pressing within 1.5 s is a "Geng!" combo with a bigger burst.
+  highFive(mine) {
+    const now = this.time.now, q = this.partner, b = this.player.b; if (!q) return;
+    if (mine) { if (now - this.fiveAt < 700) return; this.fiveAt = now; net.emote(FIVE); if (b.blocked.down || b.touching.down) b.setVelocityY(-420); }
+    else this.fiveGot = now;
+    const combo = Math.abs(this.fiveAt - this.fiveGot) < 1500 && this.fiveAt && this.fiveGot;
+    const x = (b.center.x + q.x) / 2, y = Math.min(b.top, q.y - BODY.h) - 10;
+    this.fx.stars.explode(combo ? 28 : 10, x, y); if (combo) this.fx.ring.emitParticleAt(x, y);
+    this.sfx(combo ? 'magic' : 'coin', 0.6);
+    const t = this.add.text(x, y - 10, combo ? 'Geng berdua!' : '✋', { fontFamily: '"Baloo 2", system-ui, sans-serif', fontSize: combo ? '34px' : '40px', fontStyle: '800', color: '#FFCF3F', stroke: '#233B2C', strokeThickness: 6, resolution: 2 }).setOrigin(0.5, 1).setDepth(27);
+    this.tweens.add({ targets: t, y: t.y - 50, alpha: { from: 1, to: 0 }, scale: { from: 0.6, to: 1.2 }, duration: RM() ? 10 : 900, onComplete: () => t.destroy() });
+    if (combo) { this.fiveAt = 0; this.fiveGot = 0; } else if (!mine) this.hud.toast('Rakan high five! Tekan AKSI dekat rakan untuk balas ✋');
   }
   emote(i) { if (!EMOTES[i]) return; net.emote(i); this.bubble(this.player.b.center.x, this.player.b.top, EMOTES[i].text, true); }
   bubble(x, y, text, mine) {
@@ -399,7 +424,7 @@ export class PulauScene extends Phaser.Scene {
       case 'ACTED': this.acted(m); break;
       case 'CRATE': if (this.crate) this.moveCrate(m.x); break;
       case 'COIN_TAKEN': { const o = this.relicObjs.find(q => q.r.id === m.id); o && this.takeRelic(o, m.seat, false); this.hud.relics(m.total, this.geo.relics.length); break; }
-      case 'EMOTE': if (this.partner && EMOTES[m.e]) { this.bubble(this.partner.x, this.partner.y - BODY.h, EMOTES[m.e].text, false); this.sfx('select', 0.5); this.hud.toast('Rakan: ' + EMOTES[m.e].text); } break;
+      case 'EMOTE': if (m.e === FIVE) { this.highFive(false); break; } if (this.partner && EMOTES[m.e]) { this.bubble(this.partner.x, this.partner.y - BODY.h, EMOTES[m.e].text, false); this.sfx('select', 0.5); this.hud.toast('Rakan: ' + EMOTES[m.e].text); } break;
       case 'PING': this.ping(m.x, m.y, false); break;
       case 'VOTE': if (m.seat !== net.seat) { this.votes[m.seat] = m.level; this.hud.vote(m.level); } break;
       case 'GO': this.go(m.level); break;
@@ -517,6 +542,9 @@ export class PulauScene extends Phaser.Scene {
     // relics: ask the server when touching one
     if (!p.dead) for (const o of this.relicObjs) if (!o.got && Math.abs(b.center.x - o.r.x) < REACH.relicX - 8 && Math.abs(b.center.y - o.r.y) < REACH.relicY - 8 && now > (this.claimAt[o.r.id] || 0)) { this.claimAt[o.r.id] = now + 400; net.action({ t: 'CLAIM_COIN', id: o.r.id }); }
     this.pushTick(now);
+    // the ghost demo starts when a player comes near the place it shows
+    if (!this.isHub && this.started && !this.done && !this.demoTried && !this.hud.busy && !RM() && DEMOS[this.levelId] && Math.abs(b.center.x - DEMOS[this.levelId].start.a[0] * T) < 640) { this.demoTried = true; this.demo = runDemo(this, this.levelId); }
+    if (this.demo && this.demo.active) { if (this.world && this.demo.done(this.world, this.seen)) this.demo.stop(); else this.demo.tick(now); }
     this.lightTick(now);
     this.leverTick(now);
     // tell the server where we are
@@ -543,6 +571,11 @@ export class PulauScene extends Phaser.Scene {
     else if (this.onLadder && !ground) { b.velocity.y = 0; this.climbing = true; }
   }
   pushTick(now) {
+    const q = this.partner, P = this.player, pb = P.b; this.pushingPartner = false;
+    if (q && !q.gone && q.here !== false && !P.dead) {
+      const I = P.input(), dir = (I.right ? 1 : 0) - (I.left ? 1 : 0), dx = q.x - pb.center.x;
+      if (dir && Math.sign(dx) === dir && Math.abs(dx) < 44 && Math.abs(pb.bottom - q.y) < 30) { this.pushingPartner = true; pb.velocity.x = dir * Math.min(Math.abs(pb.velocity.x), 110); }
+    }
     const c = this.crate; if (!c || this.player.dead) return;
     const b = this.player.b, g = this.geo.crate, I = this.player.input(), ground = b.blocked.down || b.touching.down;
     const vert = b.bottom > g.y - g.h + 4 && b.top < g.y;
@@ -577,7 +610,8 @@ export class PulauScene extends Phaser.Scene {
     if (this.dark) {
       const lights = [{ x: this.player.b.center.x, y: this.player.b.center.y, r: LIGHT.self }];
       if (this.partner && !this.partner.gone) lights.push({ x: this.partner.x, y: this.partner.y - 40, r: LIGHT.self });
-      if (lx !== null) lights.push({ x: lx, y: ly, r: r + 40 });
+      if (lx !== null) lights.push({ x: lx, y: ly, r: r === LIGHT.held ? 300 : r + 30 });   // drawn smaller than the light's reach: the cave stays dark, lit crystals glow on their own
+      this.crystalObjs.forEach(o => { if (o.lit) lights.push({ x: o.c.x + T / 2, y: o.c.y + T / 2, r: 64 }); });
       this.relicObjs.forEach(o => { if (!o.got) lights.push({ x: o.r.x, y: o.r.y, r: 46 }); });
       this.geo.exit && lights.push({ x: this.geo.exit.x, y: this.geo.exit.y - 80, r: 90 });
       this.drawDark(lights);

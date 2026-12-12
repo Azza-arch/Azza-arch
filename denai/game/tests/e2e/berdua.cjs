@@ -54,6 +54,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   ok('each sees the partner in their Kedai character', a1.partner && a1.partner.look === 'pink' && b1.partner && b1.partner.look === 'purple', `${a1.partner && a1.partner.look}/${b1.partner && b1.partner.look}`);
   await A.screenshot({ path: path.join(OUT, '02-pulau-A.png') });
 
+  await place(2, 1500, 640); await sleep(800);
   await A.keyboard.down('d'); await sleep(900); await A.keyboard.up('d'); await sleep(700);
   const a2 = await view(A), b2 = await view(B);
   ok('movement is shared', Math.abs(b2.partner.x - a2.x) < 24 && a2.x > a1.x + 60, `A ${a2.x.toFixed(0)} seen by B at ${b2.partner.x.toFixed(0)}`);
@@ -72,6 +73,23 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   await A.screenshot({ path: path.join(OUT, '03-p1-kad.png') });
   await closeCard(A); await closeCard(B); await sleep(300);
 
+  // the ghost demo shows how, right where it is needed
+  await place(1, 19 * 64, 640); await place(2, 18 * 64, 640); await sleep(2400);
+  ok('a ghost demo ("Cuba begini!") plays where the new skill is needed', await A.evaluate(() => !!window.__pulau.demo && window.__pulau.demo.active));
+  await A.screenshot({ path: path.join(OUT, '03b-p1-demo.png') });
+  // bodies are solid: walking into the partner pushes them
+  await place(1, 560, 640); await place(2, 760, 640); await sleep(900);
+  const bx0 = (await view(B)).x;
+  await A.keyboard.down('d'); await sleep(1600); await A.keyboard.up('d'); await sleep(700);
+  const ab = await view(A), bb = await view(B);
+  ok('players cannot walk through each other: walking into the partner pushes them', ab.x < bb.x - 24 && bb.x > bx0 + 30, `A ${ab.x.toFixed(0)}, B ${bx0.toFixed(0)} → ${bb.x.toFixed(0)}`);
+  // high five: Aksi next to the partner; both = "Geng berdua!"
+  await place(1, 600, 640); await place(2, 664, 640); await sleep(900);
+  await A.keyboard.press('e'); await sleep(350);
+  ok('a high five reaches the partner', /high five/i.test((await view(B)).toast), (await view(B)).toast);
+  await B.keyboard.press('e'); await sleep(250);
+  ok('both high fives make a combo', await B.evaluate(() => window.__pulau.children.list.some(o => o.text === 'Geng berdua!')));
+  await B.screenshot({ path: path.join(OUT, '03c-p1-highfive.png') });
   // plates and gates
   const p1 = await geo(A, 'p1'), pa1 = p1.plates.find(p => p.id === 'a1');
   await place(1, pa1.x, pa1.y); await sleep(1200);
@@ -81,6 +99,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   await A.screenshot({ path: path.join(OUT, '04-p1-suis.png') });
   await place(1, pa1.x - 300, pa1.y); await sleep(1200);
   ok('stepping off closes it again', !(await view(B)).gates.g1);
+  ok('the demo goes away once the players have done it', await A.evaluate(() => !window.__pulau.demo.active));
 
   // relic shared
   const r = p1.relics[0]; await place(2, r.x, r.y + 40); await sleep(900);

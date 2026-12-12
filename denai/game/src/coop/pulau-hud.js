@@ -7,6 +7,7 @@ import { net } from './net.js';
 import { results as resultsCard } from '../ui/results-dialog.js';
 import { mount, S } from '../ui/dom.js';
 
+export const FIVE = 5;   // EMOTE id of a high five (not in the phrase menu)
 export const EMOTES = [{ text: 'Sini!' }, { text: 'Tunggu' }, { text: 'Jom!' }, { text: 'Tolong!' }, { text: 'Bagus!' }];
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -16,7 +17,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const btn = (text, onclick, cls = 'btn btn--primary btn--block', act = null) => el('button', { class: cls, type: 'button', 'data-act': act, onclick: (e) => { e.stopPropagation(); onclick(); } }, text);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const ACT_NAME = { door: 'Masuk pintu', lever: 'Tarik tuas', anchor: 'Turunkan', post: 'Tanglung', winch: 'Tarik tali' };
+const ACT_NAME = { five: 'High five ✋', door: 'Masuk pintu', lever: 'Tarik tuas', anchor: 'Turunkan', post: 'Tanglung', winch: 'Tarik tali' };
 
 export class Hud {
   constructor(s) {

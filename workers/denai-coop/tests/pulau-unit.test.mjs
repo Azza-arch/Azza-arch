@@ -35,9 +35,9 @@ test('rules adapter: isComplete takes the room\'s [seat1, seat2] list', () => {
 });
 
 test('protocol: the new messages parse, bad values are refused', () => {
-  const good = [{ t: 'ARRIVE', level: 'p1' }, { t: 'EMOTE', e: 4 }, { t: 'PING_AT', x: 10, y: -20 }, { t: 'ACT', id: 'l1' }, { t: 'PUSH', d: -1 }, { t: 'RESPAWN', home: true }];
+  const good = [{ t: 'ARRIVE', level: 'p1' }, { t: 'EMOTE', e: 4 }, { t: 'EMOTE', e: 5 }, { t: 'PING_AT', x: 10, y: -20 }, { t: 'ACT', id: 'l1' }, { t: 'PUSH', d: -1 }, { t: 'RESPAWN', home: true }];
   for (const m of good) assert.equal(parseClientMessage(JSON.stringify(m)).ok, true, JSON.stringify(m));
-  for (const m of [{ t: 'EMOTE', e: 5 }, { t: 'EMOTE', e: 'hai' }, { t: 'PUSH', d: 2 }, { t: 'PING_AT', x: 'a', y: 1 }]) assert.equal(parseClientMessage(JSON.stringify(m)).ok, false, JSON.stringify(m));
+  for (const m of [{ t: 'EMOTE', e: 6 }, { t: 'EMOTE', e: 'hai' }, { t: 'PUSH', d: 2 }, { t: 'PING_AT', x: 'a', y: 1 }]) assert.equal(parseClientMessage(JSON.stringify(m)).ok, false, JSON.stringify(m));
 });
 
 // the page's own jump (runtime/player.js), sampled at the page's 15 Hz send rate

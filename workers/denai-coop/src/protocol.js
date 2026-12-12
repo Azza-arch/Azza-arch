@@ -43,7 +43,7 @@ const SCHEMA = {   // allowed keys and their checks; anything else in a message 
   CLAIM_SECRET: { id: isId },
   MACHINE_RUN: { station: isId, machine: isId, x: isLever },      // M3B (1-2): run Machine G/F; x only on the machine that runs first
   ARRIVE: { level: isLevel },                                     // Ekspedisi Berdua: this page has loaded the room's new level
-  EMOTE: { e: (v) => Number.isSafeInteger(v) && v >= 0 && v < 5 }, // one of five fixed phrases (no free chat: children)
+  EMOTE: { e: (v) => Number.isSafeInteger(v) && v >= 0 && v < 6 }, // one of five fixed phrases (no free chat: children), 5 = high five
   PING_AT: { x: isNum, y: isNum },                                // a marker on the map for the partner
   ACT: { id: isId },                                              // Aksi: a lever, a rope, a lantern post or a winch
   PUSH: { d: (v) => v === 1 || v === -1 },                        // pushing the big crate this way

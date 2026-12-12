@@ -146,10 +146,18 @@ Zon 1 berdua yang lama (tuas integer) **dibuang dari menu** bila Tahap 1–3 sia
 - **Ganjaran di Pulau:** patung emas pasukan bersama jumlah bintang, di sebelah pintu 6.
 - Ketik / Enter / Space untuk langkau. Dengan "kurangkan gerakan", terus ke kad.
 
+**Penambah seronok (pakej B, selepas analisis "seronok ke tak"):**
+- **Badan pejal, gaya Pico Park:** pemain tak boleh menembusi rakan. Berjalan ke arah rakan akan menolak dia perlahan-lahan. Berdiri atas kepala kekal seperti dahulu.
+- **High five:** tekan AKSI dekat rakan. Kalau dua-dua tekan dalam 1.5 saat, keluar "Geng berdua!" dengan letupan bintang besar (EMOTE 5, perlu deploy pelayan).
+- **Demo hantu "Cuba begini!":**
+  - dua watak lutsinar menunjukkan cara kerjasama baru setiap tahap, di tempat ia diperlukan (`src/coop/pulau/demo.js`);
+  - ia bermula bila pemain mendekat, dan hilang sendiri bila pemain berjaya buat.
+- **Gua Gelap lebih gelap:** bulatan cahaya tanglung yang dilukis lebih kecil, tetapi jangkauan untuk kristal tidak berubah. Kristal yang menyala bercahaya sendiri.
+
 **Ujian:**
 - `tests/unit/pulau.test.mjs` (19 ujian peraturan dan rekod).
 - `workers/denai-coop/tests/pulau-unit.test.mjs` (5 ujian: tahap bilik, pintu, protokol, had gerakan dengan lonjakan).
-- `tests/e2e/berdua.cjs`: dua pelayar dari Pulau sampai tamat Tahap 6, dengan tangkapan skrin setiap tahap, penamat, kad Tahap 6 dan patung (47 semakan).
+- `tests/e2e/berdua.cjs`: dua pelayar dari Pulau sampai tamat Tahap 6, dengan tangkapan skrin setiap tahap, penamat, kad Tahap 6 dan patung (52 semakan).
 
 Zon 1 berdua yang lama (tuas integer) tidak lagi di menu. Kodnya di pelayan dikekalkan, tetapi `z1-coop` dibuang daripada `ENABLED_LEVELS`.
 
