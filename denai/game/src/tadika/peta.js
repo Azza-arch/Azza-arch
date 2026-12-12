@@ -78,8 +78,13 @@ export function mapScreen(games) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'ttrack'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', path.scrollWidth); svg.setAttribute('height', path.scrollHeight);
     const line = (p, cls) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); l.setAttribute('points', p.map(q => q.join(',')).join(' ')); l.setAttribute('class', cls); svg.append(l); };
-    line(pts, 'ttrack__all'); if (lastDone) line(pts.slice(0, Math.min(pts.length, lastDone + 1)), 'ttrack__done');
-    path.querySelectorAll('.ttrack, .walker').forEach(e => e.remove());
+    // B11: one line per row (two rows on an upright phone): no diagonal across the map; an arrow at the end of a row says
+    // the path carries on at the start of the next one, like reading
+    const rows = []; lis.forEach((li, i) => { const r = rows[rows.length - 1]; if (r && Math.abs(lis[r[0]].offsetTop - li.offsetTop) < 4) r.push(i); else rows.push([i]); });
+    rows.forEach(r => { line(r.map(i => pts[i]), 'ttrack__all'); const d = r.filter(i => i + 1 <= lastDone || i === lastDone); if (lastDone && d.length > 1) line(d.map(i => pts[i]), 'ttrack__done'); });
+    path.querySelectorAll('.ttrack, .walker, .tpath__wrap').forEach(e => e.remove());
+    rows.slice(0, -1).forEach(r => { const li = lis[r[r.length - 1]], a = el('div', { class: 'tpath__wrap', 'aria-hidden': 'true', style: `left:${li.offsetLeft + li.offsetWidth - 6}px;top:${li.offsetTop + li.offsetHeight - 4}px` });
+      a.innerHTML = '<svg viewBox="0 0 34 34"><path d="M8 4c14 0 20 6 20 14S22 30 10 30" fill="none" stroke="#c9a86a" stroke-width="4" stroke-linecap="round"/><path d="M14 24l-6 6 6 5" fill="none" stroke="#c9a86a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; path.append(a); });
     path.prepend(svg);
     const w = el('div', { class: 'walker', 'aria-hidden': 'true' }, img(EN + 'frog_idle.png'));
     const put = li => { w.style.left = (li.offsetLeft + li.offsetWidth / 2) + 'px'; w.style.top = (li.offsetTop - li.offsetHeight * 0.56) + 'px'; };   // stands on top of the node, never over its number

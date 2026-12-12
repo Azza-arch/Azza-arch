@@ -24,7 +24,7 @@ try { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice);
 let caption = null;
 export const setCaption = c => { caption = c; return c; };
 export function say(text, cut = true) {
-  if (caption) caption.textContent = text;
+  if (caption) { caption.textContent = text; caption.classList.remove('is-dup'); }
   try {
     if (!('speechSynthesis' in window)) return;
     if (cut) speechSynthesis.cancel();
@@ -32,6 +32,8 @@ export function say(text, cut = true) {
     speechSynthesis.speak(u);
   } catch (e) { /* speech is a bonus; the caption carries the words */ }
 }
+// the answer box shows the question itself: the caption keeps its place but does not repeat it (B7)
+export const captionDup = () => { if (caption) caption.classList.add('is-dup'); };
 export const hush = () => { try { speechSynthesis.cancel(); } catch (e) { /* none */ } };
 
 // ---------- timers that die with the screen ----------

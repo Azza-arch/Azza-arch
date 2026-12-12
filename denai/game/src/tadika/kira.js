@@ -1,7 +1,7 @@
 // K2 "Ketik dan Kira" (prototype only): tap each ladybug to count it (each gets its number), then choose how many.
 // Ported from the zip's Taman Nombor (kids_games.js kira) onto the Kenney stage: the ladybugs stand on the meadow and on
 // floating grass ledges, like a platformer level. A wrong answer brings the ladybugs back to count again.
-import { el, img, say, later, EN, TI, shell, finishCard, topBottom, PRAISE, idle } from './common.js';
+import { el, img, say, later, EN, TI, shell, finishCard, topBottom, PRAISE, idle, captionDup } from './common.js';
 import { ROUNDS, kiraRound } from './taman-logic.js';
 import { WORDS } from './katak-logic.js';
 import { meadow } from './lebah.js';
@@ -58,7 +58,7 @@ export function kira(goHub, tahap = null) {
     function ask() {
       const box = el('div', { class: 'ask ask--dock', role: 'group', 'aria-label': 'Berapa kepik?', 'data-ask': '1' }, el('p', { text: 'Berapa kepik?' }), el('div', {}, q.options.map(v =>
         el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v, box) }, String(v)))));
-      S.stage.append(box); S.setRepeat('Berapa kepik?'); say('Berapa kepik?'); box.querySelector('button').focus({ preventScroll: true });
+      S.stage.append(box); S.setRepeat('Berapa kepik?'); say('Berapa kepik?'); captionDup(); box.querySelector('button').focus({ preventScroll: true });
     }
     function pick(btn, v, box) {
       if (phase !== 'ask') return;

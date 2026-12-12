@@ -7,7 +7,7 @@ import { LEVELS, ROUNDS, WORDS, makeRound, tapFly } from './katak-logic.js';
 
 let goHub = () => {};
 export const setHub = fn => { goHub = fn; };
-import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI, idle } from './common.js';
+import { app, el, img, ICON, iconBtn, say, hush, setCaption, later, clearTimers, RM, EN, TI, idle, captionDup } from './common.js';
 import { kidsLoad, kidsUpdate } from './kids-save.js';
 import { frame } from './lebah.js';
 
@@ -24,6 +24,7 @@ function scenery(root, compare) {
 }
 
 // ---------- level menu ----------
+const SYM = ['1 – 5', '6 – 10', '3 < 5', '2 + 3', '5 − 2'];   // B9: a child reads numbers and signs before words
 export function menu() {
   clearTimers(); hush(); setCaption(null);
   const root = el('section', { class: 'scene', 'data-screen': 'katak-menu' });
@@ -31,7 +32,7 @@ export function menu() {
   root.append(el('div', { class: 'menu-body' },
     el('h1', { text: 'Katak makan lalat' }),
     el('div', { class: 'levels' }, LEVELS.map(L => el('button', { class: 'level' + (L.id > 1 ? ' is-locked' : ''), type: 'button', 'data-level': L.id, 'aria-label': `Tahap ${L.id}: ${L.title}`, onclick: e => tryLevel(e.currentTarget, L.id) },
-      img(L.kind === 'compare' ? EN + 'frog_idle.png' : EN + 'fly_a.png'), el('b', { text: String(L.id) }), el('span', { text: L.title }))))));
+      img(L.kind === 'compare' ? EN + 'frog_idle.png' : EN + 'fly_a.png'), el('b', { text: String(L.id) }), el('em', { class: 'level__sym', 'aria-hidden': 'true', text: SYM[L.id - 1] }), el('span', { text: L.title }))))));
   // levels open in order, like the map: Tambah and Tolak only once counting is done. A locked level wiggles and says why.
   const tryLevel = (b, id) => { if (!b.classList.contains('is-locked')) return play(id); b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Siapkan tahap ${WORDS[id - 1]} dulu.`); };
   root.append(el('header', { class: 'top' }, iconBtn('', 'hub', 'Kembali ke Taman Nombor', ICON.back, () => goHub())));
@@ -118,9 +119,9 @@ function feedRound(stage, q, root, done, setRepeat) {
 
   function tap(b) {
     if (b.dataset.taken) return;   // a fly already on its way to the tray cannot be counted twice (fast double taps)
-    if (over) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); return; }   // full: the fly just wiggles, no penalty
+    if (over) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); frog.classList.remove('is-full'); void frog.offsetWidth; frog.classList.add('is-full'); return; }   // full: the fly just wiggles, no penalty
     const t = tapFly(q, eaten);
-    if (!t.eat) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); return; }
+    if (!t.eat) { b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake'); say(`Katak sudah kenyang. Dia mahu ${WORDS[q.target]} sahaja.`); frog.classList.remove('is-full'); void frog.offsetWidth; frog.classList.add('is-full'); return; }
     eaten = t.eaten; root.dataset.eaten = String(eaten); b.dataset.taken = '1'; b.disabled = true;
     const slot = slots[t.inTray - 1];
     lick(frog, b);
@@ -152,9 +153,11 @@ function freeCells(box, cols, rows, avoid) {
 
 function askNumber(stage, q, root, frog, frogImg, done, setRepeat) {
   const hint = q.kind === 'add' ? 'Kira semua lalat dalam perut katak.' : 'Kira lalat yang masih terbang.';
+  const sign = stage.querySelector('.sign');   // B8: the sign now shows the sum the child just made, with the symbol
+  if (sign) { sign.classList.add('sign--sum'); sign.querySelector('b').textContent = q.kind === 'add' ? `${q.pre} + ${q.target}` : `${q.flies} − ${q.target}`; sign.querySelector('i').replaceChildren(); }
   const box = el('div', { class: 'ask', role: 'group', 'aria-label': q.ask, 'data-ask': '1' }, el('p', { text: q.ask }), el('div', {}, q.options.map(v =>
     el('button', { class: 'choice', type: 'button', 'data-choice': v, 'aria-label': String(v), onclick: e => pick(e.currentTarget, v) }, String(v)))));
-  stage.append(box); setRepeat(q.ask); say(q.ask); box.querySelector('button').focus({ preventScroll: true });
+  stage.append(box); setRepeat(q.ask); say(q.ask); captionDup(); box.querySelector('button').focus({ preventScroll: true });
   idle(() => (solved ? {} : { at: null, line: q.ask + ' ' + (q.kind === 'add' ? 'Kira lalat dalam perut katak.' : 'Kira lalat yang masih terbang.') }));
   let solved = false;
   function pick(btn, v) {

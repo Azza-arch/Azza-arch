@@ -33,13 +33,13 @@ Rujukan: Hirsh-Pasek et al. (2015) *Putting Education in "Educational" Apps*, ia
 4. ✅ **Kepik tidak lagi 1 ekor** dalam main bebas (sekurang-kurangnya 2).
 5. ✅ **Tahap 7 = "Cari 1 hingga 7"** (4 lebah).
 
-### Keutamaan sederhana
-6. **Kapsyen terlalu kecil** (lebih kurang 14px) dan diletakkan dalam bar atas yang panjang. Ibu bapa yang membaca bersama perlukan teks sekurang-kurangnya 18px. Di landskap, kapsyen boleh dipendekkan.
-7. **"Berapa kepik?" muncul dua kali** (dalam kapsyen dan dalam kotak jawapan). Cukup satu kali, dalam kotak jawapan.
-8. **Tambah: papan tanda tunjuk 4 (yang perlu diketik)** tetapi soalan akhir ialah "semuanya" (6). Cadangan: papan tanda tunjuk "2 + 4" semasa soalan akhir, supaya simbol tambah diperkenalkan.
-9. **Menu Katak (main bebas):** ikon tahap 3 berbeza (katak, sedangkan yang lain lalat), dan label seperti "Kira 6 hingga 10" ialah teks kecil yang budak tak boleh baca. Cadangan: tunjuk bilangan lalat sebagai titik (●●●) atau gambar sahaja.
-10. **Potret:** butang Main bebas tiada nama (ikon sahaja). Ini OK untuk budak, tetapi tambah `title`/suara bila diketik dan ditahan.
-11. **Garisan 5→6 di potret** melintang secara pepenjuru. Ini boleh diterima (macam membaca baris baru), tetapi lebih kemas jika diganti dengan anak panah kecil "⤶" di hujung baris.
+### Keutamaan sederhana: ✅ SIAP (13 Dis 2026)
+6. ✅ **Kapsyen lebih besar:** 18–24px (dulu 15px).
+7. ✅ **"Berapa kepik?" tidak lagi muncul dua kali.** Bila kotak jawapan muncul, kapsyen di atas disembunyikan (ruangnya kekal, jadi susun atur tidak melompat), dan ia muncul semula bila ada petunjuk baharu.
+8. ✅ **Papan tanda menunjukkan ayat matematik** semasa soalan akhir: "3 + 2" (tambah) dan "6 − 2" (tolak).
+9. ✅ **Menu Katak** menunjukkan simbol yang budak boleh baca (1 – 5, 6 – 10, 3 < 5, 2 + 3, 5 − 2). Perkataan dikekalkan, lebih kecil, untuk ibu bapa.
+10. ✅ **Potret:** butang Main bebas kini ada nama kecil di bawah gambar.
+11. ✅ **Peta di potret:** tiada lagi garisan pepenjuru 5→6. Setiap baris ada garisan sendiri, dan ada anak panah melengkung di hujung baris pertama.
 
 ### Peraturan permainan (game rules) yang disemak
 - ✅ Tiada perkataan "salah". Jawapan yang salah hanya digoyang dan diberi petunjuk suara.
@@ -47,7 +47,7 @@ Rujukan: Hirsh-Pasek et al. (2015) *Putting Education in "Educational" Apps*, ia
 - ✅ Had harian lembut 15 minit, dan ibu bapa tekan-tahan untuk tambah 5 minit.
 - ✅ Pelekat hanya bertambah (tiada streak yang boleh hilang).
 - ⚠️ Kepik yang dikira menunjukkan nombor (1, 2, 3…), jadi soalan "Berapa?" sebenarnya hanya mengulang nombor terakhir. Ini sengaja (prinsip kardinal: nombor terakhir = jumlah), tetapi pada tahap 8 boleh disembunyikan tag sebelum soalan untuk menguji.
-- ⚠️ Katak: mengetik lalat yang berlebihan tidak menolak apa-apa. Ini baik, tetapi tiada maklum balas "kenyang" yang visual selain goyangan. Cadangan: katak menggeleng atau memegang perut.
+- ✅ Katak: mengetik lalat yang berlebihan tidak menolak apa-apa, dan katak kini **menggeleng** (maklum balas "kenyang" yang boleh dilihat).
 
 ## C. Susunan (urutan) yang disyorkan
 Peta: **Lebah (kenal) → Kepik (kira) → Katak (beri)**, diulang dengan julat 1–3, kemudian 1–5, kemudian 3–6/banding, dan diakhiri Jejak 1–10. Susunan ini betul secara pedagogi: kenal simbol, kemudian kira objek, kemudian hasilkan kuantiti. Butang Main bebas juga mengikut urutan yang sama. Tahap 7 sudah diubah (B5).
