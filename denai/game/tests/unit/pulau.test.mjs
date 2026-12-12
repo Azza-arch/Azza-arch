@@ -37,6 +37,17 @@ test('every gate can be opened by something that exists in its level', () => {
   }
 });
 
+test('no lever pair can be pulled by one player alone inside its window', () => {
+  const RUN = 230;   // runtime/player.js run speed, px/s
+  for (const id of LEVEL_IDS) {
+    const g = geometry(id);
+    for (const gr of g.groups) {
+      const [a, b] = gr.levers.map((l) => g.levers.find((v) => v.id === l));
+      assert.ok(Math.abs(a.x - b.x) / RUN * 1000 > gr.window + 300, `${id} ${gr.id}: ${Math.abs(a.x - b.x)} px apart, window ${gr.window} ms`);
+    }
+  }
+});
+
 test('the level order: doors open one by one, the last level has no next', () => {
   assert.ok(doorOpen(1, 0)); assert.ok(!doorOpen(2, 0)); assert.ok(doorOpen(2, 1)); assert.ok(doorOpen(6, 5));
   assert.equal(nextOf('p1'), 'p2'); assert.equal(nextOf('p6'), null); assert.equal(nextOf(HUB), null);
