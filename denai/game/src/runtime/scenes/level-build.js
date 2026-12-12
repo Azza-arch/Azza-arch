@@ -7,8 +7,8 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Fountain, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tankCheck, tankNeed } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -22,10 +22,12 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 /** Props of the level's own ground only, in small groups on plain ground (never at a thing the player must touch or reach). */
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
+  // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
+  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['mix', 'lift'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
-      if (x < 230 || near.some(t => Math.abs(t - x) < 120)) continue;
+      if (x < 230 || near.some(t => Math.abs(t - x) < 120) || keep.some(([a, b]) => x > a - 40 && x < b + 40)) continue;
       s.deco(x, r.y, f[k % f.length]).setFlipX(k % 2 === 1); k++;
     }
   });
@@ -62,6 +64,8 @@ export function populateLevel(s) {
       case 'saw': saw(s, t); break;
       case 'kstk': kstk(s, t); break;
       case 'stones': stones(s, t); break;
+      case 'scale': scale(s, t); break;
+      case 'mix': mix(s, t); break;
       case 'ladder': s.ledge(t.x + 32, Y(t.h), 3, s.W.set); P.push(new Ladder(s, t.x, Y(t.h) - 64, t.gy)); break;
       case 'crate': s.tile(t.x, t.gy - 64, 'block_planks', 1.2); s.block(t.x, t.gy - 64, 64, 64); break;
       default: break;
@@ -180,9 +184,10 @@ class NumberStones {
   constructor(s, t) {
     const p = t.part, y = p.prev.y;
     Object.assign(this, { s, rule: t.rule, y0: y });
+    const fs = t.nums.some(n => String(n).length > 3) ? 15 : 22;   // one size for the whole row
     this.st = t.nums.map((n, i) => {
       const cx = p.x0 + i * 64 + 32, pl = new LiftPlatform(s, cx, y, 1, () => 'terrain_' + s.W.set + '_horizontal_middle', { depth: 3, lip: 0 });
-      return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: label(s, cx, y + 40, String(n), 22, 3.6) };
+      return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: label(s, cx, y + 40, String(n).replace(':', ' : '), fs, 3.6) };
     });
   }
   solid(o, on) { const w = this.s.physics.world, b = o.pl.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
@@ -204,10 +209,54 @@ class NumberStones {
 function stones(s, t) {
   const p = t.part, key = 'stones', rs = stoneRule(t.rule);
   s.pickups.push(s.stones = new NumberStones(s, t));
-  new Sign(s, p.prev.x1 - 96, p.prev.y, t.rule.kind === 'cm' ? `gandaan\n${t.rule.a} & ${t.rule.b}` : `faktor\n${t.rule.a} & ${t.rule.b}`);
+  new Sign(s, p.prev.x1 - 96, p.prev.y, t.rule.kind === 'eq' ? `setara\n${t.rule.a} : ${t.rule.b}` : t.rule.kind === 'cm' ? `gandaan\n${t.rule.a} & ${t.rule.b}` : `faktor\n${t.rule.a} & ${t.rule.b}`);
   const list = (n, k) => Array.from({ length: k }, (_, i) => n * (i + 1)).join(', ');
   const fac = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0).join(', ');
   s.missions.push({ key, x0: p.prev.x1 - 192, x1: p.x1, title: 'Batu nombor', goal: `Hanya batu ${rs} yang kukuh. Batu lain tenggelam.`, ask: 'Batu mana yang selamat dipijak?',
-    how: 'Lompat dari batu ke batu', hint: t.rule.kind === 'cm' ? `Gandaan ${t.rule.a}: ${list(t.rule.a, 5)} … Gandaan ${t.rule.b}: ${list(t.rule.b, 4)} …` : `Faktor ${t.rule.a}: ${fac(t.rule.a)} · Faktor ${t.rule.b}: ${fac(t.rule.b)}`,
+    how: 'Lompat dari batu ke batu', hint: t.rule.kind === 'eq' ? `Darab ${t.rule.a} dan ${t.rule.b} dengan nombor yang sama: ${t.rule.a * 2} : ${t.rule.b * 2}, ${t.rule.a * 3} : ${t.rule.b * 3} …` : t.rule.kind === 'cm' ? `Gandaan ${t.rule.a}: ${list(t.rule.a, 5)} … Gandaan ${t.rule.b}: ${list(t.rule.b, 4)} …` : `Faktor ${t.rule.a}: ${fac(t.rule.a)} · Faktor ${t.rule.b}: ${fac(t.rule.b)}`,
     now: () => '', done: () => s.player.b.x > p.x1 });
+}
+
+// The scale map (Dunia 4): on the ground before a spiked gap, a sign with the map's scale and one with the gap on the map; a lever takes
+// planks of the level's length and Bina builds. Too few fall onto the spikes; too many still build, with the spare planks on the spikes.
+// As Zone 4 of the long map, with this level's own numbers (the gap is as many tiles as the planks it needs).
+function scale(s, t) {
+  const g = t.part, m = g.prev, gy = m.y, key = 'scale', S = { mapCm: t.mapCm, mPerCm: t.mPerCm, plankM: t.plankM }, need = skalaNeed(S);
+  new Sign(s, m.x0 + 248, gy, `1 cm :\n${t.mPerCm} m`); const mapSign = new Sign(s, m.x0 + 320, gy, `jurang\n${t.mapCm} cm`);
+  const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
+  const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max, value: 1, fmt: n => `${n} papan` });
+  label(s, m.x0 + 424, gy - 84, 'Bina', 20);
+  const sw = new PulseSwitch(s, m.x0 + 424, gy, x => {
+    const n = dial.value, v = skalaCheck(n, S); s.registry.set('toast', v.text);
+    if (v.ok) { solve(false, v.waste || 0); return; }
+    s.miss(key); bridge.fall(n); s.time.delayedCall(RM() ? 900 : 1800, () => x.rearm());
+  });
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = (q, k = 0) => { bridge.build(q); if (k) bridge.waste(k); dial.disable(); if (q) dial.to(need); mapSign.set(`${t.mapCm * t.mPerCm} m ✓`); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.scaleDial = dial;
+  s.missions.push({ key, x0: m.x0, x1: g.x1, title: 'Peta skala', goal: `Di peta, jurang selebar ${t.mapCm} cm. Skala 1 cm : ${t.mPerCm} m. Satu papan = ${t.plankM} m.`, ask: 'Berapa papan cukup untuk merentas jurang?',
+    how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: `${t.mapCm} cm × ${t.mPerCm} m = ? m. Bahagi dengan ${t.plankM} m sekeping.`, now: () => `Papan diambil: ${dial.value}` });
+}
+
+// The fountain (Dunia 4): a recipe sign (dye : water), dye already in the basin, a lever that pours buckets of water (the board shows
+// dye : water) and Hidupkan on the basin. Only the equivalent ratio makes the water rise, and the gate at the end of the ground opens.
+// As Zone 4 of the long map, with this level's own recipe.
+function mix(s, t) {
+  const f = t.part, gy = f.y, key = 'mix', T = { dye: t.dye, ratio: t.ratio }, need = tankNeed(T);
+  new Sign(s, f.x0 + 48, gy, `${t.ratio[0]} : ${t.ratio[1]}`);
+  const fountain = new Fountain(s, f.x0 + 304, gy); s.pickups.push(fountain);
+  const board = new Sign(s, f.x0 + 432, gy, `${t.dye} : 0`);
+  const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_blue');
+  const dial = new Dial(s, f.x0 + 176, gy, { min: 0, max: t.max, value: 0, fmt: w => `${w} baldi`, onChange: w => board.set(`${t.dye} : ${w}`) });
+  label(s, f.x0 + 304, gy - 84, 'Hidupkan', 20);
+  const sw = new PulseSwitch(s, f.x0 + 304, gy, x => {
+    const v = tankCheck(dial.value, T); s.registry.set('toast', v.text);
+    if (v.ok) { solve(false); return; }
+    s.miss(key); fountain.sputter(); s.time.delayedCall(RM() ? 900 : 1800, () => x.rearm());
+  });
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = q => { fountain.start(q); dial.disable(); dial.to(need); board.set(`${t.dye} : ${need} ✓`); gate.open(q); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.mixDial = dial;
+  s.missions.push({ key, x0: f.x0, x1: f.x1, title: 'Air pancut', goal: `Resipi pewarna : air = ${t.ratio[0]} : ${t.ratio[1]}. Dalam kolam ada ${t.dye} baldi pewarna.`, ask: 'Berapa baldi air perlu dituang?',
+    how: 'Ketik tuas: tambah baldi air · ketik suis Hidupkan', hint: `${t.ratio[0]} baldi pewarna perlu ${t.ratio[1]} baldi air. ${t.dye} baldi perlu?`, now: () => `Pewarna : air = ${t.dye} : ${dial.value}` });
 }
