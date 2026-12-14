@@ -1,7 +1,7 @@
 // The maths of the DENAI map puzzles, worked in the world (src/world/zones/rules.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck } from '../../src/world/zones/rules.js';
+import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck, fracFill, fracNeed } from '../../src/world/zones/rules.js';
 
 test('lift: down 3, down 3, up 2 reaches the key on −4; it cannot leave the shaft', () => {
   let f = LIFT.start; for (const d of [-3, -3, 2]) f = liftMove(f, d).floor;
@@ -26,4 +26,14 @@ test('key: 3(4) + 2 = 14; less fails, more gets change', () => {
 test('every toast line is short enough for a phone held sideways', () => {
   const texts = [liftMove(0, -3), liftMove(-6, -3), liftMove(0, 2), ...[1, 4, 6].map(sawCut), ...[8, 12, 24].map(kstkCheck), ...[3, 4, 6].map(skalaCheck), ...[13, 14, 20].map(keyCheck)].map(v => v.text);
   texts.forEach(t => assert.ok(t.length <= 56, t));
+});
+
+test('the fraction bridge: a/b built plus n planks of 1/d must make exactly 1', () => {
+  const F = { built: [1, 3], d: 6 };
+  assert.equal(fracNeed(F), 4); assert.equal(fracNeed({ built: [1, 4], d: 8 }), 6); assert.equal(fracNeed({ built: [1, 2], d: 8 }), 4);
+  const ok = fracFill(4, F); assert.ok(ok.ok); assert.match(ok.text, /1\/3 \+ 4\/6 = 2\/6 \+ 4\/6 = 6\/6 = 1/);
+  const few = fracFill(3, F); assert.ok(!few.ok && few.short); assert.match(few.text, /5\/6\. Kurang 1\/6/);
+  const many = fracFill(6, F); assert.ok(!many.ok && many.over); assert.match(many.text, /8\/6\. Lebih 2\/6/);
+  assert.ok(!fracFill(0, F).ok);
+  assert.match(fracFill(5, { built: [3, 8], d: 8 }).text, /^3\/8 \+ 5\/8 = 8\/8 = 1/, 'same denominator: no conversion step');
 });

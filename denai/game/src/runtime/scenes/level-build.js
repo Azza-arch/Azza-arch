@@ -8,7 +8,7 @@ import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr } from '../../world/zones/rules.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -23,7 +23,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -62,6 +62,7 @@ export function populateLevel(s) {
       case 'gauge': gauge(s, t); break;
       case 'lift': lift(s, t); break;
       case 'saw': saw(s, t); break;
+      case 'frac': frac(s, t); break;
       case 'kstk': kstk(s, t); break;
       case 'stones': stones(s, t); break;
       case 'scale': scale(s, t); break;
@@ -158,6 +159,35 @@ function saw(s, t) {
   s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.sawDial = dial;
   s.missions.push({ key, x0: lg.x0, x1: rv.x1, title: 'Jambatan kayu', goal: `Kayu ${a} m dan ${b} m dipotong jadi papan yang sama panjang, tanpa sisa.`, ask: 'Papan paling panjang berapa meter?',
     how: 'Ketik tuas: tukar panjang · ketik suis Potong', hint: `Cari nombor terbesar yang membahagi ${a} dan ${b} tanpa baki (FSTB).`, now: () => `Panjang papan: ${dial.value} m` });
+}
+
+// The fraction bridge (Dunia 1): part of the bridge already reaches out from the near bank, built = a/b of the river ("siap 1/3"
+// over it); the player can walk to its end and see the water left. On the bank lies a pile of planks, each 1/d of the river (its
+// sign says so). The lever counts planks, Bina lays them on from the built end: only a/b + n/d = 1 reaches the far bank; too few or
+// too many and the planks fall into the river (rules.js fracFill). The water left open is never narrower than 3 tiles, so the
+// player's jump (2 tiles; no dash or lonjak at an unsolved puzzle) cannot cross it.
+function frac(s, t) {
+  const rv = t.part, bk = rv.prev, gy = bk.y, key = 'frac', F = { built: t.built, d: t.d }, [a, b] = t.built, need = fracNeed(F);
+  const tiles = Math.round((rv.x1 - rv.x0) / 64), have = tiles - need, xm = rv.x0 + have * 64;   // the built part ends at xm
+  const done = new PlankBridge(s, rv.x0, xm, gy, { piers: true }); done.build(true); s.pickups.push(done);
+  for (let k = 0; k < 2; k++) s.add.image(xm, gy + 22 + k * 64, 'tiles', 'rope').setOrigin(0.5, 0).setScale(R).setDepth(0.45);   // the pier at its end
+  label(s, (rv.x0 + xm) / 2, gy - 44, `siap ${a}/${b}`, 18, 2.5).setColor('#ffd36b');
+  const bridge = new PlankBridge(s, xm, rv.x1, gy, { piers: true }); s.pickups.push(bridge);
+  for (let i = 0; i < 3; i++) s.tile(bk.x1 - 384, gy - 26 - i * 22, 'bridge', 1.5 + i * 0.01);   // the pile of planks
+  new Sign(s, bk.x1 - 288, gy, `1/${t.d}`);
+  const dial = new Dial(s, bk.x1 - 192, gy, { min: 0, max: t.d, value: 0, fmt: n => `${n}/${t.d}` });
+  label(s, bk.x1 - 64, gy - 84, 'Bina', 20);
+  const sw = new PulseSwitch(s, bk.x1 - 64, gy, x => {
+    const v = fracFill(dial.value, F); s.registry.set('toast', v.text);
+    if (!v.ok) { s.miss(key); if (v.n) bridge.fall(Math.min(v.n, need)); s.time.delayedCall(RM() ? 600 : 1600, () => x.rearm()); return; }
+    solve(false);
+  }).paint('green');
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = q => { bridge.build(q); if (q) dial.to(need); dial.disable(); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.fracDial = dial;
+  s.missions.push({ key, x0: bk.x1 - 416, x1: rv.x1, title: 'Jambatan pecahan', goal: `Jambatan sudah siap ${a}/${b}. Setiap papan ialah 1/${t.d} jambatan.`,
+    ask: `Berapa papan 1/${t.d} lagi supaya jambatan jadi 1 penuh?`, how: 'Ketik tuas: kira papan · ketik suis Bina',
+    hint: b === t.d ? `Satu jambatan penuh = ${t.d}/${t.d}.` : `${a}/${b} = ${(t.d * a) / b}/${t.d}. Satu jambatan penuh = ${t.d}/${t.d}.`, now: () => `Papan: ${dial.value}/${t.d}` });
 }
 
 // Swinging platforms (Dunia 2 and 3): A and B hang raised over a chasm from a stone beam (out of jump reach, not solid). The lever
