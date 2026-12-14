@@ -102,3 +102,15 @@ export function keyCheck(pay, K) {   // K: the price ax + b and the teeth (the D
   if (pay > p) return K.exact ? { ok: false, text: `${pay} syiling terlebih. ${sub} = ?` } : { ok: true, text: `${sub} = ${p}. Baki ${pay - p} syiling dipulangkan.` };
   return { ok: true, best: true, text: `${sub} = ${p} syiling. Pintu terbuka!` };
 }
+
+// Dunia 1, the fraction bridge: part of a bridge is already built out from the near bank (built = [a, b] of the river); each plank on the
+// near bank is 1/d of the river. n planks finish it only when a/b + n/d = 1 (b divides d, so a/b is a whole number of planks).
+export function fracNeed(F) { return F.d - (F.d * F.built[0]) / F.built[1]; }
+export function fracFill(n, F) {
+  const [a, b] = F.built, d = F.d, have = (d * a) / b, sum = have + n, need = d - have;
+  if (!n) return { ok: false, n, text: `Belum ada papan. Setiap papan 1/${d} jambatan.` };
+  const head = b === d ? `${a}/${d} + ${n}/${d} = ${sum}/${d}` : `${a}/${b} + ${n}/${d} = ${have}/${d} + ${n}/${d} = ${sum}/${d}`;
+  if (sum === d) return { ok: true, n, text: `${head} = 1. Jambatan penuh!` };
+  if (sum < d) return { ok: false, short: true, n, text: `${head}. Kurang ${need - n}/${d} lagi.` };
+  return { ok: false, over: true, n, text: `${head}. Lebih ${n - need}/${d}: papan tak muat.` };
+}

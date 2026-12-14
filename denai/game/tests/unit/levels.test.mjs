@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { LEVELS, WORLD, levelLayout, levelStars, reachable, JUMP } from '../../src/world/levels/dunia1.js';
 import { blank, levelStates, finishLevel, levelStarsOf, doors, clean, ROOM } from '../../src/learn/dunia.js';
 import { PROPS } from '../../src/world/zones/layout.js';
-import { liftMove } from '../../src/world/zones/rules.js';
+import { liftMove, fracNeed } from '../../src/world/zones/rules.js';
 
 test('eight levels, numbered 1-8, each with a name, a hint and one exit at the end', () => {
   assert.equal(LEVELS.length, 8);
@@ -33,6 +33,12 @@ test('every gap and step can be cleared with the player\'s own jump (or the spri
       }
       const tiles = (p.x1 - p.x0) / 64;
       if (p.kind === 'pool') { assert.ok(lay.things.some(t => t.k === 'gauge' && t.part === p), `L${l.n}: a pool comes with its gauge`); return; }
+      const fr = lay.things.find(t => t.k === 'frac' && t.part === p);
+      if (fr) {   // the fraction bridge: the river is d planks wide, both banks level, and the open water is wider than a jump
+        assert.equal(tiles, fr.d, `L${l.n}: ${p.id} is ${fr.d} planks wide`); assert.equal(p.prev.h, p.next.h, `L${l.n}: ${p.id} banks level`);
+        assert.ok(fracNeed(fr) > JUMP.gap, `L${l.n}: ${p.id} cannot be jumped`); assert.ok((p.prev.x1 - p.prev.x0) / 64 >= 7, `L${l.n}: room for the planks, sign, lever and switch`);
+        assert.equal((fr.d * fr.built[0]) % fr.built[1], 0, `L${l.n}: a/b is a whole number of planks`); return;
+      }
       if (tiles > JUMP.gap) assert.ok(has('ledge', p.id) && tiles <= JUMP.ledgeGap, `L${l.n}: gap ${p.id} (${tiles} tiles) needs a ledge`);
       assert.ok(p.next.h - p.prev.h <= JUMP.step, `L${l.n}: no climb across gap ${p.id}`);
     });
@@ -53,7 +59,7 @@ test('the water gauges and lifts can be solved with their two levers', () => {
 test('levels get harder: later levels are longer and level 8 uses every idea of the world', () => {
   const w = LEVELS.map(l => levelLayout(l).w);
   assert.ok(w[7] > w[0] && w[6] > w[1]);
-  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['gauge', 'lift', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
+  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['gauge', 'lift', 'frac', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
 });
 
 test('stars: finish, every gem, no fall (one allowed from level 6)', () => {

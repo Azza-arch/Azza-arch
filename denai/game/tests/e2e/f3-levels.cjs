@@ -50,6 +50,26 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
     const info = await ev(() => { const a = window.__arena; return { exit: !!a.exit, gems: a.gems.length, w: a.lay.w }; });
     ok(info.exit && info.gems >= 3, `level ${n} loads with its exit and gems`, JSON.stringify(info));
     if (shotDir) await p.screenshot({ path: `${shotDir}/l${n}.png` });
+    if (await ev(() => window.__arena.lay.things.some(t => t.k === 'frac'))) {   // the fraction bridge: no jumping it; only a/b + n/d = 1 builds it
+      const t0 = await ev(() => { const a = window.__arena, t = a.lay.things.find(t => t.k === 'frac'), h = t.d * t.built[0] / t.built[1]; a.player.b.reset(t.part.x0 + h * 64 - 40, t.part.prev.y - 40); return { x1: t.part.x1 }; });
+      await p.waitForTimeout(300); await p.keyboard.down('ArrowRight'); await p.keyboard.down('Shift');
+      for (let i = 0; i < 4; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(250); }
+      await p.keyboard.up('Shift'); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(1500);
+      ok(await ev(x1 => window.__arena.player.b.x < x1, t0.x1), `level ${n}: running, dashing and jumping do not cross the unbuilt bridge`);
+      const r = await ev(async () => {
+        const a = window.__arena, t = a.lay.things.find(t => t.k === 'frac'), sw = a.switches.frac, d = a.fracDial, need = t.d - t.d * t.built[0] / t.built[1], wait = ms => new Promise(r => setTimeout(r, ms));
+        const m = a.missions.find(q => q.key === 'frac'); a.player.b.reset(m.x0 + 200, t.part.prev.y - 40); await wait(300);
+        const toast = () => a.scene.get('HUD').toast.text;
+        d.to(need - 1); sw.hit(1, 0, 'tap'); const few = !a.solved.has('frac') && /Kurang 1\//.test(toast()); await wait(1900); sw.rearm();
+        d.to(need + 1); sw.hit(1, 0, 'tap'); const many = !a.solved.has('frac') && /Lebih 1\//.test(toast()); await wait(1900); sw.rearm();
+        d.to(need); sw.hit(1, 0, 'tap'); const right = a.solved.has('frac') && /= 1\. Jambatan penuh/.test(toast()), text = toast();
+        await wait(2500); a.player.b.reset(t.part.x1 - 40, t.part.prev.y - 60); await wait(900);
+        return { need, few, many, right, text, stands: Math.abs(a.player.b.bottom - t.part.prev.y) < 6 };
+      });
+      ok(r.few && r.many, `level ${n}: one plank too few or too many does not build the bridge`, JSON.stringify(r));
+      ok(r.right && r.stands, `level ${n}: ${r.need} planks make the bridge whole and it carries the player`, r.text);
+      if (shotDir) await p.screenshot({ path: `${shotDir}/l${n}-frac.png` });
+    }
     await ev(() => { const a = window.__arena, e = a.exit; a.player.b.reset(e.x, e.y - 40); });
     await p.waitForFunction(n => (document.querySelector('[data-results]')?.textContent || '').includes('TAHAP ' + n), n, { timeout: 10000 }); await p.waitForTimeout(300);
     if (n < 8) await p.click('[data-act=res-next]');

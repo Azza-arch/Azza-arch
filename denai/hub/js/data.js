@@ -12,7 +12,7 @@ export const DENAI_GAME = {
   coopUrl: '/denai/game/berdua.html',
   shot: { src: '/denai/img/game-zon1.webp', w: 1200, h: 615, alt: 'Game DENAI, Zon 1 Pinggir Hutan: watak penjelajah di tepi jurang, tiga permata, lif lombong dengan tingkat 0 hingga -6, kunci merah di tingkat -4 dan dua tuas' },
   zones: [
-    { name: 'Pinggir Hutan', idea: 'Integer dan paras air' },
+    { name: 'Pinggir Hutan', idea: 'Integer, pecahan dan paras air' },
     { name: 'Gaung Kayu', idea: 'FSTB untuk jambatan papan' },
     { name: 'Kanopi', idea: 'GSTK dan platform tergantung' },
     { name: 'Pasar Lama', idea: 'Skala peta dan nisbah' },
