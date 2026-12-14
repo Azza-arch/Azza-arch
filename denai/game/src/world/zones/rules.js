@@ -114,3 +114,15 @@ export function fracFill(n, F) {
   if (sum < d) return { ok: false, short: true, n, text: `${head}. Kurang ${need - n}/${d} lagi.` };
   return { ok: false, over: true, n, text: `${head}. Lebih ${n - need}/${d}: papan tak muat.` };
 }
+
+// Dunia 1, the rope cliff (decimals): a cliff h metres high, rope pieces p metres long (both in tenths of a metre, so no floating
+// point creeps in). n pieces reach exactly from the top to the ground only when n × p = h.
+export const dec = t => (t / 10).toFixed(1);
+export const ropeNeed = R => R.h / R.p;
+export function ropeCheck(n, R) {
+  const len = n * R.p, head = `${n} × ${dec(R.p)} m = ${dec(len)} m`;
+  if (!n) return { ok: false, n, text: `Belum ada tali. Setiap tali ${dec(R.p)} m.` };
+  if (len === R.h) return { ok: true, n, text: `${head}. Tepat ${dec(R.h)} m: tali sampai ke bawah!` };
+  if (len < R.h) return { ok: false, short: true, n, text: `${head}. Kurang ${dec(R.h - len)} m: tali tak sampai ke bawah.` };
+  return { ok: false, over: true, n, text: `${head}. Lebih ${dec(len - R.h)} m: tali berlonggok di bawah.` };
+}

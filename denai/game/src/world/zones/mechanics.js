@@ -36,8 +36,10 @@ export class Sign {
 
 // A Kenney ladder (top, middle, bottom tiles). Hold up (jump) to climb, down to go down; let go to hang on it.
 export class Ladder {
-  constructor(s, x, top, bottom) {
+  constructor(s, x, top, bottom, { rope = false } = {}) {
     Object.assign(this, { s, x, top, bottom, climbs: 0, on: false });
+    // rope: a climbing rope of Kenney rope tiles tied at the ledge edge (the rope cliff), instead of a wooden ladder
+    if (rope) { for (let y = top + 64, i = 0; y < bottom; y += 64, i++) T(s, x - 32, y, i === 0 ? 'rop_attached' : 'rope', 1.8); return; }
     // V2 (L4): the top and bottom ladder tiles are half empty, so the tiles are drawn half a tile lower: the rungs then run exactly
     // from the ledge surface (top + 64) to the ground (bottom), with no gap under the ladder and nothing sticking up above the ledge
     for (let y = top + 32, i = 0; y < bottom + 32; y += 64, i++) T(s, x - 32, y, i === 0 ? 'ladder_top' : y + 64 >= bottom + 32 ? 'ladder_bottom' : 'ladder_middle', 1.8);

@@ -8,7 +8,7 @@ import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed } from '../../world/zones/rules.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -23,7 +23,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -63,6 +63,7 @@ export function populateLevel(s) {
       case 'lift': lift(s, t); break;
       case 'saw': saw(s, t); break;
       case 'frac': frac(s, t); break;
+      case 'rope': rope(s, t); break;
       case 'kstk': kstk(s, t); break;
       case 'stones': stones(s, t); break;
       case 'scale': scale(s, t); break;
@@ -188,6 +189,44 @@ function frac(s, t) {
   s.missions.push({ key, x0: bk.x1 - 416, x1: rv.x1, title: 'Jambatan pecahan', goal: `Jambatan sudah siap ${a}/${b}. Setiap papan ialah 1/${t.d} jambatan.`,
     ask: `Berapa papan 1/${t.d} lagi supaya jambatan jadi 1 penuh?`, how: 'Ketik tuas: kira papan · ketik suis Bina',
     hint: b === t.d ? `Satu jambatan penuh = ${t.d}/${t.d}.` : `${a}/${b} = ${(t.d * a) / b}/${t.d}. Satu jambatan penuh = ${t.d}/${t.d}.`, now: () => `Papan: ${dial.value}/${t.d}` });
+}
+
+// The rope cliff (Dunia 1, decimals): a cliff h metres high (its height on its face), rope pieces of p metres coiled at its foot (the
+// sign says how long one is). The lever counts pieces, Ikat ties them at the top and lets them down: only n × p = h reaches the
+// ground and becomes a rope to climb. Too short and it hangs out of reach, then falls; too long and the rest piles on the ground
+// (rules.js ropeCheck). One rope tile is one piece, so the cliff is h / p tiles high: no jump, dash or lonjak gets up it.
+function rope(s, t) {
+  const top = t.part, ft = top.prev, gy = ft.y, ty = top.y, key = 'rope', Rp = { h: t.h, p: t.p }, need = ropeNeed(Rp), x = top.x0 - 22;
+  label(s, top.x0 + 44, (gy + ty) / 2, `${dec(t.h)} m`, 20, 2.5).setColor('#ffd36b');   // the height, on the cliff face
+  for (let i = 0; i < 3; i++) s.add.image(ft.x1 - 352, gy - 10 - i * 14, 'tiles', 'rope').setScale(R).setAngle(90).setDepth(2.2);   // the coiled pieces
+  new Sign(s, ft.x1 - 288, gy, `${dec(t.p)} m`);
+  const dial = new Dial(s, ft.x1 - 192, gy, { min: 0, max: need + 3, value: 0, fmt: n => `${n} tali` });
+  label(s, ft.x1 - 88, gy - 84, 'Ikat', 20);
+  let shown = [];
+  const clear = () => { shown.forEach(o => o.destroy()); shown = []; };
+  const hang = n => {   // a try: n pieces let down from the top edge; the extra ones lie on the ground
+    clear(); const k = Math.min(n, need);
+    for (let i = 0; i < k; i++) shown.push(s.add.image(x - 32, ty + i * 64, 'tiles', i ? 'rope' : 'rop_attached').setOrigin(0).setScale(R * 1.02).setDepth(1.8));
+    for (let i = 0; i < n - k; i++) shown.push(s.add.image(x - 40 - i * 30, gy - 8, 'tiles', 'rope').setScale(R).setAngle(90 + (i % 2 ? 12 : -12)).setDepth(2.3));
+    if (RM()) return;
+    shown.slice(0, k).forEach((o, i) => { const y = o.y; o.y = ty - 64; o.setAlpha(0); s.tweens.add({ targets: o, y, alpha: 1, duration: 260, delay: i * 120, ease: 'Quad.easeOut' }); });
+  };
+  const sw = new PulseSwitch(s, ft.x1 - 88, gy, x2 => {
+    const v = ropeCheck(dial.value, Rp); s.registry.set('toast', v.text);
+    if (!v.ok) {
+      s.miss(key); hang(v.n);
+      const drop = () => { if (!RM()) shown.forEach(o => s.tweens.add({ targets: o, y: o.y + 90, alpha: 0, duration: 420, ease: 'Quad.easeIn' })); s.time.delayedCall(RM() ? 0 : 450, clear); };
+      s.time.delayedCall(RM() ? 900 : 1500, () => { drop(); x2.rearm(); }); return;
+    }
+    solve(false);
+  }).paint('blue');
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = q => { clear(); if (!q) { hang(need); s.time.delayedCall(RM() ? 0 : need * 120 + 300, clear); } s.pickups.push(new Ladder(s, x, ty - 64, gy, { rope: true })); if (q) dial.to(need); dial.disable(); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.ropeDial = dial;
+  s.missions.push({ key, x0: ft.x1 - 416, x1: top.x0 + 96, lookY: 32 * need - 28, title: 'Tali perpuluhan',   // the camera looks up: the cliff top and the rope show
+    goal: `Tebing setinggi ${dec(t.h)} m. Setiap tali ${dec(t.p)} m.`,
+    ask: 'Berapa tali perlu diikat supaya sampai tepat ke bawah?', how: 'Ketik tuas: kira tali · ketik suis Ikat',
+    hint: `${dec(t.p)} + ${dec(t.p)} + … = ${dec(t.h)}. Atau ${dec(t.h)} ÷ ${dec(t.p)} = ?`, now: () => `Tali: ${dial.value} × ${dec(t.p)} m = ${dec(dial.value * t.p)} m` });
 }
 
 // Swinging platforms (Dunia 2 and 3): A and B hang raised over a chasm from a stone beam (out of jump reach, not solid). The lever

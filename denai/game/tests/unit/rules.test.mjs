@@ -1,7 +1,7 @@
 // The maths of the DENAI map puzzles, worked in the world (src/world/zones/rules.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck, fracFill, fracNeed } from '../../src/world/zones/rules.js';
+import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck, fracFill, fracNeed, ropeCheck, ropeNeed, dec } from '../../src/world/zones/rules.js';
 
 test('lift: down 3, down 3, up 2 reaches the key on −4; it cannot leave the shaft', () => {
   let f = LIFT.start; for (const d of [-3, -3, 2]) f = liftMove(f, d).floor;
@@ -36,4 +36,14 @@ test('the fraction bridge: a/b built plus n planks of 1/d must make exactly 1', 
   const many = fracFill(6, F); assert.ok(!many.ok && many.over); assert.match(many.text, /8\/6\. Lebih 2\/6/);
   assert.ok(!fracFill(0, F).ok);
   assert.match(fracFill(5, { built: [3, 8], d: 8 }).text, /^3\/8 \+ 5\/8 = 8\/8 = 1/, 'same denominator: no conversion step');
+});
+
+test('the rope cliff: n pieces of p metres must make exactly h (decimals, in tenths)', () => {
+  const R = { h: 24, p: 6 };
+  assert.equal(ropeNeed(R), 4); assert.equal(dec(15), '1.5'); assert.equal(dec(30), '3.0');
+  const ok = ropeCheck(4, R); assert.ok(ok.ok); assert.match(ok.text, /^4 × 0\.6 m = 2\.4 m\. Tepat 2\.4 m/);
+  const few = ropeCheck(3, R); assert.ok(!few.ok && few.short); assert.match(few.text, /1\.8 m\. Kurang 0\.6 m/);
+  const many = ropeCheck(5, R); assert.ok(!many.ok && many.over); assert.match(many.text, /3\.0 m\. Lebih 0\.6 m/);
+  assert.ok(!ropeCheck(0, R).ok);
+  assert.ok(ropeCheck(3, { h: 21, p: 7 }).ok, '3 × 0.7 = 2.1 with no floating-point error');
 });

@@ -369,7 +369,7 @@ export class ZonesScene extends GroveScene {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
     this.camAimX = m && !(m.done ? m.done() : this.solved.has(m.key)) ? (m.aim != null ? m.aim : (m.x0 + m.x1) / 2) : null;   // the camera frames the whole puzzle, clear of the touch buttons
-    this.camAimDY = this.camAimX != null && m.key === 'pool' ? -48 : null;   // Paras air: look down into the pit, so the water and the raft show from the levers
+    this.camAimDY = this.camAimX == null ? null : m.key === 'pool' ? -48 : m.lookY != null ? m.lookY : null;   // Paras air: look down into the pit, so the water and the raft show from the levers; a mission's lookY looks up (the rope cliff)
     const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }

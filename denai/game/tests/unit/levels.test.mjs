@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { LEVELS, WORLD, levelLayout, levelStars, reachable, JUMP } from '../../src/world/levels/dunia1.js';
 import { blank, levelStates, finishLevel, levelStarsOf, doors, clean, ROOM } from '../../src/learn/dunia.js';
 import { PROPS } from '../../src/world/zones/layout.js';
-import { liftMove, fracNeed } from '../../src/world/zones/rules.js';
+import { liftMove, fracNeed, ropeNeed } from '../../src/world/zones/rules.js';
 
 test('eight levels, numbered 1-8, each with a name, a hint and one exit at the end', () => {
   assert.equal(LEVELS.length, 8);
@@ -28,6 +28,11 @@ test('every gap and step can be cleared with the player\'s own jump (or the spri
     lay.parts.forEach((p, i) => {
       if (p.kind === 's') {
         const prev = lay.parts[i - 1]; const from = prev && prev.kind === 's' ? prev : prev && lay.parts[i - 2];
+        const rp = lay.things.find(t => t.k === 'rope' && t.part === p);
+        if (rp) {   // the rope cliff: as many tiles high as rope pieces, too high to jump, with room for the puzzle at its foot
+          assert.equal(p.h - prev.h, ropeNeed(rp), `L${l.n}: ${p.id} is h / p tiles high`); assert.ok(p.h - prev.h > JUMP.step, `L${l.n}: ${p.id} cannot be jumped`);
+          assert.equal(rp.h % rp.p, 0, `L${l.n}: whole pieces`); assert.ok((prev.x1 - prev.x0) / 64 >= 7, `L${l.n}: room at the foot`); return;
+        }
         if (from && from.kind === 's' && p.h - from.h > JUMP.step) assert.ok(lay.things.some(t => t.k === 'spring' && t.part === from) && p.h - from.h <= JUMP.springStep, `L${l.n}: step up to ${p.id} needs a spring`);
         return;
       }
@@ -59,7 +64,7 @@ test('the water gauges and lifts can be solved with their two levers', () => {
 test('levels get harder: later levels are longer and level 8 uses every idea of the world', () => {
   const w = LEVELS.map(l => levelLayout(l).w);
   assert.ok(w[7] > w[0] && w[6] > w[1]);
-  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['gauge', 'lift', 'frac', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
+  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['gauge', 'lift', 'frac', 'rope', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
 });
 
 test('stars: finish, every gem, no fall (one allowed from level 6)', () => {
