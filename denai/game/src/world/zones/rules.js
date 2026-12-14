@@ -12,7 +12,8 @@ export function liftMove(floor, d, L = LIFT) {   // L: the lift's numbers (the D
   return { floor: to, ok: to === L.key, text: `${fmtInt(floor)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${fmtInt(to)}` };
 }
 
-// Zone 2: cut two logs (12 m and 18 m) into planks that are all the same length, with nothing left over.
+// Zone 2: cut two logs (12 m and 18 m) into planks that are all the same length, with nothing left over, as long as possible:
+// only the FSTB works (shorter planks fall between the river piers; longer ones leave an offcut).
 export const SAW = { logs: [12, 18], best: 6, max: 9 };
 export function sawLine(len, L) {   // what one log turns into, e.g. "12 m = 4 + 4 + 4 ✓" or "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"
   const n = Math.floor(len / L), rest = len % L;
@@ -24,8 +25,9 @@ export const lcm = (a, b) => a / gcd(a, b) * b;
 export function sawCut(L, logs) {   // logs: the two lengths (the Dunia 2 levels use their own); the best cut is their FSTB
   const [a, b] = Array.isArray(logs) ? logs : SAW.logs, best = gcd(a, b), rest = a % L + b % L, n = Math.floor(a / L) + Math.floor(b / L);
   if (rest) return { ok: false, n, text: `Ada baki kayu terbuang. Cuba panjang lain.` };
-  if (L === best) return { ok: true, best: true, n, text: `${a / L} + ${b / L} = ${n} papan ${L} m. Tiada baki!` };
-  return { ok: true, best: false, n, text: `Siap: ${n} papan. Cuba ${best} m: kurang potongan!` };
+  // the river has a pier under every plank joint, one FSTB apart: a shorter plank does not reach from pier to pier and falls in
+  if (L < best) return { ok: false, short: true, n, text: `Papan ${L} m tak sampai tiang ke tiang. Lebih panjang!` };
+  return { ok: true, best: true, n, text: `${a / L} + ${b / L} = ${n} papan ${L} m. Tiada baki!` };
 }
 
 // Zone 3: platform A drops every 4 s, B every 6 s. Set the jump clock to a moment when both are down together.
@@ -78,18 +80,8 @@ export function skalaCheck(planks, S) {   // S: the map's numbers (the Dunia 4 l
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir.` };
 }
 
-// Zone 4b: mix 3 buckets of dye with water at dye : water = 1 : 4.
-export const TANK = { dye: 3, ratio: [1, 4], max: 20 };
-export const tankNeed = (T = TANK) => T.dye * T.ratio[1] / T.ratio[0];
-export function tankCheck(w, T) {   // T: the dye and the recipe (the Dunia 4 levels use their own)
-  if (!T || !T.ratio) T = TANK;
-  const need = tankNeed(T), [p, q] = T.ratio;
-  if (w < need) return { ok: false, text: `${T.dye} : ${w} terlalu pekat. Air tersumbat!` };
-  if (w > need) return { ok: false, text: `${T.dye} : ${w} terlalu cair. Pancutan lemah!` };
-  return { ok: true, text: `${p} : ${q} = ${T.dye} : ${need}. Air pancut naik!` };
-}
-
-// Dunia 4: the coin exchange. The toll gate wants `want` gold coins; the stall changes p silver for q gold. Pay exactly enough silver.
+// Zone 4b (the long map) and Dunia 4: the coin exchange stall. The toll gate wants `want` gold coins; the stall changes p silver for
+// q gold. Pay exactly enough silver.
 export const tradeNeed = T => T.want * T.rate[0] / T.rate[1];
 export function tradeCheck(silver, T) {
   const [p, q] = T.rate, gold = silver * q / p, need = tradeNeed(T);

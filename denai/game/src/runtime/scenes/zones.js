@@ -18,8 +18,8 @@ import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch, RootGate } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { GroveGuardian } from '../../world/grove/guardian.js';
-import { LIFT, liftMove, fmtInt, SAW, sawLine, sawCut, KSTK, kstkCheck, SKALA, skalaCheck, TANK, tankCheck, KEY, keyCheck } from '../../world/zones/rules.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, PlankBridge, Fountain, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { LIFT, liftMove, fmtInt, SAW, sawLine, sawCut, KSTK, kstkCheck, SKALA, skalaCheck, tradeCheck, tradeNeed, KEY, keyCheck } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, ChasmClock, MineLift, KeyStall, PlankBridge, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -40,8 +40,8 @@ export const WORLD_ITEMS = {
     hints: ['Senaraikan gandaan 4 dan gandaan 6.', 'Cari gandaan sepunya yang paling kecil (GSTK).'], why: 'Gandaan 4: 4, 8, 12, 16. Gandaan 6: 6, 12, 18. GSTK ialah 12, jadi setiap 12 saat.' },
   scale: { id: 'DUNIA-SKALA', type: 'choose', q: 'Peta pasar berskala 1 cm : 2 m. Pada peta, jurang itu selebar 2 cm. Berapa meter lebar jurang sebenar?', options: ['4', '1', '2', '6'], answer: '4',
     hints: ['1 cm pada peta ialah 2 m sebenar.', 'Darab 2 cm dengan 2 m.'], why: '2 × 2 m = 4 m. Jadi jambatan perlu 4 papan selebar 1 m.' },
-  ratio: { id: 'DUNIA-NISBAH', type: 'choose', q: 'Resipi air sirap: sirap : air = 1 : 4. Ada 3 cawan sirap. Berapa cawan air diperlukan?', options: ['4', '7', '12', '3'], answer: '12',
-    hints: ['1 cawan sirap perlukan 4 cawan air.', 'Darab kedua-dua sebutan dengan 3.'], why: '1 : 4 = 3 : 12. Jadi 12 cawan air.' },
+  ratio: { id: 'DUNIA-NISBAH', type: 'choose', q: 'Di gerai tukar, 1 syiling perak = 4 syiling emas. Pintu tol minta 12 syiling emas. Berapa syiling perak perlu ditukar?', options: ['4', '12', '3', '48'], answer: '3',
+    hints: ['Perak : emas = 1 : 4.', '12 emas ialah 3 kali 4 emas, jadi darab 1 perak dengan 3.'], why: '1 : 4 = 3 : 12. Jadi 3 syiling perak.' },
   key: { id: 'DUNIA-HARGA', type: 'choose', q: 'Harga kunci pintu takhta ialah (3x + 2) syiling. Jika x = 4, berapakah harga kunci itu?', options: ['14', '12', '9', '34'], answer: '14',
     hints: ['Gantikan x dengan 4.', '3 × 4 = 12, kemudian tambah 2.'], why: '3(4) + 2 = 12 + 2 = 14 syiling.' },
   balance: { id: 'DUNIA-NERACA', type: 'choose', q: 'Neraca seimbang: x + 3 = 8. Berapakah nilai x?', options: ['11', '5', '3', '8'], answer: '5',
@@ -209,21 +209,19 @@ export class ZonesScene extends GroveScene {
     const { id } = this.lay, s = this, P = this.pickups;
     const done = n => { this.solved.add(n); };
     this.solve = {};
-    // Zone 1a: the mine lift (integers), worked in the world. The floors 0 to −6 stand on a board; the lift starts at 0 and the key
-    // is on −4. Two levers: ▼ 3 and ▲ 2. Each hit moves the lift at once; when it stops on −4 the key comes up and the gate opens.
+    // Zone 1a: the mine lift (integers), worked in the world. A headframe of Kenney tiles (MineLift) with a ledge for each floor 0 to −6;
+    // the crate car starts at 0 and the key lies on the ledge at −4. Two levers: ▼ 3 and ▲ 2. Each hit moves the lift at once; when it stops on −4 the key comes up and the gate opens.
     const gt = id.gate;
     this.gate1 = new LockGate(this, gt.x0 + 256, Y(1), 4, 'lock_red');   // V2 (L1): one gate style, a column of lock blocks
-    this.floor = LIFT.start; const fx = gt.x0 + 96, fy = f => Y(1) - 198 + -f * 23;   // the floor board stands between the two levers
-    this.floors = []; for (let f = LIFT.top; f >= LIFT.bottom; f--) this.floors.push(label(this, fx, fy(f), f ? fmtInt(f) : '0', 18, 2.5));
-    this.keyMark = label(this, fx + 52, fy(LIFT.key), 'kunci', 16, 2.5).setColor('#ffd36b');
-    this.car = label(this, fx - 26, fy(0), '▶', 18, 2.5).setColor('#ffd36b');
-    const showFloor = () => { this.floors.forEach((t, i) => { const on = LIFT.top - i === this.floor; t.setColor(on ? '#ffd36b' : '#ffffff').setScale(on ? 1.3 : 1); }); this.tweens.add({ targets: this.car, y: fy(this.floor), duration: RM() ? 0 : 300, ease: 'Quad.easeOut' }); };
+    this.floor = LIFT.start;
+    this.lift = new MineLift(this, gt.x0 + 96, Y(1), LIFT, { fmt: f => (f ? fmtInt(f) : '0') });   // the headframe stands between the two levers
+    const showFloor = () => this.lift.show(this.floor);
     const move = d => { if (this.solved.has('gate1')) return; const v = liftMove(this.floor, d); this.liftMoves = (this.liftMoves || 0) + 1; this.registry.set('toast', v.text); if (v.floor === this.floor) { this.gate1.shake(); return; } this.floor = v.floor; showFloor(); if (v.ok) this.solve.gate1(); };
     this.liftLevers = [new Lever(this, gt.x0 + 32, Y(1), '▼ 3', () => move(LIFT.down)), new Lever(this, gt.x0 + 160, Y(1), '▲ 2', () => move(LIFT.up))];
     this.solve.gate1 = q => {
-      this.floor = LIFT.key; showFloor(); this.liftLevers.forEach(l => l.disable());
-      if (!q && !RM()) { const k = this.add.image(fx, fy(LIFT.key), 'tiles', 'key_red').setScale(R).setDepth(6); this.tweens.add({ targets: k, x: this.gate1.x + 32, y: Y(1) - 140, duration: 600, ease: 'Quad.easeOut', onComplete: () => { k.destroy(); this.gate1.open(false); } }); this.registry.set('toast', `Tingkat −4: kunci diambil!`); }
-      else this.gate1.open(q);
+      this.floor = LIFT.key; this.lift.show(LIFT.key, q); this.liftLevers.forEach(l => l.disable());
+      this.lift.takeKey(this.gate1.x + 32, Y(1) - 140, q, () => this.gate1.open(q));
+      if (!q) this.registry.set('toast', `Tingkat −4: kunci diambil!`);
       done('gate1');
     };
     // Zone 1b: the river gauge. Start at −6 m; levers +2 and −3; the raft is level with the banks at 0 m. The sign shows the level.
@@ -237,9 +235,10 @@ export class ZonesScene extends GroveScene {
     // Zone 2: FSTB bridge. Two piles of Kenney log tiles (12 m and 18 m); the pack's own item "FSTB bagi 12 dan 18" (recorded).
     const rv = id.river, logs = id.logs;
     [[logs.x0 + 40, '12 m', 2], [logs.x0 + 112, '18 m', 3]].forEach(([x, t, n]) => { for (let i = 0; i < n; i++) this.tile(x - 32, Y(3) - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); });   // the lines above say which log is which   // V2 (L5): a stacked pile on the ground
-    this.bridge = new PlankBridge(this, rv.x0, rv.x1, Y(3)); P.push(this.bridge);
+    this.bridge = new PlankBridge(this, rv.x0, rv.x1, Y(3), { piers: true }); P.push(this.bridge);
     // Worked in the world: the lever sets the plank length; above the logs, each log shows what it would turn into
-    // ("12 m = 4 + 4 + 4 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"). The switch cuts. Any length with nothing left over builds the bridge.
+    // ("12 m = 4 + 4 + 4 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"). The switch cuts. The river has a post under every plank joint: only
+    // the longest length with nothing left over (the FSTB, 6 m) reaches post to post; shorter planks fall in (rules.js sawCut).
     const lines = SAW.logs.map((len, i) => label(this, logs.x0 + 110, Y(3) - 128 + i * 24, '', 18, 2.5));
     const showCut = L => SAW.logs.forEach((len, i) => { const t = sawLine(len, L); lines[i].setText(t).setColor(t.endsWith('✓') ? '#b9f6a0' : '#ffb4a0'); });
     this.sawDial = new Dial(this, logs.x0 + 192, Y(3), { min: 1, max: SAW.max, value: 1, fmt: L => `${L} m`, onChange: showCut }); showCut(1);
@@ -251,24 +250,32 @@ export class ZonesScene extends GroveScene {
       this.solve.bridge(); this.sawDial.disable();
       const it = Hooks.items.byId('T1B2-2.1.3-01');   // the pack's own "FSTB 12 and 18" item: cutting at 6 m on the first try counts as evidence
       if (it) try { Ask.onResult && Ask.onResult(it, { ok: !!v.best && this.sawTries === 1, tries: this.sawTries, hints: 0, asked: false }); } catch (e) { console.warn('[denai] recording failed', e); }
-    });
+    }).paint('green');
     this.solve.bridge = q => { this.bridge.build(q); if (q) { this.sawDial.to(SAW.best); showCut(SAW.best); this.sawDial.disable(); } done('bridge'); };
-    // Zone 3: KSTK platforms over the chasm, each hanging on whole chain tiles from its own floating ledge.
+    // Zone 3: KSTK. Platforms A and B hang raised from the clock gantry over the chasm (out of jump reach, not solid). The lever sets
+    // the moment T; the Mula switch runs the gantry clock, which lowers A at every multiple of 4 s and B at every multiple of 6 s
+    // (ChasmClock), so the multiples can be watched. Only at a common multiple are both down at T: then they lock down as a bridge.
+    // Waiting or jumping does not cross the chasm.
     const ch = id.chasm, top = Y(6), k = id.kstk;
-    this.hang = [new HangPlatform(this, ch.x0 + 104, top, top - 228, 4000, 'A · 4 s'), new HangPlatform(this, ch.x0 + 272, top, top - 228, 6000, 'B · 6 s')]; P.push(...this.hang);
-    this.canopyBeam(ch, top - 228);   // V2 (L7): both chains hang from one beam on two stone posts
-    this.board3 = new Sign(this, k.x0 + 160, Y(6), '? s');   // V2 (L8): one countdown board; A and B carry their period on the platform
-    // Worked in the world: the lever sets the jump clock. The board counts down to that second and says "Lompat!"; at a common multiple
-    // of 4 and 6 both platforms are down together, so the jump works. A wrong second still sets the clock (it calls the wrong moment).
-    this.kstkDial = new Dial(this, id.step5.x0 + 96, Y(5), { min: 1, max: KSTK.max, value: 1, fmt: T => `${T} s`, onChange: T => {
-      this.kstkT = T; this.kstkClock = true; if (kstkCheck(T).ok) this.solve.kstk(); else this.solved.delete('kstk'); } });
-    this.solve.kstk = q => { if (q) { this.kstkT = KSTK.best; this.kstkDial.to(KSTK.best); } this.kstkClock = true; done('kstk'); };
+    this.hang = [new HangPlatform(this, ch.x0 + 104, top, top - 228, KSTK.a * 1000, `A · ${KSTK.a} s`), new HangPlatform(this, ch.x0 + 272, top, top - 228, KSTK.b * 1000, `B · ${KSTK.b} s`)]; P.push(...this.hang);
+    this.canopyBeam(ch, top - 228);   // V2 (L7): both chains hang from one beam on two stone posts; the clock hangs between them
+    this.kstkT = 1;
+    this.board3 = new ChasmClock(this, this.hang, (ch.x0 + ch.x1) / 2, top - 228 + 92, (ok, T) => {
+      const v = kstkCheck(T); this.lastPlan = { key: 'kstk', T, ...v };
+      if (ok) { this.registry.set('toast', `${v.text} Jambatan terkunci.`); this.kstkDial.disable(); done('kstk'); return; }
+      this.registry.set('toast', v.text); this.miss('kstk'); this.time.delayedCall(RM() ? 600 : 1500, () => this.switch3.rearm());
+    });
+    this.kstkDial = new Dial(this, id.step5.x0 + 96, Y(5), { min: 1, max: KSTK.max, value: 1, fmt: T => `${T} s`, onChange: T => { this.kstkT = T; this.kstkClock = true; this.board3.set(`jam ${T} s`); } });
+    label(this, k.x0 + 160, Y(6) - 84, 'Mula', 20);
+    this.switch3 = new PulseSwitch(this, k.x0 + 160, Y(6), () => { this.kstkT = this.kstkDial.value; this.board3.run(this.kstkT); }).paint('yellow');
+    this.solve.kstk = q => { if (q) { this.kstkT = KSTK.best; this.kstkDial.to(KSTK.best); } this.kstkClock = true; this.board3.finish(); this.board3.set(`${this.kstkT} s ✓`); this.kstkDial.disable(); done('kstk'); };
     // Zone 4a: scale map. The signs show the map's scale and the gap on the map; the answer lays 4 planks of 1 m over the spikes.
     const m = id.market, sc = id.scale;
     // Worked in the world: the map sign gives the gap on the map (2 cm) and the scale; the lever sets how many 1 m planks to take;
     // the switch builds. Too few planks fall into the spikes; too many leave waste on the spikes.
     this.signScale = new Sign(this, m.x0 + 248, Y(3), '1 cm :\n2 m'); this.signMap = new Sign(this, m.x0 + 320, Y(3), 'jurang\n2 cm');
     this.scaleBridge = new PlankBridge(this, sc.x0, sc.x1, Y(3)); P.push(this.scaleBridge);
+    this.waterPits.push({ x0: sc.x0, x1: sc.x1, wy: () => sc.floor - 64 });   // falling onto the spikes sends the player back (walking over them cost only hearts)
     this.plankDial = new Dial(this, m.x0 + 120, Y(3), { min: 1, max: SKALA.max, value: 1, fmt: n => `${n} papan` });
     label(this, m.x0 + 424, Y(3) - 84, 'Bina', 20);
     this.switchS = new PulseSwitch(this, m.x0 + 424, Y(3), sw => {
@@ -277,36 +284,46 @@ export class ZonesScene extends GroveScene {
       this.miss('scale'); this.scaleBridge.fall(n); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
     });
     this.solve.scale = (q, k = 0) => { this.scaleBridge.build(q); if (k) this.scaleBridge.waste(k); this.plankDial.disable(); if (q) this.plankDial.to(4); this.signMap.set('4 m ✓'); done('scale'); };
-    // Zone 4b: the ratio fountain opens the stone gate.
-    const f = id.fountain;
-    this.signRatio = new Sign(this, f.x0 + 48, Y(3), '1 : 4');
-    this.fountain = new Fountain(this, f.x0 + 304, Y(3)); P.push(this.fountain);
-    this.board4 = new Sign(this, f.x0 + 432, Y(3), '3 : 0');
-    this.gate4 = new LockGate(this, f.x1 - 64, Y(3), 4, 'lock_blue');   // V2 (L13)
-    // Worked in the world: 3 buckets of dye are in the basin; the lever pours water buckets (the board shows dye : water);
-    // the switch on the basin turns the fountain on. Only 3 : 12 (= 1 : 4) makes it rise.
-    this.waterDial = new Dial(this, f.x0 + 176, Y(3), { min: 0, max: TANK.max, value: 0, fmt: w => `${w} baldi`, onChange: w => this.board4.set(`3 : ${w}`) });
-    label(this, f.x0 + 304, Y(3) - 84, 'Hidupkan', 20);
-    this.switch4 = new PulseSwitch(this, f.x0 + 304, Y(3), sw => {
-      const w = this.waterDial.value, v = tankCheck(w); this.registry.set('toast', v.text); this.lastPlan = { key: 'fountain', w, ...v };
-      if (v.ok) { this.solve.fountain(); return; }
-      this.miss('fountain'); this.fountain.sputter(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
-    });
-    this.solve.fountain = q => { this.fountain.start(q); this.waterDial.disable(); this.waterDial.to(12); this.board4.set('3 : 12 ✓'); this.gate4.open(q); done('fountain'); };
+    // Zone 4b: the coin exchange stall of Pasar Lama (ratio). The toll gate wants 12 gold coins; the stall changes 1 silver for 4 gold.
+    // The lever counts the silver; Tukar changes it: the silver flies to the stall, the gold flies on to the gate. Only 3 silver
+    // (1 : 4 = 3 : 12) pays the toll exactly. Kenney tiles only (brick post, coin block, coins). The puzzle keeps its old save name
+    // 'fountain' (saved runs, the Dunia progress and the landing page use it); it replaced the dye fountain in Dec 2026.
+    const f = id.fountain, gy = Y(3), TR = { rate: [1, 4], want: 12 }, mx = f.x0 + 272, need = tradeNeed(TR);
+    this.signRatio = new Sign(this, f.x0 + 48, gy, '1 perak\n= 4 emas', { icon: 'coin_silver' });
+    this.tile(mx - 32, gy - 64, 'bricks_brown', 2.2);
+    const box = this.add.image(mx, gy - 64, 'tiles', 'block_strong_coin').setOrigin(0.5, 1).setScale(R).setDepth(2.3);
+    this.gate4 = new LockGate(this, f.x1 - 64, gy, 4, 'lock_blue');   // V2 (L13)
+    this.toll = label(this, this.gate4.x + 32, gy - 4 * 64 - 22, `tol: ${TR.want} emas`, 18, 2.5);
+    this.tradeDial = new Dial(this, f.x0 + 184, gy, { min: 0, max: 9, value: 0, fmt: n => `${n} perak` });
+    label(this, f.x0 + 384, gy - 84, 'Tukar', 20);
+    const fly = (frame, x0, y0, x1, y1, i, end) => { const c = this.add.image(x0, y0, 'tiles', frame).setScale(R * 0.6).setDepth(7); this.tweens.add({ targets: c, x: x1, y: y1, duration: 420, delay: i * 70, ease: 'Quad.easeInOut', onComplete: () => { c.destroy(); end && end(); } }); };
+    this.switch4 = new PulseSwitch(this, f.x0 + 384, gy, sw => {
+      const n = this.tradeDial.value, v = tradeCheck(n, TR); this.lastPlan = { key: 'fountain', silver: n, ...v };
+      const after = () => { this.registry.set('toast', v.text); if (v.ok) { this.solve.fountain(); return; } this.miss('fountain'); this.gate4.shake(); this.time.delayedCall(RM() ? 600 : 900, () => sw.rearm()); };
+      if (RM() || !n) { after(); return; }
+      const k = Math.min(n, 9), gold = Math.min(Math.max(0, v.gold || 0), 12);
+      for (let i = 0; i < k; i++) fly('coin_silver', f.x0 + 184, gy - 60, mx, gy - 100, i, i === k - 1 ? () => {
+        box.setFrame('block_strong_coin_active'); this.sfx('coin', 0.5); this.time.delayedCall(250, () => box.setFrame('block_strong_coin'));
+        if (!gold) { after(); return; }
+        for (let j = 0; j < gold; j++) fly('coin_gold', mx, gy - 100, this.gate4.x + 32, gy - 120, j, j === gold - 1 ? after : null);
+      } : null);
+    }).paint('blue');
+    this.solve.fountain = q => { this.tradeDial.disable(); this.tradeDial.to(need); this.toll.setText(`tol: ${TR.want} emas ✓`); this.gate4.open(q); if (!q) this.sfx('magic', 0.6); done('fountain'); };
     // Zone 5a: the key. A key with x teeth costs 3x + 2 coins; the lock gate shows it needs a 4-tooth key. The lever counts the coins
     // to pay; the switch pays. Too little: the gate rattles. Exact or more: the gate opens (more gives change back).
     const z5 = id.z5;
     this.signKey = new Sign(this, z5.x0 + 136, Y(3), '3x+2');
     this.keyGate = new LockGate(this, z5.x1 - 96, Y(3), 3, 'lock_yellow');   // V2 (L17): ground on both sides of the gate
-    label(this, this.keyGate.x + 32, Y(3) - 3 * 64 - 22, `kunci: x = ${KEY.teeth} gigi`, 18, 2.5);
+    label(this, this.keyGate.x + 64, Y(3) - 3 * 64 - 22, `kunci: x = ${KEY.teeth} gigi`, 18, 2.5).setOrigin(1, 0.5);   // ends over the gate: the Neraca's x + 3 = 8 starts just after it
+    this.keyStall = new KeyStall(this, this.keyGate.x - 48, Y(3));   // the locksmith's counter beside the gate: the 4-tooth key waits on it
     this.payDial = new Dial(this, z5.x0 + 232, Y(3), { min: 0, max: KEY.max, value: 0, fmt: n => `${n} syiling` });
     label(this, z5.x0 + 368, Y(3) - 84, 'Bayar', 20);
     this.switchK = new PulseSwitch(this, z5.x0 + 368, Y(3), sw => {
-      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v };
+      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v }; this.keyStall.pay(z5.x0 + 232, Y(3) - 60, n);
       if (v.ok) { this.solve.key(); return; }
       this.miss('key'); this.keyGate.shake(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
-    });
-    this.solve.key = q => { this.keyGate.open(q); this.payDial.disable(); if (q) this.payDial.to(14); done('key'); };
+    }).paint('yellow');
+    this.solve.key = q => { this.keyStall.sell(this.keyGate.x + 32, Y(3) - 110, q); this.keyGate.open(q); this.payDial.disable(); if (q) this.payDial.to(14); done('key'); };
     // Zone 5b: the balance lowers the drawbridge over the moat
     const bl = id.balance, mt = id.moat;
     // worked in the world: tap a weight (or hit a side) to take it off; the switch puts every weight back
@@ -316,9 +333,9 @@ export class ZonesScene extends GroveScene {
     this.switch5 = new PulseSwitch(this, bl.x1 - 32, Y(4), sw => { this.miss('balance'); this.balance.reset(); this.time.delayedCall(RM() ? 300 : 700, () => sw.rearm()); });
     label(this, bl.x1 - 32, Y(4) - 84, '↺', 26);
     this.solve.balance = q => { this.balance.settle(q); this.drawbridge.lower(q); if (!q) this.registry.set('toast', `x + 3 − 3 = 8 − 3, jadi x = 5`); done('balance'); };
-    this.switches = { bridge: this.switch2, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
+    this.switches = { bridge: this.switch2, kstk: this.switch3, scale: this.switchS, fountain: this.switch4, key: this.switchK, balance: this.switch5 };
     Object.values(this.switches).forEach(sw => tap(sw.spr, () => sw.hit(1, 0, 'tap')));   // a tap works like a hit
-    this.dials = [...this.liftLevers, this.sawDial.lever, this.kstkDial.lever, this.plankDial.lever, this.waterDial.lever, this.payDial.lever];
+    this.dials = [...this.liftLevers, this.sawDial.lever, this.kstkDial.lever, this.plankDial.lever, this.tradeDial.lever, this.payDial.lever];
     // Mission card (HUD): when the player is at a puzzle, it says what the puzzle wants, how to work it and where the plan stands now.
     // Stars: 3 for the first try, one less for each try that did not work (at least 1), so thinking first pays more than guessing.
     // After two tries that did not work, a hint line appears.
@@ -327,21 +344,32 @@ export class ZonesScene extends GroveScene {
       { key: 'gate1', x0: gt.x0 - 32, x1: gt.x1, title: 'Lif lombong', goal: 'Kunci ada di tingkat −4. Lif bermula di tingkat 0.', ask: 'Bagaimana lif boleh berhenti tepat di −4?', how: 'Tuas kiri ▼ turun 3 · tuas kanan ▲ naik 2', hint: '0 − 3 − 3 = −6. Dari −6, naik berapa ke −4?', now: () => `Lif di tingkat ${this.floor ? fmtInt(this.floor) : '0'} · gerakan: ${this.liftMoves || 0}` },
       { key: 'pool', x0: lv.x0, x1: pv.x1, title: 'Paras air', goal: 'Rakit perlu sama tinggi dengan tebing. Air kini −6 m.', ask: 'Bagaimana nak bawa air tepat ke 0 m?', how: 'Tuas kiri: air naik 2 m · tuas kanan: air turun 3 m', now: () => `Paras air: ${this.levelText(this.gauge.L)}` },
       { key: 'bridge', x0: logs.x0, x1: rv.x1, title: 'Jambatan kayu', goal: 'Kayu 12 m dan 18 m dipotong jadi papan yang sama panjang, tanpa sisa.', ask: 'Papan paling panjang berapa meter?', how: 'Ketik tuas: tukar panjang · ketik suis Potong', hint: 'Cari nombor terbesar yang membahagi 12 dan 18 tanpa baki (FSTB).', now: () => `Panjang papan: ${this.sawDial.value} m` },
-      { key: 'kstk', x0: id.step5.x0, x1: ch.x1, title: 'Platform gaung', goal: 'Platform A turun setiap 4 s. Platform B turun setiap 6 s.', ask: 'Pada saat ke berapa kedua-duanya turun serentak?', how: 'Ketik tuas: set jam · lompat bila papan kata "Lompat!"', hint: 'Gandaan 4: 4, 8, 12 … Gandaan 6: 6, 12 … Mana yang sama?', now: () => this.kstkClock ? `Jam lompat: ${this.kstkT} s` : 'Jam lompat belum diset', done: () => false },
+      { key: 'kstk', x0: id.step5.x0, x1: ch.x1, title: 'Platform gaung', goal: 'Platform A turun setiap 4 s. Platform B turun setiap 6 s.', ask: 'Pada saat ke berapa kedua-duanya turun serentak?', how: 'Ketik tuas: set saat · ketik suis Mula · lihat bila A dan B turun', hint: 'Gandaan 4: 4, 8, 12 … Gandaan 6: 6, 12 … Mana yang sama?', now: () => this.kstkClock ? `Jam: ${this.kstkT} s` : 'Jam belum diset' },
       { key: 'scale', x0: m.x0, x1: sc.x1, title: 'Jambatan papan', goal: 'Di peta, jurang selebar 2 cm. Skala 1 cm : 2 m. Satu papan = 1 m.', ask: 'Berapa papan cukup untuk merentas jurang?', how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: '2 cm × 2 m = ? m. Satu papan = 1 m.', now: () => `Papan diambil: ${this.plankDial.value}` },
-      { key: 'fountain', x0: f.x0, x1: f.x1, title: 'Air pancut', goal: 'Resipi pewarna : air = 1 : 4. Dalam kolam ada 3 baldi pewarna.', ask: 'Berapa baldi air perlu dituang?', how: 'Ketik tuas: tambah baldi air · ketik suis Hidupkan', hint: '1 baldi pewarna perlu 4 baldi air. 3 baldi perlu?', now: () => `Pewarna : air = 3 : ${this.waterDial.value}` },
+      { key: 'fountain', x0: f.x0, x1: f.x1, title: 'Gerai tukar', goal: 'Pintu tol minta 12 syiling emas. Kadar tukar: 1 perak = 4 emas.', ask: 'Berapa syiling perak perlu ditukar?', how: 'Ketik tuas: kira syiling perak · ketik suis Tukar', hint: '1 perak = 4 emas. 12 emas = 3 kali 4 emas.', now: () => `Bayar: ${this.tradeDial.value} perak` },
       { key: 'key', x0: z5.x0, x1: z5.x1, title: 'Tukang kunci', goal: 'Harga kunci = 3x + 2 syiling, x = bilangan gigi. Pintu perlu 4 gigi.', ask: 'Berapa syiling perlu dibayar?', how: 'Ketik tuas: tambah syiling · ketik suis Bayar', hint: 'Ganti x = 4: 3 × 4 + 2 = ?', now: () => `Bayaran: ${this.payDial.value} syiling` },
-      { key: 'balance', x0: bl.x0, x1: bl.x1, title: 'Neraca', goal: 'Angkat pemberat, tetapi neraca mesti kekal seimbang.', ask: 'Berapa berat kotak x?', how: 'Ketik pemberat untuk angkat · suis ↺ letak semula', hint: 'Angkat 1 dari kiri DAN 1 dari kanan setiap kali.', now: () => B.eq.text.replace(/\s+/g, ' ') },
+      { key: 'balance', x0: bl.x0, x1: bl.x1, x2: mt.x1, title: 'Neraca', goal: 'Angkat pemberat, tetapi neraca mesti kekal seimbang.', ask: 'Berapa berat kotak x?', how: 'Ketik pemberat untuk angkat · suis ↺ letak semula', hint: 'Angkat 1 dari kiri DAN 1 dari kanan setiap kali.', now: () => B.eq.text.replace(/\s+/g, ' ') },
     ];
     this.missionKey = '';
   }
 
+  // No lonjak (air recoil) inside an unsolved puzzle's area: its mission range, to x2 when the obstacle lies past it, plus one tile.
+  // Without this, one shot down in the air carried the player over the chasm, the river or a lock gate without the answer.
+  noFly() {
+    if (!this.missions || !this.player) return false; const x = this.player.b.center.x;
+    const on = this.missions.some(m => !this.solved.has(m.key) && x >= m.x0 - 64 && x <= Math.max(m.x1, m.x2 || 0) + 64);
+    if (on && this.player.b && !(this.player.b.blocked.down || this.player.b.touching.down) && this.time.now - (this.noFlyTold || -1e9) > 5000 && this.player.input && this.player.input().down) {
+      this.noFlyTold = this.time.now; this.registry.set('toast', 'Lonjak tak berfungsi di sini. Selesaikan teka-teki!');
+    }
+    return on;
+  }
   levelText(L) { return (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m'; }
   miss(k) { this.wrong[k] = (this.wrong[k] || 0) + 1; }
   missionTick() {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
     this.camAimX = m && !(m.done ? m.done() : this.solved.has(m.key)) ? (m.x0 + m.x1) / 2 : null;   // the camera frames the whole puzzle, clear of the touch buttons
+    this.camAimDY = this.camAimX != null && m.key === 'pool' ? -48 : null;   // Paras air: look down into the pit, so the water and the raft show from the levers
     const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
@@ -359,7 +387,6 @@ export class ZonesScene extends GroveScene {
     if (!RM()) { const dt = Math.min(now - (this.waterAt || now), 50); this.waterAt = now; const v = dt * 0.012; this.water.forEach(w => { if (w.tilePositionX !== undefined) w.tilePositionX += v; }); }
     // falling into water: a splash and back to the checkpoint (instead of sinking out of view)
     if (!p.dead) for (const w of this.waterPits) { const cx = p.b.center.x; if (cx > w.x0 && cx < w.x1 && p.b.bottom > w.wy() + 30) { this.fx.dust.explode(8, cx, w.wy() + 8); this.sfx('disappear', 0.5); p.die(true); break; } }
-    if (this.kstkClock) { const P = (this.kstkT || 12) * 1000, t = (now - this.t0) % P, n = Math.ceil((P - t) / 1000), txt = t < 2000 ? 'Lompat!' : n + ' s'; if (this.board3.txt.text !== txt) this.board3.set(txt); }
   }
 
   guardianRestored(boss) {   // as the Grove, with the arena positions of this map
@@ -380,7 +407,7 @@ export class ZonesScene extends GroveScene {
   snapshot() { return { gems: this.gems.map((g, i) => (g.got ? i : -1)).filter(i => i >= 0), solved: [...this.solved] }; }
   resumeAt(cp) {
     const run = cp.run || {}, r = this.registry;
-    const lit = sw => { if (!sw || sw.lit) return; sw.lit = true; sw.spr.setFrame('switch_green_pressed'); sw.pulse.stop(); sw.glow.setTint(0x7dffb0).setAlpha(0.8); };
+    const lit = sw => { if (!sw || sw.lit) return; sw.lit = true; sw.spr.setFrame(sw.col && sw.col !== 'red' ? `switch_${sw.col}_pressed` : 'switch_green_pressed'); sw.pulse.stop(); sw.glow.setTint(0x7dffb0).setAlpha(0.8); };
     (Array.isArray(run.solved) ? run.solved : []).forEach(n => { if (!this.solve[n]) return; this.solve[n](true); lit(this.switches[n]); });
     (Array.isArray(run.gems) ? run.gems : []).forEach(i => { const g = this.gems[i]; if (g && !g.got) { g.got = true; g.spr.destroy(); r.set('gems', (r.get('gems') || 0) + 1); } });
     this.cps.forEach(c => { if (c.x > cp.x || (c.x === cp.x && c.y - 50 !== cp.y)) return; c.on = true; c.spr.destroy(); c.spr = this.add.sprite(c.x, c.y, 'tiles').setOrigin(0.5, 1).setScale(R).setDepth(4).play('flag_on'); });

@@ -9,11 +9,13 @@
 // items for free, so the shop can be checked without paying.
 export const CATALOG = [
   { id: 'penuh', kind: 'pass', name: 'DENAI Penuh', price: 1490, desc: 'Tenaga tanpa had, selamanya. Sekali bayar, tiada langganan.' },
+  // Krim (the beige explorer in a helmet) is the default: the closest of the five to a Malaysian child in the forest. Hijau stays
+  // free, so a player who already wears it keeps it.
+  { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 0, who: 'beige' },
   { id: 'watak-hijau', kind: 'skin', name: 'Hijau', price: 0, who: 'green' },
   { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 0, gems: 30, who: 'purple' },
   { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 0, gems: 30, who: 'pink' },
   { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 0, gems: 30, who: 'yellow' },
-  { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 0, gems: 30, who: 'beige' },
   { id: 'jejak-tiada', kind: 'trail', name: 'Tiada jejak', price: 0 },
   { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 0, gems: 30, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
   { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 0, gems: 30, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
@@ -22,7 +24,7 @@ export const CATALOG = [
 export const KEY = 'denai.shop.v1';
 const BY = Object.fromEntries(CATALOG.map(c => [c.id, c]));
 export const item = id => BY[id] || null;
-const DEFAULT = { owned: [], skin: 'watak-hijau', trail: 'jejak-tiada', gems: 0 };
+const DEFAULT = { owned: [], skin: 'watak-krim', trail: 'jejak-tiada', gems: 0 };
 const GEM_MAX = 99999;
 /** Items that cost nothing (the default character and "no trail"). */
 export const free = it => !!it && !it.price && !it.gems;

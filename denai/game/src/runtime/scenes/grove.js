@@ -378,6 +378,7 @@ export class GroveScene extends Phaser.Scene {
     const mp = this.pickups.find(o => o instanceof MovingPlatform); if (mp && this.mpChains) this.mpChains.flat().forEach(c => c.im.x = mp.r.x + c.dx);
     const aim = this.camAimX;   // at a puzzle (zones): frame the whole puzzle so its levers and switches sit mid-screen, not under the touch buttons
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, aim != null ? Phaser.Math.Clamp(p.b.center.x - aim, -260, 260) : -p.face * 70, 0.04);
+    if (this.camAimDY !== undefined) cam.followOffset.y = Phaser.Math.Linear(cam.followOffset.y, this.camAimDY != null ? this.camAimDY : 64, 0.04);   // zones: a puzzle can ask to look lower
     this.bands.forEach(b => { const o = (((cam.scrollX * b.f) % 256) + 256) % 256; b.imgs.forEach((im, i) => im.x = -480 - o + i * 256); });
     const sy = cam.scrollY, dy = Math.min(0, sy);
     this.bands.forEach((b, k) => b.imgs.forEach(im => im.y = (k ? 210 : 0) - dy * b.f * 0.9));

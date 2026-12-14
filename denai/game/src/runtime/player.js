@@ -75,7 +75,7 @@ export class Player {
 
     // ---- dash ----
     const dashing = now < this.dashUntil;
-    if (edge('dash') && now - this.dashAt > PL.dashCd && (grounded || this.airDash) && now >= this.stunUntil) {
+    if (edge('dash') && now - this.dashAt > PL.dashCd && (grounded || this.airDash) && !(this.s.noFly && this.s.noFly()) && now >= this.stunUntil) {   // no dash at an unsolved puzzle: a dash-jump cleared its gap
       this.dashAt = now; this.dashUntil = now + PL.dashTime; this.dashDir = dir || this.face; this.face = this.dashDir;
       if (!grounded) this.airDash = false;
       this.s.fx.dust.explode(4, b.center.x, b.bottom - 4); this.s.sfx('disappear', 0.3);
@@ -121,7 +121,9 @@ export class Player {
     this.animate(now, dt, grounded, I);
   }
 
-  get pogo() { return !this.s.allow || this.s.allow.has('lonjak'); }   // shooting down / recoil in the air (LONJAK) is learnt in Dunia 1 level 3
+  // shooting down / recoil in the air (LONJAK) is learnt in Dunia 1 level 3. It does not work over a maths puzzle that is not solved yet
+  // (ZonesScene.noFly): one lonjak carried the player over a raised chasm, a river or a gate without the answer. Dash neither (below).
+  get pogo() { return (!this.s.allow || this.s.allow.has('lonjak')) && !(this.s.noFly && this.s.noFly()); }
   aimDir(I, grounded) { return (I.down && !grounded && this.pogo) ? { x: 0, y: 1 } : { x: this.face, y: 0 }; }
 
   fire(now, I, grounded) {
