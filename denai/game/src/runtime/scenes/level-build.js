@@ -7,8 +7,8 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec } from '../../world/zones/rules.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, AngleBridge, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec, angleCheck, angleNeed } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -23,7 +23,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -64,6 +64,7 @@ export function populateLevel(s) {
       case 'saw': saw(s, t); break;
       case 'frac': frac(s, t); break;
       case 'rope': rope(s, t); break;
+      case 'angle': angle(s, t); break;
       case 'kstk': kstk(s, t); break;
       case 'stones': stones(s, t); break;
       case 'scale': scale(s, t); break;
@@ -227,6 +228,31 @@ function rope(s, t) {
     goal: `Tebing setinggi ${dec(t.h)} m. Setiap tali ${dec(t.p)} m.`,
     ask: 'Berapa tali perlu diikat supaya sampai tepat ke bawah?', how: 'Ketik tuas: kira tali · ketik suis Ikat',
     hint: `${dec(t.p)} + ${dec(t.p)} + … = ${dec(t.h)}. Atau ${dec(t.h)} ÷ ${dec(t.p)} = ?`, now: () => `Tali: ${dial.value} × ${dec(t.p)} m = ${dec(dial.value * t.p)} m` });
+}
+
+// The angle bridge (Dunia 5): a drawbridge stands raised from the near bank over a river. Its angle with the bank is marked (a°),
+// the angle on the river side is m·x. Bridge and bank lie on a straight line when it is down, so m·x + a = 180 (rules.js
+// angleCheck). The lever sets x in steps of 5°, Turun swings the bridge down by m·x: short of flat it stays up, past flat it dips
+// into the river; only the right x lays it down. The river is 5 tiles: no jump, dash or lonjak crosses it.
+function angle(s, t) {
+  const rv = t.part, bk = rv.prev, gy = bk.y, key = 'angle', A = { a: t.a, m: t.m }, up = 180 - t.a, need = angleNeed(A), hx = rv.x0;
+  const br = new AngleBridge(s, rv.x0, rv.x1, gy, up); s.pickups.push(br);
+  label(s, hx - 56, gy - 30, `${t.a}°`, 20, 2.5).setColor('#ffd36b');   // between the bridge and the bank
+  const h = (up / 2) * Math.PI / 180;
+  const xl = label(s, hx + Math.cos(h) * 96, gy - Math.sin(h) * 96, t.m === 1 ? 'x' : `${t.m}x`, 22, 2.5).setColor('#ffd36b');   // on the river side
+  const dial = new Dial(s, bk.x1 - 256, gy, { min: 0, max: Math.floor(up / t.m / 5) + 2, value: 0, fmt: v => `x = ${v * 5}°` });
+  label(s, bk.x1 - 128, gy - 84, 'Turun', 20);
+  const sw = new PulseSwitch(s, bk.x1 - 128, gy, x2 => {
+    const v = angleCheck(dial.value * 5, A); s.registry.set('toast', v.text);
+    if (!v.ok) { s.miss(key); br.swing(t.m * v.x, () => x2.rearm()); return; }
+    solve(false);
+  }).paint('yellow');
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = q => { br.lower(q); xl.setText(`${t.m === 1 ? '' : t.m}x = ${up}°`).setVisible(false); if (q) dial.to(need / 5); dial.disable(); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.angleDial = dial;
+  s.missions.push({ key, x0: bk.x1 - 352, x1: rv.x1, title: 'Jambatan sudut', goal: `Jambatan terangkat ${t.a}° dari tebing. Bila rata, jambatan dan tebing ialah garis lurus (180°).`,
+    ask: `${t.m === 1 ? 'x' : t.m + 'x'} + ${t.a}° = 180°. Berapakah x?`, how: 'Ketik tuas: tukar x · ketik suis Turun',
+    hint: t.m === 1 ? `x = 180° − ${t.a}°` : `${t.m}x = 180° − ${t.a}° = ${up}°. Bahagi dengan ${t.m}.`, now: () => `x = ${dial.value * 5}°` });
 }
 
 // Swinging platforms (Dunia 2 and 3): A and B hang raised over a chasm from a stone beam (out of jump reach, not solid). The lever

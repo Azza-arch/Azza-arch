@@ -1,7 +1,7 @@
 // The maths of the DENAI map puzzles, worked in the world (src/world/zones/rules.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck, fracFill, fracNeed, ropeCheck, ropeNeed, dec } from '../../src/world/zones/rules.js';
+import { liftMove, LIFT, sawLine, sawCut, kstkCheck, skalaCheck, keyCheck, fracFill, fracNeed, ropeCheck, ropeNeed, dec, angleCheck, angleNeed } from '../../src/world/zones/rules.js';
 
 test('lift: down 3, down 3, up 2 reaches the key on −4; it cannot leave the shaft', () => {
   let f = LIFT.start; for (const d of [-3, -3, 2]) f = liftMove(f, d).floor;
@@ -46,4 +46,14 @@ test('the rope cliff: n pieces of p metres must make exactly h (decimals, in ten
   const many = ropeCheck(5, R); assert.ok(!many.ok && many.over); assert.match(many.text, /3\.0 m\. Lebih 0\.6 m/);
   assert.ok(!ropeCheck(0, R).ok);
   assert.ok(ropeCheck(3, { h: 21, p: 7 }).ok, '3 × 0.7 = 2.1 with no floating-point error');
+});
+
+test('angle bridge: m·x + a = 180 lays it flat; short stays raised, over dips, x = 0 does nothing', () => {
+  const A = { a: 100, m: 2 }; assert.equal(angleNeed(A), 40);
+  const ok = angleCheck(40, A); assert.ok(ok.ok); assert.match(ok.text, /^2\(40°\) \+ 100° = 180°\. Garis lurus/);
+  const lo = angleCheck(35, A); assert.ok(!lo.ok && lo.short); assert.match(lo.text, /terangkat 10°/);
+  const hi = angleCheck(45, A); assert.ok(!hi.ok && hi.over); assert.match(hi.text, /terjunam 10°/);
+  assert.ok(!angleCheck(0, A).ok);
+  const B = { a: 120, m: 1 }; assert.equal(angleNeed(B), 60); assert.match(angleCheck(60, B).text, /^60° \+ 120° = 180°/);
+  for (let x = 0; x <= 50; x += 5) assert.ok(angleCheck(x, A).text.length <= 56, angleCheck(x, A).text);
 });

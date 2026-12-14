@@ -16,7 +16,7 @@ export const DENAI_GAME = {
     { name: 'Gaung Kayu', idea: 'FSTB untuk jambatan papan' },
     { name: 'Kanopi', idea: 'GSTK dan platform tergantung' },
     { name: 'Pasar Lama', idea: 'Skala peta dan nisbah' },
-    { name: 'Takhta Penjaga', idea: 'Ungkapan dan persamaan' },
+    { name: 'Takhta Penjaga', idea: 'Persamaan dan sudut' },
   ],
 };
 

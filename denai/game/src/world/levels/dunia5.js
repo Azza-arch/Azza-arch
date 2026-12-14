@@ -7,6 +7,8 @@
 //  balance (L4, L7, L8): the seesaw x + l = r; take weights off one at a time, the beam tilts with the real masses, so only taking the
 //    same from both sides keeps it level; when x stands alone the drawbridge over the moat comes down. As Zone 5 of the long map.
 //  stones (L3, L6, L8): number stones (Dunia 3) carrying equations; only the ones that are true for the sign's x hold.
+//  angle (L1, L5, L8): angles on a straight line. A drawbridge stands raised a° from the bank; the river side angle is m·x, so the
+//    bridge lies flat only when m·x + a = 180. The lever sets x (steps of 5°), Turun lowers it.
 import { levelLayout as layoutIn } from './common.js';
 export { levelStars, reachable, JUMP, TILE } from './common.js';
 
@@ -17,11 +19,13 @@ export const WORLD = { index: 4, name: 'Takhta Penjaga', set: 'purple', skill: '
 //  balance: on a ground part of at least 8 tiles, with a 'moat' gap of 5 tiles right after it (both banks as high); X, left, right
 //    (left at most 3 weights, right at most 8: the beam's slots)
 //  stones with rule { kind: 'sol', x } and nums like '2x+1=7'
+//  angle: on a 'river' gap of 5 tiles after a ground part of at least 6 tiles (both banks as high); a (the bank angle), m (x's
+//    multiplier); 180 − a must be m times a multiple of 5
 export const LEVELS = [
-  { n: 1, name: 'Gerbang takhta', hint: 'Tanah ungu. Lompat, pegas dan soalan.',
-    row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 7, 'sp'], ['s', 3, 7, 'q'], ['dry', 2, 'd2'], ['s', 3, 6, 'end']],
+  { n: 1, name: 'Gerbang takhta', hint: 'Lompat dan pegas. Jambatan: x + 120° = 180°.',
+    row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 7, 'sp'], ['s', 3, 7, 'q'], ['s', 3, 6, 'ab'], ['river', 5, 'arv'], ['s', 3, 6, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'stalker', at: 'sp', dx: 64, dx2: 260 }, { k: 'spring', at: 'sp', dx: 352 }, { k: 'qgate', at: 'q', dx: 160 },
-      { k: 'arc', at: 'd2' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
+      { k: 'angle', at: 'arv', a: 120, m: 1 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 2, name: 'Tukang kunci', hint: 'Harga kunci 2x + 1. Kunci ada 3 gigi.',
     row: [['s', 1, 4, 'start'], ['dry', 2, 'd1'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'out'], ['dry', 2, 'd2'], ['s', 1, 6, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'key', at: 'shop', perTooth: 2, fee: 1, teeth: 3, max: 20 }, { k: 'gem', at: 'out', dx: 128, dy: 60 },
@@ -34,10 +38,10 @@ export const LEVELS = [
     row: [['s', 1, 5, 'start'], ['dry', 2, 'd1'], ['s', 1, 8, 'bl'], ['moat', 5, 'moat'], ['s', 1, 5, 'f'], ['dry', 2, 'd2'], ['s', 1, 6, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'balance', at: 'bl', X: 3, left: 2, right: 5 }, { k: 'gem', at: 'moat', dx: 160, dy: 110 },
       { k: 'gem', at: 'f', dx: 128, dy: 60 }, { k: 'arc', at: 'd2' }, { k: 'exit', at: 'end', dx: 256 }] },
-  { n: 5, name: 'Kunci besar', hint: 'Harga 4x + 3. Kunci ada 5 gigi.',
-    row: [['s', 1, 5, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 6, 'end']],
+  { n: 5, name: 'Kunci besar', hint: 'Kunci 4x + 3. Jambatan: 2x + 100° = 180°.',
+    row: [['s', 1, 5, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['s', 2, 6, 'ab'], ['river', 5, 'arv'], ['s', 2, 6, 'end']],
     things: [{ k: 'key', at: 'shop', perTooth: 4, fee: 3, teeth: 5, max: 30 }, { k: 'cp', at: 'cpp', dx: 64 }, { k: 'caster', at: 'c', dx: 300 },
-      { k: 'gem', at: 'c', dx: 96, dy: 60 }, { k: 'arc', at: 'd1' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
+      { k: 'gem', at: 'c', dx: 96, dy: 60 }, { k: 'angle', at: 'arv', a: 100, m: 2 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 6, name: 'Batu x = 4', hint: 'Persamaan yang benar bila x = 4. Awas!',
     row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 5, 'f'], ['s', 2, 6, 'end']],
     things: [{ k: 'stones', at: 'rv', rule: { kind: 'sol', x: 4 }, nums: ['2x=6', 'x+1=5', '3x=10', 'x-2=2', '2x+1=9'] }, { k: 'gem', at: 'rv', dx: 96, dy: 110 },
@@ -48,12 +52,12 @@ export const LEVELS = [
     things: [{ k: 'spring', at: 'start', dx: 384 }, { k: 'gem', at: 'hi', dx: 128, dy: 60 }, { k: 'arc', at: 'd1' }, { k: 'cp', at: 'cpp', dx: 64 },
       { k: 'balance', at: 'bl', X: 4, left: 3, right: 7 }, { k: 'stalker', at: 'f', dx: 100, dx2: 330 }, { k: 'arc', at: 'd2' },
       { k: 'qgate', at: 'q', dx: 128 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
-  { n: 8, name: 'Cabaran Takhta', hint: 'Kunci, batu dan neraca. Semua sekali!',
-    row: [['s', 1, 4, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cp1'], ['river', 5, 'rv'], ['s', 1, 4, 'cp2'], ['s', 1, 8, 'bl'], ['moat', 5, 'moat'], ['s', 1, 4, 'cp3'], ['s', 2, 7, 'q'], ['dry', 2, 'd1'], ['s', 2, 6, 'end']],
+  { n: 8, name: 'Cabaran Takhta', hint: 'Kunci, batu, neraca dan sudut. Semua sekali!',
+    row: [['s', 1, 4, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cp1'], ['river', 5, 'rv'], ['s', 1, 4, 'cp2'], ['s', 1, 8, 'bl'], ['moat', 5, 'moat'], ['s', 1, 4, 'cp3'], ['s', 2, 7, 'q'], ['s', 2, 6, 'ab'], ['river', 5, 'arv'], ['s', 2, 6, 'end']],
     things: [{ k: 'key', at: 'shop', perTooth: 3, fee: 5, teeth: 4, max: 30 }, { k: 'cp', at: 'cp1', dx: 64 },
       { k: 'stones', at: 'rv', rule: { kind: 'sol', x: 5 }, nums: ['x+2=7', '2x=12', '3x=15', 'x-1=5', '2x-3=7'] }, { k: 'gem', at: 'rv', dx: 160, dy: 110 },
       { k: 'cp', at: 'cp2', dx: 64 }, { k: 'balance', at: 'bl', X: 6, left: 2, right: 8 }, { k: 'cp', at: 'cp3', dx: 64 },
-      { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd1' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
+      { k: 'qgate', at: 'q', dx: 128 }, { k: 'angle', at: 'arv', a: 80, m: 2 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
 ];
 export const COUNT = LEVELS.length;
 export const levelOf = n => LEVELS.find(l => l.n === n) || null;
