@@ -7,7 +7,7 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
@@ -116,13 +116,11 @@ function gauge(s, t) {
 function lift(s, t) {
   const gx = t.part.x0, gy = t.gy, L = { top: t.top, bottom: t.bottom, key: t.key }, key = 'lift';
   const gate = new LockGate(s, gx + 320, gy, 4, 'lock_red');
-  // the board fits between the HUD (camera is zoomed in) and the lever labels below it; tall boards get smaller numbers
-  const step = Math.min(18, 112 / (L.top - L.bottom)), fs = Math.min(18, Math.round(step + 2)), fx = gx + 96, fy = f => gy - 222 - (f - L.top) * step;
+  // the headframe fits between the HUD (camera is zoomed in) and the lever labels below it; tall shafts get closer floors
+  const step = Math.min(19, 114 / (L.top - L.bottom)), fs = Math.min(16, Math.round(step - 1)), fx = gx + 96;
   let floor = L.top, moves = 0;
-  const floors = []; for (let f = L.top; f >= L.bottom; f--) floors.push(label(s, fx, fy(f), f ? fmtInt(f) : '0', fs, 2.5));
-  label(s, fx + 52, fy(L.key), 'kunci', Math.min(16, fs), 2.5).setColor('#ffd36b');
-  const car = label(s, fx - 26, fy(L.top), '▶', fs, 2.5).setColor('#ffd36b');
-  const show = () => { floors.forEach((tx, i) => { const on = L.top - i === floor; tx.setColor(on ? '#ffd36b' : '#ffffff').setScale(on ? 1.3 : 1); }); s.tweens.add({ targets: car, y: fy(floor), duration: RM() ? 0 : 300, ease: 'Quad.easeOut' }); };
+  const lf = new MineLift(s, fx, gy, L, { step, fs, fmt: f => (f ? fmtInt(f) : '0') });
+  const show = () => lf.show(floor);
   const move = d => {
     if (s.solved.has(key)) return; const v = liftMove(floor, d, L); moves++; s.registry.set('toast', v.text);
     if (v.floor === floor) { gate.shake(); return; } floor = v.floor; show(); if (v.ok) solve();
@@ -130,9 +128,8 @@ function lift(s, t) {
   const levers = [new Lever(s, gx + 32, gy, `▼ ${t.down}`, () => move(-t.down)), new Lever(s, gx + 160, gy, `▲ ${t.up}`, () => move(t.up))];
   const solve = () => {
     levers.forEach(l => l.disable()); s.solved.add(key);
-    if (RM()) { gate.open(false); return; }
-    const k = s.add.image(fx, fy(L.key), 'tiles', 'key_red').setScale(R).setDepth(6);
-    s.tweens.add({ targets: k, x: gate.x + 32, y: gy - 140, duration: 600, ease: 'Quad.easeOut', onComplete: () => { k.destroy(); gate.open(false); } });
+    lf.takeKey(gate.x + 32, gy - 140, false, () => gate.open(false));
+    if (RM()) return;
     s.registry.set('toast', `Tingkat ${fmtInt(L.key)}: kunci diambil!`);
   };
   s.solve[key] = solve; s.dials.push(...levers);
@@ -141,12 +138,12 @@ function lift(s, t) {
 }
 
 // The saw (Dunia 2): two logs on the bank before a river, a lever that sets the plank length and a Potong switch. Each log shows what
-// it would turn into ("12 m = 6 + 6 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"); a length with nothing left over builds the bridge.
-// As Zone 2 of the long map, with this level's own logs. The longest plank is the logs' FSTB (the hint after two misses says so).
+// it would turn into ("12 m = 6 + 6 ✓", "18 m = 4 + 4 + 4 + 4 + baki 2 ✗"). The river has a post under every plank joint: only the
+// longest length with nothing left over (the logs' FSTB) reaches post to post and builds the bridge. As Zone 2 of the long map.
 function saw(s, t) {
   const rv = t.part, lg = rv.prev, gy = lg.y, key = 'saw', [a, b] = t.logs, best = gcd(a, b);
   [[lg.x0 + 40, a <= b ? 2 : 3], [lg.x0 + 112, a <= b ? 3 : 2]].forEach(([x, n]) => { for (let i = 0; i < n; i++) s.tile(x - 32, gy - 26 - i * 22, 'bridge_logs', 1.5 + i * 0.01); });
-  const bridge = new PlankBridge(s, rv.x0, rv.x1, gy); s.pickups.push(bridge);
+  const bridge = new PlankBridge(s, rv.x0, rv.x1, gy, { piers: true }); s.pickups.push(bridge);
   const lines = t.logs.map((len, i) => label(s, lg.x0 + 110, gy - 128 + i * 24, '', 18, 2.5));
   const show = L => t.logs.forEach((len, i) => { const tx = sawLine(len, L); lines[i].setText(tx).setColor(tx.endsWith('✓') ? '#b9f6a0' : '#ffb4a0'); });
   const dial = new Dial(s, lg.x0 + 192, gy, { min: 1, max: t.max, value: 1, fmt: L => `${L} m`, onChange: show }); show(1);
@@ -163,21 +160,28 @@ function saw(s, t) {
     how: 'Ketik tuas: tukar panjang · ketik suis Potong', hint: `Cari nombor terbesar yang membahagi ${a} dan ${b} tanpa baki (FSTB).`, now: () => `Panjang papan: ${dial.value} m` });
 }
 
-// Swinging platforms (Dunia 2): A and B hang over a chasm from a stone beam and drop to the bank every a and b seconds, for 2 s.
-// The lever on the bank before sets the jump clock; the board counts down to it and says "Lompat!" (ZonesScene.mapUpdate). At a common
-// multiple both are down together; the first is their GSTK. As Zone 3 of the long map, with this level's own periods.
+// Swinging platforms (Dunia 2 and 3): A and B hang raised over a chasm from a stone beam (out of jump reach, not solid). The lever
+// on the bank before sets the moment T; the Mula switch runs the gantry clock (ChasmClock), which lowers A at every multiple of a s
+// and B at every multiple of b s. Only at a common multiple are both down at T: then they lock down as a bridge. As Zone 3 of the
+// long map, with this level's own periods; the first common multiple is their GSTK.
 function kstk(s, t) {
   const ch = t.part, bk = ch.prev, top = bk.y, key = 'kstk', K = { a: t.a, b: t.b }, best = lcm(t.a, t.b);
   const hang = [new HangPlatform(s, ch.x0 + 104, top, top - 228, t.a * 1000, `A · ${t.a} s`, { set: s.W.set }), new HangPlatform(s, ch.x0 + 272, top, top - 228, t.b * 1000, `B · ${t.b} s`, { set: s.W.set })];
-  s.pickups.push(...hang); s.canopyBeam(ch, top - 228);
-  s.board3 = new Sign(s, bk.x0 + 256, top, '? s');
-  const dial = new Dial(s, bk.x0 + 96, top, { min: 1, max: t.max, value: 1, fmt: T => `${T} s`, onChange: T => {
-    s.kstkT = T; s.kstkClock = true; const v = kstkCheck(T, K); s.registry.set('toast', v.text);
-    if (v.ok) s.solved.add(key); else { s.solved.delete(key); s.miss(key); } } });
-  s.solve[key] = q => { if (q) { s.kstkT = best; dial.to(best); } s.kstkClock = true; s.solved.add(key); };
-  s.dials.push(dial.lever); s.kstkDial = dial;
+  s.pickups.push(...hang); s.canopyBeam(ch, top - 228); s.hang = hang; s.kstkT = 1;
+  let sw = null;
+  const clock = s.board3 = new ChasmClock(s, hang, (ch.x0 + ch.x1) / 2, top - 228 + 92, (ok, T) => {
+    const v = kstkCheck(T, K);
+    if (ok) { s.registry.set('toast', `${v.text} Jambatan terkunci.`); dial.disable(); s.solved.add(key); return; }
+    s.registry.set('toast', v.text); s.miss(key); s.time.delayedCall(RM() ? 600 : 1500, () => sw.rearm());
+  });
+  const dial = new Dial(s, bk.x0 + 96, top, { min: 1, max: t.max, value: 1, fmt: T => `${T} s`, onChange: T => { s.kstkT = T; s.kstkClock = true; clock.set(`jam ${T} s`); } });
+  label(s, bk.x0 + 256, top - 84, 'Mula', 20);
+  sw = new PulseSwitch(s, bk.x0 + 256, top, () => { s.kstkT = dial.value; clock.run(s.kstkT); });
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  s.solve[key] = q => { if (q) { s.kstkT = best; dial.to(best); } s.kstkClock = true; clock.finish(); clock.set(`${s.kstkT} s ✓`); dial.disable(); s.solved.add(key); };
+  s.switches[key] = sw; s.dials.push(dial.lever); s.kstkDial = dial;
   s.missions.push({ key, x0: bk.x0, x1: ch.x1, title: 'Platform berayun', goal: `Platform A turun setiap ${t.a} s. Platform B turun setiap ${t.b} s.`, ask: 'Pada saat ke berapa kedua-duanya turun serentak?',
-    how: 'Ketik tuas: set jam · lompat bila papan kata "Lompat!"', hint: `Gandaan ${t.a} dan gandaan ${t.b}: cari yang sama (GSTK).`, now: () => s.kstkClock ? `Jam lompat: ${s.kstkT} s` : 'Jam lompat belum diset', done: () => s.player.b.x > ch.x1 });
+    how: 'Ketik tuas: set saat · ketik suis Mula · lihat bila A dan B turun', hint: `Gandaan ${t.a} dan gandaan ${t.b}: cari yang sama (GSTK).`, now: () => s.kstkClock ? `Jam: ${s.kstkT} s` : 'Jam belum diset', done: () => s.player.b.x > ch.x1 });
 }
 
 // Number stones (Dunia 3): one floating stone per tile across a river, each with a number on it. Standing on one that fits the rule
@@ -227,6 +231,7 @@ function scale(s, t) {
   const g = t.part, m = g.prev, gy = m.y, key = 'scale', S = { mapCm: t.mapCm, mPerCm: t.mPerCm, plankM: t.plankM }, need = skalaNeed(S);
   new Sign(s, m.x0 + 248, gy, `1 cm :\n${t.mPerCm} m`); const mapSign = new Sign(s, m.x0 + 320, gy, `jurang\n${t.mapCm} cm`);
   const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
+  s.waterPits.push({ x0: g.x0, x1: g.x1, wy: () => g.floor - 64 });   // falling onto the spikes sends the player back (walking over them cost only hearts)
   const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max, value: 1, fmt: n => `${n} papan` });
   label(s, m.x0 + 424, gy - 84, 'Bina', 20);
   const sw = new PulseSwitch(s, m.x0 + 424, gy, x => {
@@ -250,11 +255,9 @@ function trade(s, t) {
   const mx = f.x0 + 288, sx = mx + 88;   // the stall: a brick post with a coin block on top; its Tukar switch beside it
   s.add.image(mx, gy, 'tiles', 'bricks_brown').setOrigin(0.5, 1).setScale(R).setDepth(2.2);
   const box = s.add.image(mx, gy - 64, 'tiles', 'block_strong_coin').setOrigin(0.5, 1).setScale(R).setDepth(2.3);
-  s.add.image(mx - 26, gy - 152, 'tiles', 'coin_silver').setScale(R * 0.45).setDepth(2.3); s.add.image(mx + 26, gy - 152, 'tiles', 'coin_gold').setScale(R * 0.45).setDepth(2.3);
-  label(s, mx, gy - 152, '→', 16, 2.4);
   const toll = new Sign(s, f.x1 - 160, gy, `tol\n${t.want} emas`);
   const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_yellow');
-  const dial = new Dial(s, f.x0 + 160, gy, { min: 0, max: t.max, value: 0, fmt: n => `${n} perak` });
+  const dial = new Dial(s, f.x0 + 184, gy, { min: 0, max: t.max, value: 0, fmt: n => `${n} perak` });
   label(s, sx, gy - 84, 'Tukar', 20);
   const fly = (frame, x0, y0, x1, y1, i, done) => {
     const c = s.add.image(x0, y0, 'tiles', frame).setScale(R * 0.6).setDepth(7);
@@ -271,9 +274,9 @@ function trade(s, t) {
     };
     if (RM() || !n) { after(); return; }
     const k = Math.min(n, 10);
-    for (let i = 0; i < k; i++) fly('coin_silver', f.x0 + 160, gy - 60, mx, gy - 100, i, i === k - 1 ? () => {
+    for (let i = 0; i < k; i++) fly('coin_silver', f.x0 + 184, gy - 60, mx, gy - 100, i, i === k - 1 ? () => {
       box.setFrame('block_strong_coin_active'); s.sfx('coin', 0.5); s.time.delayedCall(250, () => box.setFrame('block_strong_coin'));
-      if (!Number.isInteger(n * q / p)) { for (let j = 0; j < k; j++) fly('coin_silver', mx, gy - 100, f.x0 + 160, gy - 40, j, j === k - 1 ? after : null); return; }
+      if (!Number.isInteger(n * q / p)) { for (let j = 0; j < k; j++) fly('coin_silver', mx, gy - 100, f.x0 + 184, gy - 40, j, j === k - 1 ? after : null); return; }
       const g = Math.min(gold, 10); if (!g) { after(); return; }
       for (let j = 0; j < g; j++) fly('coin_gold', mx, gy - 100, gate.x + 32, gy - 120, j, j === g - 1 ? after : null);
     } : null);
@@ -320,6 +323,6 @@ function balance(s, t) {
   label(s, bl.x1 - 32, gy - 84, '↺', 26);
   s.solve[k] = q => { B.settle(q); bridge.lower(q); if (!q) s.registry.set('toast', `x + ${t.left} − ${t.left} = ${t.right} − ${t.left}, jadi x = ${t.X}`); s.solved.add(k); };
   s.switches[k] = sw; s.balance = B;
-  s.missions.push({ key: k, x0: bl.x0, x1: bl.x1, title: 'Neraca', goal: `Neraca seimbang: x + ${t.left} = ${t.right}. Angkat pemberat, tetapi neraca mesti kekal seimbang.`, ask: 'Berapa berat kotak x?',
+  s.missions.push({ key: k, x0: bl.x0, x1: bl.x1, x2: mt.x1, title: 'Neraca', goal: `Neraca seimbang: x + ${t.left} = ${t.right}. Angkat pemberat, tetapi neraca mesti kekal seimbang.`, ask: 'Berapa berat kotak x?',
     how: 'Ketik pemberat untuk angkat · suis ↺ letak semula', hint: 'Angkat 1 dari kiri DAN 1 dari kanan setiap kali.', now: () => B.eq.text.replace(/\s+/g, ' ') });
 }

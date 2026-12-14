@@ -60,16 +60,19 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       ok(/Batu tenggelam/.test(r.toastBad) && r.sinking === 'sink' && r.through && r.fell && r.back && r.lit === 'lit' && /✓/.test(r.toastGood), `level ${n}: a wrong stone sinks with the player and comes back, a right one lights`, JSON.stringify(r));
       if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}-stones.png` });
     }
-    if (info.kinds.includes('kstk')) {
+    if (info.kinds.includes('kstk')) {   // A and B wait raised; the clock lowers them at their multiples; only the GSTK locks both down
       const r = await ev(async () => {
         const a = window.__arena, t = a.lay.things.find(t => t.k === 'kstk'), m = a.missions.find(q => q.key === 'kstk'), g = (x, y) => (y ? g(y, x % y) : x), best = t.a / g(t.a, t.b) * t.b;
-        a.player.b.reset(m.x0 + 40, t.part.prev.y - 40); await new Promise(r => setTimeout(r, 400));
-        const d = a.kstkDial, wait = ms => new Promise(r => setTimeout(r, ms)); d.to(t.a - 1); d.lever.hit(); const wrong = !a.solved.has('kstk');   // a's own period: A down, B up
-        await wait(400); d.to(best - 1); d.lever.hit(); await wait(100); const ok = a.solved.has('kstk'), toast = a.scene.get('HUD').toast.text;
-        return { a: t.a, b: t.b, best, wrong, ok, toast, board: !!a.board3, clock: a.kstkT };
+        a.player.b.reset(m.x0 + 40, t.part.prev.y - 40); const wait = ms => new Promise(r => setTimeout(r, ms)); await wait(400);
+        const raised = a.hang.every(h => !h.p.body.enable && !h.down), d = a.kstkDial, sw = a.switches.kstk, toast = () => a.scene.get('HUD').toast.text;
+        const runTo = async T => { d.to(T - 1); d.lever.at = -1e9; d.lever.hit(); sw.hit(1, 0, 'tap'); for (let i = 0; i < 80 && a.board3.running !== false; i++) await wait(100); for (let i = 0; i < 80 && a.board3.running; i++) await wait(100); };
+        await runTo(t.a); const wrong = !a.solved.has('kstk'), toastWrong = toast();   // a's own period: A down, B up
+        for (let i = 0; i < 40 && sw.lit; i++) await wait(100);
+        await runTo(best); await wait(200);
+        return { a: t.a, b: t.b, best, raised, wrong, toastWrong, ok: a.solved.has('kstk'), locked: a.hang.every(h => h.locked), toast: toast(), clock: a.kstkT };
       });
       await p.waitForTimeout(700);
-      ok(r.board && r.wrong && r.ok && /serentak/.test(r.toast) && r.clock === r.best, `level ${n}: the jump clock board stands by the chasm and the GSTK sets it`, JSON.stringify(r));
+      ok(r.raised && r.wrong && /B di atas/.test(r.toastWrong) && r.ok && r.locked && /serentak/.test(r.toast) && r.clock === r.best, `level ${n}: A and B wait raised; ${r.a} s drops only A; the GSTK on the gantry clock locks both down`, JSON.stringify(r));
       if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}-kstk.png` });
     } else if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}.png` });
     await finish();

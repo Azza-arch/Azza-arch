@@ -166,32 +166,100 @@ export class WaterGauge {
   }
 }
 
-// Zone 3: a platform hanging by chains (whole Kenney chain tiles, at most 3 per chain) from a floating grass ledge (rule 1).
-// It is down (level with the bank) for `down` ms at the start of every `period`, otherwise it waits `up` px higher.
+// Zone 3: a platform hanging by chains (whole Kenney chain tiles) from the clock gantry's beam. It waits raised, out of jump reach and
+// not solid, until the gantry clock (ChasmClock) lowers it: drop() for a moment at each multiple of its period while the clock runs,
+// lock() for good when A and B came down together. So nothing can be crossed by waiting or by jumping: only the clock's answer.
 export class HangPlatform {
-  constructor(s, cx, downY, anchorY, period, text, { up = 96, down = 2000, set = 'grass' } = {}) {
-    Object.assign(this, { s, cx, downY, anchorY, period, up, down });
-    // V2 (L7): it hangs from the scene's canopy beam (ZonesScene.canopyBeam), no small floating ledge of its own
+  constructor(s, cx, downY, anchorY, period, text, { up = 150, set = 'grass' } = {}) {
+    Object.assign(this, { s, cx, downY, anchorY, period, up, downUntil: 0, locked: false });
     this.chainTop = anchorY + 36;
     this.chains = [-32, 32].map(dx => Array.from({ length: 3 }, (_, k) => s.add.image(cx + dx, this.chainTop + k * 64, 'tiles', 'chain').setOrigin(0.5, 0).setScale(R).setDepth(2.5)));
     this.p = new LiftPlatform(s, cx, downY - up, 2, i => 'terrain_' + set + '_horizontal_' + (i ? 'right' : 'left'));
     s.pickups.push(this.p);
     this.tag = label(s, cx, downY - up + 40, text, 22, 3.6);
+    this.solid(false);
   }
-  isDown(t) { return (((t % this.period) + this.period) % this.period) < this.down; }
+  get down() { return this.locked || this.s.time.now < this.downUntil; }
+  drop(ms) { this.downUntil = Math.max(this.downUntil, this.s.time.now + ms); }
+  lock(quiet) { this.locked = true; if (quiet) { this.p.place(this.downY); this.solid(true); } }
+  solid(on) { const w = this.s.physics.world, b = this.p.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
   links() { return Math.ceil((this.p.y - this.chainTop) / 64); }
   update(now, dt) {
-    const t = this.s.time.now - this.s.t0; this.p.moveTo(this.isDown(t) ? this.downY : this.downY - this.up, 300, dt);
+    this.p.moveTo(this.down ? this.downY : this.downY - this.up, 420, dt);
+    const on = this.p.y >= this.downY - 24; if (on !== this.p.body.enable) this.solid(on);   // only a lowered platform can be stood on
     this.chains.forEach(col => col.forEach((im, k) => im.setVisible(this.chainTop + k * 64 < this.p.y + 4)));
     this.tag.y = this.p.y + 40;
   }
 }
 
+// Zone 3: the gantry clock, a label hanging under the beam between the two chains. The lever sets the moment T; the Mula switch runs
+// the clock: it counts 1, 2, … T s (quickly), lowering A at every multiple of A's period and B at every multiple of B's, so the
+// multiples can be watched. At T: if both are down together, they lock down as a bridge (onEnd(true)); otherwise they go back up.
+// set(text) and .txt make it a drop-in for the old countdown Sign (board3).
+export class ChasmClock {
+  constructor(s, hang, x, y, onEnd) {
+    Object.assign(this, { s, hang, onEnd, running: false, ev: null });
+    this.txt = label(s, x, y, 'jam ? s', 22, 2.8);
+  }
+  set(text) { this.txt.setText(text); }
+  run(T) {
+    if (this.running || !(T > 0)) return false; this.running = true;
+    const s = this.s, [A, B] = this.hang, step = RM() ? 220 : 520, pa = A.period / 1000, pb = B.period / 1000; let k = 0;
+    const tick = () => {
+      if (!this.txt.active) return;   // the scene restarted
+      k++; this.set(`${k} s`); const a = k % pa === 0, b = k % pb === 0, last = k >= T;
+      if (a) A.drop(last ? 1400 : step * 0.85); if (b) B.drop(last ? 1400 : step * 0.85);
+      if (a || b) s.sfx('select', 0.35);
+      if (!last) { this.ev = s.time.delayedCall(step, tick); return; }
+      this.running = false; const ok = a && b;
+      if (ok) { A.lock(); B.lock(); this.set(`${T} s ✓`); this.txt.setColor('#b9f6a0'); }
+      else this.txt.setColor('#ffb4a0');
+      this.onEnd && this.onEnd(ok, k);
+    };
+    this.txt.setColor('#ffffff'); this.set('0 s'); this.ev = s.time.delayedCall(step, tick);
+    return true;
+  }
+  finish() { if (this.ev) this.ev.remove(false); this.running = false; this.hang.forEach(h => h.lock(true)); this.txt.setColor('#b9f6a0'); }
+}
+
 // Zone 2: plank bridge of whole Kenney bridge tiles, one per column, built one plank at a time (12 m gives 2, 18 m gives 3: five 6 m planks).
+// piers: a river bridge stands on wooden posts (Kenney rope tiles), one under every plank joint, from the planks down into the water:
+// the FSTB plank reaches from post to post, a shorter one does not (rules.js sawCut).
+// The mine lift as a headframe built only from Kenney tiles: two tall wooden poles (they run up out of the zoomed camera), the chain,
+// a plank-crate car and a stone ledge for every floor (its number beside it). The key lies on its own ledge on the other side of
+// the shaft, at its floor. fy(f) is the height of floor f (the car's centre stops there); the lowest floor clears the lever labels.
+export class MineLift {
+  constructor(s, fx, gy, L, { base = 100, step = 19, fs = 16, fmt = String } = {}) {
+    this.s = s; this.L = L; this.fx = fx; this.fy = f => gy - base - (f - L.bottom) * step;
+    const top = this.fy(L.top) - 320;
+    for (let y = gy; y > top; y -= 64) [-48, 48].forEach(dx => s.add.image(fx + dx, y, 'tiles', 'rope').setOrigin(0.5, 1).setScale(R).setDepth(2.1));
+    for (let y = this.fy(L.bottom) + 32; y > top; y -= 64) s.add.image(fx, y, 'tiles', 'chain').setOrigin(0.5, 1).setScale(R).setDepth(2.2);
+    this.numbers = [];
+    for (let f = L.top; f >= L.bottom; f--) {
+      s.add.image(fx + 80, this.fy(f), 'tiles', 'brick_grey').setScale(R).setDepth(2.3);
+      this.numbers.push(label(s, fx + 122, this.fy(f), fmt(f), fs, 2.5));
+    }
+    s.add.image(fx - 80, this.fy(L.key), 'tiles', 'brick_grey').setScale(R).setDepth(2.3);
+    this.key = s.add.image(fx - 80, this.fy(L.key) - 20, 'tiles', 'key_red').setScale(R).setDepth(2.5);
+    this.car = s.add.image(fx, this.fy(L.top), 'tiles', 'block_plank').setScale(R).setDepth(2.6);
+  }
+  // the car runs to floor f; the floor's number lights up
+  show(f, quick) {
+    this.numbers.forEach((t, i) => { const on = this.L.top - i === f; t.setColor(on ? '#ffd36b' : '#ffffff').setScale(on ? 1.3 : 1); });
+    this.s.tweens.add({ targets: this.car, y: this.fy(f), duration: quick || RM() ? 0 : 300, ease: 'Quad.easeOut' });
+  }
+  // the car is at the key's floor: the key flies to the gate (then done()); quiet: the key just goes
+  takeKey(tx, ty, quiet, done) {
+    if (quiet || RM()) { this.key.setVisible(false); done(); return; }
+    this.key.setDepth(6); this.s.tweens.add({ targets: this.key, x: tx, y: ty, delay: 300, duration: 600, ease: 'Quad.easeOut', onComplete: () => { this.key.setVisible(false); done(); } });
+  }
+}
+
 export class PlankBridge {
-  constructor(s, x0, x1, y) {
+  constructor(s, x0, x1, y, { piers = false } = {}) {
     Object.assign(this, { s, x0, x1, y, built: false });
     const n = Math.round((x1 - x0) / 64); this.planks = Array.from({ length: n }, (_, i) => T(s, x0 + i * 64, y - 1, 'bridge', 2).setVisible(false));
+    if (piers) for (let i = 1; i < n; i++) for (let k = 0; k < 2; k++) s.add.image(x0 + i * 64, y + 22 + k * 64, 'tiles', 'rope').setOrigin(0.5, 0).setScale(R).setDepth(0.45);   // behind the water surface, so they stand in it
     this.r = s.add.rectangle((x0 + x1) / 2, y + 16, x1 - x0, 32).setVisible(false); s.physics.add.existing(this.r, true); s.solids.add(this.r); this.setSolid(false);
   }
   setSolid(on) { const w = this.s.physics.world, b = this.r.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
@@ -220,27 +288,6 @@ export class PlankBridge {
       if (RM()) continue;
       p.setAlpha(0); p.y = this.y + 10; s.tweens.add({ targets: p, y: this.y + 78, alpha: 1, duration: 420, delay: 1400 + i * 180, ease: 'Bounce.easeOut' });
     }
-  }
-  update() {}
-}
-
-// Zone 4: the fountain. A stone basin; when it runs, whole Kenney water tiles rise as one column above it.
-export class Fountain {
-  constructor(s, x, gy) {
-    Object.assign(this, { s, x, gy, on: false });
-    // V2 (L11): a basin of three stone tiles and a stone spout in the middle; the water rises from the spout when it runs
-    ['left', 'middle', 'right'].forEach((k, i) => T(s, x - 96 + i * 64, gy - 64, 'terrain_stone_horizontal_' + k, 2.2));
-    T(s, x - 32, gy - 128, 'terrain_stone_vertical_top', 2.15);
-    this.jet = [0, 1].map(k => T(s, x - 32, gy - 64 * (k + 3) + 24, k === 1 ? 'water_top' : 'water', 1.9).setVisible(false));
-  }
-  sputter() {   // a wrong mix: a weak, short splash that dies away
-    if (this.on || RM()) return; const s = this.s, j = this.jet[0]; s.tweens.killTweensOf(j);
-    j.setVisible(true).setAlpha(0.8); const y = j.y; j.y = y + 40; s.sfx('bump', 0.3);
-    s.tweens.add({ targets: j, y: y + 24, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => { if (!this.on) { j.setVisible(false).setAlpha(1); j.y = y; } } });
-  }
-  start(quiet) {
-    if (this.on) return; this.on = true;
-    this.jet.forEach((t, k) => { if (quiet || RM()) { t.setVisible(true); return; } this.s.time.delayedCall(k * 220, () => { t.setVisible(true); this.s.fx.dust.explode(3, this.x, t.y + 20); }); });
   }
   update() {}
 }

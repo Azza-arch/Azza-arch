@@ -75,7 +75,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const spc = await ev(() => { const a = window.__arena, touch = [], signs = [];
     Object.entries(a.switches).forEach(([k, s]) => touch.push(['switch ' + k, s.x])); a.levers.forEach((l, i) => touch.push(['lever ' + i, l.x])); a.dials.forEach((l, i) => touch.push(['dial ' + i, l.x]));
     touch.push(['spring', a.spring.x], ['ladder', a.ladder.x], ['gate1', a.gate1.x + 32], ['gate4', a.gate4.x + 32], ['keyGate', a.keyGate.x + 32]); a.cps.forEach((c, i) => touch.push(['cp ' + i, c.x]));
-    ['board1', 'board3', 'signScale', 'signMap', 'signRatio', 'board4', 'signKey'].forEach(k => signs.push([k, a[k].spr.x]));
+    ['board1', 'signScale', 'signMap', 'signRatio', 'signKey'].forEach(k => signs.push([k, a[k].spr.x]));
     touch.sort((p, q) => p[1] - q[1]); const close = [];
     touch.forEach((t, i) => { const n = touch[i + 1]; if (n && n[1] - t[1] < 128) close.push(t[0] + '~' + n[0] + ' ' + Math.round(n[1] - t[1])); });
     signs.forEach(([k, x]) => touch.forEach(t => { if (Math.abs(t[1] - x) < 96) close.push(k + '~' + t[0] + ' ' + Math.round(Math.abs(t[1] - x))); }));
@@ -129,27 +129,36 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const onBr = await ev(() => { const P = window.__arena.player; return { dead: P.dead, bottom: Math.round(P.b.bottom), x: Math.round(P.b.center.x) }; });
   ok(!onBr.dead && Math.abs(onBr.bottom - rv.bank) < 4, 'M6 Zone 2: the player stands on the bridge over the river', JSON.stringify(onBr));
 
-  // ---- Zone 3: KSTK platforms
-  const sched = await ev(() => { const [A, B] = window.__arena.hang, both = []; for (let t = 0; t < 36000; t += 100) if (A.isDown(t) && B.isDown(t) && !(A.isDown(t - 100) && B.isDown(t - 100))) both.push(t); return { A: A.period, B: B.period, both }; });
-  ok(sched.A === 4000 && sched.B === 6000 && JSON.stringify(sched.both) === '[0,12000,24000]', 'M6 Zone 3: A every 4 s, B every 6 s, both down together every 12 s', JSON.stringify(sched.both));
+  // ---- Zone 3: KSTK platforms: raised until the gantry clock lowers them; only a common multiple locks both down
   const ch = L.parts.find(p => p.id === 'chasm');
-  await ev(() => { const a = window.__arena; a.t0 = a.time.now - 2500; });   // A is up now (2.5 s into its 4 s cycle)
-  await page.waitForTimeout(800);
-  const A = await ev(() => { const h = window.__arena.hang[0]; return { x: h.cx, y: h.p.top, down: h.downY }; });
-  await put(A.x, A.y - 50); await page.waitForTimeout(500);
-  const ride0 = await ev(() => window.__arena.player.b.bottom);
-  await until(d => { const a = window.__arena; return a.hang[0].p.y === d || a.player.dead; }, A.down, 6000); await page.waitForTimeout(300);
-  const ride1 = await ev(() => { const a = window.__arena; return { bottom: a.player.b.bottom, py: a.hang[0].p.y, top: a.hang[0].p.top, dead: a.player.dead }; });
-  ok(Math.abs(ride0 - A.y) < 6 && !ride1.dead && Math.abs(ride1.bottom - ride1.top) < 6 && ride1.py === A.down, 'M6 Zone 3: platform A carries the player down to the bank level', `${Math.round(ride0)} -> ${Math.round(ride1.bottom)}`);
-  await put(await ev(() => window.__arena.kstkDial.x - 50), 80); await dial('kstkDial', 8);
-  ok(!(await ev(() => window.__arena.solved.has('kstk'))) && (await ev(() => window.__arena.kstkT)) === 8 && await noDialog(), 'M6 Zone 3 jump clock: 8 s is not together (only A); the board counts to the wrong moment', String(await ev(() => window.__arena.kstkT)));
-  await dial('kstkDial', 12);
-  ok(await until(() => /^(\d+ s|Lompat!)$/.test(window.__arena.board3.txt.text) && window.__arena.solved.has('kstk') && window.__arena.kstkT === 12, null, 3000), 'M6 Zone 3 jump clock: 12 s, A and B together; the board counts down to it');
-  ok(!JSON.stringify((await profile()).mastery).includes('DUNIA-'), 'M6: world questions are not recorded as mastery evidence');
-  // water: falling in sends the player back to the checkpoint
+  const raised = () => ev(() => window.__arena.hang.map(h => ({ y: Math.round(h.p.y), up: h.downY - h.up, solid: h.p.body.enable })));
+  await page.waitForTimeout(2500);
+  const r0 = await raised();
+  ok(r0.every(h => h.y === h.up && !h.solid), 'M6 Zone 3: A and B wait raised and not solid: no cycling by themselves, so waiting does not cross', JSON.stringify(r0));
+  ok(await ev(() => { const h = window.__arena.hang[0]; return h.downY - h.up + h.p.lip < h.downY - 138; }), 'M6 Zone 3: a raised platform is above jump height (136 px)');
+  // water: falling in sends the player back to the checkpoint (there is nothing to stand on before the answer)
   const d0 = await ev(() => window.__arena.registry.get('deaths') || 0);
-  await put((ch.x0 + ch.x1) / 2 + 0, ch.wy + 10); await ev(() => { const a = window.__arena; a.hang.forEach(h => h.p.place(h.downY - h.up)); a.t0 = a.time.now - 2500; });
-  ok(await until(d0 => (window.__arena.registry.get('deaths') || 0) > d0, d0, 4000), 'Water: falling into the chasm water counts a fall and respawns');
+  await put(await ev(() => window.__arena.hang[0].cx), ch.wy - 200);
+  ok(await until(d0 => (window.__arena.registry.get('deaths') || 0) > d0, d0, 4000), 'Water: with A and B raised, the player falls into the chasm water and respawns');
+  await page.waitForTimeout(1500);
+  await put(await ev(() => window.__arena.kstkDial.x - 50), 80); await dial('kstkDial', 8);
+  ok((await ev(() => window.__arena.board3.txt.text)) === 'jam 8 s' && !(await ev(() => window.__arena.solved.has('kstk'))), 'M6 Zone 3: the lever sets the clock (8 s) on the gantry; nothing is solved yet');
+  await press('switch3');
+  ok(await until(() => window.__arena.board3.txt.text === '1 s', null, 2000), 'M6 Zone 3: Mula runs the gantry clock 1, 2, … s');
+  const sawA = await until(() => window.__arena.hang[0].down && !window.__arena.hang[1].down, null, 4000);
+  ok(sawA, 'M6 Zone 3: at 4 s only A comes down (a multiple of 4, not of 6)');
+  ok(await until(() => /Saat 8: A turun, B di atas/.test(window.__arena.scene.get('HUD').toast.text), null, 6000) && !(await ev(() => window.__arena.solved.has('kstk'))) && await noDialog(),
+    'M6 Zone 3: 8 s is not together (only A); the platforms go back up', await ev(() => window.__arena.scene.get('HUD').toast.text));
+  await rearmed('switch3'); await page.waitForTimeout(1600);
+  ok((await raised()).every(h => h.y === h.up && !h.solid), 'M6 Zone 3: after a wrong moment both are raised again');
+  await dial('kstkDial', 12); await press('switch3');
+  ok(await until(() => window.__arena.solved.has('kstk') && window.__arena.hang.every(h => h.locked), null, 9000), 'M6 Zone 3: 12 s, A and B come down together and lock as a bridge');
+  await page.waitForTimeout(800);
+  ok((await raised()).every(h => h.solid), 'M6 Zone 3: the locked platforms are solid');
+  const A = await ev(() => { const h = window.__arena.hang[0]; return { x: h.cx, top: h.p.top }; });
+  await put(A.x, A.top - 60); await page.waitForTimeout(700);
+  ok(await ev(t => { const P = window.__arena.player; return !P.dead && Math.abs(P.b.bottom - t) < 6; }, A.top), 'M6 Zone 3: the player stands on platform A over the chasm');
+  ok(!JSON.stringify((await profile()).mastery).includes('DUNIA-'), 'M6: world questions are not recorded as mastery evidence');
 
   // ---- Zone 4: scale map lays 4 planks over the spikes
   await page.waitForTimeout(1500);
@@ -163,13 +172,13 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
     'M6 Zone 4 scale: 2 cm × 2 = 4 m; four planks build the bridge');
   const sg = L.parts.find(p => p.id === 'scale'); await put((sg.x0 + sg.x1) / 2, sg.bank - 80); await page.waitForTimeout(1500);
   ok(await ev(b => { const P = window.__arena.player; return !P.dead && Math.abs(P.b.bottom - b) < 4; }, sg.bank), 'M6 Zone 4: the player stands on the planks over the spikes');
-  // ---- Zone 4: ratio fountain opens the stone gate
-  await put(await ev(() => window.__arena.waterDial.x - 30), 200); await dial('waterDial', 4);
-  ok((await ev(() => window.__arena.board4.txt.text)) === '3 : 4', 'M6 Zone 4 tank: the board shows dye : water as the lever pours', await ev(() => window.__arena.board4.txt.text));
-  await press('switch4');
-  ok(!(await ev(() => window.__arena.fountain.on)) && await noDialog() && await rearmed('switch4'), 'M6 Zone 4 tank: 3 : 4 is too thick; the fountain sputters and the gate stays shut');
-  await dial('waterDial', 12); await press('switch4');
-  ok(await until(() => window.__arena.fountain.on && window.__arena.gate4.isOpen, null, 3000), 'M6 Zone 4 tank: 3 : 12 = 1 : 4; the fountain runs and the gate opens');
+  // ---- Zone 4: the coin exchange stall (1 perak = 4 emas) pays the 12-gold toll gate
+  ok(!(await ev(() => window.__arena.gate4.isOpen)), 'M6 Zone 4: the toll gate is shut before the answer');
+  await put(await ev(() => window.__arena.tradeDial.x - 30), 200); await dial('tradeDial', 2); await press('switch4');
+  ok(await until(() => /2 perak = 8 emas/.test(window.__arena.scene.get('HUD').toast.text), null, 6000) && !(await ev(() => window.__arena.gate4.isOpen)) && await noDialog() && await rearmed('switch4'),
+    'M6 Zone 4 stall: 2 silver = 8 gold is not the toll; the gate stays shut', await ev(() => window.__arena.scene.get('HUD').toast.text));
+  await dial('tradeDial', 3); await press('switch4');
+  ok(await until(() => window.__arena.gate4.isOpen && window.__arena.solved.has('fountain'), null, 8000), 'M6 Zone 4 stall: 1 : 4 = 3 : 12; three silver pay the toll and the gate opens');
   // ---- Zone 5: the key price 3x + 2 opens the lock gate
   ok(!(await ev(() => window.__arena.keyGate.isOpen)), 'M6 Zone 5: the lock gate is shut before the answer');
   await put(await ev(() => window.__arena.switchK.x - 40), 200); await dial('payDial', 12); await press('switchK');
