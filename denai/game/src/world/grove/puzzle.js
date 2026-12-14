@@ -4,23 +4,29 @@ import { R, BAKE, PS } from '../../config.js';
 // PulseSwitch follows the same target interface as enemies (dead / rect() / hit()) so Projectiles and melee need no changes.
 export class PulseSwitch {
   constructor(s, x, y, onLit, req) {
-    this.s = s; this.x = x; this.y = y; this.dead = false; this.lit = false; this.onLit = onLit; this.req = req || null; this.ok = true; this.told = -1e9;
+    this.s = s; this.x = x; this.y = y; this.dead = false; this.lit = false; this.onLit = onLit; this.req = req || null; this.ok = true; this.told = -1e9; this.col = 'red';
     this.spr = s.add.image(x, y, 'tiles', 'switch_red').setOrigin(0.5, 1).setScale(R).setDepth(6);
     this.glow = s.add.image(x, y - 28, 'p_star_01_' + BAKE).setScale(PS * 1.3).setTint(0xff7a5a).setBlendMode('ADD').setDepth(7).setAlpha(0.7);
     this.pulse = s.tweens.add({ targets: this.glow, alpha: 0.2, scale: PS * 0.9, yoyo: true, repeat: -1, duration: 700 });
     s.targets.push(this); s.pickups.push(this); this.update();
+  }
+  // a planning puzzle's own colour (Kenney has red, blue, green and yellow switches): it matches the puzzle's gate or theme, so the
+  // switches along the map do not all look alike. Lit, it shows its own colour pressed.
+  paint(col) {
+    this.col = col; this.tint = { red: 0xff7a5a, blue: 0x6ab8ff, green: 0x7dffb0, yellow: 0xffd36b }[col];
+    this.spr.setFrame(this.lit ? `switch_${col}_pressed` : `switch_${col}`); if (!this.lit) this.glow.setTint(this.tint); return this;
   }
   rect() { return this._r || (this._r = new Phaser.Geom.Rectangle(this.x - 30, this.y - 70, 60, 74)); }
   hit(dmg, dirX, kind) {
     if (this.lit) return; const s = this.s;
     if (this.req && !this.req()) { s.fx.sparks.explode(3, this.x, this.y - 30); s.sfx('bump', 0.3); if (s.time.now - this.told > 4000) { this.told = s.time.now; s.registry.set('toast', 'Altar masih tidur'); } return; }
     this.lit = true;
-    this.spr.setFrame('switch_green_pressed'); this.glow.setTint(0x7dffb0); this.pulse.stop(); this.glow.setAlpha(0.8).setScale(PS * 1.1);
+    this.spr.setFrame(this.col === 'red' ? 'switch_green_pressed' : `switch_${this.col}_pressed`); this.glow.setTint(0x7dffb0); this.pulse.stop(); this.glow.setAlpha(0.8).setScale(PS * 1.1);
     s.fx.ring.emitParticleAt(this.x, this.y - 30); s.fx.stars.explode(8, this.x, this.y - 30); s.sfx('magic', 0.6);
     if (this.onLit) this.onLit(this);
   }
   rearm() {   // planning puzzles: after a plan that did not work, the switch can be used again
-    if (!this.lit) return; this.lit = false; this.spr.setFrame('switch_red'); this.glow.setTint(0xff7a5a).setAlpha(0.7).setScale(PS * 1.3); this.pulse.restart();
+    if (!this.lit) return; this.lit = false; this.spr.setFrame(`switch_${this.col}`); this.glow.setTint(this.tint || 0xff7a5a).setAlpha(0.7).setScale(PS * 1.3); this.pulse.restart();
   }
   update() {
     const p = this.s.player;   // walk: a question-gate switch presses when walked into (once per touch); puzzle switches never do,

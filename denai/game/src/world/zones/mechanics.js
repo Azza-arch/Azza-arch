@@ -6,23 +6,30 @@ import { RM } from '../../runtime/motion.js';
 
 export const FH = '"Baloo 2", "Nunito Sans", system-ui, sans-serif';
 const T = (s, x, y, f, d = 2) => s.add.image(x - 0.64, y - 0.64, 'tiles', f).setOrigin(0).setScale(R * 1.02).setDepth(d);   // one 64 px tile, top-left at (x, y)
-export const label = (s, x, y, text, size = 26, d = 7) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6, resolution: 2, padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(d);
+// world labels (lever and switch names, dial values) default above the player (depth 20), so walking up to a lever never hides its name
+export const label = (s, x, y, text, size = 26, d = 21) => s.add.text(x, y, text, { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 6, resolution: 2, padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(d);
 
 // Tap (or click) a world object: the same as hitting it. The tap does not reach the game behind it.
 export const tap = (o, fn) => o.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); fn(); });
 
 // A Kenney wooden sign with a short text on its board.
 export class Sign {
-  constructor(s, x, gy, text, { size = 17, frame = 'sign' } = {}) {
+  constructor(s, x, gy, text, { size = 17, frame = 'sign', icon = null } = {}) {
     this.s = s; this.gy = gy; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
+    // icon: a Kenney tile shown on the board when the text is too long for it (the text then stands above as its caption), so a
+    // sign is never an empty board under floating words
+    this.icon = icon ? s.add.image(x, gy - 44, 'tiles', icon).setScale(R).setDepth(2.05).setVisible(false) : null;
     this.size = size; this.txt = s.add.text(x, gy - 46, '', { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#4a2c14', align: 'center', lineSpacing: -6, resolution: 2 }).setOrigin(0.5).setDepth(2.1); this.set(text);
   }
-  // shrink to stay on the sign's board; V2 (L10): if it does not fit at full size, the text stands above the sign as a label instead
+  // shrink to stay on the sign's board (two short lines may go down to 13 px); V2 (L10): if it still does not fit, the text stands
+  // above the sign as a label, with the icon (if any) on the board
   set(text) {
-    let f = this.size; const t = this.txt; t.setText(text).setFontSize(f); while ((t.width > 52 || t.height > 40) && f > 17) t.setFontSize(--f);
-    const fits = !String(text).includes('\n') && t.width <= 52 && t.height <= 40;   // two-line texts are always too cramped on the board
+    let f = this.size; const t = this.txt, two = String(text).includes('\n'), min = two && !this.icon ? 13 : 17;
+    t.setText(text).setFontSize(f).setLineSpacing(-6); while ((t.width > 54 || t.height > 40) && f > min) t.setFontSize(--f);
+    const fits = t.width <= 54 && t.height <= 40;
+    if (this.icon) this.icon.setVisible(!fits);
     if (fits) { t.setColor('#4a2c14').setStroke('#4a2c14', 0).setY(this.gy - 46).setDepth(2.1); return; }
-    t.setFontSize(20).setColor('#ffffff').setStroke('#233B2C', 6).setLineSpacing(-4).setY(this.gy - 84 - (t.height > 30 ? 12 : 0)).setDepth(7);
+    t.setFontSize(20).setColor('#ffffff').setStroke('#233B2C', 6).setLineSpacing(-4).setY(this.gy - 84 - (t.height > 30 ? 12 : 0)).setDepth(21);
   }
   update() {}
 }
@@ -142,12 +149,12 @@ export class LiftPlatform {
   update() {}
 }
 
-// Zone 1: the river gauge. Water level L in whole metres (16 px per metre); at L = 0 the water sits a quarter tile below the bank grass
+// Zone 1: the river gauge. Water level L in whole metres (10 px per metre, so even −6 m shows from the levers); at L = 0 the water sits a quarter tile below the bank grass
 // (rule 2) and the plank raft is level with both banks. Levers add +2 or −3; a press past the gauge is refused, so the sum shown is never cut.
 export class WaterGauge {
   constructor(s, x0, x1, bankY, start, onLevel) {
     Object.assign(this, { s, x0, x1, bankY, L: start, onLevel, solved: false, min: -12, max: 4, refused: 0 });
-    this.wy = () => bankY + 16 - this.L * 16;
+    this.wy = () => bankY + 16 - this.L * 10;
     this.c = s.add.container(0, this.wy()).setDepth(0.5); const n = Math.round((x1 - x0) / 64);
     for (let i = 0; i < n; i++) { const t = T(s, x0 + i * 64, 0, 'water_top', 0.5); this.c.add(t); s.water.push(t); for (let k = 1; k <= 9; k++) this.c.add(T(s, x0 + i * 64, k * 64 - 1, 'water', 0.5)); }
     this.raft = new LiftPlatform(s, (x0 + x1) / 2, this.wy() - 16, 3, () => 'bridge', { depth: 3.5, lip: 0 });
@@ -253,6 +260,30 @@ export class MineLift {
     if (quiet || RM()) { this.key.setVisible(false); done(); return; }
     this.key.setDepth(6); this.s.tweens.add({ targets: this.key, x: tx, y: ty, delay: 300, duration: 600, ease: 'Quad.easeOut', onComplete: () => { this.key.setVisible(false); done(); } });
   }
+}
+
+// The locksmith's stall from Kenney tiles: a brick counter with the key on display above it. pay() flies the coins from the lever to
+// the counter; sell() sends the key on to the lock gate; gone() leaves the counter empty (a resumed checkpoint).
+export class KeyStall {
+  constructor(s, x, gy) {
+    this.s = s; this.x = x; this.y = gy - 64 - 22;
+    s.add.image(x, gy, 'tiles', 'bricks_brown').setOrigin(0.5, 1).setScale(R).setDepth(2.2);
+    this.key = s.add.image(x, this.y, 'tiles', 'key_yellow').setScale(R).setDepth(2.4);
+    if (!RM()) this.bob = s.tweens.add({ targets: this.key, y: this.y - 6, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.easeInOut' });
+  }
+  pay(x0, y0, n) {
+    if (RM()) return; const k = Math.min(n, 14);
+    for (let i = 0; i < k; i++) {
+      const c = this.s.add.image(x0, y0, 'tiles', 'coin_gold').setScale(R * 0.6).setDepth(7);
+      this.s.tweens.add({ targets: c, x: this.x, y: this.y + 10, duration: 380, delay: i * 55, ease: 'Quad.easeInOut', onComplete: () => { c.destroy(); if (i === k - 1) this.s.sfx('coin', 0.5); } });
+    }
+  }
+  sell(tx, ty, quiet) {
+    if (this.bob) this.bob.stop();
+    if (quiet || RM()) { this.gone(); return; }
+    this.key.setDepth(7); this.s.tweens.add({ targets: this.key, x: tx, y: ty, delay: 500, duration: 600, ease: 'Quad.easeOut', onComplete: () => this.gone() });
+  }
+  gone() { if (this.bob) this.bob.stop(); this.key.setVisible(false); }
 }
 
 export class PlankBridge {

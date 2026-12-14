@@ -7,7 +7,7 @@ import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
 import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
@@ -152,7 +152,7 @@ function saw(s, t) {
     const v = sawCut(dial.value, t.logs); s.registry.set('toast', v.text);
     if (!v.ok) { s.miss(key); bridge.fall(2); s.time.delayedCall(RM() ? 600 : 1600, () => x.rearm()); return; }
     solve(false);
-  });
+  }).paint('green');
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
   const solve = q => { bridge.build(q); if (q) { dial.to(best); show(best); } dial.disable(); s.solved.add(key); };
   s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.sawDial = dial;
@@ -176,7 +176,7 @@ function kstk(s, t) {
   });
   const dial = new Dial(s, bk.x0 + 96, top, { min: 1, max: t.max, value: 1, fmt: T => `${T} s`, onChange: T => { s.kstkT = T; s.kstkClock = true; clock.set(`jam ${T} s`); } });
   label(s, bk.x0 + 256, top - 84, 'Mula', 20);
-  sw = new PulseSwitch(s, bk.x0 + 256, top, () => { s.kstkT = dial.value; clock.run(s.kstkT); });
+  sw = new PulseSwitch(s, bk.x0 + 256, top, () => { s.kstkT = dial.value; clock.run(s.kstkT); }).paint('yellow');
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
   s.solve[key] = q => { if (q) { s.kstkT = best; dial.to(best); } s.kstkClock = true; clock.finish(); clock.set(`${s.kstkT} s ✓`); dial.disable(); s.solved.add(key); };
   s.switches[key] = sw; s.dials.push(dial.lever); s.kstkDial = dial;
@@ -251,12 +251,12 @@ function scale(s, t) {
 // or too much rattles the gate, and silver that does not change into whole gold coins bounces back. Kenney coins and blocks only.
 function trade(s, t) {
   const f = t.part, gy = f.y, key = 'trade', T = { rate: t.rate, want: t.want }, need = tradeNeed(T), [p, q] = t.rate;
-  new Sign(s, f.x0 + 48, gy, `${p} perak\n= ${q} emas`);
+  new Sign(s, f.x0 + 48, gy, `${p} perak\n= ${q} emas`, { icon: 'coin_silver' });
   const mx = f.x0 + 288, sx = mx + 88;   // the stall: a brick post with a coin block on top; its Tukar switch beside it
   s.add.image(mx, gy, 'tiles', 'bricks_brown').setOrigin(0.5, 1).setScale(R).setDepth(2.2);
   const box = s.add.image(mx, gy - 64, 'tiles', 'block_strong_coin').setOrigin(0.5, 1).setScale(R).setDepth(2.3);
-  const toll = new Sign(s, f.x1 - 160, gy, `tol\n${t.want} emas`);
-  const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_yellow');
+  const toll = new Sign(s, f.x1 - 160, gy, `tol\n${t.want} emas`, { icon: 'coin_gold' });
+  const gate = new LockGate(s, f.x1 - 64, gy, 4, 'lock_blue');
   const dial = new Dial(s, f.x0 + 184, gy, { min: 0, max: t.max, value: 0, fmt: n => `${n} perak` });
   label(s, sx, gy - 84, 'Tukar', 20);
   const fly = (frame, x0, y0, x1, y1, i, done) => {
@@ -280,7 +280,7 @@ function trade(s, t) {
       const g = Math.min(gold, 10); if (!g) { after(); return; }
       for (let j = 0; j < g; j++) fly('coin_gold', mx, gy - 100, gate.x + 32, gy - 120, j, j === g - 1 ? after : null);
     } : null);
-  });
+  }).paint('blue');
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
   const solve = q2 => { dial.disable(); dial.to(need); toll.set(`${t.want} emas ✓`); gate.open(q2); s.solved.add(key); if (!q2) s.sfx('magic', 0.6); };
   s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.tradeDial = dial;
@@ -295,16 +295,17 @@ function key(s, t) {
   const f = t.part, gy = f.y, k = 'key', K = { perTooth: t.perTooth, fee: t.fee, teeth: t.teeth, exact: true }, price = keyPrice(K);
   new Sign(s, f.x0 + 136, gy, keyExpr(K).replace(/ /g, ''));
   const gate = new LockGate(s, f.x1 - 96, gy, 3, 'lock_yellow');
+  const stall = new KeyStall(s, gate.x - 48, gy);   // the locksmith's counter beside the gate: the key waits on it
   label(s, gate.x + 32, gy - 3 * 64 - 22, `kunci: x = ${t.teeth} gigi`, 18, 2.5);
   const dial = new Dial(s, f.x0 + 232, gy, { min: 0, max: t.max, value: 0, fmt: n => `${n} syiling` });
   label(s, f.x0 + 368, gy - 84, 'Bayar', 20);
   const sw = new PulseSwitch(s, f.x0 + 368, gy, x => {
-    const v = keyCheck(dial.value, K); s.registry.set('toast', v.text);
+    const v = keyCheck(dial.value, K); s.registry.set('toast', v.text); stall.pay(f.x0 + 232, gy - 60, dial.value);
     if (v.ok) { solve(false); return; }
     s.miss(k); gate.shake(); s.time.delayedCall(RM() ? 600 : 1200, () => x.rearm());
-  });
+  }).paint('yellow');
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
-  const solve = q => { gate.open(q); dial.disable(); dial.to(price); s.solved.add(k); };
+  const solve = q => { stall.sell(gate.x + 32, gy - 110, q); gate.open(q); dial.disable(); dial.to(price); s.solved.add(k); };
   s.solve[k] = solve; s.switches[k] = sw; s.dials.push(dial.lever); s.keyDial = dial;
   s.missions.push({ key: k, x0: f.x0, x1: f.x1, title: 'Tukang kunci', goal: `Harga kunci = ${keyExpr(K)} syiling, x = bilangan gigi. Pintu perlu ${t.teeth} gigi.`, ask: 'Berapa syiling perlu dibayar?',
     how: 'Ketik tuas: tambah syiling · ketik suis Bayar', hint: `Ganti x = ${t.teeth}: ${t.perTooth} × ${t.teeth} + ${t.fee} = ?`, now: () => `Bayaran: ${dial.value} syiling` });

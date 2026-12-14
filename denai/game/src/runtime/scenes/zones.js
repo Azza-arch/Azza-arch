@@ -19,7 +19,7 @@ import { PulseSwitch, RootGate } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
 import { GroveGuardian } from '../../world/grove/guardian.js';
 import { LIFT, liftMove, fmtInt, SAW, sawLine, sawCut, KSTK, kstkCheck, SKALA, skalaCheck, tradeCheck, tradeNeed, KEY, keyCheck } from '../../world/zones/rules.js';
-import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, ChasmClock, MineLift, PlankBridge, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
+import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, HangPlatform, ChasmClock, MineLift, KeyStall, PlankBridge, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -250,7 +250,7 @@ export class ZonesScene extends GroveScene {
       this.solve.bridge(); this.sawDial.disable();
       const it = Hooks.items.byId('T1B2-2.1.3-01');   // the pack's own "FSTB 12 and 18" item: cutting at 6 m on the first try counts as evidence
       if (it) try { Ask.onResult && Ask.onResult(it, { ok: !!v.best && this.sawTries === 1, tries: this.sawTries, hints: 0, asked: false }); } catch (e) { console.warn('[denai] recording failed', e); }
-    });
+    }).paint('green');
     this.solve.bridge = q => { this.bridge.build(q); if (q) { this.sawDial.to(SAW.best); showCut(SAW.best); this.sawDial.disable(); } done('bridge'); };
     // Zone 3: KSTK. Platforms A and B hang raised from the clock gantry over the chasm (out of jump reach, not solid). The lever sets
     // the moment T; the Mula switch runs the gantry clock, which lowers A at every multiple of 4 s and B at every multiple of 6 s
@@ -267,7 +267,7 @@ export class ZonesScene extends GroveScene {
     });
     this.kstkDial = new Dial(this, id.step5.x0 + 96, Y(5), { min: 1, max: KSTK.max, value: 1, fmt: T => `${T} s`, onChange: T => { this.kstkT = T; this.kstkClock = true; this.board3.set(`jam ${T} s`); } });
     label(this, k.x0 + 160, Y(6) - 84, 'Mula', 20);
-    this.switch3 = new PulseSwitch(this, k.x0 + 160, Y(6), () => { this.kstkT = this.kstkDial.value; this.board3.run(this.kstkT); });
+    this.switch3 = new PulseSwitch(this, k.x0 + 160, Y(6), () => { this.kstkT = this.kstkDial.value; this.board3.run(this.kstkT); }).paint('yellow');
     this.solve.kstk = q => { if (q) { this.kstkT = KSTK.best; this.kstkDial.to(KSTK.best); } this.kstkClock = true; this.board3.finish(); this.board3.set(`${this.kstkT} s ✓`); this.kstkDial.disable(); done('kstk'); };
     // Zone 4a: scale map. The signs show the map's scale and the gap on the map; the answer lays 4 planks of 1 m over the spikes.
     const m = id.market, sc = id.scale;
@@ -289,7 +289,7 @@ export class ZonesScene extends GroveScene {
     // (1 : 4 = 3 : 12) pays the toll exactly. Kenney tiles only (brick post, coin block, coins). The puzzle keeps its old save name
     // 'fountain' (saved runs, the Dunia progress and the landing page use it); it replaced the dye fountain in Dec 2026.
     const f = id.fountain, gy = Y(3), TR = { rate: [1, 4], want: 12 }, mx = f.x0 + 272, need = tradeNeed(TR);
-    this.signRatio = new Sign(this, f.x0 + 48, gy, '1 perak\n= 4 emas');
+    this.signRatio = new Sign(this, f.x0 + 48, gy, '1 perak\n= 4 emas', { icon: 'coin_silver' });
     this.tile(mx - 32, gy - 64, 'bricks_brown', 2.2);
     const box = this.add.image(mx, gy - 64, 'tiles', 'block_strong_coin').setOrigin(0.5, 1).setScale(R).setDepth(2.3);
     this.gate4 = new LockGate(this, f.x1 - 64, gy, 4, 'lock_blue');   // V2 (L13)
@@ -307,7 +307,7 @@ export class ZonesScene extends GroveScene {
         if (!gold) { after(); return; }
         for (let j = 0; j < gold; j++) fly('coin_gold', mx, gy - 100, this.gate4.x + 32, gy - 120, j, j === gold - 1 ? after : null);
       } : null);
-    });
+    }).paint('blue');
     this.solve.fountain = q => { this.tradeDial.disable(); this.tradeDial.to(need); this.toll.setText(`tol: ${TR.want} emas ✓`); this.gate4.open(q); if (!q) this.sfx('magic', 0.6); done('fountain'); };
     // Zone 5a: the key. A key with x teeth costs 3x + 2 coins; the lock gate shows it needs a 4-tooth key. The lever counts the coins
     // to pay; the switch pays. Too little: the gate rattles. Exact or more: the gate opens (more gives change back).
@@ -315,14 +315,15 @@ export class ZonesScene extends GroveScene {
     this.signKey = new Sign(this, z5.x0 + 136, Y(3), '3x+2');
     this.keyGate = new LockGate(this, z5.x1 - 96, Y(3), 3, 'lock_yellow');   // V2 (L17): ground on both sides of the gate
     label(this, this.keyGate.x + 64, Y(3) - 3 * 64 - 22, `kunci: x = ${KEY.teeth} gigi`, 18, 2.5).setOrigin(1, 0.5);   // ends over the gate: the Neraca's x + 3 = 8 starts just after it
+    this.keyStall = new KeyStall(this, this.keyGate.x - 48, Y(3));   // the locksmith's counter beside the gate: the 4-tooth key waits on it
     this.payDial = new Dial(this, z5.x0 + 232, Y(3), { min: 0, max: KEY.max, value: 0, fmt: n => `${n} syiling` });
     label(this, z5.x0 + 368, Y(3) - 84, 'Bayar', 20);
     this.switchK = new PulseSwitch(this, z5.x0 + 368, Y(3), sw => {
-      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v };
+      const n = this.payDial.value, v = keyCheck(n); this.registry.set('toast', v.text); this.lastPlan = { key: 'key', pay: n, ...v }; this.keyStall.pay(z5.x0 + 232, Y(3) - 60, n);
       if (v.ok) { this.solve.key(); return; }
       this.miss('key'); this.keyGate.shake(); this.time.delayedCall(RM() ? 900 : 1800, () => sw.rearm());
-    });
-    this.solve.key = q => { this.keyGate.open(q); this.payDial.disable(); if (q) this.payDial.to(14); done('key'); };
+    }).paint('yellow');
+    this.solve.key = q => { this.keyStall.sell(this.keyGate.x + 32, Y(3) - 110, q); this.keyGate.open(q); this.payDial.disable(); if (q) this.payDial.to(14); done('key'); };
     // Zone 5b: the balance lowers the drawbridge over the moat
     const bl = id.balance, mt = id.moat;
     // worked in the world: tap a weight (or hit a side) to take it off; the switch puts every weight back
@@ -368,6 +369,7 @@ export class ZonesScene extends GroveScene {
     const x = this.player.b.x, m = this.missions.find(q => x >= q.x0 && x < q.x1);
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
     this.camAimX = m && !(m.done ? m.done() : this.solved.has(m.key)) ? (m.x0 + m.x1) / 2 : null;   // the camera frames the whole puzzle, clear of the touch buttons
+    this.camAimDY = this.camAimX != null && m.key === 'pool' ? -48 : null;   // Paras air: look down into the pit, so the water and the raft show from the levers
     const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
@@ -405,7 +407,7 @@ export class ZonesScene extends GroveScene {
   snapshot() { return { gems: this.gems.map((g, i) => (g.got ? i : -1)).filter(i => i >= 0), solved: [...this.solved] }; }
   resumeAt(cp) {
     const run = cp.run || {}, r = this.registry;
-    const lit = sw => { if (!sw || sw.lit) return; sw.lit = true; sw.spr.setFrame('switch_green_pressed'); sw.pulse.stop(); sw.glow.setTint(0x7dffb0).setAlpha(0.8); };
+    const lit = sw => { if (!sw || sw.lit) return; sw.lit = true; sw.spr.setFrame(sw.col && sw.col !== 'red' ? `switch_${sw.col}_pressed` : 'switch_green_pressed'); sw.pulse.stop(); sw.glow.setTint(0x7dffb0).setAlpha(0.8); };
     (Array.isArray(run.solved) ? run.solved : []).forEach(n => { if (!this.solve[n]) return; this.solve[n](true); lit(this.switches[n]); });
     (Array.isArray(run.gems) ? run.gems : []).forEach(i => { const g = this.gems[i]; if (g && !g.got) { g.got = true; g.spr.destroy(); r.set('gems', (r.get('gems') || 0) + 1); } });
     this.cps.forEach(c => { if (c.x > cp.x || (c.x === cp.x && c.y - 50 !== cp.y)) return; c.on = true; c.spr.destroy(); c.spr = this.add.sprite(c.x, c.y, 'tiles').setOrigin(0.5, 1).setScale(R).setDepth(4).play('flag_on'); });
