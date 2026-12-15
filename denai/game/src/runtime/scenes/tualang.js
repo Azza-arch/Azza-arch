@@ -9,11 +9,22 @@ import { RM } from '../motion.js';
 export function pokokTualang(s, x, gy) {
   const { g, piece, oneWay } = kit(s);
   const cx = x + 3 * T, tw = 1.15 * T, fy = gy - 3.75 * T;   // trunk centre and width, lookout floor
-  // the crown: big leaf clumps behind everything, a darker row at the back
-  const gc = g(1.2), blob = (bx, by, r, pal) => { gc.fillStyle(pal[0], 1).fillCircle(bx, by, r); gc.fillStyle(pal[1], 1).fillCircle(bx - r * 0.25, by - r * 0.35, r * 0.45); gc.lineStyle(LW, INK, 1).strokeCircle(bx, by, r); };
-  const dark = [0x2a9650, 0x3fbf6a, 0x1f7a3f], cy = fy - 2.1 * T;
-  [[-150, 10, 58], [150, 16, 60], [-60, -52, 66], [70, -46, 62]].forEach(([dx, dy, r]) => blob(cx + dx, cy + dy, r, dark));
-  [[-196, 52, 50], [196, 58, 48], [-110, 22, 66], [112, 30, 64], [0, -14, 78]].forEach(([dx, dy, r]) => blob(cx + dx, cy + dy, r, P.leaf));
+  // the crown, drawn the way Kenney draws its bushes: one lumpy outline (a ring of small bumps round a wide, flat, umbrella
+  // shape, the tualang's own crown) in one flat green, light speckles on it and a darker band along the underside. Each layer
+  // is painted twice: first every shape a little larger in ink, then every shape in green, so the outline goes round the whole
+  // lump once and never between the bumps. A darker layer behind gives the crown depth.
+  const cy = fy - 2 * T, rnd = (i, k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const crown = (gc, ox, oy, rx, ry, pal, seed) => {
+    const bumps = []; for (let i = 0; i < 26; i++) { const a = Math.PI * 2 * i / 26, under = Math.sin(a) > 0.3;
+      bumps.push([ox + rx * Math.cos(a), oy + ry * Math.sin(a), (under ? 20 : 30) + rnd(i, seed) * (under ? 6 : 12)]); }
+    const paint = (col, grow) => { gc.fillStyle(col, 1).fillEllipse(ox, oy, 2 * (rx + grow), 2 * (ry + grow)); bumps.forEach(([bx, by, r]) => gc.fillCircle(bx, by, r + grow)); };
+    paint(INK, LW / 2); paint(pal[2], 0);
+    gc.fillStyle(pal[0], 1).fillEllipse(ox, oy - 6, 2 * rx, 2 * ry - 14); bumps.forEach(([bx, by, r]) => { if (by < oy + ry * 0.55) gc.fillCircle(bx, by - 4, r - 7); });
+    for (let i = 0; i < 16; i++) { const a = rnd(i, seed + 3) * Math.PI * 2, d = Math.sqrt(rnd(i, seed + 5)) * 0.8, px = ox + rx * d * Math.cos(a), py = oy - 10 + ry * 0.75 * d * Math.sin(a);
+      gc.fillStyle(pal[1], 1).fillCircle(px, py, 5).fillCircle(px + 9, py + 3, 3.5); }
+  };
+  crown(g(1.18), cx + 18, cy - 46, 170, 50, [0x2a9650, 0x3fbf6a, 0x1f7a3f], 7);
+  crown(g(1.2), cx, cy + 6, 214, 62, P.leaf, 1);
   // the trunk (its top hidden in the crown) and the buttress roots
   // trunk and buttress roots as one outline, so the roots grow out of the trunk with no seam: each side runs from the root tip
   // up a hollow curve to the trunk, then straight up (a little narrower at the top) into the crown
@@ -56,10 +67,10 @@ export function pokokTualang(s, x, gy) {
   gr.fillStyle(P.straw[2], 1).fillPoints([...fringe, { x: L + W + 30, y: rt + 18 }, { x: L - 30, y: rt + 18 }], true);
   gr.lineStyle(4, INK, 1).strokePoints(fringe, false);
   // vines hanging from the crown, swaying a little
-  [[cx - 170, 80], [cx + 188, 110], [cx - 92, 40]].forEach(([vx, len]) => {
+  [[cx - 170, 80], [cx + 178, 100], [cx - 120, 46]].forEach(([vx, len]) => {
     const gv = g(1.25); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1, leaf = [{ x: 0, y: k }, { x: d * 8, y: k - 9 }, { x: d * 19, y: k - 6 }, { x: d * 11, y: k + 3 }];
       gv.fillStyle(0x1f7a3f, 1).fillPoints(leaf, true); gv.lineStyle(3, INK, 1).strokePoints(leaf, true); }
-    gv.setPosition(vx, cy + 90); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    gv.setPosition(vx, cy + 6 + 62 * Math.sqrt(Math.max(0, 1 - ((vx - cx) / 214) ** 2)) + 8); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   });
   // the trail plaque at the foot, mushrooms and a bush between the roots
   const gs = g(1.62), sx = x + 0.2 * T; piece(gs, sx + 14, gy - 52, 10, 52, P.wood, 3); piece(gs, sx - 22, gy - 84, 82, 36, P.pale, 6);
