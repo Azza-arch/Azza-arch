@@ -34,9 +34,17 @@ export function dressLevel(s) {
   s.deco(48, Y(lay.parts[0].h), 'sign_right');
 }
 
+const END_GEM = [[96, 60], [150, 130], [64, 105]];
+const BANDS = [{ key: 'background_fade_trees', fill: 0xc3e3ff }, { key: 'background_fade_hills', dark: 0xf0c9a8, fill: 0xf0c9a8 },
+  { key: 'background_color_trees', fill: 0x2ecc71 }, { key: 'background_fade_hills', dark: 0xf3dc9c, fill: 0xf3dc9c }, { key: 'background_fade_trees', dark: 0xd8c8f4, fill: 0xd8c8f4 }];
+
 export function populateLevel(s) {
   const lay = s.lay, E = s.enemies, P = s.pickups;
   s.bands[0].imgs.forEach(im => im.setTexture(UI.smoothClouds(s))); s.fill.setPosition(-480, 448).setSize(lay.w + 960, 2400);
+  // each world its own far band, so no two worlds look alike: the forest's pale trees, the gorge's red hills, the canopy's
+  // full-colour trees, the market's sand dunes, the throne's lilac woods (Kenney's own bands; the pale ones recoloured)
+  const band = BANDS[s.world] || BANDS[0], tex = band.dark ? UI.recolorBand(s, band.key, band.dark) : band.key;
+  s.bands[1].imgs.forEach(im => im.setTexture(tex)); s.fill.setFillStyle(band.fill);
   s.solve = {}; s.switches = {}; s.missions = []; s.dials = []; s.missionKey = ''; s.quiz = { asked: 0, right: 0, gates: 0 };
   s.kstkClock = false; s.kstkT = 0; s.board3 = null;   // the scene object is reused between runs: no jump clock left over from another level
   // enemies first: the levers and switches below add themselves to the targets list after them
@@ -51,13 +59,23 @@ export function populateLevel(s) {
   s.targets = [...E];
   s.hazards = lay.parts.filter(p => p.spikes).map(p => new Spikes(s, p.spikes.x, p.spikes.y, p.spikes.n));
   const gems = [];
-  const arc = (xa, ya, xb, yb, apex = 80) => [0.25, 0.5, 0.75].forEach(u => gems.push(new Gem(s, xa + (xb - xa) * u, ya + (yb - ya) * u - 4 * apex * u * (1 - u) - 40)));
+  // three gems along the jump over a gap, in one of three shapes so no two levels repeat the same arc: the jump's own curve,
+  // a level row at the top of the jump, or a small pyramid over the middle (all inside the jump, never down in the pit)
+  let ai = 0;
+  const SHAPES = [[[0.25, 0.75], [0.5, 1], [0.75, 0.75]], [[0.3, 0.95], [0.5, 1], [0.7, 0.95]], [[0.38, 0.55], [0.5, 1.15], [0.62, 0.55]]];
+  const arc = (xa, ya, xb, yb, apex = 80) => {
+    const sh = SHAPES[((s.world || 0) * 8 + ((s.level && s.level.n) || 0) + ai++) % SHAPES.length];
+    sh.forEach(([u, k]) => gems.push(new Gem(s, xa + (xb - xa) * u, ya + (yb - ya) * u - apex * k - 40)));
+  };
   let qi = 0;
   lay.things.forEach(t => {
     const p = t.part;
     switch (t.k) {
       case 'arc': arc(p.x0 - 40, p.prev.y, p.x1 + 40, p.next.y); break;
-      case 'gem': gems.push(new Gem(s, clearOfExitSign(lay, t.x), t.gy - (t.dy || 60))); break;
+      case 'gem': {   // the last gem before the exit sits low, high (a jump) or a step back, by level, so the ends of levels differ
+        const end = t.at === 'end' && t.dx === 96 && t.dy === 60, v = END_GEM[((s.level && s.level.n) || 0) % END_GEM.length];
+        gems.push(new Gem(s, clearOfExitSign(lay, end ? t.part.x0 + v[0] : t.x), t.gy - (end ? v[1] : t.dy || 60))); break;
+      }
       case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
       case 'spring': P.push(new Spring(s, t.x, t.gy)); break;
       case 'tspike': s.hazards.push(new TimedSpikes(s, t.x, t.gy, 0)); break;

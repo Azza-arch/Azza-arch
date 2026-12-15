@@ -182,6 +182,7 @@ export class ZonesScene extends GroveScene {
     if (this.level) { populateLevel(this); return; }
     const { id, cx, gy } = this.lay, E = this.enemies, P = this.pickups;
     this.bands[0].imgs.forEach(im => im.setTexture(UI.smoothClouds(this))); this.fill.setPosition(-480, 448).setSize(W0 + 960, 2400);
+    this.bands[1].imgs.forEach(im => im.setTexture('background_fade_trees')); this.fill.setFillStyle(0xc3e3ff);   // a level of another world may have changed the far band
     // enemies: one per zone, on ground with no puzzle on it
     E.push(new GroveStalker(this, id.spring.x0 + 120, Y(1), id.spring.x0 + 40, id.spring.x0 + 190));
     E.push(new SporeCaster(this, id.z2.x0 + 140, Y(4), id.z2.x0 + 110, id.z2.x0 + 180));
