@@ -17,10 +17,12 @@ export const WORLD = { index: 1, name: 'Gaung Kayu', set: 'dirt', skill: 'NUM.HC
 //  kstk: on a 'chasm' gap of 6 tiles; periods a and b in seconds, the clock lever goes 1..max; the lever and the countdown board
 //    stand on the part before it (at least 6 tiles), both banks as high
 //  crate: a plank crate on the ground at dx: with it a step of two tiles is two ordinary jumps
+//  kilang: the village sawmill, Dunia 2's landmark (runtime/scenes/kilang.js); about 10 tiles wide from dx, its log pile and plank stack
+//    are platforms to stand on
 export const LEVELS = [
   { n: 1, name: 'Masuk gaung', hint: 'Tanah merah. Lompat, panjat peti.',
-    row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 5, 'cr'], ['s', 3, 6, 'q'], ['dry', 2, 'd2'], ['s', 3, 6, 'end']],
-    things: [{ k: 'arc', at: 'd1' }, { k: 'crate', at: 'cr', dx: 256 }, { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd2' },
+    row: [['s', 1, 15, 'start'], ['dry', 2, 'd1'], ['s', 1, 5, 'cr'], ['s', 3, 6, 'q'], ['dry', 2, 'd2'], ['s', 3, 6, 'end']],
+    things: [{ k: 'kilang', at: 'start', dx: 192 }, { k: 'gem', at: 'start', dx: 282, dy: 130 }, { k: 'arc', at: 'd1' }, { k: 'crate', at: 'cr', dx: 256 }, { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd2' },
       { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 2, name: 'Jambatan papan', hint: 'Potong kayu 12 m dan 18 m sama panjang.',
     row: [['s', 1, 4, 'start'], ['s', 2, 7, 'logs'], ['river', 5, 'rv'], ['s', 2, 5, 'f'], ['dry', 2, 'd1'], ['s', 2, 6, 'end']],
