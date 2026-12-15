@@ -35,7 +35,7 @@ export const LEVELS = [
   { n: 5, name: 'Platform kanopi', hint: 'A setiap 4 s, B setiap 8 s. Bila serentak?',
     row: [['s', 1, 5, 'start'], ['s', 2, 6, 'clk'], ['chasm', 6, 'ch'], ['s', 2, 5, 'cpp'], ['s', 3, 7, 'q'], ['dry', 2, 'd1'], ['s', 3, 6, 'end']],
     things: [{ k: 'kstk', at: 'ch', a: 4, b: 8, max: 24 }, { k: 'gem', at: 'ch', dx: 104, dy: 150 }, { k: 'cp', at: 'cpp', dx: 64 },
-      { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd1' }, { k: 'stalker', at: 'end', dx: 40, dx2: 200 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 288 }] },
+      { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd1' }, { k: 'stalker', at: 'cpp', dx: 130, dx2: 300 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 288 }] },
   { n: 6, name: 'Batu dalam sungai', hint: 'Gandaan sepunya 4 dan 6. Awas penembak!',
     row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 5, 'f'], ['s', 2, 6, 'end']],
     things: [{ k: 'stones', at: 'rv', rule: { kind: 'cm', a: 4, b: 6 }, nums: [8, 12, 16, 24, 30] }, { k: 'gem', at: 'rv', dx: 96, dy: 110 },

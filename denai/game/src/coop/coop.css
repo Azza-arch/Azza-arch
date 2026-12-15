@@ -91,3 +91,12 @@ html.touch .berdua-chip, .is-touch .berdua-chip { bottom: auto; top: calc(56px +
 @media (max-height: 420px) { .pulau-finale h2 { font-size: 1.4rem; } .pulau-fin-total { font-size: 1.6rem; } .pulau-fin-doors small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pulau-cine-bar, .pulau-cine-title, .pulau-fin-doors li { animation: none; } .pulau-story { transition: none; } }
 .rm .pulau-cine-bar, .rm .pulau-cine-title, .rm .pulau-fin-doors li { animation: none; }
+
+/* Buttons on the co-op cards (learn, pause, finale): the same as the results card's (#ui buttons, v8-ekspedisi + v7
+   .res-actions). The HUD lives outside #ui, so those rules do not reach it on their own. */
+.pulau .btn { font-family: var(--font-head); font-weight: 800; text-transform: none; letter-spacing: 0; border-radius: 12px; }
+.pulau .pulau-card .btn { min-height: 48px; font-size: 1.0625rem; }
+.pulau .btn--primary { background: var(--ek-forest); color: #fff; border: 0; box-shadow: 0 4px 0 var(--ek-forest-lip); }
+.pulau .btn--primary:hover { background: #3f9a1f; }
+.pulau .btn--secondary { background: #fff; color: var(--ek-river); border: 2px solid #d8e6ee; box-shadow: 0 3px 0 #d8e6ee; }
+.pulau .btn--primary:active, .pulau .btn--secondary:active { transform: translateY(3px); box-shadow: none; }

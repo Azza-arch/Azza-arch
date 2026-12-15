@@ -24,7 +24,7 @@ export class Sign {
   // shrink to stay on the sign's board (two short lines may go down to 13 px); V2 (L10): if it still does not fit, the text stands
   // above the sign as a label, with the icon (if any) on the board
   set(text) {
-    let f = this.size; const t = this.txt, two = String(text).includes('\n'), min = two && !this.icon ? 13 : 17;
+    let f = this.size; const t = this.txt, two = String(text).includes('\n'), min = two && !this.icon ? 15 : 17;   // 13 px could not be read on the map: longer words go above the sign instead
     t.setText(text).setFontSize(f).setLineSpacing(-6); while ((t.width > 54 || t.height > 40) && f > min) t.setFontSize(--f);
     const fits = t.width <= 54 && t.height <= 40;
     if (this.icon) this.icon.setVisible(!fits);
@@ -196,12 +196,15 @@ export class HangPlatform {
   update(now, dt) {
     this.p.moveTo(this.down ? this.downY : this.downY - this.up, 420, dt);
     const on = this.p.y >= this.downY - 24; if (on !== this.p.body.enable) this.solid(on);   // only a lowered platform can be stood on
-    this.chains.forEach(col => col.forEach((im, k) => im.setVisible(this.chainTop + k * 64 < this.p.y + 4)));
+    // a link shows only when at least 24 px of it is seen between the beam (its bottom at anchorY + 64) and the platform:
+    // raised, only a 14 px stub would show, which read as a stray line under the beam
+    const beam = this.anchorY + 64;
+    this.chains.forEach(col => col.forEach((im, k) => im.setVisible(this.chainTop + k * 64 < this.p.y + 4 && this.p.y - Math.max(this.chainTop + k * 64, beam) >= 24)));
     this.tag.y = this.p.y + 40;
   }
 }
 
-// Zone 3: the gantry clock, a label hanging under the beam between the two chains. The lever sets the moment T; the Mula switch runs
+// Zone 3: the gantry clock, a label on top of the beam (under it, the raised platforms hid it). The lever sets the moment T; the Mula switch runs
 // the clock: it counts 1, 2, … T s (quickly), lowering A at every multiple of A's period and B at every multiple of B's, so the
 // multiples can be watched. At T: if both are down together, they lock down as a bridge (onEnd(true)); otherwise they go back up.
 // set(text) and .txt make it a drop-in for the old countdown Sign (board3).

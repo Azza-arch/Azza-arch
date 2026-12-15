@@ -42,7 +42,10 @@ export function populateLevel(s) {
   // enemies first: the levers and switches below add themselves to the targets list after them
   lay.things.forEach(t => {
     const p = t.part;
-    if (t.k === 'stalker') E.push(new GroveStalker(s, p.x0 + (t.dx + t.dx2) / 2, t.gy, p.x0 + t.dx, p.x0 + t.dx2));
+    if (t.k === 'stalker') {   // its walk stops short of the exit sign, so it never stands on the sign or the door
+      const a = p.x0 + t.dx, ex = lay.things.find(q => q.k === 'exit'), stop = ex ? ex.x - 88 - 160 : Infinity, b = stop > a + 96 ? Math.min(p.x0 + t.dx2, stop) : p.x0 + t.dx2;   // 160: clear of the sign and the gem before it
+      E.push(new GroveStalker(s, (a + b) / 2, t.gy, a, b));
+    }
     if (t.k === 'caster') E.push(new SporeCaster(s, t.x, t.gy, t.x - 30, t.x + 30));
   });
   s.targets = [...E];
@@ -54,7 +57,7 @@ export function populateLevel(s) {
     const p = t.part;
     switch (t.k) {
       case 'arc': arc(p.x0 - 40, p.prev.y, p.x1 + 40, p.next.y); break;
-      case 'gem': gems.push(new Gem(s, t.x, t.gy - (t.dy || 60))); break;
+      case 'gem': gems.push(new Gem(s, clearOfExitSign(lay, t.x), t.gy - (t.dy || 60))); break;
       case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
       case 'spring': P.push(new Spring(s, t.x, t.gy)); break;
       case 'tspike': s.hazards.push(new TimedSpikes(s, t.x, t.gy, 0)); break;
@@ -81,6 +84,13 @@ export function populateLevel(s) {
   const ex = lay.things.find(t => t.k === 'exit');
   s.exit = new ExitDoor(s, ex.x, ex.gy, false); P.push(s.exit);
   s.arch = [];
+}
+
+// The exit door's sign stands 88 px left of the door (pickups.js ExitDoor). A gem placed on it reads as clutter, so a
+// gem that would overlap the sign moves to stand clear on its left (96 px: a gem's width and a gap).
+export function clearOfExitSign(lay, x) {
+  const ex = lay.things.find(t => t.k === 'exit'); if (!ex) return x;
+  const sx = ex.x - 88; return Math.abs(x - sx) < 96 ? sx - 96 : x;
 }
 
 // A red switch and, three tiles on, a gate of lock blocks. Hitting (or tapping) the switch asks one question of the world's skill.
@@ -264,7 +274,7 @@ function kstk(s, t) {
   const hang = [new HangPlatform(s, ch.x0 + 104, top, top - 228, t.a * 1000, `A · ${t.a} s`, { set: s.W.set }), new HangPlatform(s, ch.x0 + 272, top, top - 228, t.b * 1000, `B · ${t.b} s`, { set: s.W.set })];
   s.pickups.push(...hang); s.canopyBeam(ch, top - 228); s.hang = hang; s.kstkT = 1;
   let sw = null;
-  const clock = s.board3 = new ChasmClock(s, hang, (ch.x0 + ch.x1) / 2, top - 228 + 92, (ok, T) => {
+  const clock = s.board3 = new ChasmClock(s, hang, (ch.x0 + ch.x1) / 2, top - 228 - 64 - 26, (ok, T) => {   // the clock sits on top of the beam: below it the raised platforms hid it
     const v = kstkCheck(T, K);
     if (ok) { s.registry.set('toast', `${v.text} Jambatan terkunci.`); dial.disable(); s.solved.add(key); return; }
     s.registry.set('toast', v.text); s.miss(key); s.time.delayedCall(RM() ? 600 : 1500, () => sw.rearm());
