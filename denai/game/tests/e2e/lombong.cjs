@@ -50,7 +50,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   await A.keyboard.press('e');
   ok('both at M2 enter Lombong', !!(await until(async () => { const v = await view(A); return v && v.level === 'm2' && v.started; }, 12000)) && !!(await until(async () => { const v = await view(B); return v && v.level === 'm2'; }, 12000)));
   await sleep(600);
-  const kick = await A.evaluate(() => (document.querySelector('.pulau-veil .pulau-kicker') || {}).textContent || '');
+  const kick = await A.evaluate(() => (document.querySelector('.pulau-veil .pulau-learn') || {}).textContent || '');
   ok('the card says 4 of 6 stations are open', /4 daripada 6/.test(kick), kick);
   await A.screenshot({ path: path.join(OUT, '02-kad.png') });
   await closeCard(A); await closeCard(B); await sleep(300);

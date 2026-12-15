@@ -103,5 +103,11 @@ export function publicMission(m) {
   for (const [id, s] of Object.entries(m.stations)) stations[id] = s.off ? { off: true, done: false } : { type: s.type, topic: s.topic, title: s.title, lines: s.lines, A: s.A, B: s.B, v: [...s.v], done: s.done };
   return { need: m.need, wrong: m.wrong, solved: solvedCount(m), stations };
 }
+// Cabaran Harian: one round a day, the same for every team. The day turns at midnight Malaysia time (UTC+8).
+export const dayNo = (now = Date.now()) => Math.floor((now + 8 * 3600e3) / 86400e3);
+const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+export const dayLabel = (day) => { const d = new Date(day * 86400e3); return `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`; };
+export const dailySeed = (day) => ((Math.imul(day, 2654435761) ^ 0x5bd1e995) >>> 0) || 1;
+
 /** Stars for a finished round: 1 for finishing, 1 for at most one wrong check, 1 for beating the target time. */
 export const misiStars = (target, { wrong, time }) => 1 + (wrong <= 1 ? 1 : 0) + (target && time <= target ? 1 : 0);

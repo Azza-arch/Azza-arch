@@ -61,7 +61,7 @@ export function geometry(id) {
   const maxH = Math.max(0, ...L.ground.map((g) => g[2]), ...(L.ledges || []).map((l) => l[1]), ...(L.relics || []).map((r) => r[1] + (r[2] || 0)),
     ...(L.movers || []).map((m) => Math.max(m.h, m.to[1])), ...(L.keys || []).map((k) => k.h + (k.up || 0)), ...(L.springs || []).map((p) => p.h + 5));
   const geo = {
-    id, n: L.n, name: L.name, set: L.set, dark: !!L.dark, cave: !!L.cave, w: L.w * T, top: Y(maxH + 4), ground, water,
+    id, n: L.n, name: L.name, set: L.set, dark: !!L.dark, cave: !!L.cave, daily: !!L.daily, w: L.w * T, top: Y(maxH + 4), ground, water,
     ledges: (L.ledges || []).map(([x, h, n]) => ({ x: x * T, y: ledgeTop(h), w: n * T, n })),
     plates: (L.plates || []).map((p) => ({ id: p.id, x: cx(p.x), x0: p.x * T + 4, x1: (p.x + 1) * T - 4, y: Y(p.h) })),
     gates: (L.gates || []).map((g) => ({ ...g, x0: g.x * T, x1: (g.x + 1) * T, top: Y(g.h) - g.rows * T, bottom: Y(g.h) })),

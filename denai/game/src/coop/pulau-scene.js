@@ -21,7 +21,7 @@ import { runDemo, DEMOS } from './pulau/demo.js';
 import { Projectiles } from '../runtime/projectiles.js';
 import { Foes, Boss } from './pulau-foes.js';
 import { Things } from './pulau-things.js';
-import { show as showDial, misiStars } from './pulau/misi.js';
+import { show as showDial, misiStars, dayNo } from './pulau/misi.js';
 
 const SEND_MS = 1000 / 15, ZOOM = 0.82;   // wider than solo play: both players should usually be on screen
 const COLORS = ['blue', 'red', 'yellow', 'green'];
@@ -221,7 +221,8 @@ export class PulauScene extends Phaser.Scene {
       const top = this.add.image(d.x, d.y - 79, 'tiles', 'door_open_top').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
       const num = this.label(d.x, d.y - 236, d.tag, 48);
       const name = this.label(d.x, d.y - 186, geometry(d.id).name, 22);
-      const st = this.label(d.x, d.y - 158, prog ? '★'.repeat(prog) + '☆'.repeat(3 - prog) : '', 18).setColor('#FFCF3F');
+      const dly = geometry(d.id).daily, today = dly && Prog.dailyDone(this.prog, dayNo());   // Cabaran Harian: done today or not
+      const st = this.label(d.x, d.y - 158, dly ? (today ? `Siap hari ini · ${this.prog.daily.n} hari` : 'Soalan hari ini!') : prog ? '★'.repeat(prog) + '☆'.repeat(3 - prog) : '', 18).setColor('#FFCF3F');
       const lock = this.add.image(d.x, d.y - 46, 'tiles', 'lock_yellow').setScale(R * 0.9).setDepth(4);
       return { d, door, top, num, name, st, lock };
     });
@@ -571,10 +572,12 @@ export class PulauScene extends Phaser.Scene {
     const misi = this.geo.misi && this.world && this.world.misi, wrong = misi ? misi.wrong : 0;
     const st = misi ? misiStars(this.geo.target, { wrong, time }) : starsFor(this.geo, { relics, time });
     const cur = Prog.load(), base = { ...cur, ms: Math.max(cur.ms, this.prog.day === cur.day ? this.prog.ms : 0) };
-    const r = misi ? Prog.finishMisi(base, this.levelId, st, time) : Prog.finish(base, n, st); Prog.save(r.state); this.prog = r.state;
-    const gems = misi ? 2 + st : 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
+    const daily = this.geo.daily;
+    const r = daily ? Prog.finishDaily(base, dayNo(), time) : misi ? Prog.finishMisi(base, this.levelId, st, time) : Prog.finish(base, n, st); Prog.save(r.state); this.prog = r.state;
+    const gems = misi ? 2 + st + (daily && r.first ? 3 : 0) : 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
     this.ending({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog),
-      misi: misi ? { id: this.levelId, wrong, solved: misi.solved, need: misi.need, bestTime: r.bestTime, topics: Object.values(misi.stations).filter(s => !s.off).map(s => s.topic) } : null });
+      misi: misi ? { id: this.levelId, wrong, solved: misi.solved, need: misi.need, bestTime: r.bestTime, topics: Object.values(misi.stations).filter(s => !s.off).map(s => s.topic),
+        daily: daily ? { streak: r.streak, first: r.first } : null } : null });
   }
   // The ending of a level, before the stars card. Tahap 1–5: the camera closes in on both players, they hop, stars burst
   // between them and the level's story line ends the chapter (about 3 s). Tahap 6, the expedition's finale: the flag

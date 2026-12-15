@@ -44,7 +44,7 @@ test('dials wrap at their ends; show() formats tenths and degrees; stars', () =>
 });
 
 for (const [id, n] of [['m1', 4], ['m2', 6]]) test(`map ${id}: stations on flat ground, levers too far apart for one player within the window`, () => {
-  assert.deepEqual(MISI_IDS, ['m1', 'm2']);
+  assert.deepEqual(MISI_IDS, ['m1', 'm2', 'hx']);
   const g = geometry(id);
   assert.ok(g.misi && g.stations.length === n && g.need === 4 && g.exit && g.gates.some((q) => q.misi));
   for (const sq of g.stations) {
@@ -108,4 +108,23 @@ test('Lombong lift: one player cannot ride it alone (plates beside it, not on it
   const g = geometry('m2'), lf = g.movers[0], [h1, h2] = g.plates;
   for (const p of [h1, h2]) assert.ok(p.x1 < lf.x0 || p.x0 > lf.x0 + lf.w, `${p.id} off the lift`);
   assert.ok(lf.y1 === g.stations[3].y && h2.y === lf.y1 && h1.y === lf.y0);
+});
+
+test('Cabaran Harian: Lombong with all six stations, the day turns at midnight Malaysia time, streak and best time', async () => {
+  const { dayNo, dailySeed, dayLabel } = await import('../../src/coop/pulau/misi.js');
+  const { finishDaily, dailyDone, clean } = await import('../../src/coop/pulau/progress.js');
+  const g = geometry('hx');
+  assert.ok(g.daily && g.misi && g.need === 6 && g.stations.length === 6);
+  const m = makeMission(dailySeed(dayNo(Date.UTC(2026, 11, 15, 4))), g.stations.map((q) => q.id), g.need);
+  assert.ok(Object.values(m.stations).every((s) => !s.off), 'every station open');
+  assert.equal(dayNo(Date.UTC(2026, 11, 15, 15, 59)), dayNo(Date.UTC(2026, 11, 15, 0)));
+  assert.equal(dayNo(Date.UTC(2026, 11, 15, 16, 0)), dayNo(Date.UTC(2026, 11, 15, 0)) + 1);
+  assert.equal(dayLabel(dayNo(Date.UTC(2026, 11, 15, 4))), '15 Dis');
+  const seeds = new Set(); for (let d = 20000; d < 20400; d++) seeds.add(dailySeed(d)); assert.equal(seeds.size, 400, 'a different round every day');
+  let s = clean({}, 'x'); const D = 20800;
+  let r = finishDaily(s, D, 300); assert.ok(r.first && r.streak === 1 && r.bestTime === 300 && dailyDone(r.state, D) && !dailyDone(r.state, D + 1));
+  r = finishDaily(r.state, D, 250); assert.ok(!r.first && r.streak === 1 && r.bestTime === 250, 'same day: best time, same streak');
+  r = finishDaily(r.state, D + 1, 400); assert.ok(r.first && r.streak === 2 && r.bestTime === 400, 'next day: streak grows, new day\'s time');
+  r = finishDaily(r.state, D + 3, 400); assert.equal(r.streak, 1, 'a missed day starts again');
+  assert.deepEqual(clean(r.state, 'x').daily, { d: D + 3, t: 400, n: 1 }, 'kept by clean');
 });
