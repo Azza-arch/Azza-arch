@@ -1,0 +1,2994 @@
+From 57da77a6f8fe26aee4c29e09bfb8169a9693e372 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 16:25:11 +0000
+Subject: [PATCH] Import penuh Google Doc MyWarisan: teks berpoint, gambar,
+ laporan ikut negeri
+
+Tambah php artisan mywarisan:sync-google-doc yang membaca dokumen sebagai
+HTML dan mengambil setiap profil terus daripada jadualnya: Ulama, Sultan,
+Manuskrip semua negeri; point kekal sebagai senarai; gambar dipasang ke
+rekod betul; laporan Markdown ikut negeri. Migration untuk samakan skema
+dengan DB sebenar, dan NegeriSeeder.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QwUqyG9eYPp5FHoQiYb2pR
+---
+ .../Commands/SyncMyWarisanGoogleDoc.php       |  223 +++
+ app/Support/DisplayText.php                   |   85 ++
+ app/Support/GoogleDocStructuredSource.php     |  899 ++++++++++++
+ app/Support/GoogleDocTabSource.php            |  146 +-
+ app/Support/MyWarisanDocSync.php              | 1240 +++++++++++++++++
+ ...000001_add_flag_image_to_negeris_table.php |   26 +
+ ...0002_make_manuskrips_ulama_id_nullable.php |   26 +
+ ...12_06_000003_widen_import_text_columns.php |   45 +
+ database/seeders/NegeriSeeder.php             |   34 +
+ .../views/livewire/manuskrip-show.blade.php   |    4 +-
+ .../public-manuskrip-landing.blade.php        |    2 +-
+ .../views/livewire/sultan-show.blade.php      |    4 +-
+ .../views/livewire/ulama-dashboard.blade.php  |    2 +-
+ resources/views/livewire/ulama-show.blade.php |   10 +-
+ resources/views/partials/mw-theme.blade.php   |   10 +
+ 15 files changed, 2743 insertions(+), 13 deletions(-)
+ create mode 100644 app/Console/Commands/SyncMyWarisanGoogleDoc.php
+ create mode 100644 app/Support/GoogleDocStructuredSource.php
+ create mode 100644 app/Support/MyWarisanDocSync.php
+ create mode 100644 database/migrations/2026_12_06_000001_add_flag_image_to_negeris_table.php
+ create mode 100644 database/migrations/2026_12_06_000002_make_manuskrips_ulama_id_nullable.php
+ create mode 100644 database/migrations/2026_12_06_000003_widen_import_text_columns.php
+ create mode 100644 database/seeders/NegeriSeeder.php
+
+diff --git a/app/Console/Commands/SyncMyWarisanGoogleDoc.php b/app/Console/Commands/SyncMyWarisanGoogleDoc.php
+new file mode 100644
+index 0000000..e2e3532
+--- /dev/null
++++ b/app/Console/Commands/SyncMyWarisanGoogleDoc.php
+@@ -0,0 +1,223 @@
++<?php
++
++namespace App\Console\Commands;
++
++use App\Support\GoogleDocStructuredSource;
++use App\Support\GoogleDocTabSource;
++use App\Support\MyWarisanDocSync;
++use Illuminate\Console\Command;
++use Illuminate\Support\Facades\Http;
++use Illuminate\Support\Str;
++
++class SyncMyWarisanGoogleDoc extends Command
++{
++    protected $signature = 'mywarisan:sync-google-doc
++        {--source= : Fail HTML dokumen (cth. disimpan dari /mobilebasic). Kosong = ambil terus dari Google Docs}
++        {--document-id= : ID Google Doc (lalai: dokumen MyWarisan)}
++        {--no-photos : Jangan muat turun / pasang gambar}
++        {--overwrite-photos : Ganti gambar cover yang sudah ada}
++        {--report= : Lokasi laporan Markdown (lalai: storage/app/laporan-google-doc.md)}
++        {--dry-run : Semak sahaja, tiada perubahan pada DB atau fail}';
++
++    protected $description = 'Isi penuh Ulama, Sultan dan Manuskrip semua negeri dari Google Doc MyWarisan (teks berpoint + gambar) dan hasilkan laporan apa yang tiada.';
++
++    public function handle(GoogleDocStructuredSource $source, MyWarisanDocSync $sync): int
++    {
++        $html = $this->loadHtml();
++
++        if ($html === null) {
++            return self::FAILURE;
++        }
++
++        $parsed = $source->parse($html);
++        $this->info('Jumpa ' . count($parsed['records']) . ' jadual profil, '
++            . (array_sum(array_map(fn ($r) => count($r['images']), $parsed['records'])) + count($parsed['loose_images'])) . ' gambar.');
++
++        $report = $sync->sync(
++            $parsed,
++            dryRun: (bool) $this->option('dry-run'),
++            withPhotos: !$this->option('no-photos'),
++            overwritePhotos: (bool) $this->option('overwrite-photos'),
++            log: fn (string $m) => $this->getOutput()->isVerbose() ? $this->line($m) : null,
++        );
++
++        $this->newLine();
++        $this->table(['Jenis', 'Baru', 'Dikemaskini'], collect(['ulama', 'sultan', 'manuskrip'])->map(fn ($k) => [
++            ucfirst($k), $report['created'][$k], $report['updated'][$k],
++        ])->all());
++        $this->line('Gambar disimpan: ' . $report['photos_saved']);
++
++        if ($report['photos_failed'] !== []) {
++            $this->warn('Gambar gagal dimuat turun: ' . count($report['photos_failed']));
++        }
++
++        $path = $this->option('report') ?: storage_path('app/laporan-google-doc.md');
++        file_put_contents($path, $this->markdown($report));
++        $this->info('Laporan ikut negeri: ' . $path);
++
++        return self::SUCCESS;
++    }
++
++    private function loadHtml(): ?string
++    {
++        if ($file = $this->option('source')) {
++            if (!is_file($file)) {
++                $this->error("Fail tidak dijumpai: {$file}");
++                return null;
++            }
++
++            return (string) file_get_contents($file);
++        }
++
++        $id = $this->option('document-id') ?: GoogleDocTabSource::DEFAULT_DOCUMENT_ID;
++        $this->info('Mengambil dokumen dari Google Docs ...');
++        $response = Http::timeout(120)->withUserAgent('Mozilla/5.0')->get("https://docs.google.com/document/d/{$id}/mobilebasic");
++
++        if (!$response->successful() || !str_contains($response->body(), 'doc-content')) {
++            $this->error('Tak dapat ambil dokumen. Pastikan dokumen dikongsi "Anyone with the link", atau simpan halaman '
++                . "https://docs.google.com/document/d/{$id}/mobilebasic sebagai .html dan guna --source=");
++            return null;
++        }
++
++        return $response->body();
++    }
++
++    private function markdown(array $report): string
++    {
++        $order = ['Terengganu', 'Kelantan', 'Johor', 'Negeri Sembilan', 'Selangor', 'Pahang', 'Kedah', 'Pulau Pinang',
++            'Perak', 'Perlis', 'Melaka', 'Sabah', 'Sarawak', 'Wilayah Persekutuan Kuala Lumpur'];
++        $kindLabel = ['ulama' => 'Ulama', 'sultan' => 'Sultan', 'manuskrip' => 'Manuskrip'];
++
++        $byNegeri = [];
++        foreach ($report['items'] as $item) {
++            $byNegeri[$item['negeri']]['items'][] = $item;
++        }
++        foreach ($report['unfinished'] as $u) {
++            $byNegeri[$u['negeri']]['unfinished'][] = $u;
++        }
++        foreach ($report['empty_tabs'] as $t) {
++            $byNegeri[$t['negeri']]['empty_tabs'][] = $t['title'];
++        }
++        foreach ($report['empty_templates'] as $t) {
++            $byNegeri[$t['negeri']]['templates'][$t['kind']] = ($byNegeri[$t['negeri']]['templates'][$t['kind']] ?? 0) + 1;
++        }
++        foreach ($report['loose_unmatched'] as $l) {
++            $byNegeri[$l['negeri'] ?: 'Lain-lain']['loose'][] = $l['teks'];
++        }
++
++        $rank = fn (string $negeri) => ($i = array_search($negeri, $order, true)) === false ? 99 : $i;
++        uksort($byNegeri, fn ($a, $b) => $rank($a) <=> $rank($b));
++
++        $out = [];
++        $out[] = '# Laporan Import Google Doc MyWarisan';
++        $out[] = '';
++        $out[] = 'Dijana: ' . now()->format('d/m/Y H:i') . ($report['dry_run'] ? ' (semakan sahaja — tiada perubahan disimpan)' : '');
++        $out[] = '';
++        $out[] = '| Jenis | Baru | Dikemaskini |';
++        $out[] = '|---|---:|---:|';
++        foreach ($kindLabel as $k => $label) {
++            $out[] = "| {$label} | {$report['created'][$k]} | {$report['updated'][$k]} |";
++        }
++        $out[] = '';
++        $out[] = "Gambar dipasang: **{$report['photos_saved']}**";
++        $out[] = '';
++        $out[] = '> "Tiada dalam dokumen" bermaksud medan itu kosong atau ditulis "Tiada maklumat" dalam Google Doc, jadi sistem juga tidak dapat mengisinya.';
++        $out[] = '';
++        $out[] = '## Ringkasan ikut negeri';
++        $out[] = '';
++        $out[] = '| Negeri | Ulama | Sultan | Manuskrip | Rekod lengkap | Rekod tanpa gambar | Tab kosong / belum lengkap |';
++        $out[] = '|---|---:|---:|---:|---:|---:|---|';
++
++        foreach ($byNegeri as $negeri => $data) {
++            $items = array_filter($data['items'] ?? [], fn ($i) => empty($i['skipped']));
++            $count = fn (string $k) => count(array_filter($items, fn ($i) => $i['kind'] === $k));
++            $complete = count(array_filter($items, fn ($i) => array_diff($i['missing'], ['Gambar']) === []));
++            $noPhoto = count(array_filter($items, fn ($i) => in_array('Gambar', $i['missing'], true)));
++            $gaps = array_merge($data['empty_tabs'] ?? [], array_map(fn ($u) => 'Belum Lengkap: ' . $u['name'], $data['unfinished'] ?? []));
++            $out[] = "| {$negeri} | {$count('ulama')} | {$count('sultan')} | {$count('manuskrip')} | {$complete} | {$noPhoto} | "
++                . ($gaps === [] ? '—' : $this->cell(implode(', ', $gaps))) . ' |';
++        }
++
++        $out[] = '';
++
++        foreach ($byNegeri as $negeri => $data) {
++            $items = $data['items'] ?? [];
++            $counts = array_count_values(array_map(fn ($i) => $i['kind'], array_filter($items, fn ($i) => empty($i['skipped']))));
++
++            $out[] = "## {$negeri}";
++            $out[] = '';
++            $out[] = 'Diimport: ' . implode(', ', array_map(fn ($k) => ($counts[$k] ?? 0) . ' ' . strtolower($kindLabel[$k]), array_keys($kindLabel)));
++            $out[] = '';
++
++            if (!empty($data['empty_tabs'])) {
++                $out[] = '**Tab kosong dalam dokumen (tiada data langsung):** ' . implode(', ', $data['empty_tabs']);
++                $out[] = '';
++            }
++
++            if (!empty($data['templates'])) {
++                $out[] = '**Jadual profil kosong dalam dokumen (templat belum diisi, dilangkau):** '
++                    . implode(', ', array_map(fn ($k, $n) => "{$n} jadual " . strtolower($kindLabel[$k]), array_keys($data['templates']), $data['templates']));
++                $out[] = '';
++            }
++
++            if (!empty($data['unfinished'])) {
++                $out[] = '**Dalam tab "Belum Lengkap" (tidak diimport):**';
++                foreach ($data['unfinished'] as $u) {
++                    $elsewhere = collect($report['items'])->first(fn ($i) => $i['kind'] === $u['kind'] && empty($i['skipped'])
++                        && Str::startsWith(Str::lower($i['name']), Str::lower(Str::before($u['name'], ' (')))
++                        && $i['negeri'] !== $negeri);
++                    $out[] = "- {$kindLabel[$u['kind']]}: {$u['name']}" . ($elsewhere ? " — sudah ada dalam {$elsewhere['negeri']}" : '');
++                }
++                $out[] = '';
++            }
++
++            foreach ($kindLabel as $kind => $label) {
++                $rows = array_filter($items, fn ($i) => $i['kind'] === $kind);
++
++                if ($rows === []) {
++                    continue;
++                }
++
++                $out[] = "### {$label}";
++                $out[] = '';
++                $out[] = '| Nama | Gambar | Tiada dalam dokumen | Catatan |';
++                $out[] = '|---|:---:|---|---|';
++
++                foreach ($rows as $row) {
++                    $missing = array_values(array_filter($row['missing'], fn ($m) => $m !== 'Gambar'));
++                    $photo = !empty($row['skipped']) ? '—' : (($row['photos'] ?? 0) > 0 ? '✓ ' . $row['photos'] : '✗');
++                    $notes = array_merge($row['notes'] ?? [], isset($row['photo_note']) ? [$row['photo_note']] : []);
++                    $out[] = '| ' . $this->cell(Str::limit($row['name'], 80)) . ' | ' . $photo . ' | '
++                        . ($missing === [] ? 'Lengkap' : $this->cell(implode(', ', $missing))) . ' | '
++                        . $this->cell(implode('; ', $notes)) . ' |';
++                }
++
++                $out[] = '';
++            }
++
++            if (!empty($data['loose'])) {
++                $out[] = '**Gambar dalam dokumen yang tak dapat dipadankan ke mana-mana rekod:**';
++                foreach ($data['loose'] as $t) {
++                    $out[] = '- ' . ($t !== '' ? $t : '(tiada kapsyen)');
++                }
++                $out[] = '';
++            }
++        }
++
++        if ($report['photos_failed'] !== []) {
++            $out[] = '## Gambar gagal dimuat turun';
++            $out[] = '';
++            foreach (array_unique($report['photos_failed']) as $f) {
++                $out[] = "- {$f}";
++            }
++            $out[] = '';
++        }
++
++        return implode("\n", $out) . "\n";
++    }
++
++    private function cell(string $text): string
++    {
++        return str_replace(['|', "\n"], ['\\|', ' '], $text);
++    }
++}
+diff --git a/app/Support/DisplayText.php b/app/Support/DisplayText.php
+index 6d1ceb1..163ba7d 100644
+--- a/app/Support/DisplayText.php
++++ b/app/Support/DisplayText.php
+@@ -37,6 +37,91 @@ public static function name(?string $value, int $limit = 54): string
+         return Str::limit($name, $limit, '…');
+     }
+ 
++    /**
++     * Headline for an ulama: the gelaran when it is a short name ("Tok Kenali"),
++     * otherwise the full name. Some gelaran cells hold a whole sentence.
++     */
++    public static function title(?string $gelaran, ?string $nama, int $limit = 54): string
++    {
++        $short = self::name($gelaran, 200);
++        $short = rtrim($short, ' ,.;:');
++
++        $looksLikeName = $short !== ''
++            && mb_strlen($short) <= 60
++            && !preg_match('/^(beliau|digelar|dikenali|masyhur|tiada|gelaran|merupakan|-)\b/iu', $short)
++            && !preg_match('/\b(beliau|ialah|merupakan|adalah|kerana)\b/iu', $short);
++
++        return Str::limit($looksLikeName ? $short : self::name($nama, 200), $limit, '…');
++    }
++
++    /** Line markers the doc uses for points: "1-", "1.", "1)", "i-", "a)", "•", "-", "*". */
++    private const ORDERED_MARKER = '/^\s*(?:\(?\d{1,2}[.)\-–]|\(?[ivx]{1,4}[.)\-–]|\(?[a-h][.)])\s*(?=\S)/iu';
++
++    private const BULLET_MARKER = '/^\s*[•●○◦▪■\-–—*·➢►✓]\s*(?=\S)/u';
++
++    /**
++     * Imported text as safe HTML: lines with a point marker become a real
++     * <ol>/<ul> list (so the doc's points stay points); other lines become
++     * paragraphs. Everything is escaped. Returns '' for empty / "tiada" values.
++     */
++    public static function html(mixed $value): string
++    {
++        $lines = is_array($value) ? $value : preg_split('/\n/u', (string) $value);
++        $lines = array_values(array_filter(array_map(
++            fn ($l) => trim(preg_replace('/[ \t]+/u', ' ', (string) $l) ?? ''),
++            $lines ?: []
++        ), fn ($l) => $l !== ''));
++
++        if ($lines === [] || (count($lines) === 1 && self::tidy($lines[0]) === '')) {
++            return '';
++        }
++
++        $html = '';
++        $list = null;   // 'ol' | 'ul' | null
++        $items = [];
++
++        $close = function () use (&$html, &$list, &$items): void {
++            if ($list !== null && $items !== []) {
++                $html .= "<{$list} class=\"mw-points\">" . implode('', array_map(fn ($i) => "<li>{$i}</li>", $items)) . "</{$list}>";
++            }
++
++            $list = null;
++            $items = [];
++        };
++
++        foreach ($lines as $line) {
++            $type = null;
++
++            if (preg_match(self::ORDERED_MARKER, $line)) {
++                $type = 'ol';
++                $line = preg_replace(self::ORDERED_MARKER, '', $line) ?? $line;
++            } elseif (preg_match(self::BULLET_MARKER, $line)) {
++                $type = 'ul';
++                $line = preg_replace(self::BULLET_MARKER, '', $line) ?? $line;
++            }
++
++            $escaped = e(trim($line));
++
++            if ($type === null) {
++                $close();
++                // "Sumbangan kepada negeri:" style sub-headings read better bold.
++                $html .= preg_match('/^[^.]{2,60}:$/u', $line) ? "<p class=\"mw-subhead\"><strong>{$escaped}</strong></p>" : "<p>{$escaped}</p>";
++                continue;
++            }
++
++            if ($list !== null && $list !== $type) {
++                $close();
++            }
++
++            $list = $type;
++            $items[] = $escaped;
++        }
++
++        $close();
++
++        return $html;
++    }
++
+     /** A single monogram letter, skipping Malay honorifics. */
+     public static function initial(?string $value): string
+     {
+diff --git a/app/Support/GoogleDocStructuredSource.php b/app/Support/GoogleDocStructuredSource.php
+new file mode 100644
+index 0000000..13dcb35
+--- /dev/null
++++ b/app/Support/GoogleDocStructuredSource.php
+@@ -0,0 +1,899 @@
++<?php
++
++namespace App\Support;
++
++use DOMDocument;
++use DOMElement;
++use DOMNode;
++use DOMText;
++use DOMXPath;
++
++/**
++ * Reads the MyWarisan Google Doc as HTML (the /mobilebasic view) and returns
++ * every profile as a structured record, straight from the doc's own tables.
++ *
++ * The doc keeps one profile per two-column table ("Perkara | Maklumat"), so
++ * the table — not free-text heuristics — decides where one record ends and
++ * the next begins. Cell paragraphs stay separate lines, which is what lets
++ * point-form text ("1- …", "• …") be shown as bullet points later. Photos
++ * embedded in a table cell belong to that table's record; photos outside any
++ * table are returned separately with their surrounding caption text.
++ */
++class GoogleDocStructuredSource
++{
++    /** Header-row labels: the first row of most profile tables. */
++    private const HEADER_LABELS = [
++        'perkara', 'maklumat', 'aspek', 'aspek maklumat', 'kriteria', 'bahagian', 'profil',
++        'keterangan', 'butiran', 'perincian', 'item', 'medan',
++    ];
++
++    /** @var array<int, array<string, mixed>> */
++    private array $events = [];
++
++    private string $buffer = '';
++
++    /** @var array<int, array<string, mixed>> table stack while walking nested tables */
++    private array $tables = [];
++
++    /** @var array<int, int> */
++    private array $listCounters = [];
++
++    /**
++     * @return array{records: array<int, array<string, mixed>>, loose_images: array<int, array<string, mixed>>, tabs: array<int, array<string, string>>}
++     */
++    public function parse(string $html): array
++    {
++        $this->events = [];
++        $this->buffer = '';
++        $this->tables = [];
++        $this->listCounters = [];
++        $this->emptyTemplates = [];
++
++        $dom = new DOMDocument();
++        libxml_use_internal_errors(true);
++        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
++        libxml_clear_errors();
++
++        $xpath = new DOMXPath($dom);
++        $root = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " doc-content ")]')->item(0)
++            ?? $dom->getElementsByTagName('body')->item(0);
++
++        if ($root !== null) {
++            $this->walk($root);
++            $this->flush();
++        }
++
++        return $this->buildRecords();
++    }
++
++    // ── DOM walk → flat event list ──────────────────────────────────────────
++
++    private function walk(DOMNode $node): void
++    {
++        foreach ($node->childNodes as $child) {
++            if ($child instanceof DOMText) {
++                $this->buffer .= $child->textContent;
++                continue;
++            }
++
++            if (!$child instanceof DOMElement) {
++                continue;
++            }
++
++            $tag = strtolower($child->tagName);
++
++            switch ($tag) {
++                case 'script':
++                case 'style':
++                    break;
++
++                case 'br':
++                    $this->flush();
++                    break;
++
++                case 'img':
++                    $this->flush();
++                    $this->addImage($child->getAttribute('src'));
++                    break;
++
++                case 'table':
++                    $this->flush();
++                    $this->tables[] = ['rows' => []];
++                    $this->walk($child);
++                    $this->flush();
++                    $table = array_pop($this->tables);
++
++                    if ($this->tables !== []) {
++                        // Nested table: fold its text into the enclosing cell.
++                        foreach ($table['rows'] as $row) {
++                            foreach ($row as $cell) {
++                                foreach ($cell['lines'] as $line) {
++                                    $this->appendCellLine($line);
++                                }
++                                foreach ($cell['images'] as $img) {
++                                    $this->addImage($img);
++                                }
++                            }
++                        }
++                    } else {
++                        $this->events[] = ['type' => 'table', 'rows' => $table['rows']];
++                    }
++                    break;
++
++                case 'tr':
++                    $this->flush();
++                    if ($this->tables !== []) {
++                        $this->tables[array_key_last($this->tables)]['rows'][] = [];
++                    }
++                    $this->walk($child);
++                    $this->flush();
++                    break;
++
++                case 'td':
++                case 'th':
++                    $this->flush();
++                    if ($this->tables !== []) {
++                        $t = array_key_last($this->tables);
++                        if ($this->tables[$t]['rows'] === []) {
++                            $this->tables[$t]['rows'][] = [];
++                        }
++                        $r = array_key_last($this->tables[$t]['rows']);
++                        $this->tables[$t]['rows'][$r][] = ['lines' => [], 'images' => []];
++                    }
++                    $this->walk($child);
++                    $this->flush();
++                    break;
++
++                case 'li':
++                    $this->flush();
++                    $parent = $child->parentNode instanceof DOMElement ? $child->parentNode : null;
++                    $prefix = '• ';
++
++                    if ($parent && strtolower($parent->tagName) === 'ol') {
++                        $key = spl_object_id($parent);
++                        $this->listCounters[$key] ??= max(1, (int) ($parent->getAttribute('start') ?: 1));
++                        $prefix = $this->listCounters[$key]++ . '. ';
++                    }
++
++                    $this->walk($child);
++                    $this->flush($prefix);
++                    break;
++
++                default:
++                    $isBlock = in_array($tag, ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'hr'], true);
++
++                    if ($isBlock) {
++                        $this->flush();
++                    }
++
++                    $this->walk($child);
++
++                    if ($isBlock) {
++                        $this->flush();
++                    }
++            }
++        }
++    }
++
++    private function flush(string $prefix = ''): void
++    {
++        $text = self::cleanLine($this->buffer);
++        $this->buffer = '';
++
++        if ($text === '') {
++            return;
++        }
++
++        $text = $prefix . $text;
++
++        if ($this->tables !== []) {
++            $this->appendCellLine($text);
++            return;
++        }
++
++        $this->events[] = ['type' => 'p', 'text' => $text];
++    }
++
++    /** Template hints left in cells ("Judul Lengkap:", "(Fiqah / Aqidah dlln)"). */
++    private const PLACEHOLDER_LINES = '/^(\(?\s*fiqah\s*\/\s*aqidah\s*dll?n?\.?\s*\)?|judul lengkap\s*:?|judul popular\s*:?)$/iu';
++
++    private function appendCellLine(string $text): void
++    {
++        // Some cells hold a literal "<br>" typed as text: treat it as a line break.
++        if (stripos($text, '<br') !== false) {
++            foreach (preg_split('/\s*<br\s*\/?>\s*/iu', $text) ?: [] as $part) {
++                if (trim($part) !== '') {
++                    $this->appendCellLine(trim($part));
++                }
++            }
++
++            return;
++        }
++
++        if (preg_match(self::PLACEHOLDER_LINES, $text)) {
++            return;
++        }
++
++        $text = preg_replace('/^judul lengkap\s*:\s*/iu', '', $text) ?? $text;
++
++        $t = array_key_last($this->tables);
++
++        if ($this->tables[$t]['rows'] === []) {
++            $this->tables[$t]['rows'][] = [];
++        }
++
++        $r = array_key_last($this->tables[$t]['rows']);
++
++        if ($this->tables[$t]['rows'][$r] === []) {
++            $this->tables[$t]['rows'][$r][] = ['lines' => [], 'images' => []];
++        }
++
++        $c = array_key_last($this->tables[$t]['rows'][$r]);
++        $this->tables[$t]['rows'][$r][$c]['lines'][] = $text;
++    }
++
++    private function addImage(string $src): void
++    {
++        $src = trim(html_entity_decode($src));
++
++        if ($src === '') {
++            return;
++        }
++
++        if ($this->tables !== []) {
++            $t = array_key_last($this->tables);
++
++            if ($this->tables[$t]['rows'] === []) {
++                $this->tables[$t]['rows'][] = [];
++            }
++
++            $r = array_key_last($this->tables[$t]['rows']);
++
++            if ($this->tables[$t]['rows'][$r] === []) {
++                $this->tables[$t]['rows'][$r][] = ['lines' => [], 'images' => []];
++            }
++
++            $c = array_key_last($this->tables[$t]['rows'][$r]);
++            $this->tables[$t]['rows'][$r][$c]['images'][] = $src;
++
++            return;
++        }
++
++        $this->events[] = ['type' => 'img', 'src' => $src];
++    }
++
++    public static function cleanLine(string $text): string
++    {
++        $text = str_replace(["\u{00A0}", "\u{200B}", "\u{FEFF}", "\u{2028}"], ' ', $text);
++        $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
++
++        return trim($text);
++    }
++
++    // ── event list → records ────────────────────────────────────────────────
++
++    /**
++     * @return array{records: array<int, array<string, mixed>>, loose_images: array<int, array<string, mixed>>, tabs: array<int, array<string, string>>}
++     */
++    private function buildRecords(): array
++    {
++        $suffixMap = GoogleDocTabSource::negeriSuffixMap();
++        $tabPattern = GoogleDocTabSource::tabHeadingPattern();
++        $unfinishedPattern = GoogleDocTabSource::unfinishedTabPattern();
++
++        $records = [];
++        $looseImages = [];
++        $tabs = [];
++
++        $negeri = '';
++        $tabTitle = '';
++        $tabKind = null;     // ulama | manuskrip | sultan | null (outside / "Belum Lengkap")
++        $unfinished = false;
++        $recentText = [];    // paragraphs since the last table, newest last
++        $lastIndexByKind = [];
++
++        foreach ($this->events as $i => $event) {
++            if ($event['type'] === 'p') {
++                $text = $event['text'];
++
++                if (preg_match($unfinishedPattern, $text, $m)) {
++                    $negeri = $suffixMap[mb_strtolower($m[1])] ?? $negeri;
++                    $tabTitle = $text;
++                    $tabKind = null;
++                    $unfinished = true;
++                    $recentText = [];
++                    $lastIndexByKind = [];
++                    $tabs[] = ['negeri' => $negeri, 'title' => $text, 'kind' => 'belum_lengkap'];
++                    continue;
++                }
++
++                if (preg_match($tabPattern, $text, $m)) {
++                    $kind = GoogleDocTabSource::kindFromTabTitle($text);
++
++                    if ($kind !== null) {
++                        $negeri = $suffixMap[mb_strtolower($m[3])] ?? $negeri;
++                        $tabTitle = $text;
++                        $tabKind = $kind;
++                        $unfinished = false;
++                        $recentText = [];
++                        $lastIndexByKind = [];
++                        $tabs[] = ['negeri' => $negeri, 'title' => $text, 'kind' => $kind];
++                        continue;
++                    }
++                }
++
++                if ($negeri !== '' && preg_match('/^Sultan\s*\/\s*(YdP|TYT)$/ui', $text)) {
++                    $tabTitle = $text;
++                    $tabKind = 'sultan';
++                    $unfinished = false;
++                    $recentText = [];
++                    $lastIndexByKind = [];
++                    $tabs[] = ['negeri' => $negeri, 'title' => $text, 'kind' => 'sultan'];
++                    continue;
++                }
++
++                $recentText[] = $text;
++                if (count($recentText) > 6) {
++                    array_shift($recentText);
++                }
++
++                continue;
++            }
++
++            if ($event['type'] === 'img') {
++                $looseImages[] = [
++                    'src' => $event['src'],
++                    'negeri' => $negeri,
++                    'tab_title' => $tabTitle,
++                    'tab_kind' => $tabKind,
++                    'before' => $this->nearbyText($i, -1, 3),
++                    'after' => $this->nearbyText($i, 1, 2),
++                    'caption' => $this->nearbyText($i, 1, 1),
++                ];
++                continue;
++            }
++
++            // table
++            if ($negeri === '') {
++                continue;
++            }
++
++            $previousUlama = null;
++            if (isset($lastIndexByKind['ulama'])) {
++                foreach ($records[$lastIndexByKind['ulama']]['fields'] as $field) {
++                    if (in_array(self::labelKey($field['label']), ['nama penuh', 'nama'], true) && $field['lines'] !== []) {
++                        $previousUlama = $field['lines'][0];
++                        break;
++                    }
++                }
++            }
++
++            $context = [
++                'previous_ulama' => $previousUlama,
++                'negeri' => $negeri,
++                'tab_title' => $tabTitle,
++                'tab_kind' => $tabKind,
++                'unfinished' => $unfinished,
++                'heading' => $this->pickHeading($recentText),
++                'recent' => $recentText,
++            ];
++
++            foreach ($this->recordsFromTable($event['rows'], $context, $records, $lastIndexByKind) as $record) {
++                $records[] = $record;
++                $lastIndexByKind[$record['kind']] = array_key_last($records);
++            }
++
++            $recentText = [];
++        }
++
++        return ['records' => $records, 'loose_images' => $looseImages, 'tabs' => $tabs, 'empty_templates' => $this->emptyTemplates];
++    }
++
++    /**
++     * @param  array<int, array<int, array{lines: array<int,string>, images: array<int,string>}>>  $rows
++     * @param  array<string, mixed>  $context
++     * @param  array<int, array<string, mixed>>  $records  previously built records (for continuations)
++     * @param  array<string, int>  $lastIndexByKind
++     * @return array<int, array<string, mixed>>
++     */
++    private function recordsFromTable(array $rows, array $context, array &$records, array $lastIndexByKind): array
++    {
++        $rows = array_values(array_filter($rows, fn ($row) => $row !== []));
++
++        if ($rows === []) {
++            return [];
++        }
++
++        $width = max(array_map('count', $rows));
++        $firstCol = array_map(fn ($row) => self::labelKey($row[0]['lines'][0] ?? ''), $rows);
++
++        // A grid with a "Judul | Pengarang | …" header row: one manuskrip per row.
++        $headerKeys = array_map(fn ($cell) => self::labelKey($cell['lines'][0] ?? ''), $rows[0]);
++
++        if ($width >= 3 && in_array('judul', $headerKeys, true) && in_array('pengarang', $headerKeys, true)) {
++            return $this->gridManuskrip($rows, $headerKeys, $context);
++        }
++
++        // A list of works: "Judul Karya | Topik | …" header, then one work per row.
++        $isKeyValueManuskrip = in_array('pengarang', $firstCol, true);
++
++        if (!$isKeyValueManuskrip && preg_match('/^judul\b/u', $headerKeys[0] ?? '')) {
++            return $this->listManuskrip($rows, $headerKeys, $context);
++        }
++
++        if ($width < 2) {
++            // One-column note table: belongs to the previous record of this tab.
++            $this->appendExtra($records, $lastIndexByKind, $context, null, $this->cellsText($rows));
++            return [];
++        }
++
++        if ($width >= 3) {
++            // e.g. "Jawatan/Peranan | Tempoh | Catatan", "Bil | Nama | Tempoh": a
++            // supporting table for the record right before it.
++            $label = trim((string) ($rows[0][0]['lines'][0] ?? ''));
++
++            if (self::labelKey($label) === 'bil' && $context['tab_kind'] === 'sultan') {
++                return $this->gridSultan($rows, $context);
++            }
++
++            if (in_array(self::labelKey($label), ['bil', ''], true)) {
++                return []; // index/summary list — the full profiles follow.
++            }
++
++            $lines = [];
++            foreach (array_slice($rows, 1) as $row) {
++                $lines[] = '• ' . implode(' — ', array_filter(array_map(fn ($c) => implode(' ', $c['lines']), $row)));
++            }
++
++            $this->appendExtra($records, $lastIndexByKind, $context, $label, $lines);
++            return [];
++        }
++
++        // Two-column key/value profile table.
++        $fields = [];
++        $images = [];
++        $lastLabel = null;
++
++        foreach ($rows as $index => $row) {
++            $labelLines = $row[0]['lines'] ?? [];
++            $label = trim(implode(' ', $labelLines));
++            $valueCells = array_slice($row, 1);
++            $value = [];
++            $cellImages = array_merge($row[0]['images'] ?? [], ...array_map(fn ($c) => $c['images'], $valueCells));
++
++            foreach ($valueCells as $cell) {
++                foreach ($cell['lines'] as $line) {
++                    $value[] = $line;
++                }
++            }
++
++            $key = self::labelKey($label);
++
++            if ($index === 0 && in_array($key, self::HEADER_LABELS, true)) {
++                continue; // "Perkara | Maklumat"
++            }
++
++            if ($label === '' && $lastLabel !== null) {
++                // Blank label = the previous field continues (Kedah tables).
++                $fields[$lastLabel]['lines'] = array_merge($fields[$lastLabel]['lines'], $value);
++                $fields[$lastLabel]['images'] = array_merge($fields[$lastLabel]['images'], $cellImages);
++            } elseif ($label !== '') {
++                $storeKey = $label;
++                $n = 2;
++                while (isset($fields[$storeKey])) {
++                    $storeKey = $label . ' #' . $n++;
++                }
++
++                $fields[$storeKey] = ['label' => $label, 'lines' => $value, 'images' => $cellImages];
++                $lastLabel = $storeKey;
++            }
++
++            foreach ($cellImages as $src) {
++                $images[] = ['src' => $src, 'label' => $label, 'caption' => implode(' ', $value)];
++            }
++        }
++
++        if ($fields === []) {
++            return [];
++        }
++
++        $kind = $this->classify($fields, $context['tab_kind']);
++
++        if ($kind !== null && $this->isEmptyTemplate($fields, $images)) {
++            // Unfilled profile template ("Nama Penuh |  ", "Gelaran |  ", …).
++            $this->emptyTemplates[] = ['negeri' => $context['negeri'], 'kind' => $kind, 'tab_title' => $context['tab_title']];
++
++            return [];
++        }
++
++        if ($kind === 'sultan' && $this->duplicatesListedSultan($fields, $records, $context)) {
++            return [];
++        }
++
++        if ($kind === null) {
++            return [];
++        }
++
++        // A table with no name at all right after another of the same kind is
++        // that record's second half (Perlis "Isteri | Anak | …" tables).
++        if (!$this->hasNameField($fields, $kind) && $this->isContinuation($fields, $kind, $context)
++            && isset($lastIndexByKind[$kind])) {
++            $idx = $lastIndexByKind[$kind];
++            foreach ($fields as $k => $f) {
++                $records[$idx]['fields'][$k] = $f;
++            }
++            $records[$idx]['images'] = array_merge($records[$idx]['images'], $images);
++
++            return [];
++        }
++
++        return [[
++            'kind' => $kind,
++            'negeri' => $context['negeri'],
++            'tab_title' => $context['tab_title'],
++            'unfinished' => $context['unfinished'],
++            'heading' => $context['heading'],
++            'fields' => $fields,
++            'images' => $images,
++        ]];
++    }
++
++    /**
++     * @param  array<int, array<int, array{lines: array<int,string>, images: array<int,string>}>>  $rows
++     * @param  array<int, string>  $headerKeys
++     * @param  array<string, mixed>  $context
++     * @return array<int, array<string, mixed>>
++     */
++    private function gridManuskrip(array $rows, array $headerKeys, array $context): array
++    {
++        $records = [];
++        $headerLabels = array_map(fn ($cell) => trim(implode(' ', $cell['lines'])), $rows[0]);
++
++        foreach (array_slice($rows, 1) as $row) {
++            $fields = [];
++            $images = [];
++
++            foreach ($row as $col => $cell) {
++                $label = $headerLabels[$col] ?? ('Lajur ' . ($col + 1));
++                $fields[$label] = ['label' => $label, 'lines' => $cell['lines'], 'images' => $cell['images']];
++
++                foreach ($cell['images'] as $src) {
++                    $images[] = ['src' => $src, 'label' => $label, 'caption' => implode(' ', $cell['lines'])];
++                }
++            }
++
++            $records[] = [
++                'kind' => 'manuskrip',
++                'negeri' => $context['negeri'],
++                'tab_title' => $context['tab_title'],
++                'unfinished' => $context['unfinished'],
++                'heading' => $context['heading'],
++                'fields' => $fields,
++                'images' => $images,
++            ];
++        }
++
++        return $records;
++    }
++
++    /**
++     * "Judul Karya | Topik | Bentuk" list tables: title in the first column,
++     * the remaining columns become the description.
++     *
++     * @param  array<int, array<int, array{lines: array<int,string>, images: array<int,string>}>>  $rows
++     * @param  array<int, string>  $headerKeys
++     * @param  array<string, mixed>  $context
++     * @return array<int, array<string, mixed>>
++     */
++    private function listManuskrip(array $rows, array $headerKeys, array $context): array
++    {
++        $records = [];
++        $headerLabels = array_map(fn ($cell) => trim(implode(' ', $cell['lines'])), $rows[0]);
++
++        foreach (array_slice($rows, 1) as $row) {
++            $title = trim(implode(' ', $row[0]['lines'] ?? []));
++
++            if ($title === '' || preg_match('/^(lain[- ]lain|karya lain)$/iu', $title)) {
++                continue;
++            }
++
++            $fields = ['Judul' => ['label' => 'Judul', 'lines' => [$title], 'images' => []]];
++
++            foreach (array_slice($row, 1) as $offset => $cell) {
++                $label = $headerLabels[$offset + 1] ?? 'Keterangan';
++                $fields[$label] = ['label' => $label, 'lines' => $cell['lines'], 'images' => $cell['images']];
++            }
++
++            if (preg_match('/\((\d{4})\)\s*$/u', $title, $m)) {
++                $fields['Tarikh Dikarang'] = ['label' => 'Tarikh Dikarang', 'lines' => [$m[1]], 'images' => []];
++                $fields['Judul']['lines'] = [trim(preg_replace('/\s*\(\d{4}\)\s*$/u', '', $title))];
++            }
++
++            $records[] = [
++                'kind' => 'manuskrip',
++                'negeri' => $context['negeri'],
++                'tab_title' => $context['tab_title'],
++                'unfinished' => $context['unfinished'],
++                'heading' => $context['heading'],
++                'list_table' => true,
++                'recent' => $context['recent'],
++                'previous_ulama' => $context['previous_ulama'] ?? null,
++                'fields' => $fields,
++                'images' => [],
++            ];
++        }
++
++        return $records;
++    }
++
++    /**
++     * @param  array<string, array{label:string, lines: array<int,string>}>  $fields
++     */
++    private function classify(array $fields, ?string $tabKind): ?string
++    {
++        $keys = array_map(fn ($f) => self::labelKey($f['label']), $fields);
++        $has = fn (string $pattern) => (bool) preg_grep($pattern, $keys);
++
++        if ($has('/^pengarang\b/u') || ($has('/^judul\b/u') && $has('/^(sinopsis|bidang|lokasi)/u'))) {
++            return 'manuskrip';
++        }
++
++        if ($has('/^(tempoh( pemerintahan)?|jajahan takluk|tarikh( dan tempat| &? ?tempat)? mangkat|gambar sultan|ulama sezaman|lokasi istana)\b/u')) {
++            return 'sultan';
++        }
++
++        if ($has('/^(nama gelaran|susur galur keturunan|karya ?\/? ?manuskrip|kesultanan( yang)? berkaitan|tarikh (wafat|meninggal)|tahun meninggal|tarikh (&|dan) tempat meninggal|guru utama)\b/u')) {
++            return 'ulama';
++        }
++
++        if ($tabKind !== null) {
++            return $tabKind;
++        }
++
++        return null;
++    }
++
++    private function hasNameField(array $fields, string $kind): bool
++    {
++        foreach ($fields as $f) {
++            $key = self::labelKey($f['label']);
++
++            if (in_array($key, ['nama penuh', 'nama', 'judul', 'sultan', 'nama sultan', 'nama ulama'], true)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    private function isContinuation(array $fields, string $kind, array $context): bool
++    {
++        if ($kind === 'manuskrip') {
++            return false;
++        }
++
++        // A table with no name row is the second half of the profile before
++        // it (Perlis "Isteri | Anak | …", Kelantan "Bidang Kepakaran | …").
++        $keys = array_map(fn ($f) => self::labelKey($f['label']), $fields);
++        $profileStart = array_intersect($keys, ['gambar sultan', 'gambar', 'gelaran', 'nama gelaran']);
++
++        if (in_array('semua medan', $keys, true) || in_array('selebihnya', $keys, true)) {
++            return false; // Perak "Semua medan: Tiada maklumat" placeholders are their own sultan.
++        }
++
++        return $profileStart === [];
++    }
++
++    /** @var array<int, array{negeri:string, kind:string, tab_title:string}> */
++    private array $emptyTemplates = [];
++
++    private function isEmptyTemplate(array $fields, array $images): bool
++    {
++        if ($images !== []) {
++            return false;
++        }
++
++        foreach ($fields as $field) {
++            $text = trim(implode(' ', $field['lines']));
++
++            if ($text !== '' && !preg_match('/^tiada\s+(maklumat|rekod|data)\b[\s.]*$/iu', $text)) {
++                return false;
++            }
++        }
++
++        // "Semua medan | Tiada maklumat" still names a real sultan via its heading.
++        $keys = array_map(fn ($f) => self::labelKey($f['label']), $fields);
++
++        return !in_array('semua medan', $keys, true) && !in_array('selebihnya', $keys, true);
++    }
++
++    /**
++     * Kelantan: the "Bil" list already created each sultan; an unfilled
++     * profile table holding only that sultan's name/gelaran adds nothing.
++     */
++    private function duplicatesListedSultan(array $fields, array $records, array $context): bool
++    {
++        $filled = array_filter($fields, fn ($f) => trim(implode(' ', $f['lines'])) !== '');
++        $keys = array_map(fn ($f) => self::labelKey($f['label']), $filled);
++
++        if (array_diff($keys, ['gelaran', 'nama penuh']) !== []) {
++            return false;
++        }
++
++        $first = self::labelKey(implode(' ', reset($filled)['lines'] ?? []));
++
++        foreach ($records as $record) {
++            if (!empty($record['from_list']) && $record['negeri'] === $context['negeri']) {
++                $name = self::labelKey(implode(' ', $record['fields']['Nama Penuh']['lines'] ?? []));
++                if ($name !== '' && str_starts_with($first, $name)) {
++                    return true;
++                }
++            }
++        }
++
++        return false;
++    }
++
++    /**
++     * "Bil | Nama Penuh & Gelaran | Tempoh | Nota" lists: one sultan per row.
++     *
++     * @return array<int, array<string, mixed>>
++     */
++    private function gridSultan(array $rows, array $context): array
++    {
++        $headers = array_map(fn ($cell) => trim(implode(' ', $cell['lines'])), $rows[0]);
++        $records = [];
++
++        foreach (array_slice($rows, 1) as $row) {
++            $fields = [];
++
++            foreach ($row as $col => $cell) {
++                $header = self::labelKey($headers[$col] ?? '');
++                $lines = $cell['lines'];
++
++                if ($header === 'bil' || $lines === []) {
++                    continue;
++                }
++
++                if (str_starts_with($header, 'nama')) {
++                    $parts = array_map('trim', explode(' / ', implode(' / ', $lines), 2));
++                    $fields['Nama Penuh'] = ['label' => 'Nama Penuh', 'lines' => [$parts[0]], 'images' => []];
++                    if (!empty($parts[1])) {
++                        $fields['Gelaran'] = ['label' => 'Gelaran', 'lines' => [$parts[1]], 'images' => []];
++                    }
++                } elseif (str_contains($header, 'tempoh') || str_contains($header, 'pemerintahan')) {
++                    $fields['Tempoh Pemerintahan'] = ['label' => 'Tempoh Pemerintahan', 'lines' => $lines, 'images' => []];
++                } else {
++                    $label = $headers[$col] ?: 'Catatan';
++                    $fields[$label] = ['label' => $label, 'lines' => $lines, 'images' => []];
++                }
++            }
++
++            if (!isset($fields['Nama Penuh'])) {
++                continue;
++            }
++
++            $records[] = [
++                'kind' => 'sultan',
++                'negeri' => $context['negeri'],
++                'tab_title' => $context['tab_title'],
++                'unfinished' => $context['unfinished'],
++                'heading' => null,
++                'from_list' => true,
++                'fields' => $fields,
++                'images' => [],
++            ];
++        }
++
++        return $records;
++    }
++
++    /**
++     * Supporting tables (one-column notes, Jawatan grids) are appended to the
++     * previous record of the same tab under their own label.
++     *
++     * @param  array<int, string>  $lines
++     */
++    private function appendExtra(array &$records, array $lastIndexByKind, array $context, ?string $label, array $lines): void
++    {
++        $lines = array_values(array_filter($lines, fn ($l) => trim($l) !== ''));
++
++        if ($lines === []) {
++            return;
++        }
++
++        $kind = $context['tab_kind'];
++        $idx = $kind !== null ? ($lastIndexByKind[$kind] ?? null) : null;
++
++        if ($idx === null && $lastIndexByKind !== []) {
++            $idx = max($lastIndexByKind);
++        }
++
++        if ($idx === null) {
++            return;
++        }
++
++        $label = $label ?: 'Catatan';
++        $key = $label;
++        $n = 2;
++        while (isset($records[$idx]['fields'][$key])) {
++            $key = $label . ' #' . $n++;
++        }
++
++        $records[$idx]['fields'][$key] = ['label' => $label, 'lines' => $lines, 'images' => [], 'extra' => true];
++    }
++
++    /**
++     * @param  array<int, array<int, array{lines: array<int,string>}>>  $rows
++     * @return array<int, string>
++     */
++    private function cellsText(array $rows): array
++    {
++        $lines = [];
++
++        foreach ($rows as $row) {
++            foreach ($row as $cell) {
++                foreach ($cell['lines'] as $line) {
++                    $lines[] = $line;
++                }
++            }
++        }
++
++        return $lines;
++    }
++
++    /**
++     * The profile's own heading is the last short line before its table
++     * ("3-Tok Ku Tuan Besar", "Sultan Ahmad I (1808–1830)").
++     *
++     * @param  array<int, string>  $recent
++     */
++    private function pickHeading(array $recent): ?string
++    {
++        for ($i = count($recent) - 1; $i >= 0; $i--) {
++            $line = $recent[$i];
++
++            if (mb_strlen($line) > 140 || preg_match('/^(ref|rujukan|sumber|nota|table)\b/iu', $line)
++                || preg_match('/^\d{3,4}\s*M?$/u', $line)) {
++                continue;
++            }
++
++            return $line;
++        }
++
++        return null;
++    }
++
++    private function nearbyText(int $from, int $direction, int $max): string
++    {
++        $collected = [];
++        $i = $from + $direction;
++
++        while (isset($this->events[$i]) && count($collected) < $max) {
++            $event = $this->events[$i];
++
++            if ($event['type'] !== 'p') {
++                break;
++            }
++
++            $collected[] = $event['text'];
++            $i += $direction;
++        }
++
++        if ($direction < 0) {
++            $collected = array_reverse($collected);
++        }
++
++        return implode(' ', $collected);
++    }
++
++    public static function labelKey(string $label): string
++    {
++        $label = mb_strtolower(trim($label));
++        $label = preg_replace('/\s*\(.*$/u', '', $label) ?? $label;   // "Sumbangan (kepada Islam)" → "sumbangan"
++        $label = preg_replace('/\s*:.*$/u', '', $label) ?? $label;    // "Galeri: Gambar / Makam" → "galeri"
++        $label = preg_replace('/\s+/u', ' ', $label) ?? $label;
++
++        return trim($label, " \t\n:;-");
++    }
++}
+diff --git a/app/Support/GoogleDocTabSource.php b/app/Support/GoogleDocTabSource.php
+index 656abef..1f598d2 100644
+--- a/app/Support/GoogleDocTabSource.php
++++ b/app/Support/GoogleDocTabSource.php
+@@ -54,6 +54,13 @@ public function sectionsFromPayload(string $payload): array
+             return [];
+         }
+ 
++        // Google Docs HTML (the /mobilebasic view or an .html export). Unlike
++        // the .txt export it keeps every paragraph and list item apart, so
++        // point-form text survives the import as one point per line.
++        if (str_starts_with($trimmed, '<')) {
++            return $this->sectionsFromGoogleDocExport(self::htmlToExportText($trimmed));
++        }
++
+         if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+             $json = json_decode($trimmed, true);
+ 
+@@ -233,6 +240,16 @@ private function sectionsFromGoogleDocExport(string $text): array
+                 continue;
+             }
+ 
++            // "Belum Lengkap Tgg" tabs close the negeri: never let whatever
++            // follows them leak into the previous Sultan section.
++            if (preg_match(self::unfinishedTabPattern(), $trimmed)) {
++                $flush();
++                $currentKind = null;
++                $currentTitle = $trimmed;
++
++                continue;
++            }
++
+             if (preg_match($tabHeadingPattern, $trimmed, $m)) {
+                 $kind = $this->kindFromTabTitle($trimmed);
+ 
+@@ -240,12 +257,22 @@ private function sectionsFromGoogleDocExport(string $text): array
+                     $flush();
+                     $currentTitle = $trimmed;
+                     $currentKind = $kind;
+-                    $currentNegeri = $suffixToNegeri[mb_strtolower($m[2])] ?? '';
++                    $currentNegeri = $suffixToNegeri[mb_strtolower($m[3])] ?? '';
+ 
+                     continue;
+                 }
+             }
+ 
++            // Negeri Sembilan's sultan tab is titled just "Sultan/YdP" — it
++            // belongs to the negeri of the tab before it.
++            if ($currentNegeri !== '' && preg_match('/^Sultan\s*\/\s*(YdP|TYT)$/ui', $trimmed)) {
++                $flush();
++                $currentTitle = $trimmed;
++                $currentKind = 'sultan';
++
++                continue;
++            }
++
+             if ($currentKind !== null) {
+                 $buffer[] = $line;
+             }
+@@ -304,7 +331,114 @@ public static function tabHeadingPattern(): string
+     {
+         $tabSuffixes = implode('|', array_map('preg_quote', array_keys(self::negeriSuffixMap())));
+ 
+-        return '/^(Ulama|Manuskrip|Manusrkip|Sultan|Kesultanan)\s+(' . $tabSuffixes . ')$/ui';
++        return '/^(Ulama|Manuskrip|Manusrkip|Sultan|Kesultanan)(\s*\/\s*(?:YdP|TYT))?\s+(' . $tabSuffixes . ')$/ui';
++    }
++
++    public static function unfinishedTabPattern(): string
++    {
++        $tabSuffixes = implode('|', array_map('preg_quote', array_keys(self::negeriSuffixMap())));
++
++        return '/^Belum\s+Lengkap\s+(' . $tabSuffixes . ')$/ui';
++    }
++
++    /**
++     * Flatten Google Docs HTML into the same line layout as the .txt export:
++     * one line per paragraph / table cell paragraph, with list items keeping
++     * their marker ("• " for bullets, "1. " for numbered lists).
++     */
++    public static function htmlToExportText(string $html): string
++    {
++        $dom = new \DOMDocument();
++        libxml_use_internal_errors(true);
++        $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
++        libxml_clear_errors();
++
++        $root = $dom->getElementsByTagName('body')->item(0);
++
++        if ($root === null) {
++            return '';
++        }
++
++        // The /mobilebasic view wraps the document in a single content div.
++        $xpath = new \DOMXPath($dom);
++        $content = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " doc-content ")]')->item(0);
++
++        $lines = [];
++        $buffer = '';
++        $listCounters = [];
++
++        $flush = function (string $prefix = '') use (&$lines, &$buffer): void {
++            $text = trim(preg_replace('/[ \t\x{00A0}\x{200B}]+/u', ' ', $buffer) ?? $buffer);
++
++            if ($text !== '') {
++                $lines[] = $prefix . $text;
++            }
++
++            $buffer = '';
++        };
++
++        $walk = function (\DOMNode $node) use (&$walk, &$flush, &$buffer, &$lines, &$listCounters): void {
++            foreach ($node->childNodes as $child) {
++                if ($child instanceof \DOMText) {
++                    $buffer .= $child->textContent;
++                    continue;
++                }
++
++                if (!$child instanceof \DOMElement) {
++                    continue;
++                }
++
++                $tag = strtolower($child->tagName);
++
++                if (in_array($tag, ['script', 'style', 'img'], true)) {
++                    continue;
++                }
++
++                if ($tag === 'br') {
++                    $flush();
++                    continue;
++                }
++
++                if ($tag === 'hr') {
++                    $flush();
++                    $lines[] = '________________';
++                    continue;
++                }
++
++                if ($tag === 'li') {
++                    $flush();
++                    $parent = $child->parentNode instanceof \DOMElement ? $child->parentNode : null;
++                    $prefix = '• ';
++
++                    if ($parent && strtolower($parent->tagName) === 'ol') {
++                        $key = spl_object_id($parent);
++                        $listCounters[$key] ??= max(1, (int) ($parent->getAttribute('start') ?: 1));
++                        $prefix = $listCounters[$key]++ . '. ';
++                    }
++
++                    $walk($child);
++                    $flush($prefix);
++                    continue;
++                }
++
++                $isBlock = in_array($tag, ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'tr', 'table', 'ul', 'ol'], true);
++
++                if ($isBlock) {
++                    $flush();
++                }
++
++                $walk($child);
++
++                if ($isBlock) {
++                    $flush();
++                }
++            }
++        };
++
++        $walk($content ?? $root);
++        $flush();
++
++        return implode("\n", $lines);
+     }
+ 
+     public static function kindFromTabTitle(string $title): ?string
+@@ -393,6 +527,14 @@ private function fetchGoogleDoc(string $documentId): string
+             }
+         }
+ 
++        // The /mobilebasic HTML keeps paragraph and list structure (one point
++        // per line); the .txt export is the fallback.
++        $response = Http::timeout(60)->get("https://docs.google.com/document/d/{$documentId}/mobilebasic");
++
++        if ($response->successful() && str_contains($response->body(), 'doc-content')) {
++            return $response->body();
++        }
++
+         $response = Http::timeout(30)->get("https://docs.google.com/document/d/{$documentId}/export", [
+             'format' => 'txt',
+         ]);
+diff --git a/app/Support/MyWarisanDocSync.php b/app/Support/MyWarisanDocSync.php
+new file mode 100644
+index 0000000..64f4c1a
+--- /dev/null
++++ b/app/Support/MyWarisanDocSync.php
+@@ -0,0 +1,1240 @@
++<?php
++
++namespace App\Support;
++
++use App\Models\Manuskrip;
++use App\Models\Negeri;
++use App\Models\Sultan;
++use App\Models\Ulama;
++use App\Support\Concerns\NormalizesImportText;
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Storage;
++use Illuminate\Support\Str;
++use Throwable;
++
++/**
++ * Writes the records from GoogleDocStructuredSource into the database:
++ * one Ulama / Sultan / Manuskrip per doc table, text kept line-by-line (so
++ * points stay points), photos downloaded from the doc and attached to the
++ * record whose table they sit in. Produces a per-negeri report of what the
++ * doc does not have (empty fields, no photo, unmatched author, unfinished).
++ */
++class MyWarisanDocSync
++{
++    use NormalizesImportText;
++
++    /** label key (see GoogleDocStructuredSource::labelKey) → field, per kind */
++    private const ULAMA_MAP = [
++        'nama penuh' => 'nama_ulama', 'nama' => 'nama_ulama', 'nama ulama' => 'nama_ulama',
++        'nama gelaran' => 'nama_gelaran', 'gelaran' => 'nama_gelaran',
++        'susur galur keturunan' => 'susur_galur_keturunan', 'susur galur' => 'susur_galur_keturunan', 'keturunan' => 'susur_galur_keturunan',
++        'tarikh & tempat lahir' => 'tarikh_tempat_lahir', 'tarikh dan tempat lahir' => 'tarikh_tempat_lahir', 'tarikh &' => 'tarikh_tempat_lahir',
++        'tarikh lahir' => 'tarikh_lahir', 'tahun lahir' => 'tarikh_lahir',
++        'tempat lahir' => 'tempat_lahir',
++        'tarikh & tempat meninggal' => 'tarikh_tempat_meninggal', 'tarikh dan tempat meninggal' => 'tarikh_tempat_meninggal',
++        'tarikh & tempat meningga' => 'tarikh_tempat_meninggal',
++        'tarikh meninggal' => 'tarikh_meninggal', 'tarikh wafat' => 'tarikh_meninggal', 'tahun meninggal dunia' => 'tarikh_meninggal',
++        'tahun meninggal' => 'tarikh_meninggal',
++        'tempat meninggal' => 'tempat_meninggal',
++        'pendidikan' => 'pendidikan', 'pendidikan awal' => 'pendidikan', 'pendidikan tinggi' => 'pendidikan',
++        'guru utama' => 'pendidikan', 'tahun ke makkah' => 'pendidikan', 'latar belakang pendidikan' => 'pendidikan',
++        'sumbangan' => 'sumbangan',
++        'karya / manuskrip' => 'karya_manuskrip', 'karya/manuskrip' => 'karya_manuskrip', 'karya/ manuskrip' => 'karya_manuskrip',
++        'karya' => 'karya_manuskrip', 'manuskrip' => 'karya_manuskrip',
++        'kesultanan yang berkaitan' => 'kesultanan_berkaitan', 'kesultanan berkaitan' => 'kesultanan_berkaitan',
++        'lokasi makam' => 'makam', 'makam' => 'makam', 'tempat dikebumikan' => 'makam',
++    ];
++
++    /** Extra ulama labels kept under their own sub-heading inside a main field. */
++    private const ULAMA_EXTRA_TARGET = [
++        'isteri' => 'susur_galur_keturunan', 'anak' => 'susur_galur_keturunan', 'cucu' => 'susur_galur_keturunan',
++        'keluarga' => 'susur_galur_keturunan',
++        'umur meninggal' => 'tarikh_tempat_meninggal', 'usia semasa wafat' => 'tarikh_tempat_meninggal',
++    ];
++
++    private const SULTAN_MAP = [
++        'nama penuh' => 'nama_sultan', 'nama' => 'nama_sultan', 'nama sultan' => 'nama_sultan',
++        'gelaran' => 'gelaran',
++        'jajahan takluk' => 'jajahan_takluk',
++        'tempoh pemerintahan' => 'tempoh_pemerintahan', 'tempoh' => 'tempoh_pemerintahan',
++        'susur galur' => 'susur_galur',
++        'tarikh lahir' => 'tarikh_lahir', 'tarikh dan tempat lahir' => 'tarikh_lahir', 'tarikh & tempat lahir' => 'tarikh_lahir',
++        'tarikh mangkat' => 'tarikh_mangkat', 'tarikh dan tempat mangkat' => 'tarikh_mangkat', 'tarikh & tempat mangkat' => 'tarikh_mangkat',
++        'pendidikan' => 'pendidikan',
++        'sumbangan' => 'sumbangan', 'sumbangan kepada islam' => 'sumbangan',
++        'isteri' => 'isteri', 'anak' => 'anak',
++        'ulama sezaman' => 'ulama_sezaman_teks', 'ulama' => 'ulama_sezaman_teks',
++        'lokasi istana' => 'lokasi_istana', 'lokasi makam' => 'lokasi_makam',
++    ];
++
++    private const SULTAN_EXTRA_TARGET = [
++        'ayahanda' => 'susur_galur', 'bonda' => 'susur_galur',
++        'sumbangan kepada negeri' => 'sumbangan', 'manuskrip/karya beliau' => 'sumbangan', 'manuskrip' => 'sumbangan',
++        'manuskrip atau karya' => 'sumbangan', 'lain-lain' => 'sumbangan',
++        'hubungan / nota utama' => 'susur_galur', 'hubungan' => 'susur_galur',
++    ];
++
++    private const MANUSKRIP_MAP = [
++        'judul' => 'tajuk', 'judul kitab/manuskrip' => 'tajuk', 'judul karya' => 'tajuk', 'tajuk' => 'tajuk',
++        'pengarang' => 'pengarang',
++        'lokasi keberadaan' => 'lokasi_keberadaan', 'lokasi' => 'lokasi_keberadaan',
++        'tarikh dikarang' => 'tarikh_dikarang', 'tarikh disalin' => 'tarikh_disalin',
++        'tarikh disalin/dicetak' => 'tarikh_disalin', 'tarikh disalin / dicetak' => 'tarikh_disalin', 'tarikh disalin / dicet' => 'tarikh_disalin',
++        'bidang' => 'bidang', 'bidang ilmu' => 'bidang',
++        'sinopsis' => 'sinopsis',
++        'keterangan' => 'keterangan', 'topik/kandungan' => 'keterangan', 'fokus/deskripsi' => 'keterangan',
++        'bidang/fokus' => 'keterangan', 'bentuk' => 'keterangan', 'catatan' => 'keterangan',
++    ];
++
++    /** Fields checked for the "tiada / tak lengkap" report, with a readable name. */
++    public const REPORT_FIELDS = [
++        'ulama' => [
++            'nama_gelaran' => 'Nama gelaran', 'susur_galur_keturunan' => 'Susur galur', 'tarikh_tempat_lahir' => 'Tarikh & tempat lahir',
++            'tarikh_tempat_meninggal' => 'Tarikh & tempat meninggal', 'pendidikan' => 'Pendidikan', 'sumbangan' => 'Sumbangan',
++            'karya_manuskrip' => 'Karya / manuskrip', 'kesultanan_berkaitan' => 'Kesultanan berkaitan', 'makam' => 'Lokasi makam',
++        ],
++        'sultan' => [
++            'gelaran' => 'Gelaran', 'jajahan_takluk' => 'Jajahan takluk', 'tempoh_pemerintahan' => 'Tempoh pemerintahan',
++            'susur_galur' => 'Susur galur', 'tarikh_lahir' => 'Tarikh lahir', 'tarikh_mangkat' => 'Tarikh mangkat',
++            'pendidikan' => 'Pendidikan', 'sumbangan' => 'Sumbangan', 'isteri' => 'Isteri', 'anak' => 'Anak',
++            'ulama_sezaman_teks' => 'Ulama sezaman', 'lokasi_makam' => 'Lokasi makam',
++        ],
++        'manuskrip' => [
++            'pengarang' => 'Pengarang', 'lokasi_keberadaan' => 'Lokasi keberadaan', 'tarikh_dikarang' => 'Tarikh dikarang',
++            'tarikh_disalin' => 'Tarikh disalin', 'bidang' => 'Bidang', 'sinopsis' => 'Sinopsis',
++        ],
++    ];
++
++    private const NAME_LIMIT = 255;
++
++    /** @var array<string, Negeri> */
++    private array $negeriCache = [];
++
++    /** @var array<int, array{model: Model, kind: string, negeri: string, names: array<int,string>}> */
++    private array $touched = [];
++
++    /**
++     * @param  array{records: array, loose_images: array, tabs: array}  $parsed
++     * @return array<string, mixed>
++     */
++    public function sync(array $parsed, bool $dryRun = false, bool $withPhotos = true, bool $overwritePhotos = false, ?callable $log = null): array
++    {
++        $log ??= fn (string $m) => null;
++        $this->touched = [];
++
++        $report = [
++            'dry_run' => $dryRun,
++            'created' => ['ulama' => 0, 'sultan' => 0, 'manuskrip' => 0],
++            'updated' => ['ulama' => 0, 'sultan' => 0, 'manuskrip' => 0],
++            'items' => [],          // per record: negeri, kind, name, missing[], photos, notes[]
++            'unfinished' => [],     // records found in "Belum Lengkap" tabs (not imported)
++            'empty_tabs' => [],
++            'loose_unmatched' => [],
++            'empty_templates' => $parsed['empty_templates'] ?? [],
++            'photos_saved' => 0,
++            'photos_failed' => [],
++        ];
++
++        foreach ($this->emptyTabs($parsed) as $tab) {
++            $report['empty_tabs'][] = $tab;
++        }
++
++        $work = function () use ($parsed, $dryRun, &$report, $log): void {
++            // Ulama first so manuskrip and sultan can link to them.
++            foreach (['ulama', 'sultan', 'manuskrip'] as $kind) {
++                foreach ($parsed['records'] as $record) {
++                    if ($record['kind'] !== $kind) {
++                        continue;
++                    }
++
++                    if ($record['unfinished']) {
++                        $report['unfinished'][] = [
++                            'negeri' => $record['negeri'],
++                            'kind' => $kind,
++                            'name' => self::cleanName($this->displayNameFor($record)) ?? '(tiada nama)',
++                        ];
++                        continue;
++                    }
++
++                    $this->syncRecord($record, $dryRun, $report, $log);
++                }
++            }
++
++            if (!$dryRun) {
++                $this->linkSultanUlama();
++            }
++        };
++
++        if ($dryRun) {
++            $work();
++        } else {
++            DB::transaction($work);
++        }
++
++        if ($withPhotos) {
++            $this->syncPhotos($parsed, $dryRun, $overwritePhotos, $report, $log);
++        }
++
++        $this->finaliseReport($report);
++
++        return $report;
++    }
++
++    // ── records ─────────────────────────────────────────────────────────────
++
++    private function syncRecord(array $record, bool $dryRun, array &$report, callable $log): void
++    {
++        $negeri = $this->negeri($record['negeri']);
++
++        if (!$negeri) {
++            $report['items'][] = ['negeri' => $record['negeri'], 'kind' => $record['kind'], 'name' => $this->displayNameFor($record) ?? '?',
++                'missing' => [], 'notes' => ['Negeri tiada dalam sistem'], 'photos' => 0, 'skipped' => true];
++            return;
++        }
++
++        [$attributes, $notes] = match ($record['kind']) {
++            'ulama' => $this->ulamaAttributes($record),
++            'sultan' => $this->sultanAttributes($record),
++            default => $this->manuskripAttributes($record, $negeri),
++        };
++
++        $nameField = ['ulama' => 'nama_ulama', 'sultan' => 'nama_sultan', 'manuskrip' => 'tajuk'][$record['kind']];
++
++        if (empty($attributes[$nameField])) {
++            $report['items'][] = ['negeri' => $negeri->nama_negeri, 'kind' => $record['kind'], 'name' => '(tiada nama)',
++                'missing' => [], 'notes' => ['Jadual tanpa nama — tidak diimport'], 'photos' => 0, 'skipped' => true];
++            return;
++        }
++
++        $listed = $record['kind'] === 'manuskrip' ? $this->touchedListManuskrip($negeri, $attributes) : null;
++
++        $model = $listed ?? match ($record['kind']) {
++            'ulama' => $this->findUlama($negeri, $attributes) ?? new Ulama(),
++            'sultan' => $this->findSultan($negeri, $attributes) ?? new Sultan(),
++            default => $this->findManuskrip($negeri, $attributes) ?? new Manuskrip(),
++        };
++
++        $wasExisting = $model->exists;
++
++        if ($record['kind'] !== 'manuskrip') {
++            $attributes['negeri_id'] = $negeri->negeri_id;
++        }
++
++        // The doc is the source of truth, but never blank out a field that
++        // someone filled in by hand when the doc has nothing for it.
++        foreach ($attributes as $field => $value) {
++            if (($value === null || $value === '' || $value === []) && $wasExisting && !empty($model->getAttribute($field))) {
++                continue;
++            }
++
++            $model->setAttribute($field, $value);
++        }
++
++        if ($record['kind'] === 'ulama') {
++            foreach (['tarikh_lahir', 'tarikh_meninggal', 'makam'] as $notNull) {
++                if ($model->getAttribute($notNull) === null) {
++                    $model->setAttribute($notNull, '');
++                }
++            }
++        }
++
++        if ($record['kind'] === 'manuskrip' && $model->getAttribute('keterangan') === null) {
++            $model->setAttribute('keterangan', '');
++        }
++
++        if ($listed === null) {
++            if (!$wasExisting) {
++                $report['created'][$record['kind']]++;
++            } elseif ($model->isDirty()) {
++                $report['updated'][$record['kind']]++;
++            }
++        }
++
++        if (!$dryRun && (!$wasExisting || $model->isDirty())) {
++            $model->save();
++        }
++
++        // A list-table row completed by its full profile table: replace the
++        // earlier report line and photo slot instead of adding a second one.
++        $previous = $listed ? array_key_last(array_filter($this->touched, fn ($t) => $t['model'] === $listed)) : null;
++
++        if ($previous !== null) {
++            $index = $this->touched[$previous]['report_index'];
++            $images = array_merge($this->touched[$previous]['record']['images'], $record['images']);
++            unset($this->touched[$previous]);
++            $record['images'] = $images;
++        } else {
++            $index = count($report['items']);
++        }
++
++        $report['items'][$index] = [
++            'negeri' => $negeri->nama_negeri,
++            'kind' => $record['kind'],
++            'name' => (string) $attributes[$nameField],
++            'missing' => $this->missingFields($record['kind'], $model),
++            'notes' => $notes,
++            'photos' => 0,
++            'doc_photos' => count($record['images']),
++            'model' => $model,
++        ];
++
++        $this->touched[] = [
++            'model' => $model,
++            'kind' => $record['kind'],
++            'negeri' => $negeri->nama_negeri,
++            'names' => $this->candidateNames($record, $attributes),
++            'primary' => (string) $attributes[$nameField],
++            'record' => $record,
++            'report_index' => $index,
++        ];
++
++        $log(($wasExisting ? '  ~ ' : '  + ') . "{$record['kind']} {$negeri->nama_negeri}: " . Str::limit((string) $attributes[$nameField], 70));
++    }
++
++    /**
++     * @return array{0: array<string, mixed>, 1: array<int, string>}
++     */
++    private function ulamaAttributes(array $record): array
++    {
++        [$values, $extras] = $this->mapFields($record['fields'], self::ULAMA_MAP, self::ULAMA_EXTRA_TARGET, 'sumbangan');
++
++        $name = self::firstLine($values['nama_ulama'] ?? null) ?? $this->headingName($record['heading']);
++        $gelaran = self::firstLine($values['nama_gelaran'] ?? null);
++
++        if ($gelaran === null && $record['heading'] && $name !== $this->headingName($record['heading'])) {
++            $gelaran = $this->headingName($record['heading']);
++        }
++
++        $pendidikan = self::lines($values['pendidikan'] ?? null);
++
++        $attributes = [
++            'nama_ulama' => self::limit(self::cleanName($name), self::NAME_LIMIT),
++            'nama_gelaran' => self::cleanName($gelaran),
++            'susur_galur_keturunan' => self::textOf($values['susur_galur_keturunan'] ?? null),
++            'tarikh_tempat_lahir' => self::textOf($values['tarikh_tempat_lahir'] ?? null),
++            'tarikh_lahir' => self::limit(self::textOf($values['tarikh_lahir'] ?? null), self::NAME_LIMIT),
++            'tempat_lahir' => self::textOf($values['tempat_lahir'] ?? null),
++            'tarikh_tempat_meninggal' => self::textOf($values['tarikh_tempat_meninggal'] ?? null),
++            'tarikh_meninggal' => self::limit(self::textOf($values['tarikh_meninggal'] ?? null), self::NAME_LIMIT),
++            'tempat_meninggal' => self::textOf($values['tempat_meninggal'] ?? null),
++            'pendidikan' => $pendidikan,
++            'sumbangan' => self::textOf($values['sumbangan'] ?? null),
++            'karya_manuskrip' => self::textOf($values['karya_manuskrip'] ?? null),
++            'kesultanan_berkaitan' => self::textOf($values['kesultanan_berkaitan'] ?? null),
++            'makam' => self::textOf($values['makam'] ?? null),
++        ];
++
++        // Combined "Tarikh & Tempat" only: keep the split fields in step so
++        // cards and older views still show something.
++        if ($attributes['tarikh_tempat_lahir'] === null && ($attributes['tarikh_lahir'] || $attributes['tempat_lahir'])) {
++            $attributes['tarikh_tempat_lahir'] = implode("\n", array_filter([$attributes['tarikh_lahir'], $attributes['tempat_lahir']]));
++        }
++
++        if ($attributes['tarikh_tempat_meninggal'] === null && ($attributes['tarikh_meninggal'] || $attributes['tempat_meninggal'])) {
++            $attributes['tarikh_tempat_meninggal'] = implode("\n", array_filter([$attributes['tarikh_meninggal'], $attributes['tempat_meninggal']]));
++        }
++
++        return [$attributes, $extras];
++    }
++
++    /**
++     * @return array{0: array<string, mixed>, 1: array<int, string>}
++     */
++    private function sultanAttributes(array $record): array
++    {
++        $fields = $record['fields'];
++        $titleLine = null;
++
++        foreach ($fields as $key => $field) {
++            $labelKey = GoogleDocStructuredSource::labelKey($field['label']);
++
++            // Melaka: a "Sultan" row holding "1. Parameswara / Sultan Iskandar Shah".
++            if (in_array($labelKey, ['sultan', 'gambar sultan', 'gambar'], true)) {
++                if ($labelKey === 'sultan') {
++                    $titleLine = self::firstLine(self::textOf($field['lines']));
++                }
++                unset($fields[$key]);
++            }
++
++            if (in_array($labelKey, ['galeri', 'semua medan', 'selebihnya'], true)) {
++                unset($fields[$key]);
++            }
++        }
++
++        [$values, $extras] = $this->mapFields($fields, self::SULTAN_MAP, self::SULTAN_EXTRA_TARGET, 'sumbangan');
++
++        $name = self::firstLine($values['nama_sultan'] ?? null)
++            ?? $this->headingName($titleLine)
++            ?? $this->headingName($record['heading']);
++
++        $tempoh = self::textOf($values['tempoh_pemerintahan'] ?? null);
++
++        if ($tempoh === null && $record['heading'] && preg_match('/\(([^()]*\d{3,4}[^()]*)\)/u', $record['heading'], $m)) {
++            $tempoh = trim($m[1]);
++        }
++
++        $attributes = [
++            'nama_sultan' => self::limit(self::cleanName($name), self::NAME_LIMIT),
++            'gelaran' => self::textOf($values['gelaran'] ?? null),
++            'jajahan_takluk' => self::textOf($values['jajahan_takluk'] ?? null),
++            'tempoh_pemerintahan' => $tempoh,
++            'susur_galur' => self::textOf($values['susur_galur'] ?? null),
++            'tarikh_lahir' => self::textOf($values['tarikh_lahir'] ?? null),
++            'tarikh_mangkat' => self::textOf($values['tarikh_mangkat'] ?? null),
++            'pendidikan' => self::textOf($values['pendidikan'] ?? null),
++            'sumbangan' => self::textOf($values['sumbangan'] ?? null),
++            'isteri' => self::textOf($values['isteri'] ?? null),
++            'anak' => self::textOf($values['anak'] ?? null),
++            'ulama_sezaman_teks' => self::textOf($values['ulama_sezaman_teks'] ?? null),
++            'lokasi_istana' => self::textOf($values['lokasi_istana'] ?? null),
++            'lokasi_makam' => self::textOf($values['lokasi_makam'] ?? null),
++        ];
++
++        return [$attributes, $extras];
++    }
++
++    /**
++     * @return array{0: array<string, mixed>, 1: array<int, string>}
++     */
++    private function manuskripAttributes(array $record, Negeri $negeri): array
++    {
++        $fields = $record['fields'];
++        $dateSlots = [];
++
++        foreach ($fields as $key => $field) {
++            $labelKey = GoogleDocStructuredSource::labelKey($field['label']);
++
++            if ($labelKey === 'galeri') {
++                unset($fields[$key]);
++                continue;
++            }
++
++            // Perak tables label both date rows just "Tarikh".
++            if ($labelKey === 'tarikh') {
++                $dateSlots[] = $field;
++                unset($fields[$key]);
++            }
++
++            // "Tarikh Dikarang/Disalin" in one row.
++            if (preg_match('/^tarikh dikarang\s*\/\s*disalin/u', $labelKey)) {
++                $fields[$key]['label'] = 'Tarikh Dikarang';
++                $fields[$key . ' (salin)'] = ['label' => 'Tarikh Disalin', 'lines' => $field['lines'], 'images' => []];
++            }
++        }
++
++        [$values, $extras] = $this->mapFields($fields, self::MANUSKRIP_MAP, [], 'keterangan', prefixMatch: [
++            'tarikh dikarang' => 'tarikh_dikarang', 'tarikh disalin' => 'tarikh_disalin', 'bidang' => 'bidang',
++            'lokasi keberadaan' => 'lokasi_keberadaan', 'judul' => 'tajuk',
++        ]);
++
++        if (isset($dateSlots[0])) {
++            $values['tarikh_dikarang'] ??= $dateSlots[0]['lines'];
++        }
++        if (isset($dateSlots[1])) {
++            $values['tarikh_disalin'] ??= $dateSlots[1]['lines'];
++        }
++
++        $tajuk = self::firstLine($values['tajuk'] ?? null) ?? $this->headingName($record['heading']);
++        $pengarang = self::textOf($values['pengarang'] ?? null);
++        $notes = $extras;
++
++        // Works listed under an ulama's heading carry no author column.
++        if ($pengarang === null && !empty($record['list_table'])) {
++            $candidates = array_reverse(array_filter($record['recent'] ?? [$record['heading']]));
++
++            foreach ($candidates as $line) {
++                $name = $this->headingName($line);
++
++                if ($name && !preg_match('/^[•\-–]/u', $line) && mb_strlen($name) <= 120 && $this->matchUlama($negeri, $name)) {
++                    $pengarang = $name;
++                    break;
++                }
++            }
++
++            // Works listed inside an ulama tab belong to the profile just above.
++            if ($pengarang === null && !empty($record['previous_ulama'])) {
++                $pengarang = self::cleanName($record['previous_ulama']);
++            }
++        }
++
++        $pengarangLine = self::firstLine($pengarang);
++        $ulama = $this->matchUlama($negeri, $pengarangLine);
++
++        if (!$ulama && $pengarangLine) {
++            $notes[] = 'Pengarang tiada rekod ulama dalam negeri ini: ' . Str::limit($pengarangLine, 80);
++        }
++
++        $attributes = [
++            'tajuk' => self::limit(self::cleanName(preg_replace('/^\s*(?:(?:\d+|[ivx]+)\s*[.)\-]|[•●▪\-–*])\s*/iu', '', (string) $tajuk)), self::NAME_LIMIT),
++            'pengarang' => self::limit(self::cleanName($pengarangLine), self::NAME_LIMIT),
++            'lokasi_keberadaan' => self::textOf($values['lokasi_keberadaan'] ?? null),
++            'tarikh_dikarang' => self::textOf($values['tarikh_dikarang'] ?? null),
++            'tarikh_disalin' => self::textOf($values['tarikh_disalin'] ?? null),
++            'bidang' => self::textOf($values['bidang'] ?? null),
++            'keterangan' => self::textOf($values['keterangan'] ?? null),
++            'sinopsis' => self::textOf($values['sinopsis'] ?? null),
++            'ulama_id' => $ulama?->ulama_id,
++        ];
++
++        if ($tajuk && preg_match_all('~https?://\S+~u', $tajuk, $urls)) {
++            $attributes['keterangan'] = trim(($attributes['keterangan'] ?? '') . "\nRujukan: " . implode("\n", $urls[0]));
++        }
++
++        // A full title that wrapped onto more lines belongs in keterangan.
++        $titleRest = array_slice(self::lines($values['tajuk'] ?? null), 1);
++        if ($titleRest !== []) {
++            $attributes['keterangan'] = trim(implode("\n", $titleRest) . "\n" . ($attributes['keterangan'] ?? ''));
++        }
++
++        return [$attributes, array_values(array_filter($notes, fn ($n) => str_starts_with($n, 'Pengarang')))];
++    }
++
++    /**
++     * Collect each field's lines under its target column. Labels with no
++     * column of their own are appended to $fallback under a "Label:" line so
++     * no text from the doc is dropped.
++     *
++     * @param  array<string, array{label:string, lines: array<int,string>}>  $fields
++     * @param  array<string, string>  $map
++     * @param  array<string, string>  $extraTargets
++     * @param  array<string, string>  $prefixMatch
++     * @return array{0: array<string, array<int,string>>, 1: array<int, string>}
++     */
++    private function mapFields(array $fields, array $map, array $extraTargets, string $fallback, array $prefixMatch = []): array
++    {
++        $values = [];
++        $notes = [];
++        $ignore = ['perkara', 'maklumat', 'aspek', 'kriteria', 'profil', 'bahagian', 'galeri', 'peta', 'map', 'semua medan', 'selebihnya', 'gambar', 'gambar sultan'];
++
++        foreach ($fields as $field) {
++            $labelKey = GoogleDocStructuredSource::labelKey($field['label']);
++            $lines = array_values(array_filter($field['lines'], fn ($l) => trim($l) !== ''));
++
++            if ($lines === [] || in_array($labelKey, $ignore, true)) {
++                continue;
++            }
++
++            $target = $map[$labelKey] ?? null;
++
++            if ($target === null) {
++                foreach ($prefixMatch as $prefix => $column) {
++                    if (str_starts_with($labelKey, $prefix)) {
++                        $target = $column;
++                        break;
++                    }
++                }
++            }
++
++            if ($target === null) {
++                foreach (['sumbangan', 'pendidikan', 'susur galur', 'jawatan', 'kerjaya'] as $prefix) {
++                    if (str_starts_with($labelKey, $prefix) && isset($map[$prefix])) {
++                        $target = $map[$prefix];
++                        break;
++                    }
++                }
++            }
++
++            if ($target !== null && empty($field['extra']) && !isset($values[$target])) {
++                $values[$target] = $lines;
++                continue;
++            }
++
++            $column = $target ?? $extraTargets[$labelKey] ?? $fallback;
++            $heading = rtrim(trim($field['label']), ':') . ':';
++            $values[$column] = array_merge($values[$column] ?? [], $values[$column] ?? [] ? [''] : [], [$heading], $lines);
++        }
++
++        return [$values, $notes];
++    }
++
++    // ── matching existing rows ──────────────────────────────────────────────
++
++    private function findUlama(Negeri $negeri, array $attributes): ?Ulama
++    {
++        $keys = array_filter([self::normalizeKey($attributes['nama_ulama'] ?? ''), self::normalizeKey($attributes['nama_gelaran'] ?? '')]);
++
++        return Ulama::query()->where('negeri_id', $negeri->negeri_id)->get()
++            ->first(function (Ulama $u) use ($keys): bool {
++                if ($this->alreadyTouched($u)) {
++                    return false;
++                }
++
++                $nama = self::normalizeKey($u->nama_ulama);
++
++                return $nama !== '' && in_array($nama, $keys, true)
++                    || ($keys !== [] && $nama !== '' && mb_strlen($nama) >= 12 && str_starts_with(reset($keys), $nama));
++            });
++    }
++
++    private function findSultan(Negeri $negeri, array $attributes): ?Sultan
++    {
++        $key = self::normalizeKey($attributes['nama_sultan'] ?? '');
++
++        return Sultan::query()->where('negeri_id', $negeri->negeri_id)->get()
++            ->first(fn (Sultan $s) => !$this->alreadyTouched($s) && self::normalizeKey($s->nama_sultan) === $key);
++    }
++
++    private function findManuskrip(Negeri $negeri, array $attributes): ?Manuskrip
++    {
++        $tajuk = self::normalizeKey($attributes['tajuk'] ?? '');
++        $pengarang = self::normalizeKey($attributes['pengarang'] ?? '');
++
++        $candidates = Manuskrip::query()
++            ->leftJoin('ulamas', 'ulamas.ulama_id', '=', 'manuskrips.ulama_id')
++            ->where(fn ($q) => $q->where('ulamas.negeri_id', $negeri->negeri_id)->orWhereNull('manuskrips.ulama_id'))
++            ->select('manuskrips.*')
++            ->get();
++
++        $sameAuthor = fn (Manuskrip $m) => $pengarang === '' || self::normalizeKey($m->pengarang) === $pengarang
++            || ($m->ulama_id && $m->ulama_id === $attributes['ulama_id']);
++
++        $exact = $candidates->first(fn (Manuskrip $m) => !$this->alreadyTouched($m)
++            && self::normalizeKey($m->tajuk) === $tajuk && $sameAuthor($m));
++
++        if ($exact || mb_strlen($tajuk) < 12) {
++            return $exact;
++        }
++
++        // A short list-table title ("Dua Risalah Pada Ilmu Qiraat") for a work
++        // stored under its full title from the profile table, or vice versa.
++        return $candidates->first(function (Manuskrip $m) use ($tajuk, $sameAuthor): bool {
++            $other = self::normalizeKey($m->tajuk);
++
++            return !$this->alreadyTouched($m) && mb_strlen($other) >= 12 && $sameAuthor($m)
++                && (str_starts_with($other, $tajuk) || str_starts_with($tajuk, $other));
++        });
++    }
++
++    /**
++     * Terengganu lists each ulama's works in a short table and then gives
++     * some of them a full profile table: fold both into one manuskrip.
++     */
++    private function touchedListManuskrip(Negeri $negeri, array &$attributes): ?Manuskrip
++    {
++        $tajuk = self::normalizeKey($attributes['tajuk'] ?? '');
++
++        foreach ($this->touched as $i => $t) {
++            if ($t['kind'] !== 'manuskrip' || $t['negeri'] !== $negeri->nama_negeri || empty($t['record']['list_table'])) {
++                continue;
++            }
++
++            $other = self::normalizeKey($t['model']->tajuk);
++
++            if ($tajuk !== '' && ($other === $tajuk || str_starts_with($tajuk, $other) || str_starts_with($other, $tajuk))) {
++                // Keep the short description from the list as keterangan.
++                $attributes['keterangan'] ??= $t['model']->keterangan;
++                $this->touched[$i]['record']['list_table'] = false;
++                $this->mergedInto[$i] = true;
++
++                return $t['model'];
++            }
++        }
++
++        return null;
++    }
++
++    /** @var array<int, bool> touched indexes whose row was reused by a later table */
++    private array $mergedInto = [];
++
++    private function alreadyTouched(Model $model): bool
++    {
++        foreach ($this->touched as $t) {
++            if ($t['model']::class === $model::class && $t['model']->getKey() === $model->getKey()) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    private function matchUlama(Negeri $negeri, ?string $name): ?Ulama
++    {
++        $needle = self::normalizeKey($name);
++
++        if ($needle === '') {
++            return null;
++        }
++
++        $best = null;
++        $bestLen = 0;
++
++        foreach (Ulama::query()->where('negeri_id', $negeri->negeri_id)->get() as $ulama) {
++            foreach ($this->ulamaNames($ulama) as $candidate) {
++                $key = self::normalizeKey($candidate);
++
++                if (mb_strlen($key) < 6) {
++                    continue;
++                }
++
++                if ($key === $needle || str_contains($needle, $key) || str_contains($key, $needle) || self::sameNameTokens($key, $needle)) {
++                    if (mb_strlen($key) > $bestLen) {
++                        $best = $ulama;
++                        $bestLen = mb_strlen($key);
++                    }
++                }
++            }
++        }
++
++        return $best;
++    }
++
++    /**
++     * "Syeikh Nuh Jamaluddin al-Kelantani" ~ "Syeikh Nuh bin Jamaluddin Al-Kelantani":
++     * every meaningful word of the shorter name appears in the longer one.
++     */
++    private static function sameNameTokens(string $a, string $b): bool
++    {
++        $stop = ['bin', 'binti', 'ibni', 'ibn', 'al', 'syeikh', 'sheikh', 'syekh', 'haji', 'hj', 'tuan', 'guru', 'dato', 'datuk',
++            'tok', 'tuk', 'dr', 'ustaz', 'kiyai', 'kiai', 'imam', 'syed', 'sayyid', 'wan', 'nik', 'tengku', 'raja', 'abdul', 'muhammad', 'mohd', 'mohamad', 'muhamad'];
++        $tokens = fn (string $s) => array_values(array_diff(array_unique(preg_split('/\s+/u', $s) ?: []), $stop, ['']));
++
++        $ta = $tokens($a);
++        $tb = $tokens($b);
++        [$short, $long] = count($ta) <= count($tb) ? [$ta, $tb] : [$tb, $ta];
++
++        return count($short) >= 2 && array_diff($short, $long) === [];
++    }
++
++    /** @return array<int, string> */
++    private function ulamaNames(Ulama $ulama): array
++    {
++        $names = [$ulama->nama_ulama];
++
++        foreach (preg_split('/\s*(?:,|;|\batau\b|\/|\bjuga dikenali sebagai\b)\s*/u', (string) $ulama->nama_gelaran) ?: [] as $part) {
++            $names[] = $part;
++        }
++
++        // Without the leading honorific: "Syeikh Nuh Jamaluddin" ~ "Nuh Jamaluddin".
++        foreach ($names as $n) {
++            $stripped = preg_replace('/^(syeikh|sheikh|tok|tuan guru|haji|hj\.?|dato\'?|datuk|tuan)\s+/iu', '', (string) $n);
++            if ($stripped && $stripped !== $n) {
++                $names[] = $stripped;
++            }
++        }
++
++        foreach ($this->touched as $t) {
++            if ($t['model'] instanceof Ulama && $t['model']->getKey() === $ulama->getKey()) {
++                $names = array_merge($names, $t['names']);
++            }
++        }
++
++        return array_values(array_unique(array_filter(array_map('trim', $names))));
++    }
++
++    /** Link every sultan to the ulama its "Ulama sezaman" text names, and back. */
++    private function linkSultanUlama(): void
++    {
++        $sultans = array_filter($this->touched, fn ($t) => $t['kind'] === 'sultan');
++        $ulamas = array_filter($this->touched, fn ($t) => $t['kind'] === 'ulama');
++
++        foreach ($sultans as $s) {
++            $sultanText = self::normalizeKey($s['model']->ulama_sezaman_teks);
++            $attach = [];
++
++            foreach ($ulamas as $u) {
++                if ($u['negeri'] !== $s['negeri']) {
++                    continue;
++                }
++
++                $ulamaText = self::normalizeKey($u['model']->kesultanan_berkaitan);
++                $hit = false;
++
++                foreach ($this->ulamaNames($u['model']) as $name) {
++                    $key = self::normalizeKey($name);
++                    if (mb_strlen($key) >= 8 && $sultanText !== '' && str_contains($sultanText, $key)) {
++                        $hit = true;
++                        break;
++                    }
++                }
++
++                if (!$hit && $ulamaText !== '') {
++                    foreach ($s['names'] as $name) {
++                        $key = self::normalizeKey($name);
++                        if (mb_strlen($key) >= 10 && str_contains($ulamaText, $key)) {
++                            $hit = true;
++                            break;
++                        }
++                    }
++                }
++
++                if ($hit) {
++                    $attach[] = $u['model']->getKey();
++                }
++            }
++
++            if ($attach !== []) {
++                $s['model']->ulamasSezaman()->syncWithoutDetaching($attach);
++
++                if (!$s['model']->ulama_id) {
++                    $s['model']->forceFill(['ulama_id' => $attach[0]])->save();
++                }
++            }
++        }
++    }
++
++    // ── photos ──────────────────────────────────────────────────────────────
++
++    private function syncPhotos(array $parsed, bool $dryRun, bool $overwrite, array &$report, callable $log): void
++    {
++        $plan = []; // touched index → list of image entries
++
++        foreach ($this->touched as $i => $t) {
++            foreach ($t['record']['images'] as $img) {
++                $plan[$i][] = $img + ['role' => $this->imageRole($img['label'] ?? '')];
++            }
++        }
++
++        foreach ($parsed['loose_images'] as $img) {
++            $i = $this->matchLooseImage($img);
++
++            if ($i === null) {
++                $report['loose_unmatched'][] = [
++                    'negeri' => $img['negeri'],
++                    'teks' => Str::limit(trim($img['after'] ?: $img['before']), 120),
++                ];
++                continue;
++            }
++
++            $plan[$i][] = ['src' => $img['src'], 'label' => 'Galeri', 'caption' => $img['after'], 'role' => 'gallery'];
++        }
++
++        $usedSlugs = [];
++
++        foreach ($plan as $i => $images) {
++            $t = $this->touched[$i];
++            $model = $t['model'];
++            [$type, $coverField] = match ($t['kind']) {
++                'sultan' => ['sultan', 'gambar'],
++                'ulama' => ['ulama', 'galeri'],
++                default => ['manuskrip', 'gambar_manuskrip'],
++            };
++
++            // Portrait cells first, then the gallery in document order.
++            usort($images, fn ($a, $b) => ($a['role'] === 'cover' ? 0 : 1) <=> ($b['role'] === 'cover' ? 0 : 1));
++
++            $hasCover = $model->exists && !empty($model->$coverField) && $this->fileExists($model->$coverField);
++
++            if ($hasCover && !$overwrite) {
++                $report['items'][$t['report_index']]['photos'] = count($images);
++                $report['items'][$t['report_index']]['photo_note'] = 'gambar sedia ada dikekalkan';
++                continue;
++            }
++
++            $name = $t['primary'] ?? $t['names'][0] ?? ($type . '-' . $model->getKey());
++            $slug = Str::slug(Str::limit($name, 60, '')) ?: $type;
++
++            // Two people can share a name ("Raja Radin"): keep files apart.
++            $base = $slug;
++            $n = 2;
++            while (isset($usedSlugs["{$type}/{$slug}"]) && $usedSlugs["{$type}/{$slug}"] !== $model->getKey()) {
++                $slug = "{$base}-{$n}";
++                $n++;
++            }
++            $usedSlugs["{$type}/{$slug}"] = $model->getKey();
++            $saved = [];
++
++            foreach (array_values($images) as $n => $img) {
++                $base = $n === 0 ? $slug : "{$slug}-" . ($n + 1);
++
++                if ($dryRun) {
++                    $saved[] = "{$type}/{$base}.jpg";
++                    continue;
++                }
++
++                $path = $this->downloadImage($img['src'], "{$type}/{$base}");
++
++                if ($path === null) {
++                    $report['photos_failed'][] = "{$t['negeri']} — {$name}";
++                    continue;
++                }
++
++                $saved[] = $path;
++            }
++
++            if ($saved === []) {
++                continue;
++            }
++
++            $report['photos_saved'] += count($saved);
++            $report['items'][$t['report_index']]['photos'] = count($saved);
++            $log("  📷 {$type} {$t['negeri']}: " . Str::limit($name, 60) . ' ← ' . count($saved) . ' gambar');
++
++            if (!$dryRun) {
++                $model->forceFill([
++                    $coverField => $saved[0],
++                    'foto_tambahan' => array_slice($saved, 1),
++                ])->save();
++            }
++        }
++    }
++
++    private function imageRole(string $label): string
++    {
++        $key = GoogleDocStructuredSource::labelKey($label);
++
++        return in_array($key, ['gambar sultan', 'gambar', 'sultan', 'nama penuh', 'nama'], true) ? 'cover' : 'gallery';
++    }
++
++    private function matchLooseImage(array $img): ?int
++    {
++        // Closest text first: the caption line right under the photo, then the
++        // two lines after it (the second is often the next profile's heading),
++        // then the text before it. Each is tried on full names, then on a
++        // distinctive name word ("Morshidi", "Nasiruddin").
++        foreach ([$img['caption'] ?? '', $img['after'], $img['before']] as $text) {
++            if (($hit = $this->matchTextToName($text, $img['negeri'])) !== null) {
++                return $hit;
++            }
++
++            if (($hit = $this->matchTextToToken($text, $img['negeri'])) !== null) {
++                return $hit;
++            }
++        }
++
++        return null;
++    }
++
++    private function matchTextToName(string $text, string $negeri): ?int
++    {
++        $haystack = self::normalizeKey($text);
++
++        if ($haystack === '') {
++            return null;
++        }
++
++        $best = null;
++        $bestLen = 0;
++
++        foreach ($this->touched as $i => $t) {
++            if ($t['negeri'] !== $negeri) {
++                continue;
++            }
++
++            foreach ($t['names'] as $name) {
++                $key = self::normalizeKey($name);
++
++                if (mb_strlen($key) >= 8 && str_contains($haystack, $key) && mb_strlen($key) > $bestLen) {
++                    $best = $i;
++                    $bestLen = mb_strlen($key);
++                }
++            }
++        }
++
++        return $best;
++    }
++
++    /**
++     * Captions often use a short form ("Makam Almarhum Lebai Said",
++     * "Ilustrasi Imam Morshidi"). Match on a distinctive name word that
++     * belongs to exactly one record of the negeri.
++     */
++    private function matchTextToToken(string $text, string $negeri): ?int
++    {
++        $common = ['almarhum', 'marhum', 'makam', 'gambar', 'ilustrasi', 'potret', 'sumber', 'sultan', 'syeikh', 'sheikh',
++            'tuan', 'guru', 'haji', 'datuk', 'imam', 'abdul', 'abdullah', 'muhammad', 'mohamad', 'muhamad', 'ahmad',
++            'tengku', 'tunku', 'raja', 'ibrahim', 'ismail', 'hassan', 'hussin', 'hussain', 'yusuf', 'yusof', 'baginda',
++            'paduka', 'mulia', 'negeri', 'mufti', 'bersama', 'isterinya', 'facebook', 'jejak', 'ulama', 'nusantara',
++            'zainal', 'abidin', 'shah', 'syah', 'billah', 'almarhum', 'tuanku', 'kebawah', 'pertuan', 'agong'];
++
++        $owners = [];
++
++        foreach ($this->touched as $i => $t) {
++            if ($t['negeri'] !== $negeri) {
++                continue;
++            }
++
++            foreach ($t['names'] as $name) {
++                foreach (preg_split('/\s+/u', self::normalizeKey($name)) ?: [] as $token) {
++                    if (mb_strlen($token) >= 5 && !in_array($token, $common, true)) {
++                        $owners[$token][$i] = true;
++                    }
++                }
++            }
++        }
++
++        $hits = [];
++
++        foreach (array_unique(preg_split('/\s+/u', self::normalizeKey($text)) ?: []) as $word) {
++            if (isset($owners[$word]) && count($owners[$word]) === 1) {
++                $hits[array_key_first($owners[$word])] = true;
++            }
++        }
++
++        return count($hits) === 1 ? array_key_first($hits) : null;
++    }
++
++    private function downloadImage(string $src, string $basePath): ?string
++    {
++        // Ask for the direct copy (larger size first), retrying a few times,
++        // then follow a redirect to googleusercontent.com as a last resort.
++        // Google redirects library user agents (e.g. "GuzzleHttp/7") but serves a
++        // plain "Mozilla/5.0" request the image directly.
++        $options = ['timeout' => 45, 'http_errors' => false, 'headers' => ['User-Agent' => 'Mozilla/5.0', 'Accept' => 'image/*,*/*']];
++        $direct = new \GuzzleHttp\Client($options + ['allow_redirects' => false]);
++        $follow = new \GuzzleHttp\Client($options + ['allow_redirects' => true]);
++        $urls = array_unique([preg_replace('/=s\d+$/', '=s1600', $src) ?? $src, $src]);
++        $attempts = 4;
++
++        foreach ($urls as $url) {
++            for ($attempt = 1; $attempt <= $attempts; $attempt++) {
++                try {
++                    $response = ($attempt === $attempts ? $follow : $direct)->get($url);
++                } catch (Throwable) {
++                    continue;
++                }
++
++                $status = $response->getStatusCode();
++                $type = $response->getHeaderLine('Content-Type');
++                $body = (string) $response->getBody();
++
++                if ($status === 200 && $body !== '' && str_starts_with($type, 'image/')) {
++                    $ext = match (true) {
++                        str_contains($type, 'png') => 'png',
++                        str_contains($type, 'gif') => 'gif',
++                        str_contains($type, 'webp') => 'webp',
++                        default => 'jpg',
++                    };
++
++                    $path = "{$basePath}.{$ext}";
++                    Storage::disk('public')->put($path, $body);
++
++                    return $path;
++                }
++
++                if ($status >= 300 && $status < 400 || in_array($status, [429, 500, 502, 503], true)) {
++                    usleep(600_000 * $attempt);
++                    continue;
++                }
++
++                break; // 403/404: this URL will not work
++            }
++        }
++
++        return null;
++    }
++
++    private function fileExists(?string $path): bool
++    {
++        $path = trim((string) $path);
++
++        if ($path === '') {
++            return false;
++        }
++
++        if (Str::startsWith($path, ['http://', 'https://'])) {
++            return true;
++        }
++
++        return Storage::disk('public')->exists(Str::after($path, 'storage/')) || is_file(public_path(ltrim($path, '/')));
++    }
++
++    // ── report ──────────────────────────────────────────────────────────────
++
++    /** @return array<int, string> */
++    private function missingFields(string $kind, Model $model): array
++    {
++        $missing = [];
++
++        foreach (self::REPORT_FIELDS[$kind] as $field => $label) {
++            $value = $model->getAttribute($field);
++
++            if (is_array($value)) {
++                $value = implode("\n", $value);
++            }
++
++            if (DisplayText::tidy($value) === '') {
++                $missing[] = $label;
++            }
++        }
++
++        if ($kind === 'manuskrip' && !$model->ulama_id) {
++            $missing[] = 'Pautan ke profil ulama';
++        }
++
++        return $missing;
++    }
++
++    private function finaliseReport(array &$report): void
++    {
++        foreach ($report['items'] as &$item) {
++            unset($item['model']);
++
++            if (empty($item['skipped']) && ($item['photos'] ?? 0) === 0) {
++                $item['missing'][] = 'Gambar';
++            }
++        }
++    }
++
++    /** @return array<int, array{negeri:string, title:string}> */
++    private function emptyTabs(array $parsed): array
++    {
++        $counts = [];
++
++        foreach ($parsed['records'] as $r) {
++            $counts[$r['negeri'] . '|' . $r['tab_title']] = true;
++        }
++
++        $empty = [];
++
++        foreach ($parsed['tabs'] as $tab) {
++            if ($tab['kind'] === 'belum_lengkap') {
++                continue;
++            }
++
++            if (!isset($counts[$tab['negeri'] . '|' . $tab['title']])) {
++                $empty[] = ['negeri' => $tab['negeri'], 'title' => $tab['title']];
++            }
++        }
++
++        return $empty;
++    }
++
++    // ── helpers ─────────────────────────────────────────────────────────────
++
++    private function negeri(string $name): ?Negeri
++    {
++        if (!isset($this->negeriCache[$name])) {
++            $key = self::normalizeKey($name);
++            $found = Negeri::query()->get()->first(fn (Negeri $n) => self::normalizeKey($n->nama_negeri) === $key);
++
++            if (!$found) {
++                return null;
++            }
++
++            $this->negeriCache[$name] = $found;
++        }
++
++        return $this->negeriCache[$name];
++    }
++
++    private function displayNameFor(array $record): ?string
++    {
++        foreach ($record['fields'] as $field) {
++            if (in_array(GoogleDocStructuredSource::labelKey($field['label']), ['nama penuh', 'nama', 'judul'], true)) {
++                return self::firstLine(self::textOf($field['lines']));
++            }
++        }
++
++        return $this->headingName($record['heading']);
++    }
++
++    /** @return array<int, string> */
++    private function candidateNames(array $record, array $attributes): array
++    {
++        $names = [];
++
++        foreach (['nama_gelaran', 'nama_ulama', 'nama_sultan', 'tajuk'] as $f) {
++            if (!empty($attributes[$f])) {
++                $names[] = $attributes[$f];
++            }
++        }
++
++        if ($heading = $this->headingName($record['heading'])) {
++            $names[] = $heading;
++            $names[] = trim(preg_replace('/\s*\(.*$/u', '', $heading) ?? $heading);
++        }
++
++        if (!empty($attributes['nama_gelaran'])) {
++            foreach (preg_split('/\s*(?:,|;|\batau\b)\s*/u', $attributes['nama_gelaran']) ?: [] as $part) {
++                $names[] = $part;
++            }
++        }
++
++        return array_values(array_unique(array_filter(array_map('trim', $names))));
++    }
++
++    /** "3-Tok Ku Tuan Besar" / "1) Raja Syed Hussein (1825-1843)" → the name. */
++    private function headingName(?string $heading): ?string
++    {
++        $heading = trim((string) $heading);
++
++        if ($heading === '') {
++            return null;
++        }
++
++        $heading = preg_replace('/^(?:\d+|[ivxlc]+)\s*[-.)–]\s*/iu', '', $heading) ?? $heading;
++        $heading = preg_replace('/^(profil(?: ulama| sultan| manuskrip)?|maklumat karya \/ manuskrip)\s*[:\-]?\s*/iu', '', $heading) ?? $heading;
++        $heading = trim($heading, " \t:-");
++
++        // Section titles, not names.
++        if ($heading === '' || preg_match('/^(maklumat|biodata|latar|ringkasan|jadual|table|senarai|karya|manuskrip|galeri|penulisan|notes?|nota|sultan\s*\/|profil)\b/iu', $heading)) {
++            return null;
++        }
++
++        return $heading;
++    }
++
++    /** @return array<int, string> */
++    private static function lines(mixed $value): array
++    {
++        if ($value === null) {
++            return [];
++        }
++
++        $lines = is_array($value) ? $value : preg_split('/\n/u', (string) $value);
++
++        $lines = array_values(array_filter(array_map(fn ($l) => trim((string) $l), $lines ?: []), fn ($l) => $l !== ''));
++
++        if (count($lines) === 1 && preg_match('/^tiada\s+(maklumat|rekod|data)\b[\s.]*$/iu', $lines[0])) {
++            return [];
++        }
++
++        return $lines;
++    }
++
++    private static function textOf(mixed $value): ?string
++    {
++        $lines = self::lines($value);
++
++        if ($lines === []) {
++            return null;
++        }
++
++        $text = implode("\n", $lines);
++
++        return preg_match('/^tiada\s+(maklumat|rekod|data)\b[^\n]{0,40}$/iu', $text) ? null : $text;
++    }
++
++    private static function firstLine(mixed $value): ?string
++    {
++        $lines = self::lines($value);
++
++        return $lines[0] ?? null;
++    }
++
++    /**
++     * Names in the doc often end in a citation — "Raja Radin (Ahmad Bazri
++     * Mokhtar & Mohd Rosli Saludin, 2016)". Strip those for the name fields
++     * only; the body text keeps every citation.
++     */
++    public static function cleanName(?string $value): ?string
++    {
++        if ($value === null) {
++            return null;
++        }
++
++        $citation = '/\s*\((?=[^()]*(?:\d{4}|\bt\.\s?t\.|\bet al\b|wikipedia|dicapai|ensiklopedia|library|\bn\.d\.|tiada maklumat|sumber|hegemoni|tradisi|ibnu hasyim|administrator|institution))[^()]*\)\d{0,3}/iu';
++        $prev = null;
++
++        while ($prev !== $value) {
++            $prev = $value;
++            $value = preg_replace($citation, '', $value) ?? $value;
++        }
++
++        $value = preg_replace('~\s*https?://\S+~u', '', $value) ?? $value;
++        $value = preg_replace('/\s*\(\s*$/u', '', $value) ?? $value;   // dangling "("
++        $value = trim($value, " \t.;,:-");
++
++        return $value === '' ? null : $value;
++    }
++
++    private static function limit(?string $value, int $limit): ?string
++    {
++        if ($value === null) {
++            return null;
++        }
++
++        return mb_strlen($value) > $limit ? rtrim(mb_substr($value, 0, $limit - 1)) . '…' : $value;
++    }
++}
+diff --git a/database/migrations/2026_12_06_000001_add_flag_image_to_negeris_table.php b/database/migrations/2026_12_06_000001_add_flag_image_to_negeris_table.php
+new file mode 100644
+index 0000000..e1473b4
+--- /dev/null
++++ b/database/migrations/2026_12_06_000001_add_flag_image_to_negeris_table.php
+@@ -0,0 +1,26 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * `flag_image` was added to live databases by hand; this makes a fresh
++     * `migrate` produce the same schema. No-op where the column already exists.
++     */
++    public function up(): void
++    {
++        if (Schema::hasTable('negeris') && !Schema::hasColumn('negeris', 'flag_image')) {
++            Schema::table('negeris', function (Blueprint $table) {
++                $table->string('flag_image')->nullable()->after('nama_negeri');
++            });
++        }
++    }
++
++    public function down(): void
++    {
++        // Leave the column in place: older databases had it before this migration.
++    }
++};
+diff --git a/database/migrations/2026_12_06_000002_make_manuskrips_ulama_id_nullable.php b/database/migrations/2026_12_06_000002_make_manuskrips_ulama_id_nullable.php
+new file mode 100644
+index 0000000..28c91fa
+--- /dev/null
++++ b/database/migrations/2026_12_06_000002_make_manuskrips_ulama_id_nullable.php
+@@ -0,0 +1,26 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * Imported manuskrip whose author is not (yet) an ulama record are kept
++     * with ulama_id NULL. Live databases already allow this; match it here.
++     */
++    public function up(): void
++    {
++        if (!Schema::hasTable('manuskrips') || !in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
++            return;
++        }
++
++        DB::statement('ALTER TABLE `manuskrips` MODIFY `ulama_id` BIGINT UNSIGNED NULL');
++    }
++
++    public function down(): void
++    {
++        // Not reversible safely: rows with NULL ulama_id may exist.
++    }
++};
+diff --git a/database/migrations/2026_12_06_000003_widen_import_text_columns.php b/database/migrations/2026_12_06_000003_widen_import_text_columns.php
+new file mode 100644
+index 0000000..c72cd84
+--- /dev/null
++++ b/database/migrations/2026_12_06_000003_widen_import_text_columns.php
+@@ -0,0 +1,45 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * The Google Doc profiles carry long, point-form text in fields that were
++     * created as VARCHAR(255). Store them as TEXT so nothing is cut off.
++     * Name columns stay VARCHAR (searched and sorted on) — except
++     * nama_gelaran, which the doc often fills with a full sentence.
++     */
++    private const COLUMNS = [
++        'sultans' => ['gelaran', 'jajahan_takluk', 'tempoh_pemerintahan', 'susur_galur', 'tarikh_lahir', 'tarikh_mangkat',
++            'pendidikan', 'sumbangan', 'isteri', 'anak', 'lokasi_istana', 'lokasi_makam'],
++        'ulamas' => ['nama_gelaran', 'tempat_lahir', 'tempat_meninggal', 'makam'],
++        'manuskrips' => ['lokasi_keberadaan', 'tarikh_dikarang', 'tarikh_disalin', 'bidang'],
++    ];
++
++    public function up(): void
++    {
++        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
++            return;
++        }
++
++        foreach (self::COLUMNS as $table => $columns) {
++            if (!Schema::hasTable($table)) {
++                continue;
++            }
++
++            foreach ($columns as $column) {
++                if (Schema::hasColumn($table, $column)) {
++                    DB::statement("ALTER TABLE `{$table}` MODIFY `{$column}` TEXT NULL");
++                }
++            }
++        }
++    }
++
++    public function down(): void
++    {
++        // Narrowing back to VARCHAR(255) would truncate data.
++    }
++};
+diff --git a/database/seeders/NegeriSeeder.php b/database/seeders/NegeriSeeder.php
+new file mode 100644
+index 0000000..aefd3c0
+--- /dev/null
++++ b/database/seeders/NegeriSeeder.php
+@@ -0,0 +1,34 @@
++<?php
++
++namespace Database\Seeders;
++
++use App\Models\Negeri;
++use Illuminate\Database\Seeder;
++
++class NegeriSeeder extends Seeder
++{
++    /** Same ids and flags as the live database, so imports match by name. */
++    private const NEGERI = [
++        1 => ['Johor', 'jhr'],
++        2 => ['Kedah', 'kdh'],
++        3 => ['Kelantan', 'kltn'],
++        4 => ['Melaka', 'mlk'],
++        5 => ['Negeri Sembilan', 'n9'],
++        6 => ['Pahang', 'phg'],
++        7 => ['Perak', 'prk'],
++        8 => ['Perlis', 'pls'],
++        9 => ['Pulau Pinang', 'png'],
++        10 => ['Sabah', 'sbh'],
++        11 => ['Sarawak', 'srwk'],
++        12 => ['Selangor', 'sel'],
++        13 => ['Terengganu', 'trg'],
++    ];
++
++    public function run(): void
++    {
++        foreach (self::NEGERI as $id => [$nama, $flag]) {
++            $negeri = Negeri::query()->where('nama_negeri', $nama)->first() ?? new Negeri(['negeri_id' => $id]);
++            $negeri->fill(['nama_negeri' => $nama, 'flag_image' => "images/bendera/{$flag}.png"])->save();
++        }
++    }
++}
+diff --git a/resources/views/livewire/manuskrip-show.blade.php b/resources/views/livewire/manuskrip-show.blade.php
+index 72dfc3e..1cccdd7 100644
+--- a/resources/views/livewire/manuskrip-show.blade.php
++++ b/resources/views/livewire/manuskrip-show.blade.php
+@@ -14,7 +14,7 @@
+         ['Keterangan', $manuskrip->keterangan],
+         ['Sinopsis', $manuskrip->sinopsis],
+         ['Kesultanan Berkaitan', $negeri],
+-    ])->map(fn ($s) => [$s[0], DisplayText::tidy($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
++    ])->map(fn ($s) => [$s[0], DisplayText::html($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
+ @endphp
+ 
+ <div class="mw-wrap mw-page">
+@@ -50,7 +50,7 @@
+             @forelse ($slides as $idx => $s)
+                 <dl class="mw-slide" x-show="i === {{ $idx }}" @if($idx) x-cloak @endif>
+                     <dt>{{ $s[0] }}</dt>
+-                    <dd>{{ $s[1] }}</dd>
++                    <dd class="mw-rich">{!! $s[1] !!}</dd>
+                 </dl>
+             @empty
+                 <p class="mw-slide" style="text-align:center;">Maklumat lanjut sedang dilengkapkan.</p>
+diff --git a/resources/views/livewire/public-manuskrip-landing.blade.php b/resources/views/livewire/public-manuskrip-landing.blade.php
+index 50010b9..181b7e0 100644
+--- a/resources/views/livewire/public-manuskrip-landing.blade.php
++++ b/resources/views/livewire/public-manuskrip-landing.blade.php
+@@ -98,7 +98,7 @@
+                         @if ($p = $this->storageUrl($u->galeri))<img src="{{ $p }}" alt="">@else<span class="mono">{{ DisplayText::initial($u->nama_gelaran ?: $u->nama_ulama) }}</span>@endif
+                     </span>
+                     <span class="mw-pbody">
+-                        <h3>{{ DisplayText::name($u->nama_gelaran ?: $u->nama_ulama) }}</h3>
++                        <h3>{{ DisplayText::title($u->nama_gelaran, $u->nama_ulama) }}</h3>
+                         <span class="mw-loc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>{{ $u->negeri?->nama_negeri ?: 'Negeri belum direkodkan' }}</span>
+                     </span>
+                 </a>
+diff --git a/resources/views/livewire/sultan-show.blade.php b/resources/views/livewire/sultan-show.blade.php
+index 13d4721..f017b2c 100644
+--- a/resources/views/livewire/sultan-show.blade.php
++++ b/resources/views/livewire/sultan-show.blade.php
+@@ -17,7 +17,7 @@
+         ['Ulama Sezaman', $sultan->ulama_sezaman_teks ?: optional($sultan->ulama)->nama_ulama],
+         ['Lokasi Istana', $sultan->lokasi_istana],
+         ['Lokasi Makam', $sultan->lokasi_makam],
+-    ])->map(fn ($s) => [$s[0], DisplayText::tidy($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
++    ])->map(fn ($s) => [$s[0], DisplayText::html($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
+ 
+     $mapQ = $sultan->map ?: ($sultan->lokasi_makam ? 'https://maps.google.com/?q=' . urlencode($sultan->lokasi_makam) : null);
+ @endphp
+@@ -57,7 +57,7 @@
+             @forelse ($slides as $idx => $s)
+                 <dl class="mw-slide" x-show="i === {{ $idx }}" @if($idx) x-cloak @endif>
+                     <dt>{{ $s[0] }}</dt>
+-                    <dd>{{ $s[1] }}</dd>
++                    <dd class="mw-rich">{!! $s[1] !!}</dd>
+                 </dl>
+             @empty
+                 <p class="mw-slide" style="text-align:center;">Maklumat lanjut sedang dilengkapkan.</p>
+diff --git a/resources/views/livewire/ulama-dashboard.blade.php b/resources/views/livewire/ulama-dashboard.blade.php
+index 431f001..703e7b2 100644
+--- a/resources/views/livewire/ulama-dashboard.blade.php
++++ b/resources/views/livewire/ulama-dashboard.blade.php
+@@ -39,7 +39,7 @@
+                         @endif
+                     </span>
+                     <span>
+-                        <h3>{{ DisplayText::name($item->nama_gelaran ?: $item->nama_ulama) }}</h3>
++                        <h3>{{ DisplayText::title($item->nama_gelaran, $item->nama_ulama) }}</h3>
+                         <span class="mw-loc">
+                             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                             {{ $item->negeri?->nama_negeri ?: 'Negeri belum direkodkan' }}
+diff --git a/resources/views/livewire/ulama-show.blade.php b/resources/views/livewire/ulama-show.blade.php
+index cc6bc5a..1a50fb3 100644
+--- a/resources/views/livewire/ulama-show.blade.php
++++ b/resources/views/livewire/ulama-show.blade.php
+@@ -9,14 +9,14 @@
+         ['Nama Penuh', $ulama->nama_ulama],
+         ['Nama Gelaran', $ulama->nama_gelaran],
+         ['Susur Galur Keturunan', $ulama->susur_galur_keturunan],
+-        ['Tempat & Tarikh Lahir', trim(($ulama->tempat_lahir ?? '') . ' · ' . ($ulama->tarikh_lahir ?? ''), ' ·')],
+-        ['Tempat & Tarikh Meninggal', trim(($ulama->tempat_meninggal ?? '') . ' · ' . ($ulama->tarikh_meninggal ?? ''), ' ·')],
++        ['Tarikh & Tempat Lahir', $ulama->tarikh_tempat_lahir ?: trim(($ulama->tempat_lahir ?? '') . ' · ' . ($ulama->tarikh_lahir ?? ''), ' ·')],
++        ['Tarikh & Tempat Meninggal', $ulama->tarikh_tempat_meninggal ?: trim(($ulama->tempat_meninggal ?? '') . ' · ' . ($ulama->tarikh_meninggal ?? ''), ' ·')],
+         ['Pendidikan', $pendidikan],
+         ['Sumbangan', $ulama->sumbangan],
+         ['Karya / Manuskrip', $ulama->karya_manuskrip],
+         ['Kesultanan Berkaitan', $ulama->kesultanan_berkaitan],
+         ['Lokasi Makam', $ulama->makam],
+-    ])->map(fn ($s) => [$s[0], DisplayText::tidy($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
++    ])->map(fn ($s) => [$s[0], DisplayText::html($s[1])])->filter(fn ($s) => $s[1] !== '')->values();
+ 
+     $mapQ = $ulama->map ?: ($ulama->makam ? 'https://maps.google.com/?q=' . urlencode($ulama->makam) : null);
+ @endphp
+@@ -34,7 +34,7 @@
+                 @if ($photo)<img src="{{ $photo }}" alt="{{ $ulama->nama_ulama }}">@else<span class="mono">{{ DisplayText::initial($ulama->nama_gelaran ?: $ulama->nama_ulama) }}</span>@endif
+             </div>
+ 
+-            <h1>{{ DisplayText::name($ulama->nama_gelaran ?: $ulama->nama_ulama, 80) }}</h1>
++            <h1>{{ DisplayText::title($ulama->nama_gelaran, $ulama->nama_ulama, 80) }}</h1>
+             @if ($ulama->negeri)
+                 <p style="text-align:center;margin-top:6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8a5a24;">{{ $ulama->negeri->nama_negeri }}</p>
+             @endif
+@@ -52,7 +52,7 @@
+             @forelse ($slides as $idx => $s)
+                 <dl class="mw-slide" x-show="i === {{ $idx }}" @if($idx) x-cloak @endif>
+                     <dt>{{ $s[0] }}</dt>
+-                    <dd>{{ $s[1] }}</dd>
++                    <dd class="mw-rich">{!! $s[1] !!}</dd>
+                 </dl>
+             @empty
+                 <p class="mw-slide" style="text-align:center;">Maklumat lanjut sedang dilengkapkan.</p>
+diff --git a/resources/views/partials/mw-theme.blade.php b/resources/views/partials/mw-theme.blade.php
+index d940e47..48026d0 100644
+--- a/resources/views/partials/mw-theme.blade.php
++++ b/resources/views/partials/mw-theme.blade.php
+@@ -284,6 +284,16 @@
+         margin: 14px 0 0; font-size: 16px; line-height: 1.85; color: #4a2c10;
+         max-height: 46vh; overflow-y: auto; white-space: pre-line;
+     }
++    /* Imported text: one paragraph per doc line, doc points as real lists. */
++    .mw-slide dd.mw-rich { white-space: normal; }
++    .mw-rich p { margin: 0 0 10px; }
++    .mw-rich p:last-child { margin-bottom: 0; }
++    .mw-rich .mw-subhead { margin-top: 14px; color: #5a3413; }
++    .mw-rich .mw-points { margin: 4px 0 12px; padding-left: 1.4em; }
++    .mw-rich ul.mw-points { list-style: disc; }
++    .mw-rich ol.mw-points { list-style: decimal; }
++    .mw-rich .mw-points li { margin: 4px 0; padding-left: 2px; }
++    .mw-rich .mw-points li::marker { color: #a16207; font-weight: 700; }
+     .mw-slide-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+     .mw-teroka { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #6b451a; }
+     .mw-teroka svg { width: 22px; height: 22px; color: var(--mw-pin); }
+-- 
+2.43.0
+
