@@ -7,7 +7,7 @@ import { LEVELS, WORLD, levelLayout, JUMP } from '../../src/world/levels/dunia5.
 import { WORLDS, hasLevels, levelOf } from '../../src/world/levels/index.js';
 import { blank, levelStates, finishLevel, doors, roomOf, clean } from '../../src/learn/dunia.js';
 import { PROPS, ZONE_SPEC } from '../../src/world/zones/layout.js';
-import { keyCheck, keyPrice, stoneOk, stoneCheck, stoneRule, eqParse } from '../../src/world/zones/rules.js';
+import { keyCheck, keyPrice, stoneOk, stoneCheck, stoneRule, eqParse, angleCheck, angleNeed } from '../../src/world/zones/rules.js';
 
 const all = k => LEVELS.flatMap(l => { const lay = levelLayout(l); return lay.things.filter(t => t.k === k).map(t => ({ l, t, lay })); });
 
@@ -41,7 +41,7 @@ test('every gap and step can be cleared', () => {
         return;
       }
       const tiles = (p.x1 - p.x0) / 64;
-      if (on('stones', p) || (p.kind === 'moat' && on('balance', p.prev))) { assert.equal(p.next.h, p.prev.h, `L${l.n}: banks of one height at ${p.id}`); return; }
+      if (on('stones', p) || on('angle', p) || (p.kind === 'moat' && on('balance', p.prev))) { assert.equal(p.next.h, p.prev.h, `L${l.n}: banks of one height at ${p.id}`); return; }
       if (tiles > JUMP.gap) assert.ok(on('ledge', p) && tiles <= JUMP.ledgeGap, `L${l.n}: gap ${p.id} (${tiles}) needs a ledge`);
       assert.ok(p.next.h - p.prev.h <= JUMP.step, `L${l.n}: no climb across gap ${p.id}`);
     });
@@ -91,10 +91,24 @@ test('equation stones: one per tile, true equations a jump apart, every wrong on
   assert.deepEqual(rows.map(r => r.t.rule.x), [2, 4, 5]);
 });
 
+test('angle bridges: a 5-tile river after room for the lever, x a whole multiple of 5°, only the right x lays it flat', () => {
+  const rows = all('angle'); assert.deepEqual(rows.map(r => r.l.n), [1, 5, 8]);
+  const xs = rows.map(({ l, t }) => {
+    const p = t.part, A = { a: t.a, m: t.m }, x = angleNeed(A);
+    assert.equal(p.kind, 'river'); assert.equal((p.x1 - p.x0) / 64, 5); assert.ok(5 > JUMP.ledgeGap, `L${l.n}: cannot be jumped`);
+    assert.equal(p.prev.h, p.next.h); assert.ok((p.prev.x1 - p.prev.x0) / 64 >= 6, `L${l.n}: room for the lever and switch`);
+    assert.ok(Number.isInteger(x) && x % 5 === 0 && x > 0, `L${l.n}: x = ${x}`); assert.ok(t.a > 0 && t.a < 180);
+    assert.ok(angleCheck(x, A).ok && !angleCheck(x - 5, A).ok && !angleCheck(x + 5, A).ok && !angleCheck(0, A).ok);
+    if (t.m > 1) assert.ok(!angleCheck(180 - t.a, A).ok, `L${l.n}: forgetting to divide fails`);
+    return x;
+  });
+  assert.equal(new Set(xs).size, xs.length);
+});
+
 test('levels get harder and level 8 uses every idea of the world', () => {
   const w = LEVELS.map(l => levelLayout(l).w);
   assert.ok(w[7] > w[0] && w[6] > w[1]);
-  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['key', 'stones', 'balance', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
+  const kinds = new Set(LEVELS[7].things.map(t => t.k)); ['key', 'stones', 'balance', 'angle', 'qgate', 'cp'].forEach(k => assert.ok(kinds.has(k), k));
 });
 
 test('progress: world 5 opens after world 4, its levels one by one, and all eight finish every world', () => {

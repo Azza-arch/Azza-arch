@@ -31,11 +31,35 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   ok(await ev(() => window.__dunia.map.SEGMENTS.every(g => g.set === 'purple')), 'the room is on purple ground');
   if (shotDir) await p.screenshot({ path: `${shotDir}/room5.png` });
 
+  // the angle bridge: no jumping the river; 5° short stays raised, 5° over dips, only m·x + a = 180 lays it flat and it carries the player
+  const angle = async n => {
+    const t0 = await ev(() => { const a = window.__arena, t = a.lay.things.find(t => t.k === 'angle'); a.player.b.reset(t.part.x0 - 40, t.part.prev.y - 40); return { x1: t.part.x1 }; });
+    await p.waitForTimeout(300); await p.keyboard.down('ArrowRight'); await p.keyboard.down('Shift');
+    for (let i = 0; i < 4; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(250); }
+    await p.keyboard.up('Shift'); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(1500);
+    ok(await ev(x1 => window.__arena.player.b.x < x1, t0.x1), `level ${n}: running, dashing and jumping do not cross the raised bridge`);
+    await ev(() => { const a = window.__arena, t = a.lay.things.find(t => t.k === 'angle'), m = a.missions.find(q => q.key === 'angle'); a.player.b.reset(m.x0 + 60, t.part.prev.y - 40); });
+    await p.waitForTimeout(1200); if (shotDir) await p.screenshot({ path: `${shotDir}/w5l${n}-angle-up.png` });
+    const r = await ev(async () => {
+      const a = window.__arena, t = a.lay.things.find(t => t.k === 'angle'), sw = a.switches.angle, d = a.angleDial, x = (180 - t.a) / t.m, wait = ms => new Promise(r => setTimeout(r, ms));
+      const toast = () => a.scene.get('HUD').toast.text;
+      d.to(x / 5 - 1); sw.hit(1, 0, 'tap'); const short = !a.solved.has('angle') && /Belum 180°: masih terangkat/.test(toast()); await wait(2400);
+      d.to(x / 5 + 1); sw.hit(1, 0, 'tap'); const over = !a.solved.has('angle') && /terjunam/.test(toast()); await wait(2400);
+      d.to(x / 5); sw.hit(1, 0, 'tap'); const right = a.solved.has('angle') && /Garis lurus/.test(toast()), text = toast();
+      await wait(1600); a.player.b.reset((t.part.x0 + t.part.x1) / 2, t.part.prev.y - 60); await wait(900);
+      return { x, short, over, right, text, stands: Math.abs(a.player.b.bottom - t.part.prev.y) < 6 };
+    });
+    ok(r.short && r.over, `level ${n}: 5° short or over does not lay the bridge flat`, JSON.stringify(r));
+    ok(r.right && r.stands, `level ${n}: x = ${r.x}° lays the bridge flat and it carries the player`, r.text);
+    if (shotDir) await p.screenshot({ path: `${shotDir}/w5l${n}-angle.png` });
+  };
+
   // level 1, finished through its results card
   await p.click('[data-act=masuk]'); await level(1); await p.waitForTimeout(900);
   ok(/Dunia 5 · Tahap 1/.test(await ev(() => document.body.textContent)), 'level 1 names world 5');
   ok(await ev(() => window.__arena.lay.parts.every(p => p.set === 'purple')), 'level 1 is on purple ground');
   if (shotDir) await p.screenshot({ path: `${shotDir}/w5l1.png` });
+  await angle(1);
   await finish(); await p.waitForSelector('[data-results]', { timeout: 10000 }); await p.waitForTimeout(500);
   const res = await ev(() => document.querySelector('[data-results]').textContent.replace(/\s+/g, ' '));
   ok(/DUNIA 5 · TAHAP 1/i.test(res) && /Tahap 2 kini terbuka/.test(res), 'results card: world 5 level 1 done', res.slice(0, 100));
@@ -48,6 +72,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
     await level(n); await p.waitForTimeout(900);
     const info = await ev(() => { const a = window.__arena; return { exit: !!a.exit, gems: a.gems.length, kinds: [...new Set(a.lay.things.map(t => t.k))].join(',') }; });
     ok(info.exit && info.gems >= 3, `level ${n} loads with its exit and gems`, JSON.stringify(info));
+    if (info.kinds.includes('angle')) await angle(n);
     if (info.kinds.includes('stones')) {   // stand on a wrong stone: it sinks and the player falls in; stand on a right one: it lights
       const r = await ev(async () => {
         const a = window.__arena, S = a.stones, wait = ms => new Promise(r => setTimeout(r, ms)), deaths0 = a.registry.get('deaths') || 0;

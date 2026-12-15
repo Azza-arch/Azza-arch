@@ -36,8 +36,10 @@ export class Sign {
 
 // A Kenney ladder (top, middle, bottom tiles). Hold up (jump) to climb, down to go down; let go to hang on it.
 export class Ladder {
-  constructor(s, x, top, bottom) {
+  constructor(s, x, top, bottom, { rope = false } = {}) {
     Object.assign(this, { s, x, top, bottom, climbs: 0, on: false });
+    // rope: a climbing rope of Kenney rope tiles tied at the ledge edge (the rope cliff), instead of a wooden ladder
+    if (rope) { for (let y = top + 64, i = 0; y < bottom; y += 64, i++) T(s, x - 32, y, i === 0 ? 'rop_attached' : 'rope', 1.8); return; }
     // V2 (L4): the top and bottom ladder tiles are half empty, so the tiles are drawn half a tile lower: the rungs then run exactly
     // from the ledge surface (top + 64) to the ground (bottom), with no gap under the ladder and nothing sticking up above the ledge
     for (let y = top + 32, i = 0; y < bottom + 32; y += 64, i++) T(s, x - 32, y, i === 0 ? 'ladder_top' : y + 64 >= bottom + 32 ? 'ladder_bottom' : 'ladder_middle', 1.8);
@@ -387,6 +389,35 @@ export class Balance {
 }
 
 // Zone 5: a drawbridge of Kenney bridge tiles hinged on the far bank. Up: it stands against the bank. Down: it spans the moat.
+// The angle bridge (Dunia 5): a drawbridge hinged at the near bank, raised `up` degrees over the river. swing(turn) lowers it by
+// `turn` degrees: short of flat it stops still raised, past flat it dips into the river; either way it then rises back. lower()
+// lays it flat for good and makes it solid. Kenney bridge planks only.
+export class AngleBridge {
+  constructor(s, x0, x1, y, up) {
+    Object.assign(this, { s, x0, x1, y, up, down: false });
+    this.c = s.add.container(x0, y).setDepth(2.2);
+    const n = Math.round((x1 - x0) / 64); for (let i = 0; i < n; i++) this.c.add(s.add.image(i * 64 - 0.64, -1, 'tiles', 'bridge').setOrigin(0).setScale(R * 1.02));
+    this.c.setAngle(-up);
+    this.r = s.add.rectangle((x0 + x1) / 2, y + 16, x1 - x0, 32).setVisible(false); s.physics.add.existing(this.r, true); s.solids.add(this.r);
+    const b = this.r.body; s.physics.world.staticTree.remove(b); b.enable = false;
+  }
+  swing(turn, done) {
+    const s = this.s, to = -(this.up - turn);
+    if (RM()) { this.c.setAngle(to); s.time.delayedCall(700, () => { this.c.setAngle(-this.up); done && done(); }); return; }
+    s.tweens.add({ targets: this.c, angle: to, duration: 700, ease: 'Quad.easeIn', onComplete: () => {
+      s.sfx('bump', 0.4); if (to > 0) { s.shake(0.004, 160); s.fx.dust.explode(6, this.x0 + 120, this.y + 40); }
+      s.tweens.add({ targets: this.c, angle: -this.up, duration: 700, delay: 500, ease: 'Quad.easeOut', onComplete: () => done && done() });
+    } });
+  }
+  lower(quiet) {
+    if (this.down) return; this.down = true; const b = this.r.body; b.enable = true; this.s.physics.world.staticTree.insert(b);
+    this.s.tweens.killTweensOf(this.c);
+    if (quiet || RM()) { this.c.setAngle(0); return; }
+    this.s.tweens.add({ targets: this.c, angle: 0, duration: 900, ease: 'Bounce.easeOut', onComplete: () => { this.s.shake(0.006, 200); this.s.fx.dust.explode(8, (this.x0 + this.x1) / 2, this.y); } });
+  }
+  update() {}
+}
+
 export class DrawBridge {
   constructor(s, x0, x1, y) {
     Object.assign(this, { s, x0, x1, y, down: false });

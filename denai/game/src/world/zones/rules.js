@@ -114,3 +114,28 @@ export function fracFill(n, F) {
   if (sum < d) return { ok: false, short: true, n, text: `${head}. Kurang ${need - n}/${d} lagi.` };
   return { ok: false, over: true, n, text: `${head}. Lebih ${n - need}/${d}: papan tak muat.` };
 }
+
+// Dunia 1, the rope cliff (decimals): a cliff h metres high, rope pieces p metres long (both in tenths of a metre, so no floating
+// point creeps in). n pieces reach exactly from the top to the ground only when n × p = h.
+export const dec = t => (t / 10).toFixed(1);
+export const ropeNeed = R => R.h / R.p;
+export function ropeCheck(n, R) {
+  const len = n * R.p, head = `${n} × ${dec(R.p)} m = ${dec(len)} m`;
+  if (!n) return { ok: false, n, text: `Belum ada tali. Setiap tali ${dec(R.p)} m.` };
+  if (len === R.h) return { ok: true, n, text: `${head}. Tepat ${dec(R.h)} m: tali sampai ke bawah!` };
+  if (len < R.h) return { ok: false, short: true, n, text: `${head}. Kurang ${dec(R.h - len)} m: tali tak sampai ke bawah.` };
+  return { ok: false, over: true, n, text: `${head}. Lebih ${dec(len - R.h)} m: tali berlonggok di bawah.` };
+}
+
+// Dunia 5, the angle bridge (angles on a straight line): a drawbridge stands raised from the near bank. The angle between it and the
+// bank is a degrees; the angle on the river side is m·x. Lowered flat, bridge and bank make a straight line, so m·x + a = 180. The
+// lever sets x, Turun swings the bridge down by m·x: only the right x lays it flat.
+export const angleNeed = A => (180 - A.a) / A.m;
+export function angleCheck(x, A) {
+  const turn = A.m * x, sum = turn + A.a, up = 180 - A.a;
+  const head = A.m === 1 ? `${x}° + ${A.a}° = ${sum}°` : `${A.m}(${x}°) + ${A.a}° = ${sum}°`;
+  if (!x) return { ok: false, short: true, x, text: `x = 0°: jambatan tak bergerak. Garis lurus = 180°.` };
+  if (turn === up) return { ok: true, x, text: `${head}. Garis lurus: jambatan rata!` };
+  if (turn < up) return { ok: false, short: true, x, text: `${head}. Belum 180°: masih terangkat ${up - turn}°.` };
+  return { ok: false, over: true, x, text: `${head}. Lebih 180°: terjunam ${turn - up}°.` };
+}
