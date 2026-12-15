@@ -18,17 +18,20 @@ export class Sign {
     this.s = s; this.gy = gy; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
     // icon: a Kenney tile shown on the board when the text is too long for it (the text then stands above as its caption), so a
     // sign is never an empty board under floating words
-    this.icon = icon ? s.add.image(x, gy - 44, 'tiles', icon).setScale(R).setDepth(2.05).setVisible(false) : null;
+    this.icon = icon ? s.add.image(x, gy - 34, 'tiles', icon).setScale(R).setDepth(2.05).setVisible(false) : null;
     this.size = size; this.txt = s.add.text(x, gy - 46, '', { fontFamily: FH, fontSize: size + 'px', fontStyle: '800', color: '#4a2c14', align: 'center', lineSpacing: -6, resolution: 2 }).setOrigin(0.5).setDepth(2.1); this.set(text);
   }
-  // shrink to stay on the sign's board (two short lines may go down to 13 px); V2 (L10): if it still does not fit, the text stands
-  // above the sign as a label, with the icon (if any) on the board
+  // The text always sits inside the board (the board's middle is 34 px above the ground at 1x; it is about 50 x 30 px inside).
+  // Long or two-line text first shrinks (not below 15 px), then the whole sign grows (up to 1.4x) so the words still fit on the
+  // board. Only text too long even for that stands above the sign as a label, with the icon (if any) on the board.
   set(text) {
-    let f = this.size; const t = this.txt, two = String(text).includes('\n'), min = two && !this.icon ? 13 : 17;
-    t.setText(text).setFontSize(f).setLineSpacing(-6); while ((t.width > 54 || t.height > 40) && f > min) t.setFontSize(--f);
-    const fits = t.width <= 54 && t.height <= 40;
+    const t = this.txt; t.setText(text).setLineSpacing(-6).setColor('#4a2c14').setStroke('#4a2c14', 0).setDepth(2.1);
+    let f = this.size, k = 1; const fit = () => t.width <= 50 * k && t.height <= 32 * k;
+    t.setFontSize(f); while (!fit() && f > 15) t.setFontSize(--f);
+    while (!fit() && k < 1.4) k = Math.round((k + 0.05) * 100) / 100;
+    const fits = fit(); this.spr.setScale(R * (fits ? k : 1));
     if (this.icon) this.icon.setVisible(!fits);
-    if (fits) { t.setColor('#4a2c14').setStroke('#4a2c14', 0).setY(this.gy - 46).setDepth(2.1); return; }
+    if (fits) { t.setY(this.gy - 34 * k); return; }
     t.setFontSize(20).setColor('#ffffff').setStroke('#233B2C', 6).setLineSpacing(-4).setY(this.gy - 84 - (t.height > 30 ? 12 : 0)).setDepth(21);
   }
   update() {}
@@ -196,12 +199,15 @@ export class HangPlatform {
   update(now, dt) {
     this.p.moveTo(this.down ? this.downY : this.downY - this.up, 420, dt);
     const on = this.p.y >= this.downY - 24; if (on !== this.p.body.enable) this.solid(on);   // only a lowered platform can be stood on
-    this.chains.forEach(col => col.forEach((im, k) => im.setVisible(this.chainTop + k * 64 < this.p.y + 4)));
+    // a link shows only when at least 24 px of it is seen between the beam (its bottom at anchorY + 64) and the platform:
+    // raised, only a 14 px stub would show, which read as a stray line under the beam
+    const beam = this.anchorY + 64;
+    this.chains.forEach(col => col.forEach((im, k) => im.setVisible(this.chainTop + k * 64 < this.p.y + 4 && this.p.y - Math.max(this.chainTop + k * 64, beam) >= 24)));
     this.tag.y = this.p.y + 40;
   }
 }
 
-// Zone 3: the gantry clock, a label hanging under the beam between the two chains. The lever sets the moment T; the Mula switch runs
+// Zone 3: the gantry clock, a label on top of the beam (under it, the raised platforms hid it). The lever sets the moment T; the Mula switch runs
 // the clock: it counts 1, 2, … T s (quickly), lowering A at every multiple of A's period and B at every multiple of B's, so the
 // multiples can be watched. At T: if both are down together, they lock down as a bridge (onEnd(true)); otherwise they go back up.
 // set(text) and .txt make it a drop-in for the old countdown Sign (board3).

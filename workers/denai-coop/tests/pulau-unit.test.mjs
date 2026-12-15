@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS } from '../src/levels.js';
-import { pulauLevels, doneCount, HUB, LEVEL_IDS } from '../src/pulau.js';
+import { pulauLevels, doneCount, HUB, LEVEL_IDS, seedFor } from '../src/pulau.js';
 import { parseClientMessage } from '../src/protocol.js';
 import { createMover, validatePlatformerMove } from '../src/movement.js';
 import { geometry, LAUNCH } from '../../../denai/game/src/coop/pulau/world.js';
@@ -14,8 +14,11 @@ test('the island and six levels are room levels with the shared rules', () => {
     assert.ok(L && L.pulau && L.vote && L.mode === 'platformer', id);
     for (const k of ['createGame', 'mapFor', 'respawnPoint', 'isComplete', 'publicGame', 'anySolved', 'act', 'onMove']) assert.equal(typeof L.rules[k], 'function', `${id} ${k}`);
   }
-  assert.deepEqual(LEVELS[HUB].doors.map((d) => d.target), [...LEVEL_IDS, 'm1']);
+  assert.deepEqual(LEVELS[HUB].doors.map((d) => d.target), [...LEVEL_IDS, 'm1', 'm2', 'hx']);
   assert.ok(LEVELS.m1 && LEVELS.m1.again && LEVELS.m1.next === null, 'the mission can be played again');
+  assert.ok(LEVELS.hx && !LEVELS.hx.again, 'Cabaran Harian: no replay from the results');
+  { const a = seedFor('hx', Date.UTC(2026, 11, 15, 1)), b = seedFor('hx', Date.UTC(2026, 11, 15, 15, 59)), c = seedFor('hx', Date.UTC(2026, 11, 15, 16, 1));
+    assert.equal(a, b, 'one seed all day (Malaysia time)'); assert.notEqual(b, c, 'a new day at midnight Malaysia time (16:00 UTC)'); }
   assert.equal(LEVELS.p6.next, null); assert.equal(LEVELS.p1.next, 'p2');
 });
 

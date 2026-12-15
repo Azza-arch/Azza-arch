@@ -3,6 +3,7 @@
 // votes (both players choose where to go next) and the results card. Styles: coop.css (.pulau-*).
 import { geometry, HUB } from './pulau/world.js';
 import * as Prog from './pulau/progress.js';
+import { dayNo, dayLabel } from './pulau/misi.js';
 import { net } from './net.js';
 import { results as resultsCard } from '../ui/results-dialog.js';
 import { mount, S } from '../ui/dom.js';
@@ -25,7 +26,7 @@ export class Hud {
     const geo = s.geo, hub = s.isHub;
     document.getElementById('pulau-hud')?.remove();
     this.root = el('div', { id: 'pulau-hud', class: 'pulau' + (window.IS_TOUCH ? ' is-touch' : ''), 'data-level': s.levelId });
-    this.relicEl = geo.misi ? el('b', { class: 'pulau-relic', 'aria-label': 'Stesen' }, `✔ 0/${geo.stations.length}`) : el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
+    this.relicEl = geo.misi ? el('b', { class: 'pulau-relic', 'aria-label': 'Stesen' }, `✔ 0/${geo.need}`) : el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
     this.timeEl = el('b', { class: 'pulau-time', 'aria-label': 'Masa' }, '0:00');
     this.talk = el('div', { class: 'pulau-talk', hidden: '' }, EMOTES.map((e, i) => btn(`${i + 1} · ${e.text}`, () => { this.talk.hidden = true; s.emote(i); }, 'pulau-say', 'say' + i)));
     this.top = el('div', { class: 'pulau-top' },
@@ -96,11 +97,10 @@ export class Hud {
   learn(geo) {
     if (!geo.learn || this.s.done) return;
     this.open(el('section', { class: 'pulau-card', 'aria-label': 'Kerjasama baharu' },
-      el('p', { class: 'pulau-kicker', text: geo.misi ? `Misi · ${geo.stations.length} stesen` : `Tahap ${geo.n} · ${geo.name}` }),
-      el('h2', { text: geo.misi ? geo.name : 'Kerjasama baharu' }),
-      el('p', { class: 'pulau-learn', text: geo.learn }),
-      geo.line ? el('p', { class: 'pulau-line', text: geo.line }) : null,
-      el('p', { class: 'pulau-fine', text: 'Gerak · lompat · AKSI (E) · TEMBAK (J). Bercakap: 💬 atau kekunci 1–5. Tanda tempat: klik (atau tekan lama) pada skrin.' }),
+      el('p', { class: 'pulau-kicker', text: geo.daily ? `Cabaran harian · ${dayLabel(dayNo())}` : geo.misi ? 'Misi berdua' : `Tahap ${geo.n}` }),
+      el('h2', { text: geo.name }),
+      geo.line ? el('p', { class: 'pulau-learn', text: geo.line }) : null,
+      el('p', { class: 'pulau-fine', text: 'E: guna · J: tembak · 💬: bercakap' }),
       btn('Mula!', () => this.close(), 'btn btn--primary btn--lg btn--block', 'start')), 'learn');
   }
   menu() {
@@ -157,15 +157,16 @@ export class Hud {
     const s = this.s; this.close(); this.talk.hidden = true; this.hintEl.hidden = true;
     const go = (level, label, cls) => ({ label, cls, go: level, act: 'go', onclick: (b) => { s.vote(level); b.classList.add('is-mine'); b.textContent = `${label} · menunggu rakan…`; } });
     const actions = r.misi ? [
-      !r.cap ? go(r.misi.id, 'Main lagi: soalan baharu', 'btn btn--primary btn--lg btn--block') : null,
-      !r.cap ? go(HUB, 'Kembali ke Pulau', 'btn btn--secondary btn--block') : null,
+      !r.cap && !r.misi.daily ? go(r.misi.id, 'Main lagi: soalan baharu', 'btn btn--primary btn--lg btn--block') : null,
+      !r.cap ? go(HUB, 'Kembali ke Pulau', r.misi.daily ? 'btn btn--primary btn--lg btn--block' : 'btn btn--secondary btn--block') : null,
       { label: 'Keluar bilik', cls: 'btn btn--ghost btn--block', act: 'leave', onclick: () => { this.close(); s.leaveRoom(); } },
     ].filter(Boolean) : [
       !r.cap && r.next ? go(r.next, `Tahap ${r.n + 1}: ${geometry(r.next).name} →`, 'btn btn--primary btn--lg btn--block') : null,
       !r.cap ? go(HUB, 'Kembali ke Pulau', r.next ? 'btn btn--secondary btn--block' : 'btn btn--primary btn--lg btn--block') : null,
       { label: 'Keluar bilik', cls: 'btn btn--ghost btn--block', act: 'leave', onclick: () => { this.close(); s.leaveRoom(); } },
     ].filter(Boolean);
-    const note = r.misi ? (r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : `${r.misi.need} stesen · salah semak ${r.misi.wrong} kali · masa terbaik ${mmss(r.misi.bestTime)}` + (r.misi.wrong > 1 ? ' · bintang ke-2: salah semak paling banyak sekali' : '')) : r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : r.best > r.stars ? `Rekod terbaik: ${r.best} bintang` : r.next && r.first ? `Pintu ${r.n + 1} di Pulau kini terbuka!` : null;
+    const note = r.misi && r.misi.daily ? `Masa terbaik hari ini ${mmss(r.misi.bestTime)} · ${r.misi.daily.streak} hari berturut-turut. Soalan baharu esok!`
+      : r.misi ? (r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : `${r.misi.need} stesen · salah semak ${r.misi.wrong} kali · masa terbaik ${mmss(r.misi.bestTime)}` + (r.misi.wrong > 1 ? ' · bintang ke-2: salah semak paling banyak sekali' : '')) : r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : r.best > r.stars ? `Rekod terbaik: ${r.best} bintang` : r.next && r.first ? `Pintu ${r.n + 1} di Pulau kini terbuka!` : null;
     mount(s); window.TOUCH_SHOW && window.TOUCH_SHOW(false);
     this.res = resultsCard({ stars: r.stars, time: r.time, earned: r.gems, wallet: r.wallet, pulau: { n: r.n, name: r.name, relics: r.relics, total: r.total, target: r.target, note, actions, misi: r.misi } }, {});
     this.resEl = this.res.scrim.querySelector('.dialog--res'); this.root.classList.add('is-results'); s.menuOpen = true;

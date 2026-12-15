@@ -7,7 +7,7 @@ export const GameAssets = {
     const S = KP + 'Spritesheets/';
     for (const n of ['enemies', 'tiles']) scene.load.atlasXML(n, `${S}spritesheet-${n}-double.png`, `${S}spritesheet-${n}-double.xml`);
     scene.load.atlasXML('chars', `${S}spritesheet-characters-double.png`, `${S}spritesheet-characters-double.xml`);   // all five Kenney characters (the shop sells four)
-    for (const b of ['background_clouds', 'background_fade_trees']) scene.load.image(b, `${KP}Sprites/Backgrounds/Double/${b}.png`);   // M1: pale fade_trees replaces color_trees
+    for (const b of ['background_clouds', 'background_fade_trees', 'background_fade_hills', 'background_color_trees']) scene.load.image(b, `${KP}Sprites/Backgrounds/Double/${b}.png`);   // M1: pale fade_trees replaces color_trees
     for (const p of PARTICLES) scene.load.image('p_' + p, PP + p + '.png');
     for (const s of ['jump', 'bump', 'throw', 'hurt', 'magic', 'disappear', 'coin', 'gem', 'select']) scene.load.audio('sfx_' + s, `${KP}Sounds/sfx_${s}.ogg`);
   },

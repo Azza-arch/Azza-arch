@@ -15,7 +15,7 @@ test('six levels and the island, each with the parts the page needs', () => {
     assert.ok(g && g.w > 0 && g.ground.length, id);
     assert.ok(g.spawn[1] && g.spawn[2], id + ' spawns');
     for (const k of [1, 2]) assert.equal(standY(g, g.spawn[k].x), g.spawn[k].y, `${id} spawn ${k} stands on ground`);
-    if (id === HUB) { assert.equal(g.doors.length, 7, 'six level doors and the Misi Berdua door'); continue; }
+    if (id === HUB) { assert.equal(g.doors.length, 9, 'six level doors, two Misi Berdua doors and Cabaran Harian'); continue; }
     assert.equal(g.n, LEVEL_IDS.indexOf(id) + 1);
     assert.ok(g.exit && g.name && g.learn && g.target > 0, id + ' exit, name, learn card, target time');
     assert.equal(g.relics.length, 5, id + ' has five relics (about one per act)');
@@ -194,7 +194,7 @@ test('stars: finish, every relic, inside the target time', () => {
 });
 
 test('progress: forged saves are cleaned, best stars kept, daily limit of 30 minutes', () => {
-  assert.deepEqual(clean({ done: 99, stars: { p1: 9, p7: 2, p2: 2 }, day: 'x', ms: 5 }, 'y'), { done: 0, stars: { p2: 2 }, bt: {}, plays: 0, day: 'y', ms: 0 });
+  assert.deepEqual(clean({ done: 99, stars: { p1: 9, p7: 2, p2: 2 }, day: 'x', ms: 5 }, 'y'), { done: 0, stars: { p2: 2 }, bt: {}, plays: 0, daily: { d: 0, t: 0, n: 0 }, day: 'y', ms: 0 });
   let s = clean(null, 'd');
   const r1 = finish(s, 1, 2); assert.equal(r1.state.done, 1); assert.ok(r1.first);
   const r2 = finish(r1.state, 1, 1); assert.equal(r2.state.stars.p1, 2); assert.ok(!r2.first);
@@ -206,7 +206,7 @@ test('progress: forged saves are cleaned, best stars kept, daily limit of 30 min
 
 test('level data is in tiles and every level fits in the island\'s door list', () => {
   const hub = LEVELS[HUB];
-  assert.deepEqual(hub.doors.map((d) => d.id), [...LEVEL_IDS, 'm1']);
+  assert.deepEqual(hub.doors.map((d) => d.id), [...LEVEL_IDS, 'm1', 'm2', 'hx']);
   for (const id of LEVEL_IDS) assert.ok(LEVELS[id].w * T === geometry(id).w);
 });
 
@@ -380,4 +380,18 @@ test('a key: taken by touching, one at a time, dropped when sent back, then open
   derive(game, { 1: seat(0, 0), 2: seat(0, 0) }, 400); assert.equal(game.gates[gt.id], true, 'for good');
   assert.equal(publicGame(game, 400).keys[k.id].used, true);
   assert.equal(act(game, 1, seat(k.x, k.y), { t: 'ACT', id: k.id }, 500, seats).code, 'ALREADY_DONE');
+});
+
+test('no ground column is one tile wide (both of its edges need a full tile to draw their outline)', async () => {
+  const { LEVELS } = await import('../../src/coop/pulau/levels.js');
+  for (const [id, L] of Object.entries(LEVELS)) L.ground.forEach((r, i) => {
+    const p = L.ground[i - 1], n = L.ground[i + 1];
+    const openL = !p || p[1] < r[0] || p[2] < r[2], openR = !n || n[0] > r[1] || n[2] < r[2];
+    if (openL && openR) assert.ok(r[1] - r[0] >= 2, `${id} ground ${JSON.stringify(r)} is a one-tile column`);
+  });
+});
+
+test('no floating ledge is a lone block: every ledge is at least two tiles wide', async () => {
+  const { LEVELS } = await import('../../src/coop/pulau/levels.js');
+  for (const [id, L] of Object.entries(LEVELS)) (L.ledges || []).forEach(l => assert.ok(l[2] >= 2, `${id} ledge ${JSON.stringify(l)} is one tile`));
 });

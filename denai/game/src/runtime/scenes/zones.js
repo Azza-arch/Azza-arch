@@ -119,15 +119,24 @@ export class ZonesScene extends GroveScene {
 
   // A floating platform of Kenney "horizontal" tiles (left, middle..., right) with a thin body under its walking surface.
   ledge(x, y, n, set, { body = true, d = 2 } = {}) {
-    for (let i = 0; i < n; i++) this.tile(x + i * TILE, y, 'terrain_' + set + '_horizontal_' + (n === 1 ? 'middle' : i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle'), d);
+    for (let i = 0; i < n; i++) this.tile(x + i * TILE, y, (n === 1 ? 'terrain_' + set + '_cloud' : 'terrain_' + set + '_horizontal_' + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle')), d);
     if (body) this.block(x, y + 8, n * TILE, 40);
   }
 
   // V2 (L7): the canopy beam. A stone beam over the chasm on two stone posts (one per bank); the platforms' chains hang from it.
   canopyBeam(ch, ay) {
     const n = (ch.x1 - ch.x0) / TILE + 2, x0 = ch.x0 - TILE;
-    for (let i = 0; i < n; i++) this.tile(x0 + i * TILE, ay, 'terrain_stone_horizontal_' + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle'), 2.7);
-    [[x0, ch.prev.y], [ch.x1, ch.next.y]].forEach(([x, gy]) => { for (let y = ay + TILE; y < gy; y += TILE) this.tile(x, y, 'terrain_stone_vertical_middle', 2.65); });
+    // One stone gate built as a single block (Kenney's 9-slice stone block), so no outline runs between the beam and a post:
+    // a two-row beam (its top row one tile above the beam line) whose end tiles carry only the outer edge, and posts of
+    // vertical tiles under those ends. Nothing is turned on its side; all of it sits behind the ground (depth 1).
+    const k = i => i === 0 ? 'left' : i === n - 1 ? 'right' : '';
+    for (let i = 0; i < n; i++) {
+      this.tile(x0 + i * TILE, ay - TILE, 'terrain_stone_block_top' + (k(i) ? '_' + k(i) : ''), 0.96);
+      this.tile(x0 + i * TILE, ay, 'terrain_stone_block_' + (k(i) || 'bottom'), 0.96);
+    }
+    [[x0, ch.prev.y], [ch.x1, ch.next.y]].forEach(([x, gy]) => {
+      for (let y = ay + TILE; y < gy; y += TILE) this.tile(x, y, 'terrain_stone_vertical_middle', 0.96);
+    });
   }
 
   // One landmark per zone, built from Kenney tiles only.
@@ -173,6 +182,7 @@ export class ZonesScene extends GroveScene {
     if (this.level) { populateLevel(this); return; }
     const { id, cx, gy } = this.lay, E = this.enemies, P = this.pickups;
     this.bands[0].imgs.forEach(im => im.setTexture(UI.smoothClouds(this))); this.fill.setPosition(-480, 448).setSize(W0 + 960, 2400);
+    this.bands[1].imgs.forEach(im => im.setTexture('background_fade_trees')); this.fill.setFillStyle(0xc3e3ff);   // a level of another world may have changed the far band
     // enemies: one per zone, on ground with no puzzle on it
     E.push(new GroveStalker(this, id.spring.x0 + 120, Y(1), id.spring.x0 + 40, id.spring.x0 + 190));
     E.push(new SporeCaster(this, id.z2.x0 + 140, Y(4), id.z2.x0 + 110, id.z2.x0 + 180));
@@ -260,7 +270,7 @@ export class ZonesScene extends GroveScene {
     this.hang = [new HangPlatform(this, ch.x0 + 104, top, top - 228, KSTK.a * 1000, `A · ${KSTK.a} s`), new HangPlatform(this, ch.x0 + 272, top, top - 228, KSTK.b * 1000, `B · ${KSTK.b} s`)]; P.push(...this.hang);
     this.canopyBeam(ch, top - 228);   // V2 (L7): both chains hang from one beam on two stone posts; the clock hangs between them
     this.kstkT = 1;
-    this.board3 = new ChasmClock(this, this.hang, (ch.x0 + ch.x1) / 2, top - 228 + 92, (ok, T) => {
+    this.board3 = new ChasmClock(this, this.hang, (ch.x0 + ch.x1) / 2, top - 228 - 64 - 26, (ok, T) => {
       const v = kstkCheck(T); this.lastPlan = { key: 'kstk', T, ...v };
       if (ok) { this.registry.set('toast', `${v.text} Jambatan terkunci.`); this.kstkDial.disable(); done('kstk'); return; }
       this.registry.set('toast', v.text); this.miss('kstk'); this.time.delayedCall(RM() ? 600 : 1500, () => this.switch3.rearm());

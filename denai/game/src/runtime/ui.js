@@ -34,6 +34,13 @@ export const UI = {
     }
     cx.putImageData(d, 0, 0); t.refresh(); return 'bg_clouds_smooth';
   },
+  recolorBand(s, key, dark) {   // a pale Kenney band (white + two pale blues) in another world's colour: the blue's depth maps onto `dark`, white stays white
+    const name = `${key}_${dark.toString(16)}`; if (s.textures.exists(name)) return name;
+    const src = s.textures.get(key).getSourceImage(), w = src.width, h = src.height, t = s.textures.createCanvas(name, w, h), cx = t.getContext();
+    cx.drawImage(src, 0, 0); const d = cx.getImageData(0, 0, w, h), a = d.data, to = [dark >> 16 & 255, dark >> 8 & 255, dark & 255];
+    for (let o = 0; o < a.length; o += 4) { const k = Math.max(0, Math.min(1, (255 - a[o]) / 60)); for (let i = 0; i < 3; i++) a[o + i] = Math.round(255 - (255 - to[i]) * k); }
+    cx.putImageData(d, 0, 0); t.refresh(); return name;
+  },
   skyWash(s, alpha, depth, sf = 1) {   // soft blue -> green -> orange wash laid over the Kenney backgrounds; menu and level share it so they match
     if (!s.textures.exists('menu_grad')) {
       const gc = s.textures.createCanvas('menu_grad', 2, 3000), gx = gc.getContext(), gr = gx.createLinearGradient(0, 0, 0, 3000), at = y => Math.min(1, Math.max(0, (y + 1230) / 3000));

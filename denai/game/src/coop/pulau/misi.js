@@ -63,31 +63,51 @@ export const TYPES = {
 };
 export const TYPE_IDS = Object.keys(TYPES);
 
-/** A new round: a different question type for each station (as long as there are types), fresh numbers. */
-export function makeMission(seed, stationIds) {
+/** A new round: a different question type for each station (as long as there are types), fresh numbers. With `need`
+ *  below the number of stations (map Lombong), only `need` of them, picked at random, are open this round: the others
+ *  are closed (`off`), so the team's route through the map changes from round to round. */
+export function makeMission(seed, stationIds, need = stationIds.length) {
   const r = rng(seed), types = [...TYPE_IDS];
   for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
+  need = Math.max(1, Math.min(need, stationIds.length));
+  let open = stationIds;
+  if (need < stationIds.length) {   // drawn after the types, so a map with every station open plays the same as before
+    const ids = [...stationIds];
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    open = stationIds.filter((id) => ids.slice(0, need).includes(id));
+  }
   const stations = {};
-  stationIds.forEach((id, i) => { const type = types[i % types.length], q = TYPES[type](r); stations[id] = { type, ...q, v: [startOf(q.A), startOf(q.B)], done: false }; });
-  return { seed, need: stationIds.length, stations, wrong: 0 };
+  stationIds.forEach((id) => {
+    const i = open.indexOf(id);
+    if (i < 0) { stations[id] = { off: true, done: false }; return; }
+    const type = types[i % types.length], q = TYPES[type](r); stations[id] = { type, ...q, v: [startOf(q.A), startOf(q.B)], done: false };
+  });
+  return { seed, need, stations, wrong: 0 };
 }
 const startOf = (D) => (D.min <= 0 && D.max >= 0 ? 0 : D.min);
 
 /** Turn a dial one step (+1 or −1), wrapping round at its ends. */
 export function turn(st, part, d) {
+  if (st.off) return 0;
   const D = part === 0 ? st.A : st.B, span = D.max - D.min + 1;
   st.v[part] = D.min + ((((st.v[part] - D.min + d) % span) + span) % span);
   return st.v[part];
 }
 /** Both dials checked: which are right. */
-export function check(st) { const a = st.v[0] === st.ans[0], b = st.v[1] === st.ans[1]; return { ok: a && b, a, b }; }
+export function check(st) { if (st.off) return { ok: false, a: false, b: false }; const a = st.v[0] === st.ans[0], b = st.v[1] === st.ans[1]; return { ok: a && b, a, b }; }
 export const solvedCount = (m) => Object.values(m.stations).filter((s) => s.done).length;
 
 /** What the pages see: everything but the answers. */
 export function publicMission(m) {
   const stations = {};
-  for (const [id, s] of Object.entries(m.stations)) stations[id] = { type: s.type, topic: s.topic, title: s.title, lines: s.lines, A: s.A, B: s.B, v: [...s.v], done: s.done };
+  for (const [id, s] of Object.entries(m.stations)) stations[id] = s.off ? { off: true, done: false } : { type: s.type, topic: s.topic, title: s.title, lines: s.lines, A: s.A, B: s.B, v: [...s.v], done: s.done };
   return { need: m.need, wrong: m.wrong, solved: solvedCount(m), stations };
 }
+// Cabaran Harian: one round a day, the same for every team. The day turns at midnight Malaysia time (UTC+8).
+export const dayNo = (now = Date.now()) => Math.floor((now + 8 * 3600e3) / 86400e3);
+const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+export const dayLabel = (day) => { const d = new Date(day * 86400e3); return `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`; };
+export const dailySeed = (day) => ((Math.imul(day, 2654435761) ^ 0x5bd1e995) >>> 0) || 1;
+
 /** Stars for a finished round: 1 for finishing, 1 for at most one wrong check, 1 for beating the target time. */
 export const misiStars = (target, { wrong, time }) => 1 + (wrong <= 1 ? 1 : 0) + (target && time <= target ? 1 : 0);
