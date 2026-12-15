@@ -9,28 +9,45 @@ import { RM } from '../motion.js';
 export function pokokTualang(s, x, gy) {
   const { g, piece, oneWay } = kit(s);
   const cx = x + 3 * T, tw = 1.15 * T, fy = gy - 3.75 * T;   // trunk centre and width, lookout floor
-  // the crown: the trunk splits into boughs above the lookout, each ending in a smooth dome of leaves in the teal green of Kenney's
-  // bush and background trees: three soft lobes on top, a rounded darker underside, a few light ovals, one outline round it.
-  const LEAF = [0x2cc987, 0x42dc9b, 0x2ea475], cy = fy - 2.9 * T;
-  // boughs: tapered bark limbs from the top of the trunk to under each dome
-  const gb = g(1.29), bough = (x1, y1, x2, y2, w1, w2) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
-    const pts = [{ x: x1 + nx * w1, y: y1 + ny * w1 }, { x: x2 + nx * w2, y: y2 + ny * w2 }, { x: x2 - nx * w2, y: y2 - ny * w2 }, { x: x1 - nx * w1, y: y1 - ny * w1 }];
-    gb.fillStyle(P.bark[0], 1).fillPoints(pts, true); gb.lineStyle(LW, INK, 1).strokePoints(pts, true); };
-  bough(cx - 10, cy + 70, cx - 150, cy + 4, 18, 10); bough(cx + 10, cy + 60, cx + 150, cy - 12, 18, 10);
-  const gc = g(1.34);
-  const dome = (gd, ox, oy, w, h) => {   // a smooth dome with three soft lobes on top and a rounded underside
-    const pts = []; for (let i = 0; i <= 48; i++) { const t = Math.PI * i / 48, k = Math.pow(Math.sin(t), 0.6);
-      pts.push({ x: ox - (w / 2) * Math.cos(t), y: oy - h * 0.3 - h * 0.7 * k - 7 * Math.abs(Math.sin(3 * t)) * k }); }
-    for (let i = 1; i < 24; i++) { const t = Math.PI * i / 24; pts.push({ x: ox + (w / 2) * Math.cos(t), y: oy - h * 0.3 + h * 0.3 * Math.pow(Math.sin(t), 0.8) }); }
-    gd.fillStyle(LEAF[2], 1).fillPoints(pts, true);
-    gd.fillStyle(LEAF[0], 1).fillPoints(pts.map(p => ({ x: ox + (p.x - ox) * 0.97, y: Math.min(p.y + 2, oy - h * 0.3 + (p.y - oy + h * 0.3) * 0.45) })), true);
-    gd.fillStyle(LEAF[1], 1).fillEllipse(ox - w * 0.22, oy - h * 0.78, w * 0.16, h * 0.1).fillEllipse(ox - w * 0.08, oy - h * 0.86, w * 0.08, h * 0.07).fillEllipse(ox + w * 0.2, oy - h * 0.72, w * 0.1, h * 0.07);
-    gd.lineStyle(LW, INK, 1).strokePoints(pts, true);
+  // the crown: above the lookout the trunk splits into curving boughs, each holding up a chunky rounded clump of leaves (a soft
+  // squarish blob, the biggest on top, smaller ones lower down and out on the boughs), with little leaf tips poking out of the
+  // edges. Drawn the Kenney way: flat teal green of Kenney's bush, a light band along the top, a darker band underneath, one
+  // thick outline.
+  const LEAF = [0x2cc987, 0x42dc9b, 0x22a06a], cy = fy - 2.9 * T;
+  const gb = g(1.29), bough = (x0, y0, qx, qy, x1, y1, w0, w1) => {   // a tapered bark limb along a curve
+    const L = [], R = []; for (let i = 0; i <= 16; i++) { const u = i / 16, v = 1 - u, x = v * v * x0 + 2 * u * v * qx + u * u * x1, y = v * v * y0 + 2 * u * v * qy + u * u * y1;
+      const tx = 2 * v * (qx - x0) + 2 * u * (x1 - qx), ty = 2 * v * (qy - y0) + 2 * u * (y1 - qy), l = Math.hypot(tx, ty) || 1, w = w0 + (w1 - w0) * u;
+      L.push({ x: x - ty / l * w, y: y + tx / l * w }); R.push({ x: x + ty / l * w, y: y - tx / l * w }); }
+    const pts = [...L, ...R.reverse()]; gb.fillStyle(P.bark[0], 1).fillPoints(pts, true); gb.lineStyle(LW, INK, 1).strokePoints(pts, true); };
+  const by = fy - 1.5 * T;   // the boughs leave the trunk under the lookout roof
+  bough(cx + 4, by, cx + 70, cy + 20, cx - 6, cy - 70, 24, 14);            // the leader, bending right then back
+  bough(cx - 6, by - 4, cx - 70, cy + 70, cx - 150, cy + 20, 18, 10);       // left
+  bough(cx + 8, by - 8, cx + 110, cy + 70, cx + 160, cy + 10, 18, 10);      // right
+  bough(cx - 90, cy + 58, cx - 170, cy + 70, cx - 232, cy + 66, 9, 6);       // a thin limb out left to a small clump
+  bough(cx + 120, cy + 50, cx + 190, cy + 76, cx + 222, cy + 70, 8, 6);      // and one out right
+  const squircle = (ox, oy, a, b, seed, k = 1) => { const pts = []; for (let i = 0; i < 40; i++) { const t = Math.PI * 2 * i / 40, c = Math.cos(t), sn = Math.sin(t), w = 1 + 0.05 * Math.sin(4 * t + seed) + 0.025 * Math.sin(7 * t + seed * 2);
+    pts.push({ x: ox + a * k * w * Math.sign(c) * Math.pow(Math.abs(c), 0.8), y: oy + b * k * w * Math.sign(sn) * Math.pow(Math.abs(sn), 0.8) }); } return pts; };
+  const clump = (gc, ox, oy, a, b, seed, tips) => {
+    const edge = squircle(ox, oy, a, b, seed);
+    gc.fillStyle(LEAF[2], 1).fillPoints(edge, true);
+    gc.fillStyle(LEAF[1], 1).fillPoints(squircle(ox, oy - b * 0.1, a - 6, b * 0.86, seed), true);
+    gc.fillStyle(LEAF[0], 1).fillPoints(squircle(ox, oy - b * 0.02, a - 8, b * 0.78, seed), true);
+    gc.lineStyle(LW, INK, 1).strokePoints(edge, true);
+    tips.forEach(t => {   // a small leaf lying across the edge at angle t, tilted, half out of the clump
+      const c = Math.cos(t), sn = Math.sin(t), ex = ox + a * 0.97 * Math.sign(c) * Math.pow(Math.abs(c), 0.8), ey = oy + b * 0.97 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.8);
+      const r = t + 0.9, ux = Math.cos(r), uy = Math.sin(r), leaf = [];
+      for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1; leaf.push({ x: ex + ux * u * 14 - uy * (1 - u * u) * 7, y: ey + uy * u * 14 + ux * (1 - u * u) * 7 }); }
+      for (let i = 7; i > 0; i--) { const u = i / 8 * 2 - 1; leaf.push({ x: ex + ux * u * 14 + uy * (1 - u * u) * 7, y: ey + uy * u * 14 - ux * (1 - u * u) * 7 }); }
+      gc.fillStyle(LEAF[1], 1).fillPoints(leaf, true); gc.lineStyle(3, INK, 1).strokePoints(leaf, true); gc.lineStyle(2, LEAF[2], 1).lineBetween(ex - ux * 9, ey - uy * 9, ex + ux * 9, ey + uy * 9); });
   };
-  dome(gc, cx - 150, cy + 30, 200, 100); dome(gc, cx + 152, cy + 14, 210, 104); dome(g(1.345), cx, cy - 22, 250, 124);
+  clump(g(1.34), cx + 6, cy - 52, 122, 74, 1, [-2.3, -0.6, 3.4]);
+  clump(g(1.341), cx - 142, cy + 14, 86, 60, 2, [3.0, -1.9]);
+  clump(g(1.342), cx + 154, cy + 2, 82, 58, 3, [-0.3, -1.2]);
+  clump(g(1.343), cx - 236, cy + 58, 42, 32, 4, [3.3]);
+  clump(g(1.344), cx + 228, cy + 62, 36, 28, 5, [0.2]);
   // trunk and buttress roots as one outline, so the roots grow out of the trunk with no seam: each side runs from the root tip
   // up a hollow curve to the trunk, then straight up (a little narrower at the top) into the crown
-  const gt = g(1.3), hw = tw / 2, top = cy - 70, side = d => {
+  const gt = g(1.3), hw = tw / 2, top = fy - 1.6 * T, side = d => {
     const pts = [], tipX = cx + d * (hw + 1.2 * T), jx = cx + d * hw, jy = gy - 1.5 * T;
     for (let i = 0; i <= 10; i++) { const u = i / 10, v = 1 - u; pts.push({ x: v * v * tipX + 2 * u * v * jx + u * u * jx, y: v * v * gy + 2 * u * v * (gy - 6) + u * u * jy }); }
     pts.push({ x: cx + d * (hw - 6), y: top }); return pts; };
@@ -69,7 +86,7 @@ export function pokokTualang(s, x, gy) {
   gr.fillStyle(P.straw[2], 1).fillPoints([...fringe, { x: L + W + 30, y: rt + 18 }, { x: L - 30, y: rt + 18 }], true);
   gr.lineStyle(4, INK, 1).strokePoints(fringe, false);
   // vines hanging from the crown, swaying a little
-  [[cx - 190, cy + 22, 70], [cx + 200, cy + 6, 90]].forEach(([vx, vy, len]) => {
+  [[cx - 170, cy + 66, 70], [cx + 178, cy + 52, 90]].forEach(([vx, vy, len]) => {
     const gv = g(1.33); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1, leaf = [{ x: 0, y: k }, { x: d * 8, y: k - 9 }, { x: d * 19, y: k - 6 }, { x: d * 11, y: k + 3 }];
       gv.fillStyle(0x1f7a3f, 1).fillPoints(leaf, true); gv.lineStyle(3, INK, 1).strokePoints(leaf, true); }
     gv.setPosition(vx, vy); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
