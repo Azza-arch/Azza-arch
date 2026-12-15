@@ -21,7 +21,7 @@ export const C2S = ['JOIN', 'MOVE', 'PING', 'HB', 'LEAVE', 'TRANSITION', 'STATIO
   'ARRIVE', 'EMOTE', 'PING_AT', 'ACT', 'PUSH', 'HIT', 'SHOT', 'STONE'];   // Dec 2026 (Ekspedisi Berdua; HIT/SHOT: the foes and the boss)
 export const S2C = ['WELCOME', 'PLAYER_JOINED', 'PLAYER_LEFT', 'ROOM_STATE', 'PLAYER_MOVED', 'ERROR', 'PONG', 'GO', 'LEVEL_START',
   'STATION_RESULT', 'COIN_TAKEN', 'CHECKPOINT', 'PLAYER_RESPAWNED', 'LEVEL_COMPLETE', 'SECRET_FOUND', 'CRATE_SENT', 'MACHINE_RESULT',
-  'ARRIVED', 'WORLD', 'LAUNCH', 'SEESAW', 'ACTED', 'CRATE', 'EMOTE', 'PING', 'VOTE', 'FOE', 'BOSS', 'SHOT', 'CRUMBLE', 'STONE', 'KEY'];
+  'ARRIVED', 'WORLD', 'LAUNCH', 'SEESAW', 'ACTED', 'CRATE', 'EMOTE', 'PING', 'VOTE', 'FOE', 'BOSS', 'SHOT', 'CRUMBLE', 'STONE', 'KEY', 'DIAL'];   // DIAL: Misi Berdua
 
 const SCHEMA = {   // allowed keys and their checks; anything else in a message is rejected
   JOIN: { token: (v) => v === undefined || (typeof v === 'string' && TOKEN_RE.test(v)),

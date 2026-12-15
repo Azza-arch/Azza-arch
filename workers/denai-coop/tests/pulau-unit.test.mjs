@@ -14,7 +14,8 @@ test('the island and six levels are room levels with the shared rules', () => {
     assert.ok(L && L.pulau && L.vote && L.mode === 'platformer', id);
     for (const k of ['createGame', 'mapFor', 'respawnPoint', 'isComplete', 'publicGame', 'anySolved', 'act', 'onMove']) assert.equal(typeof L.rules[k], 'function', `${id} ${k}`);
   }
-  assert.deepEqual(LEVELS[HUB].doors.map((d) => d.target), LEVEL_IDS);
+  assert.deepEqual(LEVELS[HUB].doors.map((d) => d.target), [...LEVEL_IDS, 'm1']);
+  assert.ok(LEVELS.m1 && LEVELS.m1.again && LEVELS.m1.next === null, 'the mission can be played again');
   assert.equal(LEVELS.p6.next, null); assert.equal(LEVELS.p1.next, 'p2');
 });
 

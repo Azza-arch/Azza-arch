@@ -98,7 +98,8 @@ export class Room extends DurableObject {
         seatDetail: [1, 2].map((s) => this.seats[s] && { seat: s, level: this.seats[s].level, arrived: this.seats[s].arrived, connected: this.seats[s].connected,
           epoch: this.seats[s].epoch || 0, transitionLeftMs: this.seats[s].transitionUntil ? this.seats[s].transitionUntil - now : null,
           droppedForMs: this.seats[s].droppedAt ? now - this.seats[s].droppedAt : null }),
-        game: this.publicGameState(), history: this.history, config: { graceMs: this.grace, ttlMs: this.ttl, heartbeatTimeoutMs: this.hbTimeout, transitionGraceMs: this.transitionGrace },
+        game: this.publicGameState(), history: this.history,
+        misiAnswers: this.game?.misi ? Object.fromEntries(Object.entries(this.game.misi.stations).map(([k, s]) => [k, s.ans])) : null,   // local tests only config: { graceMs: this.grace, ttlMs: this.ttl, heartbeatTimeoutMs: this.hbTimeout, transitionGraceMs: this.transitionGrace },
         stats: this.stats, alarm: await this.ctx.storage.getAlarm() });
     }
     const pair = new WebSocketPair(), now = Date.now();
@@ -156,9 +157,9 @@ export class Room extends DurableObject {
     if (!r.ok) return this.reject(ws, r.code, r.msg);
     if (!r.event) return;                         // accepted, nothing changed (one player pushing the crate alone)
     this.rev++;
-    if (r.event.t === 'CRATE' || (r.event.t === 'STONE' && !r.event.sunk)) {   // frequent: saved with positions
+    if (r.event.t === 'CRATE' || r.event.t === 'DIAL' || (r.event.t === 'STONE' && !r.event.sunk)) {   // frequent: saved with positions
       this.broadcast(r.event);
-      if (r.event.t === 'STONE') this.broadcast({ t: 'WORLD', game: R.publicGame(this.game), rev: this.rev });   // a stone may press a plate
+      if (r.event.t === 'STONE' || r.event.t === 'DIAL') this.broadcast({ t: 'WORLD', game: R.publicGame(this.game), rev: this.rev });   // a stone may press a plate
       this.dirtyGame = true; this.dirtyPos = true; this.schedulePosFlush(); return;
     }
     await this.persist();
@@ -317,15 +318,15 @@ export class Room extends DurableObject {
       return this.reject(ws, 'TRANSITION_NOT_ALLOWED', 'both players must be in the current level first');
     }
     if (!s.arrived) return this.reject(ws, 'NOT_IN_LEVEL', 'not in the current level');
-    if (m.level === ph.level) return this.reject(ws, 'ALREADY_IN_LEVEL', `already in ${m.level}`);
-    const cur = LEVELS[ph.level];
+    const cur = LEVELS[ph.level], again = !!(cur.again && this.game?.completed && m.level === ph.level);   // Misi Berdua: play the mission again
+    if (m.level === ph.level && !again) return this.reject(ws, 'ALREADY_IN_LEVEL', `already in ${m.level}`);
     if (cur.doors) {   // M3A hub: a level is entered only through its unlocked door, with BOTH players at it
       const door = cur.doors.find((d) => d.target === m.level);
       if (!door || (cur.doorLocked ? cur.doorLocked(door, doneCount(this.seats, this.history)) : door.locked)) return this.reject(ws, 'DOOR_LOCKED', 'that level is not available');
       const at = (k) => { const q = this.seats[k]; return q && q.connected && q.arrived && Math.abs(q.x - door.x) <= cur.doorReach + 12 && Math.abs(q.y - door.feet) <= 12; };
       if (!at(1) || !at(2)) return this.reject(ws, 'DOOR_NEEDS_BOTH', 'both players must stand at the door');
     } else if (cur.vote) {   // Ekspedisi Berdua: back to the island any time, the next level once finished; both players choose
-      const okTarget = m.level === 'pulau' || (this.game?.completed && m.level === cur.next);
+      const okTarget = m.level === 'pulau' || again || (this.game?.completed && m.level === cur.next);
       if (!okTarget) return this.reject(ws, this.game?.completed ? 'TRANSITION_NOT_ALLOWED' : 'LEVEL_NOT_COMPLETE', 'not a way out of this level');
       this.votes[seat] = m.level;
       if (this.votes[seat === 1 ? 2 : 1] !== m.level) { this.broadcast({ t: 'VOTE', seat, level: m.level }); return; }

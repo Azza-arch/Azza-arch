@@ -17,7 +17,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const btn = (text, onclick, cls = 'btn btn--primary btn--block', act = null) => el('button', { class: cls, type: 'button', 'data-act': act, onclick: (e) => { e.stopPropagation(); onclick(); } }, text);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const ACT_NAME = { five: 'High five ✋', door: 'Masuk pintu', lever: 'Tarik tuas', anchor: 'Turunkan', post: 'Tanglung', winch: 'Tarik tali' };
+const ACT_NAME = { five: 'High five ✋', door: 'Masuk pintu', lever: 'Tarik tuas', anchor: 'Turunkan', post: 'Tanglung', winch: 'Tarik tali', dial: 'Pusing roda (kanan +1 · kiri −1)' };
 
 export class Hud {
   constructor(s) {
@@ -25,12 +25,12 @@ export class Hud {
     const geo = s.geo, hub = s.isHub;
     document.getElementById('pulau-hud')?.remove();
     this.root = el('div', { id: 'pulau-hud', class: 'pulau' + (window.IS_TOUCH ? ' is-touch' : ''), 'data-level': s.levelId });
-    this.relicEl = el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
+    this.relicEl = geo.misi ? el('b', { class: 'pulau-relic', 'aria-label': 'Stesen' }, `✔ 0/${geo.stations.length}`) : el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
     this.timeEl = el('b', { class: 'pulau-time', 'aria-label': 'Masa' }, '0:00');
     this.talk = el('div', { class: 'pulau-talk', hidden: '' }, EMOTES.map((e, i) => btn(`${i + 1} · ${e.text}`, () => { this.talk.hidden = true; s.emote(i); }, 'pulau-say', 'say' + i)));
     this.top = el('div', { class: 'pulau-top' },
       btn('☰', () => this.menu(), 'pulau-icon', 'pause'),
-      el('div', { class: 'pulau-title' }, el('span', { class: 'pulau-n', text: hub ? 'Pulau Kembar' : `Tahap ${geo.n}` }), el('span', { class: 'pulau-name', text: hub ? 'Pilih pintu bersama' : geo.name })),
+      el('div', { class: 'pulau-title' }, el('span', { class: 'pulau-n', text: hub ? 'Pulau Kembar' : geo.misi ? 'Misi' : `Tahap ${geo.n}` }), el('span', { class: 'pulau-name', text: hub ? 'Pilih pintu bersama' : geo.name })),
       hub ? el('b', { class: 'pulau-time', text: `${Prog.minutesLeft(Prog.load())} min lagi` }) : el('div', { class: 'pulau-stats' }, this.relicEl, this.timeEl),
       btn('💬', () => { this.talk.hidden = !this.talk.hidden; }, 'pulau-icon', 'talk'));
     this.bannerEl = el('div', { class: 'pulau-banner', role: 'status', hidden: '' });
@@ -52,7 +52,8 @@ export class Hud {
     this.toastEl.replaceChildren(...[el('span', { text: t }), action ? btn(action.text, () => { this.toastEl.hidden = true; action.fn(); }, 'btn btn--primary pulau-toast-btn', 'toast-act') : null].filter(Boolean));
     this.toastEl.hidden = false; this.toastT = setTimeout(() => { this.toastEl.hidden = true; }, action ? 6000 : 2600);
   }
-  relics(n, total) { this.relicEl.textContent = `★ ${n}/${total}`; this.relicEl.classList.toggle('is-full', n >= total && total > 0); }
+  misi(solved, need, wrong) { const t = `✔ ${solved}/${need}` + (wrong ? ` · ✗ ${wrong}` : ''); if (this.relicEl.textContent !== t) this.relicEl.textContent = t; this.relicEl.classList.toggle('is-full', solved >= need); }
+  relics(n, total) { if (this.s.geo.misi) return; this.relicEl.textContent = `★ ${n}/${total}`; this.relicEl.classList.toggle('is-full', n >= total && total > 0); }
   hint(n) {
     const on = !!n && !this.modal; this.hintEl.hidden = !on; if (!on) return;
     const t = (window.IS_TOUCH ? 'AKSI' : 'E') + ' · ' + (ACT_NAME[n.kind] || 'Guna');
@@ -95,8 +96,8 @@ export class Hud {
   learn(geo) {
     if (!geo.learn || this.s.done) return;
     this.open(el('section', { class: 'pulau-card', 'aria-label': 'Kerjasama baharu' },
-      el('p', { class: 'pulau-kicker', text: `Tahap ${geo.n} · ${geo.name}` }),
-      el('h2', { text: 'Kerjasama baharu' }),
+      el('p', { class: 'pulau-kicker', text: geo.misi ? `Misi · ${geo.stations.length} stesen` : `Tahap ${geo.n} · ${geo.name}` }),
+      el('h2', { text: geo.misi ? geo.name : 'Kerjasama baharu' }),
       el('p', { class: 'pulau-learn', text: geo.learn }),
       geo.line ? el('p', { class: 'pulau-line', text: geo.line }) : null,
       el('p', { class: 'pulau-fine', text: 'Gerak · lompat · AKSI (E) · TEMBAK (J). Bercakap: 💬 atau kekunci 1–5. Tanda tempat: klik (atau tekan lama) pada skrin.' }),
@@ -114,7 +115,7 @@ export class Hud {
       btn('Keluar bilik', () => { this.close(); s.leaveRoom(); }, 'btn btn--ghost btn--block', 'leave')), 'menu');
   }
   vote(level) {
-    const name = level === HUB ? 'Pulau' : `Tahap ${geometry(level).n}: ${geometry(level).name}`;
+    const name = level === HUB ? 'Pulau' : level === this.s.levelId && this.s.geo.misi ? 'main lagi (soalan baharu)' : geometry(level).misi ? geometry(level).name : `Tahap ${geometry(level).n}: ${geometry(level).name}`;
     const box = this.resEl || this.modal, mark = box && box.querySelector(`[data-go="${level}"]`);
     if (mark) { mark.classList.add('is-voted'); mark.textContent = `${mark.dataset.label} (rakan pilih ini)`; return; }
     this.toast(`Rakan mahu ke ${name}.`, { text: 'Ikut', fn: () => this.s.vote(level) });
@@ -155,14 +156,18 @@ export class Hud {
   results(r) {
     const s = this.s; this.close(); this.talk.hidden = true; this.hintEl.hidden = true;
     const go = (level, label, cls) => ({ label, cls, go: level, act: 'go', onclick: (b) => { s.vote(level); b.classList.add('is-mine'); b.textContent = `${label} · menunggu rakan…`; } });
-    const actions = [
+    const actions = r.misi ? [
+      !r.cap ? go(r.misi.id, 'Main lagi: soalan baharu', 'btn btn--primary btn--lg btn--block') : null,
+      !r.cap ? go(HUB, 'Kembali ke Pulau', 'btn btn--secondary btn--block') : null,
+      { label: 'Keluar bilik', cls: 'btn btn--ghost btn--block', act: 'leave', onclick: () => { this.close(); s.leaveRoom(); } },
+    ].filter(Boolean) : [
       !r.cap && r.next ? go(r.next, `Tahap ${r.n + 1}: ${geometry(r.next).name} →`, 'btn btn--primary btn--lg btn--block') : null,
       !r.cap ? go(HUB, 'Kembali ke Pulau', r.next ? 'btn btn--secondary btn--block' : 'btn btn--primary btn--lg btn--block') : null,
       { label: 'Keluar bilik', cls: 'btn btn--ghost btn--block', act: 'leave', onclick: () => { this.close(); s.leaveRoom(); } },
     ].filter(Boolean);
-    const note = r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : r.best > r.stars ? `Rekod terbaik: ${r.best} bintang` : r.next && r.first ? `Pintu ${r.n + 1} di Pulau kini terbuka!` : null;
+    const note = r.misi ? (r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : `${r.misi.need} stesen · salah semak ${r.misi.wrong} kali · masa terbaik ${mmss(r.misi.bestTime)}` + (r.misi.wrong > 1 ? ' · bintang ke-2: salah semak paling banyak sekali' : '')) : r.cap ? 'Masa main berdua hari ini sudah habis. Rehat dulu, jumpa esok!' : r.best > r.stars ? `Rekod terbaik: ${r.best} bintang` : r.next && r.first ? `Pintu ${r.n + 1} di Pulau kini terbuka!` : null;
     mount(s); window.TOUCH_SHOW && window.TOUCH_SHOW(false);
-    this.res = resultsCard({ stars: r.stars, time: r.time, earned: r.gems, wallet: r.wallet, pulau: { n: r.n, name: r.name, relics: r.relics, total: r.total, target: r.target, note, actions } }, {});
+    this.res = resultsCard({ stars: r.stars, time: r.time, earned: r.gems, wallet: r.wallet, pulau: { n: r.n, name: r.name, relics: r.relics, total: r.total, target: r.target, note, actions, misi: r.misi } }, {});
     this.resEl = this.res.scrim.querySelector('.dialog--res'); this.root.classList.add('is-results'); s.menuOpen = true;
     for (const [seat, lv] of Object.entries(s.votes)) if (+seat !== net.seat) this.vote(lv);
   }

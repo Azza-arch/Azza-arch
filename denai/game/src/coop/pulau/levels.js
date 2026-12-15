@@ -41,14 +41,31 @@
 
 export const HUB = 'pulau';
 export const LEVEL_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+// Misi Berdua (Dec 2026): replayable mission maps. Each round asks new questions at the same stations (pulau/misi.js).
+export const MISI_IDS = ['m1'];
 
 export const LEVELS = {
   // The island: one door per level. A door opens when the team has finished the level before it.
-  pulau: { id: 'pulau', n: 0, name: 'Pulau Kembar', set: 'sand', w: 36,
-    ground: [[0, 36, 0]], start: [[3, 0], [4, 0]],
-    doors: LEVEL_IDS.map((id, i) => ({ id, n: i + 1, x: 8 + i * 4, h: 0 })),
+  // The island: one door per level (a door opens when the team has finished the level before it), and past the monument
+  // the Misi Berdua door (n: 0, always open).
+  pulau: { id: 'pulau', n: 0, name: 'Pulau Kembar', set: 'sand', w: 40,
+    ground: [[0, 40, 0]], start: [[3, 0], [4, 0]],
+    doors: [...LEVEL_IDS.map((id, i) => ({ id, n: i + 1, x: 8 + i * 4, h: 0 })), { id: 'm1', n: 0, x: 37, h: 0 }],
     signs: [{ x: 1, h: 0, text: 'Pulau\nKembar' }],
-    zones: [{ x0: 0, x1: 36, spawn: [3, 0] }] },
+    zones: [{ x0: 0, x1: 40, spawn: [3, 0] }] },
+
+  // Misi Berdua 1: four stations along the island, a rope ladder the first one up drops for the other, and the misi gate
+  // before the flag. Each station: the board at x, dials A/B at x−3 and x+3, the Semak levers at x−6 and x+6.
+  m1: { id: 'm1', n: 0, misi: true, name: 'Misi Berdua', learn: 'Jawab soalan berdua', set: 'sand', w: 112, target: 300,
+    line: 'Setiap stesen ada soalan A dan B. Pusing roda (AKSI: hadap kanan +1, hadap kiri −1), kemudian tarik dua tuas Semak serentak. Setiap kali main, soalan baharu!',
+    outro: 'Semua stesen selesai. Misi berjaya!',
+    ground: [[0, 12, 0], [12, 33, 1], [35, 56, 2], [56, 78, 5], [78, 100, 1], [100, 112, 1]],
+    stations: [{ id: 's1', x: 22, h: 1 }, { id: 's2', x: 45, h: 2 }, { id: 's3', x: 67, h: 5 }, { id: 's4', x: 89, h: 1 }],
+    anchors: [{ id: 'r1', x: 57, h: 5, ladder: { x: 56, top: 5, bottom: 2 } }],
+    gates: [{ id: 'gx', x: 101, h: 1, rows: 4, misi: true }],
+    exit: { x: 107, h: 1, flag: true }, start: [[3, 0], [4, 0]],
+    signs: [{ x: 6, h: 0, text: 'Misi\nBerdua' }, { x: 54, h: 2, text: 'Naik\nbahu' }, { x: 104, h: 1, text: 'Pacak\nbendera' }],
+    zones: [{ x0: 0, x1: 34, spawn: [3, 0] }, { x0: 34, x1: 56, spawn: [37, 2] }, { x0: 56, x1: 78, hMin: 5, spawn: [59, 5] }, { x0: 56, x1: 78, spawn: [52, 2] }, { x0: 78, x1: 112, spawn: [80, 1] }] },
 
   // Every level has four acts (COOP-PLAN.md §11, kishōtenketsu): learn the idea safely, develop it, a twist with
   // something new, then a final test that puts it all together. Each act is its own respawn area (a checkpoint).
