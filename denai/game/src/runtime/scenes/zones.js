@@ -119,7 +119,7 @@ export class ZonesScene extends GroveScene {
 
   // A floating platform of Kenney "horizontal" tiles (left, middle..., right) with a thin body under its walking surface.
   ledge(x, y, n, set, { body = true, d = 2 } = {}) {
-    for (let i = 0; i < n; i++) this.tile(x + i * TILE, y, 'terrain_' + set + '_horizontal_' + (n === 1 ? 'middle' : i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle'), d);
+    for (let i = 0; i < n; i++) this.tile(x + i * TILE, y, (n === 1 ? 'terrain_' + set + '_cloud' : 'terrain_' + set + '_horizontal_' + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle')), d);
     if (body) this.block(x, y + 8, n * TILE, 40);
   }
 

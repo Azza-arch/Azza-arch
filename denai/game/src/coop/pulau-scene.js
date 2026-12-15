@@ -137,7 +137,7 @@ export class PulauScene extends Phaser.Scene {
     });
     this.time.addEvent({ delay: 420, loop: true, callback: () => { this.waterT = !this.waterT; this.waters.forEach(w => w.setFrame(this.waterT ? 'water_top_low' : 'water_top')); } });
     g.ledges.forEach(l => {
-      for (let i = 0; i < l.n; i++) this.tile(l.x + i * T, l.y - 8, 'terrain_' + set + '_horizontal_' + (l.n === 1 ? 'middle' : i === 0 ? 'left' : i === l.n - 1 ? 'right' : 'middle'), 2);
+      for (let i = 0; i < l.n; i++) this.tile(l.x + i * T, l.y - 8, (l.n === 1 ? 'terrain_' + set + '_cloud' : 'terrain_' + set + '_horizontal_' + (i === 0 ? 'left' : i === l.n - 1 ? 'right' : 'middle')), 2);
       block(l.x, l.y, l.w, 40);
     });
     // gates and the plates that open them share a colour
