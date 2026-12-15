@@ -14,13 +14,10 @@ export const WORLD = { index: 2, name: 'Kanopi', set: 'grass', skill: 'NUM.HCF.L
 // Things, as Dunia 1 and 2, and:
 //  stones: on a 'river' gap as wide as the row (one tile per stone); rule { kind: 'cm' | 'cf', a, b }; nums left to right; banks as high
 //  ladder: at dx on a ground part, up to a 3-tile ledge at height h (tiles) just right of it
-//  tualang: the giant tualang tree, Dunia 3's landmark (runtime/scenes/tualang.js); 6 tiles wide from dx, two fungus steps up to
-//    its lookout 3.75 tiles up
 export const LEVELS = [
   { n: 1, name: 'Naik ke kanopi', hint: 'Panjat tangga ke pelantar tinggi.',
-    row: [['s', 1, 16, 'start'], ['dry', 2, 'd1'], ['s', 2, 8, 'mid'], ['s', 2, 6, 'q'], ['dry', 2, 'd2'], ['s', 2, 6, 'end']],
-    things: [{ k: 'ladder', at: 'start', dx: 192, h: 4 }, { k: 'gem', at: 'start', dx: 320, dy: 252 },
-      { k: 'tualang', at: 'start', dx: 512 }, { k: 'gem', at: 'start', dx: 704, dy: 290 }, { k: 'arc', at: 'd1' },
+    row: [['s', 1, 8, 'start'], ['dry', 2, 'd1'], ['s', 2, 8, 'mid'], ['s', 2, 6, 'q'], ['dry', 2, 'd2'], ['s', 2, 6, 'end']],
+    things: [{ k: 'ladder', at: 'start', dx: 192, h: 4 }, { k: 'gem', at: 'start', dx: 320, dy: 252 }, { k: 'arc', at: 'd1' },
       { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd2' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 2, name: 'Batu gandaan', hint: 'Pijak gandaan sepunya 2 dan 3 sahaja.',
     row: [['s', 1, 6, 'start'], ['s', 1, 4, 'bank'], ['river', 4, 'rv'], ['s', 1, 5, 'f'], ['dry', 2, 'd1'], ['s', 1, 6, 'end']],
