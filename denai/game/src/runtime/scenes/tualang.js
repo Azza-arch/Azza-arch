@@ -9,26 +9,25 @@ import { RM } from '../motion.js';
 export function pokokTualang(s, x, gy) {
   const { g, piece, oneWay } = kit(s);
   const cx = x + 3 * T, tw = 1.15 * T, fy = gy - 3.75 * T;   // trunk centre and width, lookout floor
-  // the crown: the trunk splits into boughs above the lookout, each ending in a clump of leaves drawn like Kenney's bush (its
-  // teal green, a row of round bumps over a rounded body, a few light ovals on the top bumps, a darker underside). Each clump is
-  // painted twice, a little larger in ink first and then in green, so its outline goes round the whole clump once.
+  // the crown: the trunk splits into boughs above the lookout, each ending in a smooth dome of leaves in the teal green of Kenney's
+  // bush and background trees: three soft lobes on top, a rounded darker underside, a few light ovals, one outline round it.
   const LEAF = [0x2cc987, 0x42dc9b, 0x2ea475], cy = fy - 2.9 * T;
-  const clump = (gc, ox, oy, w, h, seed) => {   // oy: the bottom of the clump
-    const n = Math.max(4, Math.round(w / 38)), r = w / n * 0.72, shapes = [[ox, oy - h * 0.42, w / 2, h * 0.42]], bumps = [];
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, k = Math.sin(Math.PI * t); bumps.push([ox - w / 2 + t * w, oy - h * (0.45 + 0.4 * k) + r * 0.6, r * (0.85 + 0.3 * k + ((i * 7 + seed) % 3) * 0.05)]); }
-    for (let i = 0; i < n - 1; i++) bumps.push([ox - w / 2 + (i + 1) / n * w, oy - r * 0.9, r * 0.8]);   // the round underside
-    const paint = (col, grow, dy) => { gc.fillStyle(col, 1); shapes.forEach(([x, y, rx, ry]) => gc.fillEllipse(x, y + dy, 2 * (rx + grow), 2 * (ry + grow))); bumps.forEach(([x, y, rr]) => gc.fillCircle(x, y + dy, rr + grow)); };
-    paint(INK, LW / 2, 0); paint(LEAF[2], 0, 0);
-    gc.fillStyle(LEAF[0], 1); shapes.forEach(([x, y, rx, ry]) => gc.fillEllipse(x, y - 5, 2 * rx - 6, 2 * ry - 10)); bumps.slice(0, n).forEach(([x, y, rr]) => gc.fillCircle(x, y - 3, rr - 4));
-    gc.fillStyle(LEAF[1], 1); bumps.slice(0, n).forEach(([x, y, rr], i) => { if (i % 2 === seed % 2) gc.fillEllipse(x - rr * 0.3, y - rr * 0.45, rr * 0.55, rr * 0.3); });
-  };
-  // boughs: tapered bark limbs from the top of the trunk to under each clump
+  // boughs: tapered bark limbs from the top of the trunk to under each dome
   const gb = g(1.29), bough = (x1, y1, x2, y2, w1, w2) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
     const pts = [{ x: x1 + nx * w1, y: y1 + ny * w1 }, { x: x2 + nx * w2, y: y2 + ny * w2 }, { x: x2 - nx * w2, y: y2 - ny * w2 }, { x: x1 - nx * w1, y: y1 - ny * w1 }];
     gb.fillStyle(P.bark[0], 1).fillPoints(pts, true); gb.lineStyle(LW, INK, 1).strokePoints(pts, true); };
   bough(cx - 10, cy + 70, cx - 150, cy + 4, 18, 10); bough(cx + 10, cy + 60, cx + 150, cy - 12, 18, 10);
   const gc = g(1.34);
-  clump(gc, cx - 150, cy + 30, 190, 96, 1); clump(gc, cx + 152, cy + 14, 200, 100, 2); clump(gc, cx, cy - 22, 230, 120, 3);
+  const dome = (gd, ox, oy, w, h) => {   // a smooth dome with three soft lobes on top and a rounded underside
+    const pts = []; for (let i = 0; i <= 48; i++) { const t = Math.PI * i / 48, k = Math.pow(Math.sin(t), 0.6);
+      pts.push({ x: ox - (w / 2) * Math.cos(t), y: oy - h * 0.3 - h * 0.7 * k - 7 * Math.abs(Math.sin(3 * t)) * k }); }
+    for (let i = 1; i < 24; i++) { const t = Math.PI * i / 24; pts.push({ x: ox + (w / 2) * Math.cos(t), y: oy - h * 0.3 + h * 0.3 * Math.pow(Math.sin(t), 0.8) }); }
+    gd.fillStyle(LEAF[2], 1).fillPoints(pts, true);
+    gd.fillStyle(LEAF[0], 1).fillPoints(pts.map(p => ({ x: ox + (p.x - ox) * 0.97, y: Math.min(p.y + 2, oy - h * 0.3 + (p.y - oy + h * 0.3) * 0.45) })), true);
+    gd.fillStyle(LEAF[1], 1).fillEllipse(ox - w * 0.22, oy - h * 0.78, w * 0.16, h * 0.1).fillEllipse(ox - w * 0.08, oy - h * 0.86, w * 0.08, h * 0.07).fillEllipse(ox + w * 0.2, oy - h * 0.72, w * 0.1, h * 0.07);
+    gd.lineStyle(LW, INK, 1).strokePoints(pts, true);
+  };
+  dome(gc, cx - 150, cy + 30, 200, 100); dome(gc, cx + 152, cy + 14, 210, 104); dome(g(1.345), cx, cy - 22, 250, 124);
   // trunk and buttress roots as one outline, so the roots grow out of the trunk with no seam: each side runs from the root tip
   // up a hollow curve to the trunk, then straight up (a little narrower at the top) into the crown
   const gt = g(1.3), hw = tw / 2, top = cy - 70, side = d => {
