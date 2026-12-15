@@ -18,6 +18,8 @@ export const WORLD = { index: 0, name: 'Pinggir Hutan', set: 'grass', skill: 'NU
 //  rope: the rope cliff at a high part (h, p in tenths of a metre; the cliff is h / p tiles; the part before needs 7 tiles)
 //  rumah: the kampung house, Dunia 1's landmark (runtime/scenes/rumah.js); 8.6 tiles wide from dx, its floor a platform to climb
 //  frac: the fraction bridge on a river (built = [a, b] reaches out from the near bank; planks of 1/d; its bank needs 7 tiles)
+// Level 8 ends in the world boss's arena (runtime/scenes/boss.js): 'bos' on the last ground (17 tiles), its exit locked until
+// the boss is beaten.
 export const LEVELS = [
   { n: 1, name: 'Langkah pertama', hint: 'Lompat lubang, buka pintu soalan.',
     row: [['s', 1, 15, 'start'], ['dry', 2, 'd1'], ['s', 1, 8, 'q'], ['s', 2, 4, 'up'], ['s', 2, 6, 'end']],
@@ -49,10 +51,10 @@ export const LEVELS = [
       { k: 'arc', at: 'd1' }, { k: 'cp', at: 'cpp', dx: 64 }, { k: 'caster', at: 'c', dx: 300 }, { k: 'arc', at: 'r2' },
       { k: 'qgate', at: 'q', dx: 128 }, { k: 'arc', at: 'd2' }, { k: 'exit', at: 'end', dx: 224 }] },
   { n: 8, name: 'Cabaran Pinggir Hutan', hint: 'Paras air, lif, pecahan, tali dan soalan. Semua sekali!',
-    row: [['s', 1, 5, 'start'], ['s', 2, 9, 'lv'], ['pool', 4, 'pool'], ['s', 2, 4, 'cpp'], ['s', 2, 8, 'lift'], ['s', 2, 7, 'out'], ['river', 8, 'fr'], ['s', 2, 8, 'q'], ['s', 2, 7, 'foot'], ['s', 5, 5, 'end']],
+    row: [['s', 1, 5, 'start'], ['s', 2, 9, 'lv'], ['pool', 4, 'pool'], ['s', 2, 4, 'cpp'], ['s', 2, 8, 'lift'], ['s', 2, 7, 'out'], ['river', 8, 'fr'], ['s', 2, 8, 'q'], ['s', 2, 7, 'foot'], ['s', 5, 5, 'end'], ['s', 5, 17, 'bos']],
     things: [{ k: 'gauge', at: 'pool', start: -7, up: 3, down: 2 }, { k: 'gem', at: 'pool', dx: 128, dy: 90 }, { k: 'cp', at: 'cpp', dx: 96 },
       { k: 'lift', at: 'lift', top: 0, bottom: -8, key: -7, down: 3, up: 2 }, { k: 'frac', at: 'fr', built: [1, 2], d: 8 }, { k: 'gem', at: 'fr', dx: 96, dy: 100 }, { k: 'gem', at: 'fr', dx: 224, dy: 100 },
-      { k: 'qgate', at: 'q', dx: 128 }, { k: 'rope', at: 'end', h: 21, p: 7 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
+      { k: 'qgate', at: 'q', dx: 128 }, { k: 'rope', at: 'end', h: 21, p: 7 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'cp', at: 'bos', dx: 64 }, { k: 'bos', at: 'bos' }, { k: 'exit', at: 'bos', dx: 960 }] },
 ];
 export const COUNT = LEVELS.length;
 export const levelOf = n => LEVELS.find(l => l.n === n) || null;

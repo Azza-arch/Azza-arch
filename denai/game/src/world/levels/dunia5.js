@@ -21,6 +21,8 @@ export const WORLD = { index: 4, name: 'Takhta Penjaga', set: 'purple', skill: '
 //  stones with rule { kind: 'sol', x } and nums like '2x+1=7'
 //  angle: on a 'river' gap of 5 tiles after a ground part of at least 6 tiles (both banks as high); a (the bank angle), m (x's
 //    multiplier); 180 − a must be m times a multiple of 5
+// Level 8 ends in the world boss's arena (runtime/scenes/boss.js): 'bos' on the last ground (17 tiles), its exit locked until
+// the boss is beaten.
 export const LEVELS = [
   { n: 1, name: 'Gerbang takhta', hint: 'Lompat dan pegas. Jambatan: x + 120° = 180°.',
     row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 7, 'sp'], ['s', 3, 7, 'q'], ['s', 3, 6, 'ab'], ['river', 5, 'arv'], ['s', 3, 6, 'end']],
@@ -53,11 +55,11 @@ export const LEVELS = [
       { k: 'balance', at: 'bl', X: 4, left: 3, right: 7 }, { k: 'stalker', at: 'f', dx: 100, dx2: 330 }, { k: 'arc', at: 'd2' },
       { k: 'qgate', at: 'q', dx: 128 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
   { n: 8, name: 'Cabaran Takhta', hint: 'Kunci, batu, neraca dan sudut. Semua sekali!',
-    row: [['s', 1, 4, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cp1'], ['river', 5, 'rv'], ['s', 1, 4, 'cp2'], ['s', 1, 8, 'bl'], ['moat', 5, 'moat'], ['s', 1, 4, 'cp3'], ['s', 2, 7, 'q'], ['s', 2, 6, 'ab'], ['river', 5, 'arv'], ['s', 2, 6, 'end']],
+    row: [['s', 1, 4, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cp1'], ['river', 5, 'rv'], ['s', 1, 4, 'cp2'], ['s', 1, 8, 'bl'], ['moat', 5, 'moat'], ['s', 1, 4, 'cp3'], ['s', 2, 7, 'q'], ['s', 2, 6, 'ab'], ['river', 5, 'arv'], ['s', 2, 6, 'end'], ['s', 2, 17, 'bos']],
     things: [{ k: 'key', at: 'shop', perTooth: 3, fee: 5, teeth: 4, max: 30 }, { k: 'cp', at: 'cp1', dx: 64 },
       { k: 'stones', at: 'rv', rule: { kind: 'sol', x: 5 }, nums: ['x+2=7', '2x=12', '3x=15', 'x-1=5', '2x-3=7'] }, { k: 'gem', at: 'rv', dx: 160, dy: 110 },
       { k: 'cp', at: 'cp2', dx: 64 }, { k: 'balance', at: 'bl', X: 6, left: 2, right: 8 }, { k: 'cp', at: 'cp3', dx: 64 },
-      { k: 'qgate', at: 'q', dx: 128 }, { k: 'angle', at: 'arv', a: 80, m: 2 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
+      { k: 'qgate', at: 'q', dx: 128 }, { k: 'angle', at: 'arv', a: 80, m: 2 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'cp', at: 'bos', dx: 64 }, { k: 'bos', at: 'bos' }, { k: 'exit', at: 'bos', dx: 960 }] },
 ];
 export const COUNT = LEVELS.length;
 export const levelOf = n => LEVELS.find(l => l.n === n) || null;

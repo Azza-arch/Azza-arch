@@ -16,6 +16,7 @@ import { UI } from '../ui.js';
 import { R } from '../../config.js';
 import { rumahKampung } from './rumah.js';
 import { kilangPapan } from './kilang.js';
+import { WorldBoss } from './boss.js';
 
 // the question gate's words for each world's skill
 const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra' };
@@ -25,7 +26,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : t.k === 'kilang' ? [[t.x - 40, t.x + 700]] : ['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : t.k === 'kilang' ? [[t.x - 40, t.x + 700]] : t.k === 'bos' ? [[t.part.x0, t.part.x1]] : ['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -105,6 +106,11 @@ export function populateLevel(s) {
   s.cps = lay.cps.map(([x, y]) => new Checkpoint(s, x, y)); P.push(...s.cps);
   const ex = lay.things.find(t => t.k === 'exit');
   s.exit = new ExitDoor(s, ex.x, ex.gy, false); P.push(s.exit);
+  s.registry.set('boss', null); s.worldBoss = null;
+  const bt = lay.things.find(t => t.k === 'bos');   // level 8: the world boss in its arena, the exit locked until it is beaten
+  if (bt) {
+    s.worldBoss = new WorldBoss(s, bt, s.exit); P.push(s.worldBoss);   // no mission card: the boss bar at the top says what to do
+  }
   s.arch = [];
 }
 

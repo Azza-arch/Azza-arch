@@ -14,6 +14,8 @@ export const WORLD = { index: 2, name: 'Kanopi', set: 'grass', skill: 'NUM.HCF.L
 // Things, as Dunia 1 and 2, and:
 //  stones: on a 'river' gap as wide as the row (one tile per stone); rule { kind: 'cm' | 'cf', a, b }; nums left to right; banks as high
 //  ladder: at dx on a ground part, up to a 3-tile ledge at height h (tiles) just right of it
+// Level 8 ends in the world boss's arena (runtime/scenes/boss.js): 'bos' on the last ground (17 tiles), its exit locked until
+// the boss is beaten.
 export const LEVELS = [
   { n: 1, name: 'Naik ke kanopi', hint: 'Panjat tangga ke pelantar tinggi.',
     row: [['s', 1, 8, 'start'], ['dry', 2, 'd1'], ['s', 2, 8, 'mid'], ['s', 2, 6, 'q'], ['dry', 2, 'd2'], ['s', 2, 6, 'end']],
@@ -47,10 +49,10 @@ export const LEVELS = [
       { k: 'kstk', at: 'ch', a: 6, b: 8, max: 24 }, { k: 'cp', at: 'cpp', dx: 64 }, { k: 'stalker', at: 'f', dx: 100, dx2: 330 },
       { k: 'arc', at: 'd2' }, { k: 'qgate', at: 'q', dx: 128 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
   { n: 8, name: 'Cabaran Kanopi', hint: 'Batu, platform dan soalan. Semua sekali!',
-    row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cp1'], ['s', 2, 6, 'clk'], ['chasm', 6, 'ch'], ['s', 2, 4, 'cp2'], ['s', 3, 7, 'q'], ['dry', 2, 'd1'], ['s', 3, 6, 'end']],
+    row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cp1'], ['s', 2, 6, 'clk'], ['chasm', 6, 'ch'], ['s', 2, 4, 'cp2'], ['s', 3, 7, 'q'], ['dry', 2, 'd1'], ['s', 3, 6, 'end'], ['s', 3, 17, 'bos']],
     things: [{ k: 'stones', at: 'rv', rule: { kind: 'cf', a: 16, b: 24 }, nums: [2, 3, 4, 6, 8] }, { k: 'gem', at: 'rv', dx: 224, dy: 110 },
       { k: 'cp', at: 'cp1', dx: 64 }, { k: 'kstk', at: 'ch', a: 4, b: 6, max: 24 }, { k: 'cp', at: 'cp2', dx: 64 }, { k: 'qgate', at: 'q', dx: 128 },
-      { k: 'arc', at: 'd1' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 224 }] },
+      { k: 'arc', at: 'd1' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'cp', at: 'bos', dx: 64 }, { k: 'bos', at: 'bos' }, { k: 'exit', at: 'bos', dx: 960 }] },
 ];
 export const COUNT = LEVELS.length;
 export const levelOf = n => LEVELS.find(l => l.n === n) || null;
