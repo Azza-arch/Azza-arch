@@ -25,20 +25,19 @@ export function pokokTualang(s, x, gy) {
   bough(cx + 8, by - 8, cx + 110, cy + 70, cx + 160, cy + 10, 18, 10);      // right
   bough(cx - 90, cy + 58, cx - 170, cy + 70, cx - 232, cy + 66, 9, 6);       // a thin limb out left to a small clump
   bough(cx + 120, cy + 50, cx + 190, cy + 76, cx + 222, cy + 70, 8, 6);      // and one out right
-  const squircle = (ox, oy, a, b, seed, k = 1) => { const pts = []; for (let i = 0; i < 40; i++) { const t = Math.PI * 2 * i / 40, c = Math.cos(t), sn = Math.sin(t), w = 1 + 0.05 * Math.sin(4 * t + seed) + 0.025 * Math.sin(7 * t + seed * 2);
-    pts.push({ x: ox + a * k * w * Math.sign(c) * Math.pow(Math.abs(c), 0.8), y: oy + b * k * w * Math.sign(sn) * Math.pow(Math.abs(sn), 0.8) }); } return pts; };
+  const squircle = (ox, oy, a, b, seed, k = 1) => { const pts = []; for (let i = 0; i < 72; i++) { const t = Math.PI * 2 * i / 72, c = Math.cos(t), sn = Math.sin(t), w = 1 + 0.045 * Math.sin(4 * t + seed);
+    pts.push({ x: ox + a * k * w * Math.sign(c) * Math.pow(Math.abs(c), 0.88), y: oy + b * k * w * Math.sign(sn) * Math.pow(Math.abs(sn), 0.88) }); } return pts; };
   const clump = (gc, ox, oy, a, b, seed, tips) => {
     const edge = squircle(ox, oy, a, b, seed);
     gc.fillStyle(LEAF[2], 1).fillPoints(edge, true);
     gc.fillStyle(LEAF[1], 1).fillPoints(squircle(ox, oy - b * 0.1, a - 6, b * 0.86, seed), true);
     gc.fillStyle(LEAF[0], 1).fillPoints(squircle(ox, oy - b * 0.02, a - 8, b * 0.78, seed), true);
     gc.lineStyle(LW, INK, 1).strokePoints(edge, true);
-    tips.forEach(t => {   // a small leaf lying across the edge at angle t, tilted, half out of the clump
-      const c = Math.cos(t), sn = Math.sin(t), ex = ox + a * 0.97 * Math.sign(c) * Math.pow(Math.abs(c), 0.8), ey = oy + b * 0.97 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.8);
+    tips.forEach(t => {   // a small round leaf on the edge at angle t, tilted, half out of the clump
+      const c = Math.cos(t), sn = Math.sin(t), ex = ox + a * 0.97 * Math.sign(c) * Math.pow(Math.abs(c), 0.88), ey = oy + b * 0.97 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.88);
       const r = t + 0.9, ux = Math.cos(r), uy = Math.sin(r), leaf = [];
-      for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1; leaf.push({ x: ex + ux * u * 14 - uy * (1 - u * u) * 7, y: ey + uy * u * 14 + ux * (1 - u * u) * 7 }); }
-      for (let i = 7; i > 0; i--) { const u = i / 8 * 2 - 1; leaf.push({ x: ex + ux * u * 14 + uy * (1 - u * u) * 7, y: ey + uy * u * 14 - ux * (1 - u * u) * 7 }); }
-      gc.fillStyle(LEAF[1], 1).fillPoints(leaf, true); gc.lineStyle(3, INK, 1).strokePoints(leaf, true); gc.lineStyle(2, LEAF[2], 1).lineBetween(ex - ux * 9, ey - uy * 9, ex + ux * 9, ey + uy * 9); });
+      for (let i = 0; i < 24; i++) { const q = Math.PI * 2 * i / 24, lx = Math.cos(q) * 12, ly = Math.sin(q) * 8; leaf.push({ x: ex + ux * lx - uy * ly, y: ey + uy * lx + ux * ly }); }   // a round, blunt leaf
+      gc.fillStyle(LEAF[1], 1).fillPoints(leaf, true); gc.lineStyle(3, INK, 1).strokePoints(leaf, true); gc.lineStyle(2, LEAF[2], 1).lineBetween(ex - ux * 6, ey - uy * 6, ex + ux * 6, ey + uy * 6); });
   };
   clump(g(1.34), cx + 6, cy - 52, 122, 74, 1, [-2.3, -0.6, 3.4]);
   clump(g(1.341), cx - 142, cy + 14, 86, 60, 2, [3.0, -1.9]);
@@ -87,8 +86,8 @@ export function pokokTualang(s, x, gy) {
   gr.lineStyle(4, INK, 1).strokePoints(fringe, false);
   // vines hanging from the crown, swaying a little
   [[cx - 170, cy + 66, 70], [cx + 178, cy + 52, 90]].forEach(([vx, vy, len]) => {
-    const gv = g(1.33); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1, leaf = [{ x: 0, y: k }, { x: d * 8, y: k - 9 }, { x: d * 19, y: k - 6 }, { x: d * 11, y: k + 3 }];
-      gv.fillStyle(0x1f7a3f, 1).fillPoints(leaf, true); gv.lineStyle(3, INK, 1).strokePoints(leaf, true); }
+    const gv = g(1.33); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1;   // a round leaf on a short stalk, alternating sides
+      gv.fillStyle(0x1f7a3f, 1).fillEllipse(d * 10, k - 3, 17, 11); gv.lineStyle(3, INK, 1).strokeEllipse(d * 10, k - 3, 17, 11); }
     gv.setPosition(vx, vy); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   });
   // the trail plaque at the foot, mushrooms and a bush between the roots
