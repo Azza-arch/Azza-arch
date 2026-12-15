@@ -16,11 +16,12 @@ export const WORLD = { index: 0, name: 'Pinggir Hutan', set: 'grass', skill: 'NU
 //  ledge: a floating platform n tiles at height h (tiles, as Y(h)) · qgate: a switch that asks a question, and a lock gate 3 tiles on
 //  gauge: the water level puzzle on a 'pool' gap (levers on the part before it) · lift: the mine lift puzzle and its gate
 //  rope: the rope cliff at a high part (h, p in tenths of a metre; the cliff is h / p tiles; the part before needs 7 tiles)
+//  rumah: the kampung house, Dunia 1's landmark (runtime/scenes/rumah.js); 8.6 tiles wide from dx, its floor a platform to climb
 //  frac: the fraction bridge on a river (built = [a, b] reaches out from the near bank; planks of 1/d; its bank needs 7 tiles)
 export const LEVELS = [
   { n: 1, name: 'Langkah pertama', hint: 'Lompat lubang, buka pintu soalan.',
-    row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 8, 'q'], ['s', 2, 4, 'up'], ['s', 2, 6, 'end']],
-    things: [{ k: 'arc', at: 'd1' }, { k: 'gem', at: 'up', dx: 96, dy: 60 }, { k: 'gem', at: 'end', dx: 64, dy: 60 },
+    row: [['s', 1, 15, 'start'], ['dry', 2, 'd1'], ['s', 1, 8, 'q'], ['s', 2, 4, 'up'], ['s', 2, 6, 'end']],
+    things: [{ k: 'rumah', at: 'start', dx: 256 }, { k: 'gem', at: 'start', dx: 516, dy: 150 }, { k: 'arc', at: 'd1' }, { k: 'gem', at: 'up', dx: 96, dy: 60 }, { k: 'gem', at: 'end', dx: 64, dy: 60 },
       { k: 'qgate', at: 'q', dx: 128 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 2, name: 'Lubang duri', hint: 'Dua lubang, seekor kumbang dan tebing bertali.',
     row: [['s', 1, 5, 'start'], ['dry', 2, 'd1'], ['s', 1, 3, 'mid'], ['dry', 2, 'd2'], ['s', 2, 7, 'f'], ['dry', 2, 'd3'], ['s', 2, 7, 'foot'], ['s', 5, 6, 'end']],
