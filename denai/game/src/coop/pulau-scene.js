@@ -21,6 +21,7 @@ import { runDemo, DEMOS } from './pulau/demo.js';
 import { Projectiles } from '../runtime/projectiles.js';
 import { Foes, Boss } from './pulau-foes.js';
 import { Things } from './pulau-things.js';
+import { show as showDial, misiStars } from './pulau/misi.js';
 
 const SEND_MS = 1000 / 15, ZOOM = 0.82;   // wider than solo play: both players should usually be on screen
 const COLORS = ['blue', 'red', 'yellow', 'green'];
@@ -155,8 +156,16 @@ export class PulauScene extends Phaser.Scene {
     this.leverObjs = g.levers.map((lv, i) => {
       const spr = this.add.image(lv.x, lv.y, 'tiles', 'lever_left').setOrigin(0.5, 1).setScale(R).setDepth(6);
       const ring = this.add.graphics().setDepth(6.5);
-      const tag = this.label(lv.x, lv.y - 96, 'Tuas ' + (i % 2 ? 'B' : 'A'), 18);
+      const tag = this.label(lv.x, lv.y - 96, g.groups.find(q => q.id === lv.group)?.station ? 'Semak ' + (i % 2 ? 'B' : 'A') : 'Tuas ' + (i % 2 ? 'B' : 'A'), 18);
       return { lv, spr, ring, tag, left: 0, done: false };
+    });
+    // Misi Berdua: each station's board (the two questions) and its two dials; the questions come from the server
+    this.stationObjs = g.stations.map(sq => {
+      this.add.image(sq.x, sq.y, 'tiles', 'sign').setOrigin(0.5, 1).setScale(R).setDepth(2.4);
+      const board = this.add.text(sq.x, sq.y - 70, '…', { fontFamily: '"Baloo 2", system-ui, sans-serif', fontSize: '22px', fontStyle: '800', color: '#ffffff', backgroundColor: '#233B2C', align: 'center', padding: { x: 14, y: 8 }, lineSpacing: 2, resolution: 2 }).setOrigin(0.5, 1).setDepth(7);
+      const dials = sq.dials.map((d, k) => ({ d, spr: this.add.image(d.x, d.y, 'tiles', 'block_exclamation').setOrigin(0.5, 1).setScale(R).setDepth(2.4),
+        val: this.label(d.x, d.y - 70, (k ? 'B' : 'A') + ' = 0', 28, '#FFCF3F') }));
+      return { sq, board, dials, key: '', done: false };
     });
     this.bridgeObjs = g.bridges.map(b => {
       const imgs = []; for (let x = b.x0; x < b.x1; x += T) imgs.push(this.tile(x, b.y - 2, 'bridge', 2).setVisible(false));
@@ -207,10 +216,10 @@ export class PulauScene extends Phaser.Scene {
     }
     g.signs.forEach(s => new Sign(this, s.x, s.y, s.text));
     this.doorObjs = g.doors.map(d => {
-      const prog = this.prog.stars['p' + d.n] || 0;
+      const prog = this.prog.stars[d.n ? 'p' + d.n : d.id] || 0;   // n 0: the Misi Berdua door (its best stars under its id)
       const door = this.add.image(d.x, d.y, 'tiles', 'door_open').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
       const top = this.add.image(d.x, d.y - 79, 'tiles', 'door_open_top').setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
-      const num = this.label(d.x, d.y - 236, String(d.n), 48);
+      const num = this.label(d.x, d.y - 236, d.n ? String(d.n) : 'M', 48);
       const name = this.label(d.x, d.y - 186, geometry(d.id).name, 22);
       const st = this.label(d.x, d.y - 158, prog ? '★'.repeat(prog) + '☆'.repeat(3 - prog) : '', 18).setColor('#FFCF3F');
       const lock = this.add.image(d.x, d.y - 46, 'tiles', 'lock_yellow').setScale(R * 0.9).setDepth(4);
@@ -226,7 +235,7 @@ export class PulauScene extends Phaser.Scene {
     this.doorObjs.forEach(o => {
       const open = doorOpen(o.d.n, this.unlocked);
       o.door.setFrame(open ? 'door_open' : 'door_closed'); o.top.setFrame(open ? 'door_open_top' : 'door_closed_top');
-      o.lock.setVisible(!open); o.num.setColor(open ? (this.prog.stars['p' + o.d.n] ? '#FFCF3F' : '#ffffff') : '#C9D2CC');
+      o.lock.setVisible(!open); o.num.setColor(open ? (this.prog.stars[o.d.n ? 'p' + o.d.n : o.d.id] ? '#FFCF3F' : '#ffffff') : '#C9D2CC');
     });
   }
   setTilt(o, tilt, quiet) {
@@ -311,6 +320,7 @@ export class PulauScene extends Phaser.Scene {
     if (this.foes) this.foes.sync(w);
     if (this.boss) this.boss.sync(w.boss);
     this.things.sync(w, quiet);
+    if (w.misi) this.syncMisi(w.misi, quiet);
     if (this.crate && w.crate !== null && w.crate !== undefined) this.moveCrate(w.crate, quiet);
     this.relicObjs.forEach(o => { if (w.relics[o.r.id] && !o.got) this.takeRelic(o, w.relics[o.r.id], true); });
     this.hud && this.hud.relics(w.relicTotal || 0, this.geo.relics.length);
@@ -318,6 +328,17 @@ export class PulauScene extends Phaser.Scene {
     if (this.seesawObjs.some((o) => o.tilt !== o.ss.tilt)) this.seen.flip = true;
     if (this.geo.crate && w.crate !== null && w.crate !== undefined && w.crate !== this.geo.crate.x) this.seen.crate = true;
     if (w.completed && !this.done && prev) this.finish();
+  }
+  syncMisi(m, quiet) {
+    for (const o of this.stationObjs) {
+      const st = m.stations[o.sq.id]; if (!st) continue;
+      const key = st.lines.join('|') + st.done;
+      if (key !== o.key) { o.key = key; o.board.setText(`${st.topic}\n${st.lines.join('\n')}`).setBackgroundColor(st.done ? '#2e7d12' : '#233B2C'); }
+      o.dials.forEach((dd, k) => { const D = k ? st.B : st.A, t = `${k ? 'B' : 'A'} = ${showDial(st.v[k], D.fmt)}`; if (dd.val.text !== t) { dd.val.setText(t); if (!quiet && !RM()) { this.tweens.killTweensOf(dd.val); dd.val.setScale(1.25); this.tweens.add({ targets: dd.val, scale: 1, duration: 140 }); } } dd.spr.setFrame(st.done ? 'block_exclamation_active' : 'block_exclamation'); });
+      if (st.done && !o.done && !quiet) { this.fx.stars.explode(18, o.sq.x, o.sq.y - 120); this.sfx('magic', 0.6); }
+      o.done = st.done;
+    }
+    this.hud && this.hud.misi(m.solved, m.need, m.wrong);
   }
   gateOfGroup(gid) { const gt = this.geo.gates.find(g => g.group === gid); return gt ? gt.id : null; }
   groupTimed(gid) { const gr = this.geo.groups.find(g => g.id === gid); return !!(gr && gr.openMs); }
@@ -389,6 +410,7 @@ export class PulauScene extends Phaser.Scene {
     const b = this.player.b, x = b.center.x, y = b.bottom, w = this.world || {}, near = (o, rx = REACH.actX, ry = REACH.actY) => Math.abs(x - o.x) <= rx && Math.abs(y - o.y) <= ry;
     if (this.isHub) { const d = this.geo.doors.find(d => near(d, 44, 20)); if (d) return { kind: 'door', d }; }
     for (const o of this.leverObjs) if (!o.done && near(o.lv)) return { kind: 'lever', id: o.lv.id };
+    for (const o of this.stationObjs || []) if (!o.done) for (const dd of o.dials) if (near(dd.d)) return { kind: 'dial', id: dd.d.id };
     for (const o of this.anchorObjs) if (!o.on && near(o.a)) return { kind: 'anchor', id: o.a.id };
     const L = w.lantern;
     if (L) {
@@ -409,6 +431,7 @@ export class PulauScene extends Phaser.Scene {
       if (!there) { this.hud.toast('Panggil rakan ke pintu ini. Masuk berdua!'); return; }
       net.action({ t: 'TRANSITION', level: n.d.id }); return;
     }
+    if (n.kind === 'dial') { net.action({ t: 'ACT', id: n.id + (this.player.face < 0 ? 'm' : 'p') }); this.sfx('select', 0.35); return; }
     net.action({ t: 'ACT', id: n.id });
     if (n.kind === 'lever') { const o = this.leverObjs.find(q => q.lv.id === n.id); o.spr.setFrame('lever_right'); this.sfx('select', 0.5); }
   }
@@ -469,11 +492,12 @@ export class PulauScene extends Phaser.Scene {
       case 'CRUMBLE': case 'STONE': case 'KEY': this.things.event(m); break;
       case 'SHOT': if (this.partner && m.seat !== net.seat && this.partner.here !== false) this.projectiles.shoot(this.partner.x + m.d * 34, this.partner.y - BODY.h / 2 - 12, { x: m.d, y: 0 }, true); break;
       case 'CRATE': if (this.crate) this.moveCrate(m.x); break;
+      case 'DIAL': break;   // the WORLD that follows carries the new value
       case 'COIN_TAKEN': { const o = this.relicObjs.find(q => q.r.id === m.id); o && this.takeRelic(o, m.seat, false); this.hud.relics(m.total, this.geo.relics.length); break; }
       case 'EMOTE': if (m.e === FIVE) { this.highFive(false); break; } if (this.partner && EMOTES[m.e]) { this.bubble(this.partner.x, this.partner.y - BODY.h, EMOTES[m.e].text, false); this.sfx('select', 0.5); this.hud.toast('Rakan: ' + EMOTES[m.e].text); } break;
       case 'PING': this.ping(m.x, m.y, false); break;
       case 'VOTE': if (m.seat !== net.seat) { this.votes[m.seat] = m.level; this.hud.vote(m.level); } break;
-      case 'GO': this.go(m.level); break;
+      case 'GO': this.go(m.level, m.reason); break;
       case 'LEVEL_COMPLETE': if (m.level === this.levelId) this.finish(); break;
       case 'PLAYER_LEFT': if (m.seat !== net.seat) { this.hud.toast(m.reason === 'leave' || m.reason === 'expired' ? 'Rakan keluar dari bilik' : m.reason === 'transition' ? '' : 'Rakan terputus… menunggu'); if (this.partner && (m.reason === 'leave' || m.reason === 'expired')) this.partner.gone = true; } this.hud.chip(); break;
       case 'PLAYER_JOINED': if (m.seat !== net.seat) { this.hud.toast(m.rejoined ? 'Rakan kembali!' : 'Rakan masuk!'); if (this.partner) this.partner.gone = false; } break;
@@ -493,6 +517,13 @@ export class PulauScene extends Phaser.Scene {
       this.boss.lever(m.boss); this.leverObjs.forEach(o => { o.left = 0; o.spr.setFrame('lever_left'); });
       return;
     }
+    if (m.kind === 'semak') {   // Misi Berdua: both Semak levers pulled together
+      this.leverObjs.forEach(o => { if (o.lv.group === m.group) { o.left = 0; o.spr.setFrame(m.right ? 'lever' : 'lever_left'); } });
+      const sq = this.geo.stations.find(q => q.id === m.station);
+      if (m.right) { this.hud.toast(m.solved >= m.need ? 'Semua stesen selesai! Pintu misi terbuka: ke bendera!' : `Betul! Stesen ${m.solved}/${m.need} selesai.`); this.sfx('magic', 0.7); }
+      else { this.hud.toast(!m.a && !m.b ? 'Belum tepat: semak A dan B semula.' : !m.a ? 'B betul, A belum tepat. Cuba lagi!' : 'A betul, B belum tepat. Cuba lagi!'); this.sfx('bump', 0.6); if (sq) this.shake(0.004, 160); }
+      return;
+    }
     if (m.kind === 'lever') {
       const o = this.leverObjs.find(q => q.lv.id === m.id); if (o && !m.opened) { o.spr.setFrame('lever_right'); o.left = this.time.now + m.window; }
       if (m.opened) { this.sfx('magic', 0.7); this.fx.stars.explode(16, o ? o.lv.x : 0, o ? o.lv.y - 60 : 0); this.hud.toast(m.openMs ? `Serentak! Pintu terbuka ${Math.round(m.openMs / 1000)} saat: lalu cepat!` : 'Serentak! Berjaya!'); }
@@ -509,9 +540,10 @@ export class PulauScene extends Phaser.Scene {
     this.fx.dust.explode(8, b.center.x, b.bottom); this.sfx('jump', 0.7); this.hud.toast('Terbang!');
   }
   placeLocal(x, feet) { const b = this.player.b; b.reset(x, feet - b.height / 2); b.setVelocity(0, 0); }
-  go(level) {
-    if (this.leaving) return; this.leaving = true; this.hud.close();
-    if (level === this.levelId) { this.leaving = false; return; }
+  go(level, reason) {
+    if (this.leaving) return;
+    if (level === this.levelId && (!this.done || reason)) return;   // a GO for the level we are in (a duplicate, or a wrong-level nudge); a finished mission played again restarts
+    this.leaving = true; this.hud.close();
     net.level = level;
     this.cameras.main.fadeOut(RM() ? 0 : 220, 0, 0, 0);
     this.time.delayedCall(RM() ? 0 : 240, () => this.scene.restart({ level }));
@@ -526,10 +558,13 @@ export class PulauScene extends Phaser.Scene {
     this.sfx('magic', 0.8); this.fx.stars.explode(30, p.b.center.x, p.b.center.y - 30);
     if (this.exitSpr) this.exitSpr.setFrame('flag_green_a');
     if (this.partner && !this.partner.gone) this.fx.stars.explode(30, this.partner.x, this.partner.y - 70);   // both get the burst, as solo play does at the goal
-    const st = starsFor(this.geo, { relics, time });
-    const cur = Prog.load(), r = Prog.finish({ ...cur, ms: Math.max(cur.ms, this.prog.day === cur.day ? this.prog.ms : 0) }, n, st); Prog.save(r.state); this.prog = r.state;
-    const gems = 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
-    this.ending({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog) });
+    const misi = this.geo.misi && this.world && this.world.misi, wrong = misi ? misi.wrong : 0;
+    const st = misi ? misiStars(this.geo.target, { wrong, time }) : starsFor(this.geo, { relics, time });
+    const cur = Prog.load(), base = { ...cur, ms: Math.max(cur.ms, this.prog.day === cur.day ? this.prog.ms : 0) };
+    const r = misi ? Prog.finishMisi(base, this.levelId, st, time) : Prog.finish(base, n, st); Prog.save(r.state); this.prog = r.state;
+    const gems = misi ? 2 + st : 3 + 2 * relics; let wallet; try { wallet = credit(gems).gems; } catch (e) { /* storage blocked */ }
+    this.ending({ n, name: this.geo.name, stars: st, best: r.best, first: r.first, wallet, relics, total: this.geo.relics.length, time, target: this.geo.target, gems, next: nextOf(this.levelId), cap: Prog.capReached(this.prog),
+      misi: misi ? { id: this.levelId, wrong, solved: misi.solved, need: misi.need, bestTime: r.bestTime, topics: Object.values(misi.stations).map(s => s.topic) } : null });
   }
   // The ending of a level, before the stars card. Tahap 1–5: the camera closes in on both players, they hop, stars burst
   // between them and the level's story line ends the chapter (about 3 s). Tahap 6, the expedition's finale: the flag

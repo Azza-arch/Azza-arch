@@ -1,12 +1,14 @@
 // Ekspedisi Berdua (Pulau Kembar): the co-op world with no questions (denai/game/COOP-PLAN.md). The level data and the
 // rules live in the game's own pure module (denai/game/src/coop/pulau/world.js), so the page and the server use the
 // same numbers. This file only adapts them to the room's rules interface (see room.js and coopz1.js).
-import { geometry, createGame, onMove, act, respawnPoint, isComplete, publicGame, collision, onRespawn, doorOpen, nextOf, MOTION, HUB, LEVEL_IDS } from '../../../denai/game/src/coop/pulau/world.js';
-export { HUB, LEVEL_IDS };
+import { geometry, createGame, onMove, act, respawnPoint, isComplete, publicGame, collision, onRespawn, doorOpen, nextOf, MOTION, HUB, LEVEL_IDS, MISI_IDS } from '../../../denai/game/src/coop/pulau/world.js';
+export { HUB, LEVEL_IDS, MISI_IDS };
+// Misi Berdua: every new round (a new game of the same level) gets new questions from a fresh seed.
+const newSeed = () => (Math.floor(Math.random() * 0x7fffffff) || 1);
 
 const rulesFor = (id) => ({
   historyKey: id,
-  createGame: () => createGame(id),
+  createGame: () => createGame(id, geometry(id).misi ? newSeed() : 1),
   mapFor: (game, seats, seat) => collision(game, seats, seat),
   respawnPoint: (game, seat, seats, home) => respawnPoint(game, seat, seats, home),
   isComplete: (game, seats) => isComplete(game, [null, ...seats]),
@@ -20,10 +22,10 @@ const rulesFor = (id) => ({
 /** Room level entries for the hub and the six levels. */
 export function pulauLevels() {
   const out = {};
-  for (const id of [HUB, ...LEVEL_IDS]) {
+  for (const id of [HUB, ...LEVEL_IDS, ...MISI_IDS]) {
     const g = geometry(id);
     const e = { mode: 'platformer', pulau: true, vote: true, coop: true, rules: rulesFor(id), world: { w: g.w, h: 1100, top: g.top - 200 },
-      spawn: g.spawn, motion: MOTION, map: collision(createGame(id), null, null), next: nextOf(id) };
+      spawn: g.spawn, motion: MOTION, map: collision(createGame(id), null, null), next: nextOf(id), again: g.misi };   // again: a mission can be played again from its results
     if (id === HUB) {
       e.doors = g.doors.map((d) => ({ x: d.x, feet: d.y, target: d.id, n: d.n }));
       e.doorReach = 40;

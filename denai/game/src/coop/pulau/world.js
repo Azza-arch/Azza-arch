@@ -2,8 +2,9 @@
 // geometry to draw and collide; the co-op server (workers/denai-coop/src/pulau.js) runs the rules and checks movement
 // against `collision()`. The server owns the state (plates, gates, levers, seesaws, the crate, the lantern, relics); the
 // pages draw what it says. Positions follow the server's convention: x = body centre, y = feet, in world pixels.
-import { LEVELS, HUB, LEVEL_IDS } from './levels.js';
-export { LEVELS, HUB, LEVEL_IDS };
+import { LEVELS, HUB, LEVEL_IDS, MISI_IDS } from './levels.js';
+import { makeMission, turn, check, solvedCount, publicMission } from './misi.js';
+export { LEVELS, HUB, LEVEL_IDS, MISI_IDS };
 
 export const T = 64, G = 640;
 export const Y = (h) => G - h * T;                 // the top of ground at height h
@@ -40,6 +41,9 @@ export const STONE = Object.freeze({ step: 16, gapMs: 90, band: 60 });
 export const KEY = Object.freeze({ takeX: 56, takeY: 90, lockX: 100, lockY: 120 });
 // The rope that ties the two players together in some stretches: a swing, a climb, a pull. The server allows the rise.
 export const ROPE = Object.freeze({ boostMs: 1400, maxV: 470, climb: 200, min: 70 });
+// Misi Berdua stations (pulau/misi.js): dials 3 tiles each side of the board, Semak levers 6 tiles each side. The levers
+// are 12 tiles (768 px, over 3 s of running) apart and must be pulled within `window`, so it always takes two.
+export const STATION = Object.freeze({ dial: 3, lever: 6, window: 2000 });
 const cx = (x) => (x + 0.5) * T;
 const ledgeTop = (h) => Y(h) + 8;
 
@@ -48,6 +52,9 @@ const CACHE = new Map();
 export function geometry(id) {
   if (CACHE.has(id)) return CACHE.get(id);
   const L = LEVELS[id]; if (!L) return null;
+  const st = L.stations || [], S = STATION;
+  const groups = [...(L.groups || []), ...st.map((q) => ({ id: q.id, levers: [q.id + '-ta', q.id + '-tb'], window: S.window, station: q.id }))];
+  const levers = [...(L.levers || []), ...st.flatMap((q) => [{ id: q.id + '-ta', x: q.x - S.lever, h: q.h }, { id: q.id + '-tb', x: q.x + S.lever, h: q.h }])];
   const ground = [...L.ground].sort((a, b) => a[0] - b[0]).map(([x0, x1, h]) => ({ x0: x0 * T, x1: x1 * T, y: Y(h), h }));
   const water = [];
   for (let i = 1; i < ground.length; i++) if (ground[i].x0 > ground[i - 1].x1) water.push({ x0: ground[i - 1].x1, x1: ground[i].x0 });
@@ -58,8 +65,9 @@ export function geometry(id) {
     ledges: (L.ledges || []).map(([x, h, n]) => ({ x: x * T, y: ledgeTop(h), w: n * T, n })),
     plates: (L.plates || []).map((p) => ({ id: p.id, x: cx(p.x), x0: p.x * T + 4, x1: (p.x + 1) * T - 4, y: Y(p.h) })),
     gates: (L.gates || []).map((g) => ({ ...g, x0: g.x * T, x1: (g.x + 1) * T, top: Y(g.h) - g.rows * T, bottom: Y(g.h) })),
-    levers: (L.levers || []).map((v) => ({ id: v.id, x: cx(v.x), y: Y(v.h), group: (L.groups || []).find((g) => g.levers.includes(v.id))?.id })),
-    groups: L.groups || [],
+    levers: levers.map((v) => ({ id: v.id, x: cx(v.x), y: Y(v.h), group: groups.find((g) => g.levers.includes(v.id))?.id })),
+    groups, misi: !!L.misi,
+    stations: st.map((q) => ({ id: q.id, x: cx(q.x), y: Y(q.h), dials: [{ id: q.id + '-da', x: cx(q.x - S.dial), y: Y(q.h) }, { id: q.id + '-db', x: cx(q.x + S.dial), y: Y(q.h) }] })),
     anchors: (L.anchors || []).map((a) => ({ id: a.id, x: cx(a.x), y: surfaceY(L, a.x, a.h), bridge: a.bridge || null,
       ladder: a.ladder ? { x: a.ladder.x * T - 32, top: Y(a.ladder.top) - T, bottom: Y(a.ladder.bottom) } : null })),
     bridges: (L.bridges || []).map((b) => ({ id: b.id, x0: b.x0 * T, x1: b.x1 * T, y: Y(b.h) })),
@@ -97,9 +105,10 @@ export const endTop = (ss, side, tilt) => ss.base - (((side === 'R') === (tilt =
 const sideOf = (tilt, down) => ((tilt === 1) === down ? 'R' : 'L');   // down=true: the end that is down
 
 // ── state ──
-export function createGame(level) {
+export function createGame(level, seed = 1) {
   const g = geometry(level);
   return {
+    misi: g.misi ? makeMission(seed, g.stations.map((q) => q.id)) : null,
     level, completed: false, relics: {}, plates: {}, gates: {}, latched: {}, levers: {}, groups: {}, anchors: {}, bridges: {},
     seesaws: Object.fromEntries(g.seesaws.map((s) => [s.id, s.tilt])), crate: g.crate ? { x: g.crate.x, at: 0 } : null, push: {},
     lantern: g.lantern ? { by: 0, post: g.lantern } : null, hist: { 1: [], 2: [] }, onEnd: { 1: null, 2: null },
@@ -191,6 +200,7 @@ export function derive(game, seats, now) {
     if (gt.any && gt.any.some((id) => game.plates[id])) open = true;
     if (gt.all) { const all = gt.all.every((id) => game.plates[id]); if (all && gt.latch) game.latched[gt.id] = true; open = open || all || !!game.latched[gt.id]; }
     if (gt.key && game.unlocked[gt.id]) open = true;
+    if (gt.misi && game.misi && solvedCount(game.misi) >= game.misi.need) open = true;
     if (gt.group) { const gr = game.groups[gt.group], def = geo.groups.find((q) => q.id === gt.group); if (gr && (def.openMs ? now < gr.at + def.openMs : gr.done)) open = true; }
     if (!open && S.some((s) => overlapsGate(s, gt))) open = true;   // a gate never closes on a player standing in it
     game.gates[gt.id] = open;
@@ -264,11 +274,32 @@ export function act(game, seat, pos, m, now, seats) {
   if (m.t === 'STONE') return pushStone(game, geo, seat, pos, m, now, seats);
   if (m.t !== 'ACT') return no('UNSUPPORTED_ACTION', `${m.t} is not used here`);
   const id = m.id;
+  const dm = game.misi && /^(.+)-d([ab])([pm])$/.exec(id);
+  if (dm) {   // Misi Berdua: a station's dial, one step (+1 facing right, −1 facing left)
+    const sq = geo.stations.find((q) => q.id === dm[1]), st = sq && game.misi.stations[sq.id];
+    if (!st) return no('UNKNOWN_STATION', 'no such dial');
+    const part = dm[2] === 'a' ? 0 : 1;
+    if (!near(pos, sq.dials[part])) return no('TOO_FAR', 'stand at the dial');
+    if (st.done) return no('ALREADY_DONE', 'this station is done');
+    const v = turn(st, part, dm[3] === 'p' ? 1 : -1);
+    return ok({ t: 'DIAL', id: sq.id, part, v, seat });
+  }
   const lv = geo.levers.find((q) => q.id === id);
   if (lv) {
     if (!near(pos, lv)) return no('TOO_FAR', 'stand at the lever');
-    game.levers[id] = now;
     const gr = geo.groups.find((q) => q.id === lv.group);
+    if (gr && gr.station && game.misi) {   // Misi Berdua: both Semak levers within the window check the two dials
+      const st = game.misi.stations[gr.station];
+      if (!st || st.done) return no('ALREADY_DONE', 'this station is done');
+      game.levers[id] = now;
+      if (!gr.levers.every((k) => now - (game.levers[k] ?? -1e12) <= gr.window)) return ok({ t: 'ACTED', kind: 'lever', id, seat, group: gr.id, opened: false, window: gr.window, openMs: 0 });
+      gr.levers.forEach((k) => { delete game.levers[k]; });
+      const c = check(st);
+      if (c.ok) { st.done = true; game.groups[gr.id] = { done: true, at: now }; derive(game, seats, now); }
+      else game.misi.wrong++;
+      return ok({ t: 'ACTED', kind: 'semak', id, seat, group: gr.id, station: gr.station, right: c.ok, a: c.a, b: c.b, solved: solvedCount(game.misi), need: game.misi.need, wrong: game.misi.wrong });
+    }
+    game.levers[id] = now;
     let opened = false;
     if (gr && geo.boss && gr.id === geo.boss.group && game.boss && game.boss.st !== 'gone') {   // Tahap 6: the levers are the boss's
       const b = bossNow(game.boss, now);
@@ -436,6 +467,7 @@ export function publicGame(game, now = Date.now()) {
     crumble: Object.fromEntries(Object.entries(game.crumble || {}).filter(([, at]) => crumbleState(at, now) !== 'solid').map(([k, at]) => [k, now - at])),
     stones: Object.fromEntries(Object.entries(game.stones || {}).map(([k, q]) => [k, { x: q.x, y: q.y }])),
     keys: Object.fromEntries(Object.entries(game.keys || {}).map(([k, q]) => [k, { by: q.by, x: q.x, y: q.y, used: q.used }])), unlocked: { ...(game.unlocked || {}) },
+    misi: game.misi ? publicMission(game.misi) : null,
     boss: game.boss ? (bossNow(game.boss, now), { st: game.boss.st, el: game.boss.st === 'sleep' ? 0 : now - game.boss.at, round: game.boss.round, hp: game.boss.hp }) : null };
 }
 
