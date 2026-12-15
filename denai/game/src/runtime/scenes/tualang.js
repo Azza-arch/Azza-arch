@@ -9,26 +9,29 @@ import { RM } from '../motion.js';
 export function pokokTualang(s, x, gy) {
   const { g, piece, oneWay } = kit(s);
   const cx = x + 3 * T, tw = 1.15 * T, fy = gy - 3.75 * T;   // trunk centre and width, lookout floor
-  // the crown, drawn the way Kenney draws its bushes: one lumpy outline (a ring of small bumps round a wide, flat, umbrella
-  // shape, the tualang's own crown) in one flat green, light speckles on it and a darker band along the underside. Each layer
-  // is painted twice: first every shape a little larger in ink, then every shape in green, so the outline goes round the whole
-  // lump once and never between the bumps. A darker layer behind gives the crown depth.
-  const cy = fy - 2 * T, rnd = (i, k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
-  const crown = (gc, ox, oy, rx, ry, pal, seed) => {
-    const bumps = []; for (let i = 0; i < 26; i++) { const a = Math.PI * 2 * i / 26, under = Math.sin(a) > 0.3;
-      bumps.push([ox + rx * Math.cos(a), oy + ry * Math.sin(a), (under ? 20 : 30) + rnd(i, seed) * (under ? 6 : 12)]); }
-    const paint = (col, grow) => { gc.fillStyle(col, 1).fillEllipse(ox, oy, 2 * (rx + grow), 2 * (ry + grow)); bumps.forEach(([bx, by, r]) => gc.fillCircle(bx, by, r + grow)); };
-    paint(INK, LW / 2); paint(pal[2], 0);
-    gc.fillStyle(pal[0], 1).fillEllipse(ox, oy - 6, 2 * rx, 2 * ry - 14); bumps.forEach(([bx, by, r]) => { if (by < oy + ry * 0.55) gc.fillCircle(bx, by - 4, r - 7); });
-    for (let i = 0; i < 16; i++) { const a = rnd(i, seed + 3) * Math.PI * 2, d = Math.sqrt(rnd(i, seed + 5)) * 0.8, px = ox + rx * d * Math.cos(a), py = oy - 10 + ry * 0.75 * d * Math.sin(a);
-      gc.fillStyle(pal[1], 1).fillCircle(px, py, 5).fillCircle(px + 9, py + 3, 3.5); }
+  // the crown: the trunk splits into boughs above the lookout, each ending in a clump of leaves drawn like Kenney's bush (its
+  // teal green, a row of round bumps over a rounded body, a few light ovals on the top bumps, a darker underside). Each clump is
+  // painted twice, a little larger in ink first and then in green, so its outline goes round the whole clump once.
+  const LEAF = [0x2cc987, 0x42dc9b, 0x2ea475], cy = fy - 2.9 * T;
+  const clump = (gc, ox, oy, w, h, seed) => {   // oy: the bottom of the clump
+    const n = Math.max(4, Math.round(w / 38)), r = w / n * 0.72, shapes = [[ox, oy - h * 0.42, w / 2, h * 0.42]], bumps = [];
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, k = Math.sin(Math.PI * t); bumps.push([ox - w / 2 + t * w, oy - h * (0.45 + 0.4 * k) + r * 0.6, r * (0.85 + 0.3 * k + ((i * 7 + seed) % 3) * 0.05)]); }
+    for (let i = 0; i < n - 1; i++) bumps.push([ox - w / 2 + (i + 1) / n * w, oy - r * 0.9, r * 0.8]);   // the round underside
+    const paint = (col, grow, dy) => { gc.fillStyle(col, 1); shapes.forEach(([x, y, rx, ry]) => gc.fillEllipse(x, y + dy, 2 * (rx + grow), 2 * (ry + grow))); bumps.forEach(([x, y, rr]) => gc.fillCircle(x, y + dy, rr + grow)); };
+    paint(INK, LW / 2, 0); paint(LEAF[2], 0, 0);
+    gc.fillStyle(LEAF[0], 1); shapes.forEach(([x, y, rx, ry]) => gc.fillEllipse(x, y - 5, 2 * rx - 6, 2 * ry - 10)); bumps.slice(0, n).forEach(([x, y, rr]) => gc.fillCircle(x, y - 3, rr - 4));
+    gc.fillStyle(LEAF[1], 1); bumps.slice(0, n).forEach(([x, y, rr], i) => { if (i % 2 === seed % 2) gc.fillEllipse(x - rr * 0.3, y - rr * 0.45, rr * 0.55, rr * 0.3); });
   };
-  crown(g(1.18), cx + 18, cy - 46, 170, 50, [0x2a9650, 0x3fbf6a, 0x1f7a3f], 7);
-  crown(g(1.2), cx, cy + 6, 214, 62, P.leaf, 1);
-  // the trunk (its top hidden in the crown) and the buttress roots
+  // boughs: tapered bark limbs from the top of the trunk to under each clump
+  const gb = g(1.29), bough = (x1, y1, x2, y2, w1, w2) => { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+    const pts = [{ x: x1 + nx * w1, y: y1 + ny * w1 }, { x: x2 + nx * w2, y: y2 + ny * w2 }, { x: x2 - nx * w2, y: y2 - ny * w2 }, { x: x1 - nx * w1, y: y1 - ny * w1 }];
+    gb.fillStyle(P.bark[0], 1).fillPoints(pts, true); gb.lineStyle(LW, INK, 1).strokePoints(pts, true); };
+  bough(cx - 10, cy + 70, cx - 150, cy + 4, 18, 10); bough(cx + 10, cy + 60, cx + 150, cy - 12, 18, 10);
+  const gc = g(1.34);
+  clump(gc, cx - 150, cy + 30, 190, 96, 1); clump(gc, cx + 152, cy + 14, 200, 100, 2); clump(gc, cx, cy - 22, 230, 120, 3);
   // trunk and buttress roots as one outline, so the roots grow out of the trunk with no seam: each side runs from the root tip
   // up a hollow curve to the trunk, then straight up (a little narrower at the top) into the crown
-  const gt = g(1.3), hw = tw / 2, top = cy + 40, side = d => {
+  const gt = g(1.3), hw = tw / 2, top = cy - 70, side = d => {
     const pts = [], tipX = cx + d * (hw + 1.2 * T), jx = cx + d * hw, jy = gy - 1.5 * T;
     for (let i = 0; i <= 10; i++) { const u = i / 10, v = 1 - u; pts.push({ x: v * v * tipX + 2 * u * v * jx + u * u * jx, y: v * v * gy + 2 * u * v * (gy - 6) + u * u * jy }); }
     pts.push({ x: cx + d * (hw - 6), y: top }); return pts; };
@@ -67,10 +70,10 @@ export function pokokTualang(s, x, gy) {
   gr.fillStyle(P.straw[2], 1).fillPoints([...fringe, { x: L + W + 30, y: rt + 18 }, { x: L - 30, y: rt + 18 }], true);
   gr.lineStyle(4, INK, 1).strokePoints(fringe, false);
   // vines hanging from the crown, swaying a little
-  [[cx - 170, 80], [cx + 178, 100], [cx - 120, 46]].forEach(([vx, len]) => {
-    const gv = g(1.25); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1, leaf = [{ x: 0, y: k }, { x: d * 8, y: k - 9 }, { x: d * 19, y: k - 6 }, { x: d * 11, y: k + 3 }];
+  [[cx - 190, cy + 22, 70], [cx + 200, cy + 6, 90]].forEach(([vx, vy, len]) => {
+    const gv = g(1.33); gv.lineStyle(4, INK, 1).lineBetween(0, 0, 0, len); for (let k = 16, i = 0; k < len; k += 20, i++) { const d = i % 2 ? 1 : -1, leaf = [{ x: 0, y: k }, { x: d * 8, y: k - 9 }, { x: d * 19, y: k - 6 }, { x: d * 11, y: k + 3 }];
       gv.fillStyle(0x1f7a3f, 1).fillPoints(leaf, true); gv.lineStyle(3, INK, 1).strokePoints(leaf, true); }
-    gv.setPosition(vx, cy + 6 + 62 * Math.sqrt(Math.max(0, 1 - ((vx - cx) / 214) ** 2)) + 8); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    gv.setPosition(vx, vy); if (!RM()) s.tweens.add({ targets: gv, angle: { from: -3, to: 3 }, duration: 1800 + len * 10, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   });
   // the trail plaque at the foot, mushrooms and a bush between the roots
   const gs = g(1.62), sx = x + 0.2 * T; piece(gs, sx + 14, gy - 52, 10, 52, P.wood, 3); piece(gs, sx - 22, gy - 84, 82, 36, P.pale, 6);
