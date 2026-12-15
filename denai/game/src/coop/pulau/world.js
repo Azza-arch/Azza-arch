@@ -61,12 +61,12 @@ export function geometry(id) {
   const maxH = Math.max(0, ...L.ground.map((g) => g[2]), ...(L.ledges || []).map((l) => l[1]), ...(L.relics || []).map((r) => r[1] + (r[2] || 0)),
     ...(L.movers || []).map((m) => Math.max(m.h, m.to[1])), ...(L.keys || []).map((k) => k.h + (k.up || 0)), ...(L.springs || []).map((p) => p.h + 5));
   const geo = {
-    id, n: L.n, name: L.name, set: L.set, dark: !!L.dark, w: L.w * T, top: Y(maxH + 4), ground, water,
+    id, n: L.n, name: L.name, set: L.set, dark: !!L.dark, cave: !!L.cave, w: L.w * T, top: Y(maxH + 4), ground, water,
     ledges: (L.ledges || []).map(([x, h, n]) => ({ x: x * T, y: ledgeTop(h), w: n * T, n })),
     plates: (L.plates || []).map((p) => ({ id: p.id, x: cx(p.x), x0: p.x * T + 4, x1: (p.x + 1) * T - 4, y: Y(p.h) })),
     gates: (L.gates || []).map((g) => ({ ...g, x0: g.x * T, x1: (g.x + 1) * T, top: Y(g.h) - g.rows * T, bottom: Y(g.h) })),
     levers: levers.map((v) => ({ id: v.id, x: cx(v.x), y: Y(v.h), group: groups.find((g) => g.levers.includes(v.id))?.id })),
-    groups, misi: !!L.misi,
+    groups, misi: !!L.misi, need: L.misi ? Math.min(L.need || st.length, st.length) : 0,
     stations: st.map((q) => ({ id: q.id, x: cx(q.x), y: Y(q.h), dials: [{ id: q.id + '-da', x: cx(q.x - S.dial), y: Y(q.h) }, { id: q.id + '-db', x: cx(q.x + S.dial), y: Y(q.h) }] })),
     anchors: (L.anchors || []).map((a) => ({ id: a.id, x: cx(a.x), y: surfaceY(L, a.x, a.h), bridge: a.bridge || null,
       ladder: a.ladder ? { x: a.ladder.x * T - 32, top: Y(a.ladder.top) - T, bottom: Y(a.ladder.bottom) } : null })),
@@ -91,8 +91,9 @@ export function geometry(id) {
     zones: (L.zones || []).map((z) => ({ x0: z.x0 * T, x1: z.x1 * T, yMax: z.hMin !== undefined ? Y(z.hMin) : null, spawn: { x: cx(z.spawn[0]), y: Y(z.spawn[1]) } })),
     spawn: { 1: { x: cx(L.start[0][0]), y: Y(L.start[0][1]) }, 2: { x: cx(L.start[1][0]), y: Y(L.start[1][1]) } },
     exit: L.exit ? { x: cx(L.exit.x), y: Y(L.exit.h), flag: !!L.exit.flag } : null,
-    doors: (L.doors || []).map((d) => ({ id: d.id, n: d.n, x: cx(d.x), y: Y(d.h) })),
+    doors: (L.doors || []).map((d) => ({ id: d.id, n: d.n, x: cx(d.x), y: Y(d.h), tag: d.tag || String(d.n) })),
     signs: (L.signs || []).map((s) => ({ x: cx(s.x), y: Y(s.h), text: s.text })),
+    torches: (L.torches || []).map(([x, h]) => ({ x: cx(x), y: Y(h) })),
     target: L.target || 0, learn: L.learn || '', line: L.line || '', outro: L.outro || '',
   };
   CACHE.set(id, geo);
@@ -108,7 +109,7 @@ const sideOf = (tilt, down) => ((tilt === 1) === down ? 'R' : 'L');   // down=tr
 export function createGame(level, seed = 1) {
   const g = geometry(level);
   return {
-    misi: g.misi ? makeMission(seed, g.stations.map((q) => q.id)) : null,
+    misi: g.misi ? makeMission(seed, g.stations.map((q) => q.id), g.need) : null,
     level, completed: false, relics: {}, plates: {}, gates: {}, latched: {}, levers: {}, groups: {}, anchors: {}, bridges: {},
     seesaws: Object.fromEntries(g.seesaws.map((s) => [s.id, s.tilt])), crate: g.crate ? { x: g.crate.x, at: 0 } : null, push: {},
     lantern: g.lantern ? { by: 0, post: g.lantern } : null, hist: { 1: [], 2: [] }, onEnd: { 1: null, 2: null },
@@ -278,6 +279,7 @@ export function act(game, seat, pos, m, now, seats) {
   if (dm) {   // Misi Berdua: a station's dial, one step (+1 facing right, −1 facing left)
     const sq = geo.stations.find((q) => q.id === dm[1]), st = sq && game.misi.stations[sq.id];
     if (!st) return no('UNKNOWN_STATION', 'no such dial');
+    if (st.off) return no('STATION_OFF', 'this station is closed this round');
     const part = dm[2] === 'a' ? 0 : 1;
     if (!near(pos, sq.dials[part])) return no('TOO_FAR', 'stand at the dial');
     if (st.done) return no('ALREADY_DONE', 'this station is done');
@@ -290,6 +292,7 @@ export function act(game, seat, pos, m, now, seats) {
     const gr = geo.groups.find((q) => q.id === lv.group);
     if (gr && gr.station && game.misi) {   // Misi Berdua: both Semak levers within the window check the two dials
       const st = game.misi.stations[gr.station];
+      if (st && st.off) return no('STATION_OFF', 'this station is closed this round');
       if (!st || st.done) return no('ALREADY_DONE', 'this station is done');
       game.levers[id] = now;
       if (!gr.levers.every((k) => now - (game.levers[k] ?? -1e12) <= gr.window)) return ok({ t: 'ACTED', kind: 'lever', id, seat, group: gr.id, opened: false, window: gr.window, openMs: 0 });

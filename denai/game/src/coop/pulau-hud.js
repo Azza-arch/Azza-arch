@@ -25,7 +25,7 @@ export class Hud {
     const geo = s.geo, hub = s.isHub;
     document.getElementById('pulau-hud')?.remove();
     this.root = el('div', { id: 'pulau-hud', class: 'pulau' + (window.IS_TOUCH ? ' is-touch' : ''), 'data-level': s.levelId });
-    this.relicEl = geo.misi ? el('b', { class: 'pulau-relic', 'aria-label': 'Stesen' }, `✔ 0/${geo.stations.length}`) : el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
+    this.relicEl = geo.misi ? el('b', { class: 'pulau-relic', 'aria-label': 'Stesen' }, `✔ 0/${geo.need}`) : el('b', { class: 'pulau-relic', 'aria-label': 'Relik' }, '★ 0/' + geo.relics.length);
     this.timeEl = el('b', { class: 'pulau-time', 'aria-label': 'Masa' }, '0:00');
     this.talk = el('div', { class: 'pulau-talk', hidden: '' }, EMOTES.map((e, i) => btn(`${i + 1} · ${e.text}`, () => { this.talk.hidden = true; s.emote(i); }, 'pulau-say', 'say' + i)));
     this.top = el('div', { class: 'pulau-top' },
@@ -96,7 +96,7 @@ export class Hud {
   learn(geo) {
     if (!geo.learn || this.s.done) return;
     this.open(el('section', { class: 'pulau-card', 'aria-label': 'Kerjasama baharu' },
-      el('p', { class: 'pulau-kicker', text: geo.misi ? `Misi · ${geo.stations.length} stesen` : `Tahap ${geo.n} · ${geo.name}` }),
+      el('p', { class: 'pulau-kicker', text: geo.misi ? geo.need < geo.stations.length ? `Misi · ${geo.need} daripada ${geo.stations.length} stesen dibuka` : `Misi · ${geo.stations.length} stesen` : `Tahap ${geo.n} · ${geo.name}` }),
       el('h2', { text: geo.misi ? geo.name : 'Kerjasama baharu' }),
       el('p', { class: 'pulau-learn', text: geo.learn }),
       geo.line ? el('p', { class: 'pulau-line', text: geo.line }) : null,

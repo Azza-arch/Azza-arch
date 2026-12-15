@@ -43,10 +43,10 @@ test('dials wrap at their ends; show() formats tenths and degrees; stars', () =>
   assert.ok(!('ans' in publicMission(makeMission(9, ['s1'])).stations.s1), 'pages never see the answers');
 });
 
-test('map m1: stations on flat ground, levers too far apart for one player within the window', () => {
-  assert.deepEqual(MISI_IDS, ['m1']);
-  const g = geometry('m1');
-  assert.ok(g.misi && g.stations.length === 4 && g.exit && g.gates.some((q) => q.misi));
+for (const [id, n] of [['m1', 4], ['m2', 6]]) test(`map ${id}: stations on flat ground, levers too far apart for one player within the window`, () => {
+  assert.deepEqual(MISI_IDS, ['m1', 'm2']);
+  const g = geometry(id);
+  assert.ok(g.misi && g.stations.length === n && g.need === 4 && g.exit && g.gates.some((q) => q.misi));
   for (const sq of g.stations) {
     const ls = g.levers.filter((l) => l.group === sq.id);
     assert.equal(ls.length, 2);
@@ -75,4 +75,37 @@ test('station rules: dial steps, one lever alone, a wrong pair counted, the righ
   // a late lever: pulled 3 s apart checks nothing
   const H = createGame('m1', 5), [la, lb] = g.levers.filter((l) => l.group === 's1');
   act(H, 1, at(la), { t: 'ACT', id: la.id }, 0, seats); assert.equal(act(H, 2, at(lb), { t: 'ACT', id: lb.id }, 3000, seats).event.kind, 'lever');
+});
+
+test('Lombong: 4 of 6 stations open each round, the open set changes between rounds, closed stations refuse', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 300; seed++) {
+    const m = makeMission(seed, ['s1', 's2', 's3', 's4', 's5', 's6'], 4), on = Object.keys(m.stations).filter((k) => !m.stations[k].off);
+    assert.equal(on.length, 4); assert.equal(m.need, 4);
+    assert.equal(new Set(on.map((k) => m.stations[k].type)).size, 4, 'four different topics');
+    for (const k of Object.keys(m.stations)) if (m.stations[k].off) assert.deepEqual(publicMission(m).stations[k], { off: true, done: false });
+    seen.add(on.join());
+  }
+  assert.equal(seen.size, 15, 'every choice of 4 stations out of 6 comes up');
+  assert.deepEqual(makeMission(42, ['a', 'b', 'c', 'd']), makeMission(42, ['a', 'b', 'c', 'd'], 4), 'all-open maps unchanged');
+  const g = geometry('m2'), G = createGame('m2', 11), at = (p) => ({ x: p.x, y: p.y, arrived: true, connected: true });
+  const off = g.stations.find((q) => G.misi.stations[q.id].off), seats = { 1: at(off.dials[0]), 2: at(off.dials[1]) };
+  assert.equal(act(G, 1, at(off.dials[0]), { t: 'ACT', id: off.dials[0].id + 'p' }, 100, seats).code, 'STATION_OFF');
+  const [la] = g.levers.filter((l) => l.group === off.id);
+  assert.equal(act(G, 1, at(la), { t: 'ACT', id: la.id }, 200, seats).code, 'STATION_OFF');
+  // solving the four open stations opens the misi gate
+  let t = 1000;
+  for (const sq of g.stations.filter((q) => !G.misi.stations[q.id].off)) {
+    const st = G.misi.stations[sq.id];
+    for (const k of [0, 1]) while (st.v[k] !== st.ans[k]) assert.ok(act(G, 1, at(sq.dials[k]), { t: 'ACT', id: sq.dials[k].id + 'p' }, t++, seats).ok);
+    const [a, b] = g.levers.filter((l) => l.group === sq.id);
+    act(G, 1, at(a), { t: 'ACT', id: a.id }, t += 10, seats); assert.ok(act(G, 2, at(b), { t: 'ACT', id: b.id }, t += 300, seats).event.right);
+  }
+  assert.ok(publicGame(G).gates.gx && publicGame(G).misi.solved === 4);
+});
+
+test('Lombong lift: one player cannot ride it alone (plates beside it, not on it)', () => {
+  const g = geometry('m2'), lf = g.movers[0], [h1, h2] = g.plates;
+  for (const p of [h1, h2]) assert.ok(p.x1 < lf.x0 || p.x0 > lf.x0 + lf.w, `${p.id} off the lift`);
+  assert.ok(lf.y1 === g.stations[3].y && h2.y === lf.y1 && h1.y === lf.y0);
 });

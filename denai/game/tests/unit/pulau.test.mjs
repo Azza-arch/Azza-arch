@@ -15,7 +15,7 @@ test('six levels and the island, each with the parts the page needs', () => {
     assert.ok(g && g.w > 0 && g.ground.length, id);
     assert.ok(g.spawn[1] && g.spawn[2], id + ' spawns');
     for (const k of [1, 2]) assert.equal(standY(g, g.spawn[k].x), g.spawn[k].y, `${id} spawn ${k} stands on ground`);
-    if (id === HUB) { assert.equal(g.doors.length, 7, 'six level doors and the Misi Berdua door'); continue; }
+    if (id === HUB) { assert.equal(g.doors.length, 8, 'six level doors and the two Misi Berdua doors'); continue; }
     assert.equal(g.n, LEVEL_IDS.indexOf(id) + 1);
     assert.ok(g.exit && g.name && g.learn && g.target > 0, id + ' exit, name, learn card, target time');
     assert.equal(g.relics.length, 5, id + ' has five relics (about one per act)');
@@ -206,7 +206,7 @@ test('progress: forged saves are cleaned, best stars kept, daily limit of 30 min
 
 test('level data is in tiles and every level fits in the island\'s door list', () => {
   const hub = LEVELS[HUB];
-  assert.deepEqual(hub.doors.map((d) => d.id), [...LEVEL_IDS, 'm1']);
+  assert.deepEqual(hub.doors.map((d) => d.id), [...LEVEL_IDS, 'm1', 'm2']);
   for (const id of LEVEL_IDS) assert.ok(LEVELS[id].w * T === geometry(id).w);
 });
 
