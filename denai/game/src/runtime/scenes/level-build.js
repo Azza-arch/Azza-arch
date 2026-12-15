@@ -14,6 +14,7 @@ import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
 import { UI } from '../ui.js';
 import { R } from '../../config.js';
+import { rumahKampung } from './rumah.js';
 
 // the question gate's words for each world's skill
 const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra' };
@@ -23,7 +24,7 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : ['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -77,6 +78,7 @@ export function populateLevel(s) {
         gems.push(new Gem(s, clearOfExitSign(lay, end ? t.part.x0 + v[0] : t.x), t.gy - (end ? v[1] : t.dy || 60))); break;
       }
       case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
+      case 'rumah': rumahKampung(s, t.x, t.gy); break;
       case 'spring': P.push(new Spring(s, t.x, t.gy)); break;
       case 'tspike': s.hazards.push(new TimedSpikes(s, t.x, t.gy, 0)); break;
       case 'qgate': questionGate(s, t, 'soalan' + (++qi)); break;
