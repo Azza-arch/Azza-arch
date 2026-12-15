@@ -15,14 +15,30 @@ export function pokokTualang(s, x, gy) {
   [[-150, 10, 58], [150, 16, 60], [-60, -52, 66], [70, -46, 62]].forEach(([dx, dy, r]) => blob(cx + dx, cy + dy, r, dark));
   [[-196, 52, 50], [196, 58, 48], [-110, 22, 66], [112, 30, 64], [0, -14, 78]].forEach(([dx, dy, r]) => blob(cx + dx, cy + dy, r, P.leaf));
   // the trunk (its top hidden in the crown) and the buttress roots
-  const gt = g(1.3);
-  piece(gt, cx - tw / 2, cy + 40, tw, gy - cy - 40, P.bark, 10);
-  gt.lineStyle(3, P.bark[2], 1); [[-14, 0.25, 0.55], [12, 0.45, 0.8], [-6, 0.7, 0.92]].forEach(([dx, a, b]) => { const y0 = cy + 60 + (gy - cy) * a, y1 = cy + 60 + (gy - cy) * b; gt.lineBetween(cx + dx, y0, cx + dx, Math.min(y1, gy - 30)); });
-  const root = d => [{ x: cx + d * tw * 0.35, y: gy - 1.35 * T }, { x: cx + d * (tw * 0.5 + 0.2 * T), y: gy - 0.7 * T }, { x: cx + d * (tw * 0.5 + 1.15 * T), y: gy - 4 }, { x: cx + d * tw * 0.35, y: gy - 4 }];
-  [-1, 1].forEach(d => { gt.fillStyle(P.bark[0], 1).fillPoints(root(d), true); gt.lineStyle(LW, INK, 1).strokePoints(root(d), true); gt.lineStyle(3, P.bark[2], 1).lineBetween(cx + d * (tw * 0.5 + 0.25 * T), gy - 0.55 * T, cx + d * (tw * 0.5 + 0.75 * T), gy - 10); });
-  // bracket fungi as steps: left low, right higher
-  const gf = g(1.4), fungus = (fx, fy2, w, d) => { gf.fillStyle(P.straw[0], 1).fillRoundedRect(fx, fy2, w, 20, { tl: d < 0 ? 14 : 4, tr: d > 0 ? 14 : 4, bl: d < 0 ? 18 : 2, br: d > 0 ? 18 : 2 }); gf.fillStyle(P.straw[1], 1).fillRoundedRect(fx + 4, fy2 + 4, w - 8, 5, 2); gf.lineStyle(LW, INK, 1).strokeRoundedRect(fx, fy2, w, 20, { tl: d < 0 ? 14 : 4, tr: d > 0 ? 14 : 4, bl: d < 0 ? 18 : 2, br: d > 0 ? 18 : 2 }); oneWay(fx, fy2, w, 30); };
-  fungus(cx - tw / 2 - 70, gy - 1.3 * T, 80, -1); fungus(cx + tw / 2 - 10, gy - 2.5 * T, 80, 1);
+  // trunk and buttress roots as one outline, so the roots grow out of the trunk with no seam: each side runs from the root tip
+  // up a hollow curve to the trunk, then straight up (a little narrower at the top) into the crown
+  const gt = g(1.3), hw = tw / 2, top = cy + 40, side = d => {
+    const pts = [], tipX = cx + d * (hw + 1.2 * T), jx = cx + d * hw, jy = gy - 1.5 * T;
+    for (let i = 0; i <= 10; i++) { const u = i / 10, v = 1 - u; pts.push({ x: v * v * tipX + 2 * u * v * jx + u * u * jx, y: v * v * gy + 2 * u * v * (gy - 6) + u * u * jy }); }
+    pts.push({ x: cx + d * (hw - 6), y: top }); return pts; };
+  const outline = [...side(-1), ...side(1).reverse()];
+  gt.fillStyle(P.bark[0], 1).fillPoints(outline, true);
+  gt.fillStyle(P.bark[1], 1).fillRoundedRect(cx - hw + 10, top, 10, gy - 2 * T - top, 5);     // Kenney's light edge on the left of the trunk
+  gt.fillStyle(P.bark[2], 1).fillRoundedRect(cx + hw - 20, top, 10, gy - 2 * T - top, 5);     // and the shade on the right
+  gt.lineStyle(3, P.bark[2], 1); [[-10, 0.3, 0.55], [8, 0.5, 0.78], [-4, 0.72, 0.9]].forEach(([dx, a, b]) => gt.lineBetween(cx + dx, top + (gy - top) * a, cx + dx, top + (gy - top) * b));
+  [-1, 1].forEach(d => gt.lineBetween(cx + d * (hw - 6), gy - 1.1 * T, cx + d * (hw + 0.4 * T), gy - 12));   // a crease down each root
+  gt.lineStyle(LW, INK, 1).strokePoints(outline, false);
+  // bracket fungi as steps, left low and right higher: half-moon shelves growing out of the bark, their inner end tucked
+  // behind the trunk; gills on the underside
+  const gf = g(1.28), fungus = (fy2, w, d) => {
+    const x0 = cx + d * (hw - 14), ry = 26, pts = [{ x: x0, y: fy2 }];   // flat top, a rounded underside back to the bark
+    for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 * i / 12; pts.push({ x: x0 + d * w * Math.cos(a), y: fy2 + ry * Math.sin(a) }); }
+    gf.fillStyle(P.wood[0], 1).fillPoints(pts, true);
+    gf.fillStyle(P.wood[1], 1).fillRoundedRect(d < 0 ? x0 - w + 10 : x0 + 14, fy2 + 4, w - 24, 6, 3);
+    gf.lineStyle(3, P.wood[2], 1); for (let k = 26; k < w - 14; k += 14) gf.lineBetween(x0 + d * k, fy2 + 14, x0 + d * k, fy2 + ry * Math.sin(Math.acos(k / w)) - 4);
+    gf.lineStyle(LW, INK, 1).strokePoints(pts, true);
+    oneWay(d < 0 ? x0 - w : x0, fy2, w, 30); };
+  fungus(gy - 1.3 * T, 90, -1); fungus(gy - 2.5 * T, 90, 1);
   // the lookout: floor round the trunk, two posts, an attap roof, a Kenney fence at each end
   const L = cx - 1.5 * T, W = 3 * T, rt = fy - 1.75 * T, gp = g(1.5);
   [L + 10, L + W - 26].forEach(px => piece(gp, px, rt + 10, 16, fy - rt - 6, P.wood, 5));
