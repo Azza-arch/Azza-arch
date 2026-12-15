@@ -381,3 +381,17 @@ test('a key: taken by touching, one at a time, dropped when sent back, then open
   assert.equal(publicGame(game, 400).keys[k.id].used, true);
   assert.equal(act(game, 1, seat(k.x, k.y), { t: 'ACT', id: k.id }, 500, seats).code, 'ALREADY_DONE');
 });
+
+test('no ground column is one tile wide (both of its edges need a full tile to draw their outline)', async () => {
+  const { LEVELS } = await import('../../src/coop/pulau/levels.js');
+  for (const [id, L] of Object.entries(LEVELS)) L.ground.forEach((r, i) => {
+    const p = L.ground[i - 1], n = L.ground[i + 1];
+    const openL = !p || p[1] < r[0] || p[2] < r[2], openR = !n || n[0] > r[1] || n[2] < r[2];
+    if (openL && openR) assert.ok(r[1] - r[0] >= 2, `${id} ground ${JSON.stringify(r)} is a one-tile column`);
+  });
+});
+
+test('no floating ledge is a lone block: every ledge is at least two tiles wide', async () => {
+  const { LEVELS } = await import('../../src/coop/pulau/levels.js');
+  for (const [id, L] of Object.entries(LEVELS)) (L.ledges || []).forEach(l => assert.ok(l[2] >= 2, `${id} ledge ${JSON.stringify(l)} is one tile`));
+});
