@@ -6,10 +6,11 @@ import * as D3 from './dunia3.js';
 import * as D4 from './dunia4.js';
 import * as D5 from './dunia5.js';
 import * as D6 from './dunia6.js';   // Fasa B: Tingkatan 2, world 6 (index 5)
+import * as D7 from './dunia7.js';   // Fasa B: world 7 (index 6)
 import { levelLayout as layoutIn } from './common.js';
 export { levelStars, reachable, JUMP } from './common.js';
 
-export const WORLDS = [D1, D2, D3, D4, D5, D6];
+export const WORLDS = [D1, D2, D3, D4, D5, D6, D7];
 export const PER_WORLD = 8;   // every world has eight levels (the save keeps level numbers 1-8)
 export const hasLevels = w => Number.isInteger(w) && !!WORLDS[w];
 export const worldOf = w => (hasLevels(w) ? WORLDS[w].WORLD : null);

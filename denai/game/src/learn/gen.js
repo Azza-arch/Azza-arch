@@ -432,13 +432,91 @@ const T = {
         why: `Beza: ${t[1] - t[0]}, ${t[2] - t[1]}, ${t[3] - t[2]}. ${ok ? 'Semua sama, jadi betul.' : 'Tidak sama, jadi salah.'}` };
     },
   },
+  'ALG.FACT': {   // Bab 2 Pemfaktoran dan pecahan algebra, Bab 3 Rumus algebra
+    kembang(r) {   // (x + a)(x + b)
+      const a = int(r, 1, 9), b = pickOf(r, [-7, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8].filter(v => v !== a && v !== -a));
+      const quad = (p, q) => 'x² ' + (p ? (p < 0 ? '− ' : '+ ') + (Math.abs(p) === 1 ? '' : Math.abs(p)) + 'x ' : '') + (q < 0 ? '− ' : '+ ') + Math.abs(q);
+      const right = quad(a + b, a * b), wrong = [quad(a * b, a + b), quad(0, a * b), quad(a + b, a + b), quad(a - b, a * b), quad(a + b, -a * b)];
+      return { band: 2, q: `Kembangkan: (x + ${a})(${lin(1, 'x', b)})`, answer: right,
+        options: options(r, right, wrong.filter(w => w !== right)),
+        hints: ['Darab setiap sebutan dalam kurungan pertama dengan setiap sebutan dalam kurungan kedua.', `x × x, x × ${num(b)}, ${a} × x, ${a} × ${num(b)}`],
+        why: `x² ${b < 0 ? '−' : '+'} ${Math.abs(b)}x + ${a}x ${a * b < 0 ? '−' : '+'} ${Math.abs(a * b)} = ${right}.` };
+    },
+    sepunya(r) {   // k(px + q), gcd(p, q) = 1
+      const k = int(r, 2, 7); let p = int(r, 2, 6), q = int(r, 1, 9); while (gcd(p, q) !== 1) q++;
+      const e = lin(k * p, 'x', k * q), f = (m, a, b) => `${m}(${lin(a, 'x', b)})`;
+      const right = f(k, p, q), wrong = [f(k, p, k * q), f(k * p, 1, q), f(k, k * p, q), f(k + 1, p, q), f(k, p + 1, q)];
+      return { band: 1, q: `Faktorkan selengkapnya: ${e}`, answer: right,
+        options: options(r, right, wrong.filter(w => w !== right)),
+        hints: [`Cari FSTB bagi ${k * p} dan ${k * q}.`, `FSTB = ${k}. Bahagi setiap sebutan dengan ${k}.`],
+        why: `FSTB ${k * p} dan ${k * q} ialah ${k}: ${e} = ${right}.` };
+    },
+    beza(r) {   // x² − k²
+      const k = int(r, 2, 12), right = `(x + ${k})(x − ${k})`;
+      return { band: 2, q: `Faktorkan: x² − ${k * k}`, answer: right,
+        options: options(r, right, [`(x − ${k})²`, `(x + ${k})²`, `(x + ${k * k})(x − 1)`, `x(x − ${k * k})`]),
+        hints: ['Beza dua kuasa dua: a² − b² = (a + b)(a − b).', `${k * k} = ${k}²`],
+        why: `x² − ${k * k} = x² − ${k}² = ${right}.` };
+    },
+    sempurna(r) {   // (x ± k)²
+      const k = int(r, 2, 9), neg = r() < 0.4, s1 = neg ? '−' : '+';
+      const right = `x² ${s1} ${2 * k}x + ${k * k}`;
+      return { band: 2, q: `Kembangkan: (x ${s1} ${k})²`, answer: right,
+        options: options(r, right, [`x² + ${k * k}`, `x² ${s1} ${k}x + ${k * k}`, `x² ${s1} ${2 * k}x + ${2 * k}`, `x² ${neg ? '+' : '−'} ${2 * k}x + ${k * k}`]),
+        hints: [`(x ${s1} ${k})² = (x ${s1} ${k})(x ${s1} ${k})`, 'Jangan lupa sebutan tengah: 2 × x × ' + k],
+        why: `(x ${s1} ${k})² = x² ${s1} 2(${k})x + ${k}² = ${right}.` };
+    },
+    pecahan(r) {   // (kx + km) / k
+      const k = int(r, 2, 6), a = int(r, 1, 5), m = int(r, 1, 9), right = lin(a, 'x', m);
+      return { band: 2, q: `Permudahkan: (${lin(k * a, 'x', k * m)}) ÷ ${k}`, answer: right,
+        options: options(r, right, [lin(a, 'x', k * m), lin(k * a, 'x', m), lin(a + k, 'x', m), lin(a, 'x', m + k)].filter(w => w !== right)),
+        hints: ['Bahagi setiap sebutan dengan ' + k + '.', `${k * a}x ÷ ${k} dan ${k * m} ÷ ${k}`],
+        why: `${k * a}x ÷ ${k} = ${term(a, 'x')}, ${k * m} ÷ ${k} = ${m}. Jawapan: ${right}.` };
+    },
+    rumusNilai(r) {   // P = 2(p + l)
+      const p = int(r, 4, 15), l = int(r, 2, p - 1), ans = 2 * (p + l);
+      return { band: 1, q: `Diberi P = 2(p + l). Cari nilai P apabila p = ${p} dan l = ${l}.`, answer: num(ans),
+        options: options(r, num(ans), [2 * p + l, p + l, 2 * p * l, p + 2 * l].map(num), nearN(ans)),
+        hints: ['Gantikan nilai p dan l ke dalam rumus.', `2(${p} + ${l})`],
+        why: `P = 2(${p} + ${l}) = 2 × ${p + l} = ${ans}.` };
+    },
+    rumusCari(r) {   // v = u + at
+      const u = int(r, 0, 10), a = int(r, 2, 5), t = int(r, 2, 9), v = u + a * t;
+      return { band: 3, q: `Diberi v = u + at. Cari t apabila v = ${v}, u = ${u} dan a = ${a}.`, answer: num(t),
+        options: options(r, num(t), [v - u, (v + u) / a, v / a, v - u - a].filter(Number.isInteger).map(num), nearN(t)),
+        hints: ['Jadikan t perkara rumus: t = (v − u) ÷ a.', `(${v} − ${u}) ÷ ${a}`],
+        why: `t = (v − u) ÷ a = (${v} − ${u}) ÷ ${a} = ${t}.` };
+    },
+    perkara(r) {   // subject of the formula
+      const [f, right, wrong, how] = pickOf(r, [
+        ['P = 2(p + l)', 'p = P/2 − l', ['p = 2P − l', 'p = P − 2l', 'p = P/2 + l'], 'Bahagi dengan 2, kemudian tolak l.'],
+        ['v = u + at', 't = (v − u)/a', ['t = v − u − a', 't = (v + u)/a', 't = a(v − u)'], 'Tolak u, kemudian bahagi dengan a.'],
+        ['y = mx + c', 'x = (y − c)/m', ['x = y − c − m', 'x = (y + c)/m', 'x = m(y − c)'], 'Tolak c, kemudian bahagi dengan m.'],
+        ['A = ½ × t × h', 't = 2A/h', ['t = A/(2h)', 't = 2Ah', 't = A − 2h'], 'Darab dengan 2, kemudian bahagi dengan h.'],
+        ['K = 2πj', 'j = K/(2π)', ['j = 2πK', 'j = K − 2π', 'j = 2K/π'], 'Bahagi kedua-dua belah dengan 2π.'],
+      ]);
+      return { band: 2, q: `Ungkapkan ${right[0]} sebagai perkara rumus bagi ${f}.`, answer: right,
+        options: options(r, right, wrong), hints: [`Asingkan ${right[0]} di sebelah kiri.`, how], why: `${f} → ${right}. ${how}` };
+    },
+    sahkan(r) {   // true / false identities
+      const k = int(r, 2, 9);
+      const [st, ok, why] = pickOf(r, [
+        [`(x + ${k})² = x² + ${k * k}`, false, `(x + ${k})² = x² + ${2 * k}x + ${k * k}; sebutan tengah ${2 * k}x tertinggal.`],
+        [`x² − ${k * k} = (x + ${k})(x − ${k})`, true, 'Beza dua kuasa dua.'],
+        [`${k}x + ${k * 2} = ${k}(x + 2)`, true, `Faktor sepunya ${k}.`],
+        [`(x + ${k})(x − ${k}) = x² − ${2 * k}x − ${k * k}`, false, `Sebutan x terbatal: (x + ${k})(x − ${k}) = x² − ${k * k}.`],
+        [`${2 * k}x ÷ ${k} = 2x`, true, `${2 * k} ÷ ${k} = 2.`],
+      ]);
+      return { band: 2, type: 'truefalse', q: st, answer: ok, hints: ['Kembangkan sebelah kanan, atau gantikan x = 1 di kedua-dua belah.', 'Sama atau tidak?'], why };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

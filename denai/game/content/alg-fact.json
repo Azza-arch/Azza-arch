@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "ALG.FACT",
+  "title": "Pemfaktoran dan rumus algebra",
+  "form": 2,
+  "prerequisite": "ALG.EXPR",
+  "worked": {
+   "explanation": "Mengembang: darab setiap sebutan dalam satu kurungan dengan setiap sebutan dalam kurungan lain. Memfaktor ialah songsangnya: cari faktor sepunya terbesar, atau kenal bentuk khas seperti x² − k² = (x + k)(x − k). Untuk menukar perkara rumus, buat operasi yang sama pada kedua-dua belah sehingga huruf itu tinggal seorang.",
+   "example": "Faktorkan 6x + 9: FSTB 6 dan 9 ialah 3, jadi 6x + 9 = 3(2x + 3). Kembangkan (x + 2)(x + 5) = x² + 5x + 2x + 10 = x² + 7x + 10. Jadikan t perkara rumus v = u + at: v − u = at, jadi t = (v − u)/a.",
+   "source": "DENAI Fasa B (KSSM Tingkatan 2 Bab 2 dan Bab 3)"
+  }
+ },
+ "_note": "Tingkatan 2. Items come from the generator (src/learn/gen.js, ALG.FACT); no handwritten items yet.",
+ "items": []
+}
