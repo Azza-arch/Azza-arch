@@ -96,7 +96,7 @@ async function take(name, pages, fn) {
       p.cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
     };
     p.cdp.on('Page.screencastFrame', h); hs.push([p, h]);
-    await p.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
+    await p.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1, maxWidth: 1920, maxHeight: 1080 });
   }
   const marks = {}; const mark = (k) => { marks[k] = (Date.now() - t0) * K; };
   try { await fn(mark); } finally {

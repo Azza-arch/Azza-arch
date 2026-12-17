@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>DENAI solo trailer text</title>
+<!-- The solo trailer's words, drawn as transparent 1920×1080 frames (render.cjs steps them frame by frame). House rules
+     (owner, Dec 2026: "no AI slop"): big type only (nothing under 90 px on a 1080p frame), no boxes, pills or rounded
+     panels, no glow or blur: the game's own lettering, Baloo 2 heavy in white with a thick dark outline and a hard drop,
+     straight over the footage. A word lands with a short punch (bigger to its size in 6 frames), never a fade. -->
+<style>
+  @font-face { font-family: 'Baloo 2'; font-weight: 800; src: url('../../assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2') format('woff2'); }
+  html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+  body { font-family: 'Baloo 2', sans-serif; font-weight: 800; color: #fff; position: relative; }
+  .t { position: absolute; white-space: nowrap; line-height: 1; letter-spacing: .01em; text-transform: uppercase;
+       -webkit-text-stroke: var(--sw) #1d3326; paint-order: stroke fill; text-shadow: 0 var(--sh) 0 #1d3326; transform-origin: var(--ox) 50%; }
+  .gold { color: #ffc93c; }
+  .q { text-transform: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// a card: frames, and its words: [text, x, y (baseline-ish centre), size px, anchor (l | c | r), start frame, class]
+const C = {
+  hook:   { n: 60, w: [['Matematik?', 960, 420, 220, 'c', 0], ['Lompat je.', 960, 650, 220, 'c', 30, 'gold']] },
+  kssm:   { n: 60, w: [['KSSM Tingkatan 1', 960, 250, 150, 'c', 0]] },
+  lompat: { n: 8, w: [['Lompat', 110, 930, 180, 'l', 0]] },
+  tembak: { n: 8, w: [['Tembak', 110, 930, 180, 'l', 0]] },
+  lonjak: { n: 8, w: [['Lonjak', 110, 930, 180, 'l', 0]] },
+  libas:  { n: 8, w: [['Libas', 110, 930, 180, 'l', 0]] },
+  pecut:  { n: 8, w: [['Pecut', 110, 930, 180, 'l', 0]] },
+  jawab:  { n: 8, w: [['Jawab dengan melompat', 110, 930, 140, 'l', 0, 'gold']] },
+  dunia:  { n: 8, w: [['5 dunia', 960, 220, 200, 'c', 0]] },
+  bos:    { n: 8, w: [['5 bos', 960, 220, 200, 'c', 0, 'gold']] },
+  akhir:  { n: 60, w: [['DENAI', 1810, 400, 300, 'r', 0], ['Main percuma', 1810, 640, 120, 'r', 14, 'gold'], ['haziqbuilds.com', 1810, 800, 104, 'r', 26, 'q']] },
+};
+// the question card: its words come from the take (?q=...), up to two lines of 92 px
+function qCard(q) { const words = q.split(' '), lines = ['']; words.forEach(w => { const l = lines[lines.length - 1]; if ((l + ' ' + w).trim().length > 30) lines.push(w); else lines[lines.length - 1] = (l + ' ' + w).trim(); });
+  return { n: 8, w: lines.map((l, i) => [l, 960, 150 + i * 112, 92, 'c', 0, 'q']) }; }
+const P = new URLSearchParams(location.search), card = P.get('card') === 'q' ? qCard(P.get('q')) : C[P.get('card')];
+window.CARD_N = card.n;
+const root = document.getElementById('root');
+const els = card.w.map(([text, x, y, size, a, start, cls]) => {
+  const e = document.createElement('div'); e.className = 't ' + (cls || ''); e.textContent = text;
+  e.style.fontSize = size + 'px'; e.style.setProperty('--sw', Math.round(size * 0.13) + 'px'); e.style.setProperty('--sh', Math.round(size * 0.07) + 'px');
+  e.style.setProperty('--ox', a === 'l' ? '0%' : a === 'r' ? '100%' : '50%');
+  root.appendChild(e); const r = e.getBoundingClientRect();
+  e.style.left = (a === 'l' ? x : a === 'r' ? x - r.width : x - r.width / 2) + 'px'; e.style.top = (y - r.height / 2) + 'px';
+  return { e, start };
+});
+// frame f: a word is hidden before its start, then punches in: 1.22 → 1 over 6 frames (ease out)
+window.draw = f => els.forEach(({ e, start }) => { const k = f - start; if (k < 0) { e.style.visibility = 'hidden'; return; }
+  e.style.visibility = 'visible'; const u = Math.min(1, k / 6), s = 1 + 0.22 * Math.pow(1 - u, 3); e.style.transform = `scale(${s})`; });
+draw(0);
+</script>
+</body>
+</html>
