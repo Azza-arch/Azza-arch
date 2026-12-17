@@ -82,7 +82,7 @@ dashboard are replaced by `wrangler.jsonc` on the next build; secrets are kept).
 
 | Command | What it does |
 |---|---|
-| `/laporan` | Families registered (total, today, 7 days); paid count and RM; families who paid; waiting; active players and correct answers this week; best sellers |
+| `/laporan` | Families registered (total, today, 7 days); paid count and RM; families who paid; waiting; devices that played today and in the last 7 days with their correct answers (registered or not, via `/api/play`); registered players on this week's board; best sellers |
 | `/tunggu` | Purchases waiting for approval (name, contact, amount, reference) |
 | `/bayar` | The last 10 approved purchases |
 | `/daftar` | The last 10 registrations |

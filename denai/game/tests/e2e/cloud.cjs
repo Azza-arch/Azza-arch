@@ -24,6 +24,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(!(await p.$('text=Muat turun kemajuan')), 'the JSON download button is gone from the title card');
   ok(!!(await p.$('[data-act=board]')) && /Akaun/.test(await p.textContent('[data-act=account]')), 'title card: Papan mata + Akaun');
 
+  // anonymous play: counted for the owner's report before any account
+  await p.evaluate(async () => { const m = await import('./src/net/api.js'); m.countCorrect(); m.countCorrect(); await m.flushPlay(); });
+  let anon = (await (await fetch(api.url + '/api/tg/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': 'local-secret' }, body: JSON.stringify({ message: { chat: { id: 42 }, text: '/laporan' } }) })).text(), tgLast('sendMessage').body.text);
+  ok(/Main hari ini: <b>1<\/b> peranti · 2 soalan betul/.test(anon) && /Daftar: <b>0<\/b>/.test(anon), 'not registered: the device and its 2 correct answers are in /laporan', anon.split('\n').slice(1, 6).join(' | '));
+  ok(!(await ls(p, 'denai.lbq.v1')), 'not registered: nothing queued for the weekly board');
+
   // board before an account
   await p.click('[data-act=board]'); await p.waitForSelector('[data-act=lb-join]');
   ok(!!(await p.$('[data-act=lb-empty]')), 'board: empty this week, asks a parent to register');
@@ -44,7 +50,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(saved.at > 0 && typeof saved.data.keys === 'object', 'cloud copy created right after registering', JSON.stringify(saved).slice(0, 160));
 
   // board: three correct answers
-  await p.evaluate(async () => { const m = await import('./src/net/api.js'); m.countCorrect(); m.countCorrect(); m.countCorrect(); await m.flushBoard(); });
+  await p.evaluate(async () => { const m = await import('./src/net/api.js'); m.countCorrect(); m.countCorrect(); m.countCorrect(); await m.flushBoard(); await m.flushPlay(); });
   await p.click('[data-act=back]'); await p.waitForSelector('[data-screen=title]');
   ok((await p.textContent('[data-act=account]')).includes(nick), 'title shows the nickname on the Akaun button');
   await p.click('[data-act=board]'); await p.waitForSelector('[data-act=lb-list]');
@@ -77,7 +83,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok((await p.textContent('[data-act=energy]')).includes('∞'), 'title: unlimited energy');
   await hook({ message: { chat: { id: 42 }, text: '/laporan' } });
   const rep = tgLast('sendMessage').body.text;
-  ok(/Daftar: <b>1<\/b>/.test(rep) && /Dibayar: <b>1<\/b> \(RM14\.90\)/.test(rep) && /3 soalan betul/.test(rep), '/laporan: 1 family, 1 paid RM14.90, 3 correct answers');
+  ok(/Daftar: <b>1<\/b>/.test(rep) && /Dibayar: <b>1<\/b> \(RM14\.90\)/.test(rep) && /Main hari ini: <b>1<\/b> peranti · 5 soalan betul/.test(rep) && /Papan minggu ini: 1 pemain berdaftar/.test(rep), '/laporan: 1 family, 1 paid RM14.90, 1 device with 5 correct answers (2 before registering), 1 on the board', rep);
 
   // another device: restore with the recovery code
   await p.evaluate(async () => { const m = await import('./src/net/api.js'); await m.syncNow(); });   // push the pass to the cloud copy
