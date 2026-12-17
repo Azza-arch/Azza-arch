@@ -9,7 +9,7 @@ import { Walker, Flyer, GemBlock } from '../../world/grove/critters.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
 import { Spikes, TimedSpikes, FallingWeight } from '../../world/grove/hazards.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, AngleBridge, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
-import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec, angleCheck, angleNeed, exprShow, ungkapCheck, ungkapNeed } from '../../world/zones/rules.js';
+import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec, angleCheck, angleNeed, exprShow, ungkapCheck, ungkapNeed, polaCheck, polaNeed, seqShow } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
@@ -21,14 +21,14 @@ import { WorldBoss } from './boss.js';
 import { AnswerBlocks, choices } from './answers.js';
 
 // the question gate's words for each world's skill
-const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra' };
+const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra', 'PAT.SEQ': 'pola dan jujukan' };
 const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 
 /** Props of the level's own ground only, in small groups on plain ground (never at a thing the player must touch or reach). */
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x);
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
-  const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : t.k === 'kilang' ? [[t.x - 40, t.x + 700]] : t.k === 'bos' ? [[t.part.x0, t.part.x1]] : ['saw', 'scale', 'ungkap', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
+  const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : t.k === 'kilang' ? [[t.x - 40, t.x + 700]] : t.k === 'bos' ? [[t.part.x0, t.part.x1]] : ['saw', 'scale', 'ungkap', 'pola', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
@@ -41,7 +41,8 @@ export function dressLevel(s) {
 
 const END_GEM = [[96, 60], [150, 130], [64, 105]];
 const BANDS = [{ key: 'background_fade_trees', fill: 0xc3e3ff }, { key: 'background_fade_hills', dark: 0xf0c9a8, fill: 0xf0c9a8 },
-  { key: 'background_color_trees', fill: 0x2ecc71 }, { key: 'background_fade_hills', dark: 0xf3dc9c, fill: 0xf3dc9c }, { key: 'background_fade_trees', dark: 0xd8c8f4, fill: 0xd8c8f4 }];
+  { key: 'background_color_trees', fill: 0x2ecc71 }, { key: 'background_fade_hills', dark: 0xf3dc9c, fill: 0xf3dc9c }, { key: 'background_fade_trees', dark: 0xd8c8f4, fill: 0xd8c8f4 },
+  { key: 'background_fade_hills', dark: 0xdbeaf6, fill: 0xdbeaf6 }];   // Dunia 6 (T2): icy hills
 
 export function populateLevel(s) {
   const lay = s.lay, E = s.enemies, P = s.pickups;
@@ -102,6 +103,7 @@ export function populateLevel(s) {
       case 'stones': stones(s, t); break;
       case 'scale': scale(s, t); break;
       case 'ungkap': ungkap(s, t); break;
+      case 'pola': pola(s, t); break;
       case 'trade': trade(s, t); break;
       case 'key': key(s, t); break;
       case 'balance': balance(s, t); break;
@@ -367,11 +369,11 @@ class NumberStones {
 function stones(s, t) {
   const p = t.part, key = 'stones', rs = stoneRule(t.rule);
   s.pickups.push(s.stones = new NumberStones(s, t));
-  new Sign(s, p.prev.x1 - 96, p.prev.y, t.rule.kind === 'val' ? `x = ${t.rule.x}\nnilai ${t.rule.v}` : t.rule.kind === 'same' ? `sama\n${exprShow(t.rule.e)}` : t.rule.kind === 'sol' ? `benar bila\nx = ${t.rule.x}` : t.rule.kind === 'eq' ? `setara\n${t.rule.a} : ${t.rule.b}` : t.rule.kind === 'cm' ? `gandaan\n${t.rule.a} & ${t.rule.b}` : `faktor\n${t.rule.a} & ${t.rule.b}`);
+  new Sign(s, p.prev.x1 - 96, p.prev.y, t.rule.kind === 'seq' ? `${t.rule.a}, ${t.rule.a + t.rule.d},\n${t.rule.a + 2 * t.rule.d}, …` : t.rule.kind === 'val' ? `x = ${t.rule.x}\nnilai ${t.rule.v}` : t.rule.kind === 'same' ? `sama\n${exprShow(t.rule.e)}` : t.rule.kind === 'sol' ? `benar bila\nx = ${t.rule.x}` : t.rule.kind === 'eq' ? `setara\n${t.rule.a} : ${t.rule.b}` : t.rule.kind === 'cm' ? `gandaan\n${t.rule.a} & ${t.rule.b}` : `faktor\n${t.rule.a} & ${t.rule.b}`);
   const list = (n, k) => Array.from({ length: k }, (_, i) => n * (i + 1)).join(', ');
   const fac = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0).join(', ');
-  s.missions.push({ key, x0: p.prev.x1 - 192, x1: p.x1, title: ['val', 'same'].includes(t.rule.kind) ? 'Batu ungkapan' : 'Batu nombor', goal: `Hanya batu ${rs} yang kukuh. Batu lain tenggelam.`, ask: 'Batu mana yang selamat dipijak?',
-    how: 'Lompat dari batu ke batu', hint: t.rule.kind === 'val' ? `Ganti x dengan ${t.rule.x}: 2x bermaksud 2 × ${t.rule.x}. Kira, sama dengan ${t.rule.v}?` : t.rule.kind === 'same' ? `Kumpul sebutan x, kemudian nombor. Kurungan: darab setiap sebutan. Hasilnya ${exprShow(t.rule.e)}?` : t.rule.kind === 'sol' ? `Ganti x dengan ${t.rule.x} di sebelah kiri. Sama dengan sebelah kanan?` : t.rule.kind === 'eq' ? `Darab ${t.rule.a} dan ${t.rule.b} dengan nombor yang sama: ${t.rule.a * 2} : ${t.rule.b * 2}, ${t.rule.a * 3} : ${t.rule.b * 3} …` : t.rule.kind === 'cm' ? `Gandaan ${t.rule.a}: ${list(t.rule.a, 5)} … Gandaan ${t.rule.b}: ${list(t.rule.b, 4)} …` : `Faktor ${t.rule.a}: ${fac(t.rule.a)} · Faktor ${t.rule.b}: ${fac(t.rule.b)}`,
+  s.missions.push({ key, x0: p.prev.x1 - 192, x1: p.x1, title: t.rule.kind === 'seq' ? 'Batu jujukan' : ['val', 'same'].includes(t.rule.kind) ? 'Batu ungkapan' : 'Batu nombor', goal: `Hanya batu ${rs} yang kukuh. Batu lain tenggelam.`, ask: 'Batu mana yang selamat dipijak?',
+    how: 'Lompat dari batu ke batu', hint: t.rule.kind === 'seq' ? `Beza ialah ${t.rule.d}. Terus tambah: ${seqShow(t.rule.a, t.rule.d, 6)}` : t.rule.kind === 'val' ? `Ganti x dengan ${t.rule.x}: 2x bermaksud 2 × ${t.rule.x}. Kira, sama dengan ${t.rule.v}?` : t.rule.kind === 'same' ? `Kumpul sebutan x, kemudian nombor. Kurungan: darab setiap sebutan. Hasilnya ${exprShow(t.rule.e)}?` : t.rule.kind === 'sol' ? `Ganti x dengan ${t.rule.x} di sebelah kiri. Sama dengan sebelah kanan?` : t.rule.kind === 'eq' ? `Darab ${t.rule.a} dan ${t.rule.b} dengan nombor yang sama: ${t.rule.a * 2} : ${t.rule.b * 2}, ${t.rule.a * 3} : ${t.rule.b * 3} …` : t.rule.kind === 'cm' ? `Gandaan ${t.rule.a}: ${list(t.rule.a, 5)} … Gandaan ${t.rule.b}: ${list(t.rule.b, 4)} …` : `Faktor ${t.rule.a}: ${fac(t.rule.a)} · Faktor ${t.rule.b}: ${fac(t.rule.b)}`,
     now: () => '', done: () => s.player.b.x > p.x1 });
 }
 
@@ -417,6 +419,27 @@ function ungkap(s, t) {
   s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.ungkapDial = dial;
   s.missions.push({ key, x0: m.x0, x1: g.x1, title: 'Jambatan ungkapan', goal: `Jurang selebar ${e} papan. Di sini, x = ${t.xv}.`, ask: 'Berapa papan cukup untuk merentas jurang?',
     how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: `Ganti x dengan ${t.xv}: ${e.replace(/(\d)x/, `$1 × ${t.xv}`).replace('x', String(t.xv))}.`, now: () => `Papan diambil: ${dial.value}` });
+}
+
+// The pattern bridge (Dunia 6, Fasa B: Pola dan jujukan): the same lever, Bina switch and plank bridge, over a spiked gap. The signs
+// say how many planks bridges 1, 2 and 3 took (a, a + d, a + 2d); this gap is bridge n, so it takes the nth term.
+function pola(s, t) {
+  const g = t.part, m = g.prev, gy = m.y, key = 'pola', P = { a: t.a, d: t.d, n: t.nth }, need = polaNeed(P);
+  new Sign(s, m.x0 + 248, gy, `${t.a}, ${t.a + t.d},\n${t.a + 2 * t.d} …`); const gapSign = new Sign(s, m.x0 + 320, gy, `jambatan\nke-${t.nth}`);
+  const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
+  s.waterPits.push({ x0: g.x0, x1: g.x1, wy: () => g.floor - 64 });
+  const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max || 12, value: 1, fmt: n => `${n} papan` });
+  label(s, m.x0 + 424, gy - 84, 'Bina', 20);
+  const sw = new PulseSwitch(s, m.x0 + 424, gy, x => {
+    const n = dial.value, v = polaCheck(n, P); s.registry.set('toast', v.text);
+    if (v.ok) { solve(false, v.waste || 0); return; }
+    s.miss(key); bridge.fall(n); s.time.delayedCall(RM() ? 900 : 1800, () => x.rearm());
+  });
+  tap(sw.spr, () => sw.hit(1, 0, 'tap'));
+  const solve = (q, k = 0) => { bridge.build(q); if (k) bridge.waste(k); dial.disable(); if (q) dial.to(need); gapSign.set(`${need} papan ✓`); s.solved.add(key); };
+  s.solve[key] = solve; s.switches[key] = sw; s.dials.push(dial.lever); s.polaDial = dial;
+  s.missions.push({ key, x0: m.x0, x1: g.x1, title: 'Jambatan pola', goal: `Jambatan 1, 2 dan 3 perlukan ${t.a}, ${t.a + t.d} dan ${t.a + 2 * t.d} papan. Jurang ini jambatan ke-${t.nth}.`, ask: 'Berapa papan untuk jambatan ini?',
+    how: 'Ketik tuas: tukar bilangan papan · ketik suis Bina', hint: `Setiap jambatan tambah ${t.d} papan. Teruskan: ${seqShow(t.a, t.d, Math.min(t.nth, 6))}`, now: () => `Papan diambil: ${dial.value}` });
 }
 
 // The coin stall (Dunia 4): a toll gate wants `want` gold coins and the stall changes p silver for q gold. The lever counts the silver

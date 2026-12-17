@@ -7,7 +7,7 @@ import { worldOf, levelsOf, levelCount, PER_WORLD } from '../world/levels/index.
 export const KEY = 'denai.dunia.v1';
 // which zone each maths puzzle belongs to (a run started at zone i has the puzzles of earlier zones already solved)
 export const PUZZLE_ZONE = { gate1: 0, pool: 0, bridge: 1, kstk: 2, scale: 3, fountain: 3, key: 4, balance: 4 };
-const SKILL_WORD = { 'NUM.RAT.OP': 'Nombor nisbah', 'NUM.HCF.LCM': 'Faktor dan gandaan', 'RAT.RATIO': 'Nisbah dan kadar', 'ALG.LIN.EQ1': 'Persamaan linear', 'ALG.EXPR': 'Ungkapan algebra' };
+const SKILL_WORD = { 'NUM.RAT.OP': 'Nombor nyata', 'NUM.HCF.LCM': 'Faktor dan gandaan', 'RAT.RATIO': 'Nisbah, kadar dan perkadaran', 'ALG.LIN.EQ1': 'Persamaan dan ketaksamaan', 'ALG.EXPR': 'Ungkapan algebra' };
 
 export const W = 3400, G = 412, SPAWN_X = 150;
 /** Every station along the meadow, left to right. */
@@ -15,12 +15,13 @@ export const STATIONS = [
   { id: 'misi', kind: 'misi', x: 380, set: 'grass', name: 'Misi harian', sub: 'Tiga misi kecil setiap hari' },
   { id: 'teka', kind: 'link', x: 600, set: 'grass', name: 'Teka harian', sub: 'Satu teka-teki sehari', href: '/denai/teka/?dari=dunia' },
   ...ZONE_SPEC.map((z, i) => ({ id: 'z' + i, kind: 'zone', zone: i, x: 800 + i * 380, name: z.name, sub: SKILL_WORD[z.skill] || '', color: z.color, set: z.set })),
+  { id: 't2', kind: 'region', region: 2, x: 2550, set: 'grass', name: 'Tingkatan 2', sub: 'Pola, algebra, graf dan data' },
   { id: 'menara', kind: 'link', x: 2780, set: 'stone', name: 'Menara Add Math', sub: 'Laluan Bab 1: Asas hingga KBAT', href: '/denai/hub/#/laluan/t4-1' },
   { id: 'ulang', kind: 'link', x: 3120, set: 'stone', name: 'Ulang kaji', sub: 'Soalan yang pernah salah', href: '/denai/hub/#/ulang-kaji' },
 ];
 // The meadow is a small level, not a flat line: the ground steps up and down one tile between stations, so the doors stand
 // at different heights (one tile is an easy jump). h = tiles above the base ground G.
-const HEIGHT = { misi: 0, teka: 0, z0: 0, z1: 1, z2: 2, z3: 1, z4: 0, menara: 0, ulang: 0 };
+const HEIGHT = { misi: 0, teka: 0, z0: 0, z1: 1, z2: 2, z3: 1, z4: 0, t2: 0, menara: 0, ulang: 0 };
 export const REACH = 70;
 
 /** A walkable map of stations: each station owns the ground from the midpoint before it to the midpoint after it, at its own
@@ -45,6 +46,33 @@ export function makeMap(stations, height, w, spawnX = SPAWN_X) {
     stationAt: x => stations.find(s => Math.abs(s.x - x) <= REACH) || null };
 }
 export const MEADOW = makeMap(STATIONS, HEIGHT, W);
+
+// Fasa B: Tingkatan 2, a second meadow behind the 'Tingkatan 2' door. Five worlds planned (KSSM T2); a world whose levels file
+// exists (world/levels/index.js, WORLD.form 2) has a door, the others stand as 'Akan datang' signs. Worlds 6-10 = index 5-9.
+export const T2_PLAN = [
+  { name: 'Lembah Pola', sub: 'Pola dan jujukan' },
+  { name: 'Bengkel Algebra', sub: 'Pemfaktoran dan rumus algebra' },
+  { name: 'Bukit Graf', sub: 'Koordinat, graf dan kecerunan' },
+  { name: 'Landasan Laju', sub: 'Laju dan pecutan' },
+  { name: 'Pulau Data', sub: 'Statistik dan kebarangkalian' },
+];
+export const T2_FIRST = 5;
+export const T2_STATIONS = [
+  { id: 'keluar', kind: 'back', x: 240, set: 'grass', name: 'Kembali ke Tingkatan 1', sub: 'Padang Dunia 1 hingga 5' },
+  ...T2_PLAN.map((p, i) => {
+    const w = T2_FIRST + i, W = worldOf(w);
+    return { id: 'w' + w, kind: W ? 'world' : 'soon', world: w, x: 600 + i * 380, set: W ? W.set : 'grass', name: W ? W.name : p.name, sub: p.sub, color: W ? W.color : null };
+  }),
+];
+export const T2_MEADOW = makeMap(T2_STATIONS, { keluar: 0, w5: 0, w6: 1, w7: 2, w8: 1, w9: 0 }, 2500, 240);
+/** State of each T2 world door: done (every level has stars), open (the first, or after a done world), locked, or soon. */
+export function t2States(s) {
+  return T2_PLAN.map((_, i) => {
+    const w = T2_FIRST + i; if (!worldOf(w)) return 'soon';
+    const doneW = k => levelCount(k) > 0 && Object.keys((s.lv && s.lv[k]) || {}).length >= levelCount(k);
+    return doneW(w) ? 'done' : i === 0 || doneW(w - 1) ? 'open' : 'locked';
+  });
+}
 export const { SEGMENTS, PROPS_AT, heightAt, groundY, setAt, stationAt } = MEADOW;
 
 // The room behind a world's door: a numbered door for each level, the whole long map ("Peta penuh", from this world's zone) and
@@ -54,10 +82,11 @@ const rooms = {};
 export function roomOf(w) {
   if (rooms[w]) return rooms[w];
   const W = worldOf(w); if (!W) return null; const L = levelsOf(w), set = W.set;
+  const t2 = W.form === 2;   // a Tingkatan 2 world: back to the T2 meadow, and no long map
   return (rooms[w] = makeMap([
-    { id: 'keluar', kind: 'back', x: 240, set, name: 'Kembali ke Dunia', sub: 'Peta semua dunia' },
+    { id: 'keluar', kind: 'back', x: 240, set, name: t2 ? 'Kembali ke Tingkatan 2' : 'Kembali ke Dunia', sub: t2 ? 'Padang Tingkatan 2' : 'Peta semua dunia' },
     ...L.map((l, i) => ({ id: 'l' + l.n, kind: 'level', level: l.n, x: 560 + i * 300, set, name: `Tahap ${l.n}: ${l.name}`, sub: l.hint })),
-    { id: 'penuh', kind: 'zone', zone: w, x: 560 + L.length * 300 + 40, set, name: 'Peta penuh', sub: w ? `Peta panjang dari Zon ${w + 1}` : 'Lima zon dalam satu perjalanan panjang' },
+    ...(t2 ? [] : [{ id: 'penuh', kind: 'zone', zone: w, x: 560 + L.length * 300 + 40, set, name: 'Peta penuh', sub: w ? `Peta panjang dari Zon ${w + 1}` : 'Lima zon dalam satu perjalanan panjang' }]),
   ], { keluar: 0, l1: 0, l2: 0, l3: 1, l4: 1, l5: 2, l6: 1, l7: 1, l8: 2, penuh: 1 }, ROOM_W, 240));
 }
 export const ROOM = roomOf(0);
@@ -73,8 +102,8 @@ export function clean(s) {
   o.last = Number.isInteger(s.last) && s.last >= 0 && s.last < ZONE_SPEC.length ? s.last : null;
   // lv: { world: { level: best stars 1-3 } } (a level is done once it has stars)
   if (s.lv && typeof s.lv === 'object') Object.keys(s.lv).forEach(w => {
-    if (!/^[0-4]$/.test(w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
-    Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && +n <= (levelCount(+w) || PER_WORLD) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
+    if (!/^[0-9]$/.test(w) || !levelCount(+w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
+    Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && +n <= levelCount(+w) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
     if (Object.keys(m).length) o.lv[w] = m;
   });
   o.lastLevel = Number.isInteger(s.lastLevel) && s.lastLevel >= 1 && s.lastLevel <= PER_WORLD ? s.lastLevel : null;
@@ -90,7 +119,7 @@ export const levelStarsOf = (s, w, n) => ((s.lv && s.lv[w]) || {})[n] || 0;
 export function finishLevel(s, w, n, stars) {
   const m = { ...((s.lv && s.lv[w]) || {}) }; m[n] = Math.max(m[n] || 0, Math.max(1, Math.min(3, stars)));
   let o = { ...s, lv: { ...(s.lv || {}), [w]: m }, lastLevel: n };
-  if (Object.keys(m).length >= levelCount(w) && !o.done.includes(w)) o = { ...o, done: [...o.done, w].sort((a, b) => a - b), reached: Math.max(o.reached, Math.min(ZONE_SPEC.length - 1, w + 1)) };
+  if (w < ZONE_SPEC.length && Object.keys(m).length >= levelCount(w) && !o.done.includes(w)) o = { ...o, done: [...o.done, w].sort((a, b) => a - b), reached: Math.max(o.reached, Math.min(ZONE_SPEC.length - 1, w + 1)) };
   return o;
 }
 /** The run reached zone i: earlier zones are done. */

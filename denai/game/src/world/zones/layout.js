@@ -55,4 +55,5 @@ export const PROPS = {
   sand: ['cactus', 'rock', 'cactus'],
   purple: ['grass_purple', 'rock', 'grass_purple'],
   stone: ['rock', 'mushroom_brown', 'rock'],
+  snow: ['snow', 'rock', 'snow'],
 };

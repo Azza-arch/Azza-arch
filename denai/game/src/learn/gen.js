@@ -373,13 +373,72 @@ const T = {
         why: `${a} × ${v} + ${b} = ${lhs}. ${lhs} ${sg} ${c} ${ok ? 'benar' : 'tidak benar'}, jadi pernyataan ini ${ok ? 'betul' : 'salah'}.` };
     },
   },
+  // ── Tingkatan 2 (KSSM) ──
+  'PAT.SEQ': {   // Bab 1 Pola dan Jujukan
+    seterusnya(r) {
+      const a = int(r, -6, 15), d = pickOf(r, [2, 3, 4, 5, 6, 7, 9, 11, -2, -3, -4, -5]), t = [0, 1, 2, 3].map(i => a + i * d), ans = a + 4 * d;
+      return { band: 1, q: `Apakah sebutan seterusnya? ${t.map(num).join(', ')}, …`, answer: num(ans),
+        options: options(r, num(ans), [ans + d, t[3] + d + (d > 0 ? 1 : -1), t[3] - d, t[3] + 2 * d + 1].map(num), nearN(ans)),
+        hints: ['Cari beza antara dua sebutan berturut-turut.', `${num(t[1])} − ${num(t[0])} = ${num(d)}`],
+        why: `Setiap sebutan ${d > 0 ? 'bertambah' : 'berkurang'} ${Math.abs(d)}. ${num(t[3])} ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${num(ans)}.` };
+    },
+    hilang(r) {
+      const a = int(r, 1, 20), d = int(r, 2, 9), t = [0, 1, 2, 3].map(i => a + i * d), k = int(r, 1, 2), ans = t[k];
+      const show = t.map((v, i) => (i === k ? '?' : String(v))).join(', ');
+      return { band: 1, q: `Cari nombor yang hilang: ${show}`, answer: num(ans),
+        options: options(r, num(ans), [ans + 1, ans - 1, ans + d, (t[0] + t[3]) / 2 | 0].map(num), nearN(ans)),
+        hints: ['Beza antara sebutan adalah sama.', `Beza = (${t[3]} − ${t[0]}) ÷ 3`],
+        why: `Beza = ${d}. Jujukan: ${t.join(', ')}.` };
+    },
+    darab(r) {
+      const a = int(r, 1, 5), m = pickOf(r, [2, 3, 4, 5]), t = [0, 1, 2].map(i => a * m ** i), ans = a * m ** 3;
+      return { band: 2, q: `Apakah sebutan seterusnya? ${t.join(', ')}, …`, answer: num(ans),
+        options: options(r, num(ans), [t[2] + (t[2] - t[1]), t[2] + m, t[2] * (m + 1), t[2] + t[1]].map(num), nearN(ans)),
+        hints: ['Bukan tambah: bahagi sebutan dengan sebutan sebelumnya.', `${t[1]} ÷ ${t[0]} = ${m}`],
+        why: `Setiap sebutan didarab ${m}. ${t[2]} × ${m} = ${ans}.` };
+    },
+    khas(r) {   // nombor kuasa dua, segi tiga, Fibonacci
+      const kind = pickOf(r, ['kuasa', 'segitiga', 'fibo']), s0 = int(r, 1, 4);
+      let t, ans, why, hint;
+      if (kind === 'kuasa') { t = [0, 1, 2, 3].map(i => (s0 + i) ** 2); ans = (s0 + 4) ** 2; hint = 'Nombor kuasa dua.'; why = `${t.join(', ')} ialah ${s0}², ${s0 + 1}², ${s0 + 2}², ${s0 + 3}². Seterusnya ${s0 + 4}² = ${ans}.`; }
+      else if (kind === 'segitiga') { const T = n => n * (n + 1) / 2; t = [0, 1, 2, 3].map(i => T(s0 + i)); ans = T(s0 + 4); hint = 'Beza bertambah 1 setiap kali.'; why = `Beza: ${s0 + 1}, ${s0 + 2}, ${s0 + 3}, jadi seterusnya tambah ${s0 + 4}: ${t[3]} + ${s0 + 4} = ${ans}.`; }
+      else { const f = [s0, s0 + 1]; while (f.length < 6) f.push(f[f.length - 1] + f[f.length - 2]); t = f.slice(0, 5); ans = f[5]; hint = 'Lihat dua sebutan sebelumnya.'; why = `Setiap sebutan ialah hasil tambah dua sebutan sebelumnya: ${t[3]} + ${t[4]} = ${ans}.`; }
+      const last = t[t.length - 1], d = last - t[t.length - 2];
+      return { band: 2, q: `Apakah sebutan seterusnya? ${t.join(', ')}, …`, answer: num(ans),
+        options: options(r, num(ans), [last + d, last + d + 2, last * 2, ans + 1].map(num), nearN(ans)),
+        hints: [hint, 'Cuba cari beza dahulu, kemudian lihat beza itu sendiri.'], why };
+    },
+    keN(r) {
+      const a = int(r, 1, 12), d = int(r, 2, 8), n = int(r, 8, 25), ans = a + (n - 1) * d;
+      const t = [0, 1, 2].map(i => a + i * d);
+      return { band: 2, q: `Jujukan: ${t.join(', ')}, … Apakah sebutan ke-${n}?`, answer: num(ans),
+        options: options(r, num(ans), [a + n * d, n * d, a * n, a + (n - 2) * d].map(num), nearN(ans)),
+        hints: [`Sebutan pertama ${a}, beza ${d}.`, `Sebutan ke-${n} = ${a} + (${n} − 1) × ${d}`],
+        why: `${a} + (${n} − 1) × ${d} = ${a} + ${(n - 1) * d} = ${ans}.` };
+    },
+    ungkapan(r) {
+      const d = int(r, 2, 7), c = int(r, Math.max(1 - d, -4), 6), t = [1, 2, 3].map(n => d * n + c);
+      const right = lin(d, 'n', c), wrong = [lin(1, 'n', d), lin(d, 'n', t[0]), lin(t[0], 'n', d), lin(d, 'n', c + d), lin(d + 1, 'n', c - 1), lin(d, 'n', c - 1)];
+      return { band: 3, q: `Ungkapan bagi sebutan ke-n jujukan ${t.join(', ')}, … ialah`, answer: right,
+        options: options(r, right, wrong.filter(w => w !== right)),
+        hints: [`Beza ialah ${d}, jadi ungkapan bermula dengan ${d}n.`, `Bila n = 1, ${d}(1) + ? = ${t[0]}.`],
+        why: `Beza ${d}: ${d}n. Bila n = 1, ${d} + (${num(c)}) = ${t[0]}. Jadi ${right}.` };
+    },
+    jujukan(r) {
+      const a = int(r, 1, 15), d = int(r, 2, 8), ok = r() < 0.5, t = [0, 1, 2, 3].map(i => a + i * d);
+      if (!ok) t[3] += pickOf(r, [-1, 1, 2]);
+      return { band: 1, type: 'truefalse', q: `${t.join(', ')} ialah jujukan dengan beza yang sama.`, answer: ok,
+        hints: ['Kira beza setiap pasangan sebutan.', `${t[1]} − ${t[0]}, ${t[2]} − ${t[1]}, ${t[3]} − ${t[2]}`],
+        why: `Beza: ${t[1] - t[0]}, ${t[2] - t[1]}, ${t[3] - t[2]}. ${ok ? 'Semua sama, jadi betul.' : 'Tidak sama, jadi salah.'}` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

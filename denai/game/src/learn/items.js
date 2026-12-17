@@ -12,7 +12,7 @@ export function adaptPack(pack) {
     .filter(it => validItem(it) && it.skill === skill && [1, 2, 3].includes(it.band) && ['candidate', 'reviewed', 'verified'].includes(it.status));
   const sk = (pack && pack.skill) || {}, w = sk.worked;
   const worked = w && typeof w.example === 'string' && w.example ? { explanation: typeof w.explanation === 'string' ? w.explanation : '', example: w.example } : null;
-  return { skill, title: sk.title, prerequisite: typeof sk.prerequisite === 'string' ? sk.prerequisite : null, worked, items, byId: new Map(items.map(i => [i.id, i])) };
+  return { skill, title: sk.title, form: sk.form === 2 ? 2 : 1, prerequisite: typeof sk.prerequisite === 'string' ? sk.prerequisite : null, worked, items, byId: new Map(items.map(i => [i.id, i])) };
 }
 
 export function pickItem(pack, stored, sessionId, today) {

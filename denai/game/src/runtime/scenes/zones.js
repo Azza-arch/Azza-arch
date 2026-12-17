@@ -74,7 +74,7 @@ export class ZonesScene extends GroveScene {
     this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.solved = new Set(); this.wrong = {};
     // Misi harian: a puzzle solved in play counts once (not a question gate, not one restored from a checkpoint as the scene starts)
     { const add = this.solved.add.bind(this.solved); this.solved.add = k => { if (!this.solved.has(k) && !/^soalan/.test(String(k)) && this.t0 && this.time.now - this.t0 > 1500) harian('puzzle'); return add(k); }; }
-    harianToast(t => this.registry.set('toast', t)); this.events.once('shutdown', () => harianToast(null)); this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
+    harianToast(t => this.time.delayedCall(1600, () => this.registry.set('toast', t))); /* after the puzzle's own feedback toast */ this.events.once('shutdown', () => harianToast(null)); this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
   }
 
   buildWorld() {
