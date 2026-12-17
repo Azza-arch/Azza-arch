@@ -48,7 +48,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const m2 = await ask(missLin);
   ok(m2.skill === 'ALG.LIN.EQ1' && !m2.worked, 'after 1 miss: stays on the skill, no worked example yet', `${m2.skill} worked=${m2.worked}`);
   const m3 = await ask(missLin);
-  ok(m3.skill === 'ALG.LIN.EQ1' && m3.worked === 'Persamaan linear dalam satu pemboleh ubah', 'after 2 misses: worked example shown before the next question', `${m3.skill} worked=${m3.worked}`);
+  ok(m3.skill === 'ALG.LIN.EQ1' && m3.worked === 'Persamaan dan ketaksamaan linear', 'after 2 misses: worked example shown before the next question', `${m3.skill} worked=${m3.worked}`);
   const m4 = await ask(right);
   ok(m4.skill === 'ALG.EXPR' && /Asas dahulu: Ungkapan algebra/.test(m4.label), 'after 3 misses: one prerequisite question (ALG.EXPR), labelled', `${m4.skill} "${m4.label}"`);
   let m5; for (let i = 0; i < 12; i++) { m5 = await ask(right); if (m5.skill === 'ALG.LIN.EQ1') break; }

@@ -1,7 +1,7 @@
 {
  "skill": {
   "id": "ALG.LIN.EQ1",
-  "title": "Persamaan linear dalam satu pemboleh ubah",
+  "title": "Persamaan dan ketaksamaan linear",
   "prerequisite": "ALG.EXPR",
   "worked": {
    "explanation": "Persamaan linear mempunyai tanda sama dengan dan satu pemboleh ubah berkuasa 1. Selesaikan dengan melakukan operasi songsang yang sama pada kedua-dua belah supaya pemboleh ubah tinggal berseorangan.",

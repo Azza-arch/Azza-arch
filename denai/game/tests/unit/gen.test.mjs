@@ -38,6 +38,9 @@ const SOLVE = {
   'LIN-kurungan': q => { const [a, b, c] = nums(q.replace(' − ', ' ')); return c / a + b; },
   'LIN-umur': q => { const k = /Dua/.test(q) ? 2 : 3, [b, c] = nums(q); return (c - b) / k; },
   'LIN-panjang': q => { const [w, P] = nums(q); return P / 2 - w; },
+  'NRO-punca': q => { const [v] = nums(q); return Math.round(q.includes('∛') ? Math.cbrt(v) : Math.sqrt(v)); },
+  'RAT-kadar': q => { const [d, t] = nums(q); return d / t; },
+  'RAT-seunit': q => { const [k, p, m] = nums(q); return p / k * m; },
 };
 // answer of a written (expression / ratio) question
 const SOLVE_S = {
@@ -45,6 +48,14 @@ const SOLVE_S = {
   'RAT-tiga': q => { const [a, b, c] = nums(q); return reduce(a, b, c); },
   'EXP-serupa': q => { const [a, b] = nums(q); const v = q.match(/\d([a-z])/)[1]; return `${a + b}${v}`; },
   'EXP-perimeter': q => { const [a, b] = nums(q); return `2x + ${2 * a + 2 * b}`; },
+  'NRO-anggar': q => { const n = nums(q)[0], lo = Math.floor(Math.sqrt(n)); return `${lo} dan ${lo + 1}`; },
+  'LIN-taksama': q => {   // a·x + b (sg) c, solved by testing which side of the boundary holds
+    const m = q.replace(/−/g, '-').match(/: (-?\d*)x \+ (\d+) (<|>|≤|≥) (-?\d+)/);
+    const a = m[1] === '-' ? -1 : m[1] === '' ? 1 : Number(m[1]), b = Number(m[2]), sg = m[3], c = Number(m[4]);
+    const bound = (c - b) / a, holds = x => ({ '<': (u, v) => u < v, '>': (u, v) => u > v, '≤': (u, v) => u <= v, '≥': (u, v) => u >= v })[sg](a * x + b, c);
+    const big = holds(bound + 1), eq = holds(bound);
+    return `x ${big ? (eq ? '≥' : '>') : (eq ? '≤' : '<')} ${String(bound).replace('-', '−')}`;
+  },
   'EXP-umur': q => { const [k] = nums(q); return /tua/.test(q) ? `x + ${k}` : `x − ${k}`; },
 };
 
@@ -90,6 +101,11 @@ test('ratio and expression answers are right and their other options wrong', () 
     assert.ok(isRatioOf(it.answer, m, n2), it.id);
     for (const o of it.options) if (o !== it.answer) assert.ok(!isRatioOf(o, m, n2), `${it.id}: ${o} is also equivalent`);
   }
+  for (const it of ALL.filter(i => tpl(i) === 'NRO-taknisbah')) {   // exactly one option is a root of a non-square
+    const irr = o => /^√\d+$/.test(o) && !Number.isInteger(Math.sqrt(Number(o.slice(1))));
+    assert.equal(it.options.filter(irr).length, 1, it.id);
+    assert.ok(irr(it.answer), it.id);
+  }
   for (const it of ALL.filter(i => tpl(i) === 'HCF-koperdana')) {
     const pairs = it.options.map(o => o.split(' dan ').map(Number));
     pairs.forEach((p, i) => assert.equal(gcd(...p) === 1, it.options[i] === it.answer, `${it.id}: ${it.options[i]}`));
@@ -114,6 +130,7 @@ test('true/false items say the truth', () => {
     else if (t === 'HCF-betul') { const [a, b, g] = nums(q); truth = gcd(a, b) === g; }
     else if (t === 'RAT-betul') { const [a, b, c, d] = nums(q); truth = a * d === b * c; }
     else if (t === 'LIN-semak') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = a * x + b === c; }
+    else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else assert.fail('unchecked true/false template ' + t);
     assert.equal(it.answer, truth, `${it.id}: ${it.q}`);
   }

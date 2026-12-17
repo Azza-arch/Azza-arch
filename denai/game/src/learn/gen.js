@@ -106,6 +106,32 @@ const T = {
       return { band: 1, type: 'truefalse', q: s, answer: ok,
         hints: ['Kira kedua-dua belah.', 'Sama atau tidak?'], why: law };
     },
+    // KP2027 Nombor Nyata: punca kuasa, nombor tak nisbah, anggaran tanpa kalkulator
+    punca(r) {
+      const cube = r() < 0.35, k = cube ? int(r, 2, 6) : int(r, 4, 15), val = cube ? k * k * k : k * k, sym = cube ? '∛' : '√';
+      return { band: 1, q: `Tanpa kalkulator: ${sym}${val} = ?`, answer: num(k),
+        options: options(r, num(k), (cube ? [val / 3, k * k, 3 * k, k + 3] : [val / 2, 2 * k, k * k, k + 2]).filter(Number.isInteger).map(num), nearN(k)),
+        hints: [cube ? 'Cari nombor yang didarab tiga kali dengan dirinya sendiri.' : 'Cari nombor yang didarab dengan dirinya sendiri.', cube ? `? × ? × ? = ${val}` : `? × ? = ${val}`],
+        why: cube ? `${k} × ${k} × ${k} = ${val}, jadi ∛${val} = ${k}.` : `${k} × ${k} = ${val}, jadi √${val} = ${k}.` };
+    },
+    taknisbah(r) {
+      const sq = [4, 9, 16, 25, 36, 49, 64, 81, 100], non = [2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 17, 19, 20];
+      const p = pickOf(r, non), a = pickOf(r, sq), b = int(r, 2, 9), c = int(r, b + 1, 12);
+      const right = `√${p}`, wrong = [`√${a}`, `${b}/${c}`, num(-int(r, 2, 20))];
+      return { band: 2, q: 'Antara berikut, yang manakah nombor tak nisbah?', answer: right,
+        options: options(r, right, wrong),
+        hints: ['Nombor nisbah boleh ditulis sebagai a/b.', `√${a} = ${Math.sqrt(a)}, nombor bulat.`],
+        why: `${p} bukan kuasa dua sempurna, jadi √${p} tidak boleh ditulis sebagai pecahan: nombor tak nisbah. √${a} = ${Math.sqrt(a)}, ${b}/${c} dan nombor bulat negatif ialah nombor nisbah.` };
+    },
+    anggar(r) {
+      let n; do n = int(r, 5, 140); while (Number.isInteger(Math.sqrt(n)));
+      const lo = Math.floor(Math.sqrt(n)), right = `${lo} dan ${lo + 1}`;
+      const wrong = [`${lo - 1} dan ${lo}`, `${lo + 1} dan ${lo + 2}`, `${Math.floor(n / 2)} dan ${Math.floor(n / 2) + 1}`].filter(s => !s.startsWith('0 ') && !s.startsWith('−'));
+      return { band: 2, q: `√${n} terletak di antara dua integer yang mana?`, answer: right,
+        options: options(r, right, wrong, d => [`${lo + 1 + d} dan ${lo + 2 + d}`]),
+        hints: ['Cari kuasa dua sempurna yang paling hampir.', `${lo}² = ${lo * lo} dan ${lo + 1}² = ${(lo + 1) * (lo + 1)}.`],
+        why: `${lo * lo} < ${n} < ${(lo + 1) * (lo + 1)}, jadi ${lo} < √${n} < ${lo + 1}.` };
+    },
   },
   'NUM.HCF.LCM': {
     fstb(r) {
@@ -213,6 +239,21 @@ const T = {
         hints: [`Satu emas = ${p} perak.`, `${e} emas: ${e} × ${p}.`],
         why: `Nisbah perak : emas = ${p} : 1 = ${ans} : ${e}. Jadi ${ans} syiling perak.` };
     },
+    // KP2027 Nisbah, Kadar dan Perkadaran
+    kadar(r) {
+      const t = int(r, 2, 6), v = pickOf(r, [40, 45, 50, 60, 70, 75, 80, 90]), d = v * t;
+      return { band: 1, q: `Sebuah bas bergerak sejauh ${d} km dalam ${t} jam. Berapakah laju puratanya (km/j)?`, answer: num(v),
+        options: options(r, num(v), [d * t, d - t, d + t, d / (t + 1)].filter(Number.isInteger).map(num), nearN(v)),
+        hints: ['Laju = jarak ÷ masa.', `${d} ÷ ${t}`],
+        why: `Laju = ${d} km ÷ ${t} j = ${v} km/j.` };
+    },
+    seunit(r) {
+      const k = int(r, 2, 5), u = int(r, 3, 12), m = int(r, k + 1, k + 6), p = k * u, ans = u * m;
+      return { band: 2, q: `${k} kg beras berharga RM${p}. Berapakah harga ${m} kg beras yang sama (RM)?`, answer: num(ans),
+        options: options(r, num(ans), [p * m, p + m - k, u, p * m / (k + 1), p + u].filter(Number.isInteger).map(num), nearN(ans)),
+        hints: ['Cari harga 1 kg dahulu.', `RM${p} ÷ ${k} = harga sekilogram.`],
+        why: `1 kg = RM${p} ÷ ${k} = RM${u}. ${m} kg = ${m} × ${u} = RM${ans}.` };
+    },
   },
   'ALG.EXPR': {
     serupa(r) {
@@ -312,6 +353,24 @@ const T = {
       return { band: 2, type: 'truefalse', q: `x = ${shown} ialah penyelesaian bagi ${lin(a, 'x', b)} = ${c}.`, answer: ok,
         hints: [`Gantikan x = ${shown}.`, `Adakah ${a} × ${shown} + ${b} sama dengan ${c}?`],
         why: `${a} × ${shown} + ${b} = ${a * shown + b}${ok ? ` = ${c}, jadi betul` : `, bukan ${c}, jadi salah (x = ${x})`}.` };
+    },
+    // KP2027 Ketaksamaan linear dalam satu pemboleh ubah
+    taksama(r) {
+      const neg = r() < 0.35, a = int(r, 2, 6), x = int(r, -4, 9), b = int(r, 1, 12), sg = pickOf(r, ['<', '>', '≤', '≥']);
+      const flip = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' }, A = neg ? -a : a, c = A * x + b;
+      const out = neg ? flip[sg] : sg, right = `x ${out} ${num(x)}`;
+      const wrong = [`x ${flip[out]} ${num(x)}`, `x ${out} ${num(c + b)}`, `x ${out} ${num(c - b)}`, `x ${out} ${num(-x)}`];
+      return { band: neg ? 3 : 2, q: `Selesaikan ketaksamaan: ${lin(A, 'x', b)} ${sg} ${num(c)}`, answer: right,
+        options: options(r, right, wrong.filter(w => w !== right)),
+        hints: [`Tolak ${b} pada kedua-dua belah.`, neg ? `Bahagi dengan ${num(A)}: bila bahagi dengan nombor negatif, simbol ketaksamaan diterbalikkan.` : `Bahagi kedua-dua belah dengan ${a}.`],
+        why: `${lin(A, 'x', b)} ${sg} ${num(c)} → ${term(A, 'x')} ${sg} ${num(c - b)} → x ${out} ${num(x)}${neg ? ' (simbol terbalik kerana bahagi dengan nombor negatif)' : ''}.` };
+    },
+    takbetul(r) {
+      const a = int(r, 2, 6), b = int(r, 1, 9), sg = pickOf(r, ['<', '>']), v = int(r, 1, 9);
+      const lhs = a * v + b, c = lhs + pickOf(r, [-5, -3, -1, 1, 3, 5]), ok = sg === '<' ? lhs < c : lhs > c;
+      return { band: 2, type: 'truefalse', q: `x = ${v} memuaskan ketaksamaan ${lin(a, 'x', b)} ${sg} ${c}.`, answer: ok,
+        hints: [`Gantikan x = ${v}.`, `Adakah ${lhs} ${sg} ${c}?`],
+        why: `${a} × ${v} + ${b} = ${lhs}. ${lhs} ${sg} ${c} ${ok ? 'benar' : 'tidak benar'}, jadi pernyataan ini ${ok ? 'betul' : 'salah'}.` };
     },
   },
 };
