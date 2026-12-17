@@ -41,6 +41,11 @@ function options(r, answer, wrong, near) {
   return shuffle(r, [ans, ...out]);
 }
 const nearN = n => d => [num(n + d), num(n - d)];
+// Tingkatan 3: superscript indices (2⁻³), thousands with a space (34 000), one decimal place only when needed (3.4, 5)
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+export const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const dec1 = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
 // ── templates: (r) => partial item { band, type, q, answer, options | -, hints, why } ──
 const T = {
@@ -817,13 +822,85 @@ const T = {
         hints: ['Sudut sektor = kekerapan ÷ jumlah × 360°', `${k}/${n} × 360°`], why: `${k}/${n} × 360° = ${ang}°${ok ? ', jadi betul' : `, bukan ${shown}°`}.` };
     },
   },
+  'IDX.LAW': {   // T3 Bab 1 Indeks, Bab 2 Bentuk piawai
+    darab(r) {
+      const a = pickOf(r, [2, 3, 5, 7, 10, 'x', 'y']), m = int(r, 2, 7), n = int(r, 2, 6), p = m + n;
+      return { band: 1, q: `Ringkaskan ${a}${sup(m)} × ${a}${sup(n)}.`, answer: `${a}${sup(p)}`,
+        options: options(r, `${a}${sup(p)}`, [`${a}${sup(m * n)}`, `${typeof a === 'number' ? a * a : a + a}${sup(p)}`, `${a}${sup(Math.abs(m - n) || p + 2)}`], d => [`${a}${sup(p + d)}`, `${a}${sup(p - d)}`]),
+        hints: ['Darab, asas sama: tambah indeks. aᵐ × aⁿ = aᵐ⁺ⁿ', `${m} + ${n}`], why: `${a}${sup(m)} × ${a}${sup(n)} = ${a}${sup(m)}⁺${sup(n)} = ${a}${sup(p)}.` };
+    },
+    bahagi(r) {
+      const a = pickOf(r, [2, 3, 4, 6, 'k', 'm']), n = int(r, 2, 5), p = int(r, 1, 6), m = n + p;
+      return { band: 1, q: `Ringkaskan ${a}${sup(m)} ÷ ${a}${sup(n)}.`, answer: p === 1 ? String(a) : `${a}${sup(p)}`,
+        options: options(r, p === 1 ? String(a) : `${a}${sup(p)}`, [`${a}${sup(m + n)}`, ...(m % n === 0 && m / n !== p ? [`${a}${sup(m / n)}`] : []), '1'], d => [`${a}${sup(p + d)}`, ...(p - d > 1 ? [`${a}${sup(p - d)}`] : [])]),
+        hints: ['Bahagi, asas sama: tolak indeks. aᵐ ÷ aⁿ = aᵐ⁻ⁿ', `${m} − ${n}`], why: `${a}${sup(m)} ÷ ${a}${sup(n)} = ${a}${sup(m - n)}${p === 1 ? ` = ${a}` : ''}.` };
+    },
+    kuasa(r) {
+      const a = pickOf(r, [2, 3, 5, 'p', 'h']), m = int(r, 2, 5), n = int(r, 2, 4), p = m * n;
+      return { band: 2, q: `Ringkaskan (${a}${sup(m)})${sup(n)}.`, answer: `${a}${sup(p)}`,
+        options: options(r, `${a}${sup(p)}`, [`${a}${sup(m + n)}`, `${a}${sup(m ** n > 99 ? p + m : m ** n)}`, `${a}${sup(p + 1)}`], d => [`${a}${sup(p + d * 2)}`, `${a}${sup(p - d)}`]),
+        hints: ['Kuasa bagi kuasa: darab indeks. (aᵐ)ⁿ = aᵐⁿ', `${m} × ${n}`], why: `(${a}${sup(m)})${sup(n)} = ${a}${sup(m)}ˣ${sup(n)} = ${a}${sup(p)}.` };
+    },
+    sifar(r) {
+      const a = pickOf(r, [5, 9, 12, 25, 100, 3]), b = int(r, 2, 4), v = b ** 2;
+      return { band: 1, q: `Nilaikan ${a}⁰ + ${b}².`, answer: num(1 + v),
+        options: options(r, num(1 + v), [v, a + v, 2 * b].filter(w => w !== 1 + v).map(num), nearN(1 + v)),
+        hints: ['Sebarang nombor (bukan sifar) kuasa sifar ialah 1: a⁰ = 1', `1 + ${b} × ${b}`], why: `${a}⁰ = 1 dan ${b}² = ${v}. 1 + ${v} = ${1 + v}.` };
+    },
+    negatif(r) {
+      const [a, n] = pickOf(r, [[2, 3], [2, 4], [3, 2], [5, 2], [10, 3], [4, 2], [2, 5], [3, 3]]), v = a ** n;
+      return { band: 2, q: `Nilaikan ${a}${sup(-n)}.`, answer: `1/${v}`,
+        options: options(r, `1/${v}`, [`−${v}`, `−${a * n}`, `1/${a * n}`].filter(w => w !== `1/${v}`), d => [`1/${v + d}`, `1/${v * (d + 1)}`]),
+        hints: ['Indeks negatif: a⁻ⁿ = 1/aⁿ', `1 ÷ ${a}${sup(n)}`], why: `${a}${sup(-n)} = 1/${a}${sup(n)} = 1/${v}.` };
+    },
+    pecahan(r) {
+      const [a, p, q, v] = pickOf(r, [[8, 1, 3, 2], [27, 1, 3, 3], [16, 1, 4, 2], [25, 1, 2, 5], [64, 2, 3, 16], [8, 2, 3, 4], [81, 3, 4, 27], [32, 2, 5, 4], [100, 3, 2, 1000], [125, 2, 3, 25]]);
+      return { band: 3, q: `Nilaikan ${a}^(${p}/${q}).`, answer: num(v),
+        options: options(r, num(v), [a * p / q, Math.round(a / q), v * 2].filter(w => w !== v && Number.isInteger(w)).map(num), nearN(v)),
+        hints: [`a^(m/n): ambil punca kuasa ${q} dahulu, kemudian kuasa ${p}.`, `Punca kuasa ${q} bagi ${a} = ${Math.round(a ** (1 / q))}`], why: `Punca kuasa ${q} bagi ${a} = ${Math.round(a ** (1 / q))}, kuasa ${p}: ${v}.` };
+    },
+    nilai(r) {
+      for (;;) {
+        const a = pickOf(r, [2, 3]), m = int(r, 3, 7), n = int(r, 1, 4), k = int(r, 2, 7), p = m + n - k;
+        if (p < 1 || a ** p > 81) continue;
+        const v = a ** p;
+        return { band: 2, q: `Nilaikan ${a}${sup(m)} × ${a}${sup(n)} ÷ ${a}${sup(k)}.`, answer: num(v),
+          options: options(r, num(v), [a * p, a ** (m * n - k) > 1000 ? v * a * a : a ** (m * n - k), p].filter(w => w !== v && w > 0).map(num), nearN(v)),
+          hints: ['Tambah indeks bagi darab, tolak bagi bahagi.', `${m} + ${n} − ${k} = ${p}`], why: `${a}${sup(m)}⁺${sup(n)}⁻${sup(k)} = ${a}${sup(p)} = ${v}.` };
+      }
+    },
+    piawai(r) {
+      const d = int(r, 11, 98), e = int(r, 3, 6), big = d * 10 ** (e - 1), A = d / 10;
+      return { band: 1, q: `Tulis ${fmt(big)} dalam bentuk piawai.`, answer: `${dec1(A)} × 10${sup(e)}`,
+        options: options(r, `${dec1(A)} × 10${sup(e)}`, [`${d} × 10${sup(e - 1 === e ? e + 1 : e - 1)}`, `${dec1(A)} × 10${sup(e + 1)}`, `${dec1(A)} × 10${sup(e - 1)}`], k => [`${dec1(A)} × 10${sup(e + k + 1)}`]),
+        hints: ['Bentuk piawai: A × 10ⁿ, dengan 1 ≤ A < 10', `Gerakkan titik perpuluhan ${e} tempat ke kiri`], why: `${fmt(big)} = ${dec1(A)} × 10${sup(e)}.` };
+    },
+    piawaiKecil(r) {
+      const d = int(r, 11, 98), e = int(r, 2, 5), A = d / 10, small = (d / 10) / 10 ** e;
+      const shown = small.toFixed(e + 1).replace(/0+$/, '');
+      return { band: 2, q: `Tulis ${shown} dalam bentuk piawai.`, answer: `${dec1(A)} × 10${sup(-e)}`,
+        options: options(r, `${dec1(A)} × 10${sup(-e)}`, [`${dec1(A)} × 10${sup(e)}`, `${dec1(A)} × 10${sup(-e - 1)}`, `${d} × 10${sup(-e)}`], k => [`${dec1(A)} × 10${sup(-e + k)}`]),
+        hints: ['Nombor kurang daripada 1: indeks negatif.', `Gerakkan titik perpuluhan ${e} tempat ke kanan`], why: `${shown} = ${dec1(A)} × 10${sup(-e)}.` };
+    },
+    piawaiNilai(r) {
+      const d = int(r, 11, 98), e = int(r, 2, 5), A = d / 10, v = d * 10 ** (e - 1);
+      return { band: 2, q: `Tulis ${dec1(A)} × 10${sup(e)} sebagai nombor tunggal.`, answer: fmt(v),
+        options: options(r, fmt(v), [fmt(v * 10), fmt(v / 10), fmt(d * 10 ** e * 10)].filter(w => w !== fmt(v)), k => [fmt(v * 10 ** (k + 1))]),
+        hints: [`Darab dengan 10${sup(e)}: gerakkan titik perpuluhan ${e} tempat ke kanan`, `${dec1(A)} × ${fmt(10 ** e)}`], why: `${dec1(A)} × ${fmt(10 ** e)} = ${fmt(v)}.` };
+    },
+    sahkan(r) {
+      const a = pickOf(r, [2, 3, 'x']), m = int(r, 2, 5), n = int(r, 2, 4), ok = r() < 0.5, shown = ok ? m * n : m + n;
+      return { band: 2, type: 'truefalse', q: `(${a}${sup(m)})${sup(n)} = ${a}${sup(shown)}`, answer: ok,
+        hints: ['Kuasa bagi kuasa: darab indeks', `${m} × ${n}`], why: `(${a}${sup(m)})${sup(n)} = ${a}${sup(m * n)}${ok ? ', jadi betul' : `, bukan ${a}${sup(shown)}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT', 'IDX.LAW': 'IDX' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

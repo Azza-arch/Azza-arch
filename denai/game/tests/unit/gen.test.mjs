@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'GEO.ANGLE', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'GEO.ANGLE', 'GRA.LINE', 'IDX.LAW', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -84,7 +84,7 @@ test('the generator gives many valid, unique, stable items for every T1 skill', 
     if (it.type === 'choose') {
       assert.equal(it.options.length, 4, it.id);
       assert.equal(new Set(it.options).size, 4, `${it.id} options distinct`);
-      for (const o of it.options) assert.ok(!/\d\.\d/.test(o), `${it.id}: whole numbers only (${o})`);
+      for (const o of it.options) assert.ok(it.skill === 'IDX.LAW' ? !/\d\.\d\d/.test(o) : !/\d\.\d/.test(o), `${it.id}: whole numbers only, or one decimal place in standard form (${o})`);
     }
   }
 });
@@ -283,6 +283,31 @@ test('Tingkatan 1 geometry and data: every numeric answer is right and no other 
   for (const it of ALL.filter(i => tpl(i) === 'DAT-jenis')) { const k = Object.keys(kinds).find(k => kinds[k].test(it.q)); assert.ok(it.answer.toLowerCase().includes(k), `${it.id}: ${it.answer}`); }
 });
 
+// Tingkatan 3 (IDX.LAW): indices written as superscripts; each answer recomputed from the question
+const UNSUP = { '⁻': '-', '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
+const supNums = q => (q.match(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g) || []).map(x => Number(x.split('').map(c => UNSUP[c]).join('')));
+const plain = x => Number(String(x).replace(/ /g, '').replace(/−/g, '-'));
+const std = a => { const m = /^([\d.]+) × 10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/.exec(a); return m ? +m[1] * 10 ** supNums(m[2])[0] : NaN; };
+const near = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
+test('Tingkatan 3 index items: every answer is right by the laws of indices and standard form', () => {
+  let n = 0;
+  for (const it of ALL.filter(i => i.skill === 'IDX.LAW' && i.type === 'choose')) {
+    const t = tpl(it), e = supNums(it.q), got = supNums(it.answer)[0] ?? 1, base = it.q.match(/(\d+|[a-z])[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/)?.[1]; n++;
+    if (t === 'IDX-darab') assert.equal(got, e[0] + e[1], it.q);
+    else if (t === 'IDX-bahagi') assert.equal(got, e[0] - e[1], it.q);
+    else if (t === 'IDX-kuasa') assert.equal(got, e[0] * e[1], it.q);
+    else if (t === 'IDX-sifar') assert.equal(plain(it.answer), 1 + Number(it.q.match(/(\d+)²/)[1]) ** 2, it.q);
+    else if (t === 'IDX-negatif') assert.equal(it.answer, `1/${(+base) ** -e[0]}`, it.q);
+    else if (t === 'IDX-nilai') assert.equal(plain(it.answer), (+base) ** (e[0] + e[1] - e[2]), it.q);
+    else if (t === 'IDX-pecahan') { const [, a, p, q] = /(\d+)\^\((\d+)\/(\d+)\)/.exec(it.q); assert.ok(near(plain(it.answer), a ** (p / q)), it.q); }
+    else if (t === 'IDX-piawai' || t === 'IDX-piawaiKecil') { const v = plain(/Tulis ([\d. ]+) dalam/.exec(it.q)[1]); assert.ok(near(std(it.answer), v), it.q); const A = +it.answer.split(' ')[0]; assert.ok(A >= 1 && A < 10); }
+    else if (t === 'IDX-piawaiNilai') assert.ok(near(plain(it.answer), std(/Tulis (.+) sebagai/.exec(it.q)[1])), it.q);
+    else assert.fail(`unchecked ${t}`);
+    assert.equal(it.options.filter(o => o === it.answer).length, 1);
+  }
+  assert.ok(n >= 80, `checked ${n}`);
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -294,6 +319,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'IDX-sahkan') { const [m, n, shown] = supNums(it.q); truth = m * n === shown; }
     else if (t === 'GEO-sahkan') { const [a, b, c] = nums(it.q); truth = a * a + b * b === c * c; }
     else if (t === 'DAT-sahkan') { const [n, k, ang] = nums(it.q); truth = k / n * 360 === ang; }
     else if (t === 'STA-sahkan') { const xs = nums(it.q.split('ialah')[0]), shown = nums(it.q.split('ialah')[1])[0]; truth = medianOf(xs) === shown; }

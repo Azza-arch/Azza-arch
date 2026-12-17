@@ -47,8 +47,9 @@ export function makeMap(stations, height, w, spawnX = SPAWN_X) {
 }
 export const MEADOW = makeMap(STATIONS, HEIGHT, W);
 
-// Fasa B: Tingkatan 2, a second meadow behind the 'Tingkatan 2' door. Five worlds planned (KSSM T2); a world whose levels file
-// exists (world/levels/index.js, WORLD.form 2) has a door, the others stand as 'Akan datang' signs. Worlds 6-10 = index 5-9.
+// Fasa B / Fasa D: a meadow per Tingkatan from 2 on, behind a 'region' door (Tingkatan 2 on the first meadow, Tingkatan 3 at the
+// end of the Tingkatan 2 meadow). Five worlds planned each (KSSM); a world whose levels file exists (world/levels/index.js,
+// WORLD.form) has a door, the others stand as 'Akan datang' signs. Worlds 6-10 = index 5-9 (T2), 11-15 = index 10-14 (T3).
 export const T2_PLAN = [
   { name: 'Lembah Pola', sub: 'Pola dan jujukan' },
   { name: 'Bengkel Algebra', sub: 'Pemfaktoran dan rumus algebra' },
@@ -56,23 +57,44 @@ export const T2_PLAN = [
   { name: 'Landasan Laju', sub: 'Laju dan pecutan' },
   { name: 'Pulau Data', sub: 'Statistik dan kebarangkalian' },
 ];
-export const T2_FIRST = 5;
-export const T2_STATIONS = [
-  { id: 'keluar', kind: 'back', x: 240, set: 'grass', name: 'Kembali ke Tingkatan 1', sub: 'Padang Dunia 1 hingga 5' },
-  ...T2_PLAN.map((p, i) => {
-    const w = T2_FIRST + i, W = worldOf(w);
-    return { id: 'w' + w, kind: W ? 'world' : 'soon', world: w, x: 600 + i * 380, set: W ? W.set : 'grass', name: W ? W.name : p.name, sub: p.sub, color: W ? W.color : null };
-  }),
+export const T3_PLAN = [
+  { name: 'Gua Indeks', sub: 'Indeks dan bentuk piawai' },
+  { name: 'Pasar Wang', sub: 'Matematik pengguna: simpanan, pelaburan dan kredit' },
+  { name: 'Menara Trigo', sub: 'Lukisan berskala dan nisbah trigonometri' },
+  { name: 'Taman Bulatan', sub: 'Sudut dan tangen bagi bulatan' },
+  { name: 'Lembah Lokus', sub: 'Pelan, dongakan dan lokus' },
 ];
-export const T2_MEADOW = makeMap(T2_STATIONS, { keluar: 0, w5: 0, w6: 1, w7: 2, w8: 1, w9: 0 }, 2500, 240);
-/** State of each T2 world door: done (every level has stars), open (the first, or after a done world), locked, or soon. */
-export function t2States(s) {
-  return T2_PLAN.map((_, i) => {
-    const w = T2_FIRST + i; if (!worldOf(w)) return 'soon';
+export const REGIONS = {
+  2: { first: 5, plan: T2_PLAN, name: 'Tingkatan 2', back: 'Kembali ke Tingkatan 1', backSub: 'Padang Dunia 1 hingga 5', next: 3, nextSub: 'Indeks, wang, trigonometri dan bulatan' },
+  3: { first: 10, plan: T3_PLAN, name: 'Tingkatan 3', back: 'Kembali ke Tingkatan 2', backSub: 'Padang Dunia 6 hingga 10' },
+};
+export const T2_FIRST = REGIONS[2].first;
+function regionMap(r) {
+  const R = REGIONS[r], last = 600 + (R.plan.length - 1) * 380;
+  const st = [
+    { id: 'keluar', kind: 'back', x: 240, set: 'grass', name: R.back, sub: R.backSub },
+    ...R.plan.map((p, i) => {
+      const w = R.first + i, W = worldOf(w);
+      return { id: 'w' + w, kind: W ? 'world' : 'soon', world: w, x: 600 + i * 380, set: W ? W.set : 'grass', name: W ? W.name : p.name, sub: p.sub, color: W ? W.color : null };
+    }),
+    ...(R.next ? [{ id: 't' + R.next, kind: 'region', region: R.next, x: last + 400, set: 'stone', name: REGIONS[R.next].name, sub: R.nextSub }] : []),
+  ];
+  const h = { keluar: 0 }; [0, 1, 2, 1, 0].forEach((v, i) => { h['w' + (R.first + i)] = v; });
+  return makeMap(st, h, R.next ? last + 780 : last + 380, 240);
+}
+export const T2_STATIONS = regionMap(2).STATIONS;
+export const MEADOWS = { 2: regionMap(2), 3: regionMap(3) };
+export const T2_MEADOW = MEADOWS[2], T3_MEADOW = MEADOWS[3];
+/** State of each world door of a region: done (every level has stars), open (the first, or after a done world), locked, or soon. */
+export function regionStates(s, r) {
+  const R = REGIONS[r];
+  return R.plan.map((_, i) => {
+    const w = R.first + i; if (!worldOf(w)) return 'soon';
     const doneW = k => levelCount(k) > 0 && Object.keys((s.lv && s.lv[k]) || {}).length >= levelCount(k);
     return doneW(w) ? 'done' : i === 0 || doneW(w - 1) ? 'open' : 'locked';
   });
 }
+export const t2States = s => regionStates(s, 2);
 export const { SEGMENTS, PROPS_AT, heightAt, groundY, setAt, stationAt } = MEADOW;
 
 // The room behind a world's door: a numbered door for each level, the whole long map ("Peta penuh", from this world's zone) and
@@ -82,9 +104,9 @@ const rooms = {};
 export function roomOf(w) {
   if (rooms[w]) return rooms[w];
   const W = worldOf(w); if (!W) return null; const L = levelsOf(w), set = W.set;
-  const t2 = W.form === 2;   // a Tingkatan 2 world: back to the T2 meadow, and no long map
+  const t2 = W.form >= 2;   // a Tingkatan 2 or 3 world: back to its own meadow, and no long map
   return (rooms[w] = makeMap([
-    { id: 'keluar', kind: 'back', x: 240, set, name: t2 ? 'Kembali ke Tingkatan 2' : 'Kembali ke Dunia', sub: t2 ? 'Padang Tingkatan 2' : 'Peta semua dunia' },
+    { id: 'keluar', kind: 'back', x: 240, set, name: t2 ? `Kembali ke Tingkatan ${W.form}` : 'Kembali ke Dunia', sub: t2 ? `Padang Tingkatan ${W.form}` : 'Peta semua dunia' },
     ...L.map((l, i) => ({ id: 'l' + l.n, kind: 'level', level: l.n, x: 560 + i * 300, set, name: `Tahap ${l.n}: ${l.name}`, sub: l.hint })),
     ...(t2 ? [] : [{ id: 'penuh', kind: 'zone', zone: w, x: 560 + L.length * 300 + 40, set, name: 'Peta penuh', sub: w ? `Peta panjang dari Zon ${w + 1}` : 'Lima zon dalam satu perjalanan panjang' }]),
   ], { keluar: 0, l1: 0, l2: 0, l3: 1, l4: 1, l5: 2, l6: 1, l7: 1, l8: 2, penuh: 1 }, ROOM_W, 240));
@@ -102,7 +124,7 @@ export function clean(s) {
   o.last = Number.isInteger(s.last) && s.last >= 0 && s.last < ZONE_SPEC.length ? s.last : null;
   // lv: { world: { level: best stars 1-3 } } (a level is done once it has stars)
   if (s.lv && typeof s.lv === 'object') Object.keys(s.lv).forEach(w => {
-    if (!/^[0-9]$/.test(w) || !levelCount(+w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
+    if (!/^[0-9]{1,2}$/.test(w) || !levelCount(+w) || !s.lv[w] || typeof s.lv[w] !== 'object') return; const m = {};
     Object.keys(s.lv[w]).forEach(n => { const v = s.lv[w][n]; if (/^[1-8]$/.test(n) && +n <= levelCount(+w) && Number.isInteger(v) && v >= 1 && v <= 3) m[n] = v; });
     if (Object.keys(m).length) o.lv[w] = m;
   });

@@ -12,7 +12,7 @@ import { Player } from '../player.js';
 import { UI } from '../ui.js';
 import { Hooks } from '../hooks.js';
 import { RM } from '../motion.js';
-import { MEADOW, T2_MEADOW, t2States, roomOf, G, doors, nextDoor, zoneStart, levelStates, levelStarsOf, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
+import { MEADOW, MEADOWS, REGIONS, regionStates, roomOf, G, doors, nextDoor, zoneStart, levelStates, levelStarsOf, load as duniaLoad, update as duniaUpdate } from '../../learn/dunia.js';
 import { hasLevels, worldOf, levelCount } from '../../world/levels/index.js';
 import { load as energyLoad, level as energyLevel } from '../../learn/energy.js';
 import { energyOut } from '../../ui/energy-dialog.js';
@@ -37,11 +37,13 @@ const hubDue = () => {   // Ulang kaji items due today (the Learning Hub's recor
 export class DuniaScene extends Phaser.Scene {
   constructor() { super('Dunia'); }
   preload() { GameAssets.load(this); }
+  get t2() { return regionStates(this.prog, 2); }   // the Tingkatan 2 doors, from any meadow (tests and the T2 bar)
 
   create(data = {}) {
     this.room = hasLevels(data.room) ? data.room : null;
-    this.region = this.room != null ? (worldOf(this.room).form === 2 ? 2 : 1) : data.region === 2 ? 2 : 1;
-    const M = this.map = this.room != null ? roomOf(this.room) : this.region === 2 ? T2_MEADOW : MEADOW, { STATIONS, W, SPAWN_X, groundY } = M;
+    this.region = this.room != null ? (REGIONS[worldOf(this.room).form] ? worldOf(this.room).form : 1) : REGIONS[data.region] ? data.region : 1;
+    this.R = REGIONS[this.region] || null;
+    const M = this.map = this.room != null ? roomOf(this.room) : this.R ? MEADOWS[this.region] : MEADOW, { STATIONS, W, SPAWN_X, groundY } = M;
     this.cfg = { deathY: 2000 }; this.done = false; this.frozen = false; this.targets = []; this.leaving = false; this.here = null;
     this.projectiles = { shoot() {} };   // no shooting on the home meadow
     this.fx = GameAssets.emitters(this);
@@ -49,15 +51,16 @@ export class DuniaScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#c3e3ff');
     const saved = Hooks.progress.loadCheckpoint('denai');
     this.prog = duniaLoad(); this.states = doors(this.prog, saved ? saved.x : null); this.savedZone = saved ? STATIONS.find(s => s.kind === 'zone' && s.zone === zoneOfSaved(saved.x)) : null;
-    this.lvStates = this.room != null ? levelStates(this.prog, this.room) : []; this.t2 = t2States(this.prog);
+    this.lvStates = this.room != null ? levelStates(this.prog, this.room) : []; this.rs = this.R ? regionStates(this.prog, this.region) : [];
     this.backdrop(); this.ground(); this.stations();
     // spawn: in front of the door last entered, else the suggested one (door 1 on a first visit)
     let back, target;
     if (this.room != null) {
       const nl = this.lvStates.indexOf('open'); target = STATIONS.find(s => s.level === (nl >= 0 ? nl + 1 : levelCount(this.room)));
       back = data.level ? STATIONS.find(s => s.level === data.level) : data.full ? STATIONS.find(s => s.id === 'penuh') : null;
-    } else if (this.region === 2) {
-      const i = this.t2.indexOf('open'); target = STATIONS.find(s => s.kind === 'world' && s.world === 5 + (i >= 0 ? i : 0)); back = data.from != null ? STATIONS.find(s => s.world === data.from) : null;
+    } else if (this.R) {
+      const i = this.rs.indexOf('open'); target = STATIONS.find(s => s.kind === 'world' && s.world === this.R.first + (i >= 0 ? i : 0)) || STATIONS.find(s => s.kind === 'soon');
+      back = data.from === 't3' ? STATIONS.find(s => s.id === 't3') : data.from != null ? STATIONS.find(s => s.world === data.from) : null;
     } else {
       const nd = nextDoor(this.states); target = STATIONS.find(s => s.zone === nd); back = data.from === 't2' ? STATIONS.find(s => s.id === 't2') : this.prog.last != null ? STATIONS.find(s => s.zone === this.prog.last) : null;
     }
@@ -140,12 +143,12 @@ export class DuniaScene extends Phaser.Scene {
         o.locked = this.door(s, String(s.level), st, { suggest: nl === s.level - 1, sub: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : null }).locked;
       } else if (s.kind === 'back') {   // the way back to the meadow
         const gy = groundY(s.x), b = this.add.image(s.x, gy, 'tiles', 'sign_left').setOrigin(0.5, 1).setScale(R * 1.4).setDepth(3);
-        this.label(s.x, gy - 104, this.room == null ? 'Tingkatan 1' : this.region === 2 ? 'Tingkatan 2' : 'Dunia', 20); b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
-      } else if (s.kind === 'region') {   // Fasa B: the door to the Tingkatan 2 meadow
-        o.locked = this.door(s, 'T2', 'open', { sub: 'Tingkatan 2' }).locked;
+        this.label(s.x, gy - 104, this.room == null ? `Tingkatan ${this.region - 1}` : this.R ? this.R.name : 'Dunia', 20); b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
+      } else if (s.kind === 'region') {   // Fasa B / D: the door to the next Tingkatan's meadow
+        o.locked = this.door(s, 'T' + s.region, 'open', { sub: REGIONS[s.region].name }).locked;
       } else if (s.kind === 'world') {   // the Tingkatan 2 meadow: a world with levels
-        const st = this.t2[s.world - 5];
-        o.locked = this.door(s, String(s.world + 1), st, { suggest: st === 'open' && this.t2.indexOf('open') === s.world - 5 }).locked;
+        const st = this.rs[s.world - this.R.first];
+        o.locked = this.door(s, String(s.world + 1), st, { suggest: st === 'open' && this.rs.indexOf('open') === s.world - this.R.first }).locked;
       } else if (s.kind === 'soon') {   // a Tingkatan 2 world not built yet: a sign, no door
         const gy = groundY(s.x); this.add.image(s.x, gy, 'tiles', 'sign').setOrigin(0.5, 1).setScale(R * 1.6).setDepth(3);
         this.label(s.x, gy - 50, String(s.world + 1), 24, '#C9D2CC', 5); this.label(s.x, gy - 112, s.name, 20); this.label(s.x, gy - 90, 'Akan datang', 14, '#FFE27A');
@@ -199,9 +202,9 @@ export class DuniaScene extends Phaser.Scene {
     this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>
       ${this.room != null
         ? `<span class="dunia-gems" aria-label="${worldOf(this.room).name}: tahap siap ${this.lvStates.filter(x => x === 'done').length} daripada ${this.lvStates.length}">${this.lvStates.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
-        : this.region === 2 ? `<span class="dunia-gems" aria-label="Tingkatan 2: dunia siap ${this.t2.filter(x => x === 'done').length} daripada ${this.t2.length}">${this.t2.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
+        : this.R ? `<span class="dunia-gems" aria-label="${this.R.name}: dunia siap ${this.rs.filter(x => x === 'done').length} daripada ${this.rs.length}">${this.rs.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
         : `<span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`}`;
-    if (this.room != null || this.region === 2) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = this.room != null ? `Dunia ${this.room + 1} · ${worldOf(this.room).name}` : 'Tingkatan 2'; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
+    if (this.room != null || this.R) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = this.room != null ? `Dunia ${this.room + 1} · ${worldOf(this.room).name}` : this.R.name; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
     this.bar.querySelector('[data-act=menu]').addEventListener('click', () => this.scene.start('Title'));
     this.prompt = document.createElement('div'); this.prompt.className = 'dunia-prompt'; this.prompt.hidden = true; this.prompt.setAttribute('role', 'status');
     document.body.append(this.bar, this.prompt);
@@ -210,7 +213,7 @@ export class DuniaScene extends Phaser.Scene {
   showPrompt(s) {
     if (s === this.here) return; this.here = s; const p = this.prompt;
     if (!s) { p.hidden = true; p.innerHTML = ''; return; }
-    const o = this.objs[s.id], room = this.room != null, st = s.kind === 'level' ? this.lvStates[s.level - 1] : s.kind === 'zone' && !room ? this.states[s.zone] : s.kind === 'world' ? this.t2[s.world - 5] : 'open';
+    const o = this.objs[s.id], room = this.room != null, st = s.kind === 'level' ? this.lvStates[s.level - 1] : s.kind === 'zone' && !room ? this.states[s.zone] : s.kind === 'world' ? this.rs[s.world - this.R.first] : 'open';
     p.innerHTML = ''; p.hidden = false; p.dataset.station = s.id;
     const t = document.createElement('div'); t.className = 'dunia-prompt__t';
     t.innerHTML = `<b></b><small></small>`; t.querySelector('b').textContent = s.kind === 'zone' && !room ? `Dunia ${s.zone + 1}: ${s.name}` : s.kind === 'world' || s.kind === 'soon' ? `Dunia ${s.world + 1}: ${s.name}` : s.name;
@@ -242,10 +245,10 @@ export class DuniaScene extends Phaser.Scene {
     if (s.kind === 'soon') { this.cheer(`${s.name}: akan datang!`, s); return; }
     const fade = go => { if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); } };
     if (s.kind === 'back') {   // a room goes back to its meadow (by its door); the T2 meadow goes back to the first meadow (by the T2 door)
-      const to = this.room != null ? (this.region === 2 ? { region: 2, from: this.room } : {}) : { from: 't2' };
+      const to = this.room != null ? (this.R ? { region: this.region, from: this.room } : {}) : this.region === 3 ? { region: 2, from: 't3' } : { from: 't2' };
       this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart(to)); return;
     }
-    if (s.kind === 'region') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({ region: 2 })); return; }
+    if (s.kind === 'region') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({ region: s.region })); return; }
     if (s.kind === 'world' && !this.objs[s.id].locked) { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({ room: s.world })); return; }
     if (s.kind === 'zone' && hasLevels(s.zone) && this.room == null && !this.objs[s.id].locked) {   // a world with levels: its door opens its room
       this.leaving = true; duniaUpdate(p => ({ ...p, last: s.zone })); this.sfx('select', 0.5); fade(() => this.scene.restart({ room: s.zone })); return;

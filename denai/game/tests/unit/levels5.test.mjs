@@ -12,7 +12,7 @@ import { keyCheck, keyPrice, stoneOk, stoneCheck, stoneRule, eqParse, angleCheck
 const all = k => LEVELS.flatMap(l => { const lay = levelLayout(l); return lay.things.filter(t => t.k === k).map(t => ({ l, t, lay })); });
 
 test('world 5 is the zone map\'s fifth zone, with its ground and skill; every world now has levels', () => {
-  assert.ok(hasLevels(4)); assert.equal(WORLDS.filter(w => w.WORLD.form !== 2).length, ZONE_SPEC.length); assert.equal(WORLDS[4].WORLD, WORLD);
+  assert.ok(hasLevels(4)); assert.equal(WORLDS.filter(w => (w.WORLD.form || 1) === 1).length, ZONE_SPEC.length); assert.equal(WORLDS[4].WORLD, WORLD);
   assert.equal(WORLD.index, 4); assert.equal(WORLD.name, ZONE_SPEC[4].name); assert.equal(WORLD.set, ZONE_SPEC[4].set); assert.equal(WORLD.skill, ZONE_SPEC[4].skill);
   assert.equal(levelOf(4, 2).name, 'Tukang kunci');
 });
