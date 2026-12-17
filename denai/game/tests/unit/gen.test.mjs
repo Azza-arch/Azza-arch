@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -134,6 +134,44 @@ test('ratio and expression answers are right and their other options wrong', () 
   assert.ok(n > 40, `checked ${n}`);
 });
 
+// Tingkatan 2 algebra: an expression read as JavaScript (implicit products, ², ½, π, ×, ÷) and compared by its values
+const js = e => e.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/½/g, '(1/2)').replace(/²/g, '**2')
+  .replace(/(\d|[a-zA-Zπ]|\))\s*(?=[a-zA-Zπ(])/g, '$1*').replace(/π/g, 'Math.PI');
+const val = (e, env) => Function(...Object.keys(env), `return ${js(e)}`)(...Object.values(env));
+const sameAt = (a, b) => [2, 3, 7].every(x => Math.abs(val(a, { x }) - val(b, { x })) < 1e-9);
+const FAC = {
+  'FAC-kembang': it => it.q.split(': ')[1], 'FAC-sempurna': it => it.q.split(': ')[1], 'FAC-sepunya': it => it.q.split(': ')[1],
+  'FAC-beza': it => it.q.split(': ')[1], 'FAC-pecahan': it => it.q.split(': ')[1],
+};
+test('Tingkatan 2 algebra: the answer has the same value as the question at every x, no other option does', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = FAC[tpl(it)]; if (!f) continue; n++;
+    assert.ok(sameAt(it.answer, f(it)), `${it.id}: ${it.q} = ${it.answer}?`);
+    for (const o of it.options) if (o !== it.answer) assert.ok(!sameAt(o, f(it)), `${it.id}: ${o} is also equal`);
+    if (tpl(it) === 'FAC-sepunya') { const [k, a, b] = nums(it.answer.replace('(', ' ').replace(/x/, ' ')); assert.equal(gcd(a, b), 1, `${it.id}: fully factorised`); }
+  }
+  assert.ok(n >= 40, `checked ${n}`);
+});
+test('Tingkatan 2 formulae: values put in give the answer, and the subject of the formula holds for any values', () => {
+  for (const it of ALL.filter(i => tpl(i) === 'FAC-rumusNilai')) { const [p, l] = nums(it.q.split('apabila')[1]); assert.equal(N(it.answer), 2 * (p + l), it.id); }
+  for (const it of ALL.filter(i => tpl(i) === 'FAC-rumusCari')) {
+    const [v, u, a] = nums(it.q.split('apabila')[1]), t = N(it.answer);
+    assert.equal(u + a * t, v, it.id); for (const o of it.options) if (o !== it.answer) assert.notEqual(u + a * N(o), v, `${it.id}: ${o}`);
+  }
+  const per = ALL.filter(i => tpl(i) === 'FAC-perkara'); assert.ok(per.length >= 3);
+  for (const it of per) {
+    const [lhs, rhs] = it.q.split('rumus bagi ')[1].replace(/\.$/, '').split(' = '), sub = it.answer.split(' = ')[0];
+    const vars = [...new Set((rhs.match(/[a-zA-Z]/g) || []))].filter(c => c !== sub);
+    for (let k = 0; k < 4; k++) {   // any values: the subject from the answer, put back, gives the formula's own left side
+      const env = Object.fromEntries(vars.map((c, i) => [c, 3 + 2 * i + k])), target = 11 + k * 3;
+      const holds = o => { const [s2, r2] = o.split(' = '); assert.equal(s2, sub); const v = val(r2, { ...env, [lhs]: target }); return Math.abs(val(rhs, { ...env, [sub]: v }) - target) < 1e-9; };
+      assert.ok(holds(it.answer), `${it.id}: ${it.answer}`);
+      if (k === 0) for (const o of it.options) if (o !== it.answer) assert.ok(!holds(o), `${it.id}: ${o} also holds`);
+    }
+  }
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -144,6 +182,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-semak') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = a * x + b === c; }
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
+    else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
     else assert.fail('unchecked true/false template ' + t);
     assert.equal(it.answer, truth, `${it.id}: ${it.q}`);
   }

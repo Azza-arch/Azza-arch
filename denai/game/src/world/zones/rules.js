@@ -71,16 +71,23 @@ const sameExpr = (a, b) => [1, 2].every(x => exprVal(a, x) !== null && exprVal(a
 // Dunia 6 (Fasa B, Tingkatan 2): a stone holds if its number is a term of the sign's sequence a, a + d, a + 2d, ...
 export const seqShow = (a, d, k = 3) => Array.from({ length: k }, (_, i) => a + i * d).join(', ') + ', …';
 export const seqIndex = (n, r) => { const q = (Number(n) - r.a) / r.d; return Number.isInteger(q) && q >= 0 ? q + 1 : 0; };
+// Dunia 7 (Fasa B): a stone holds if it is a factorisation k(ax + b), k > 1, of the sign's expression
+const isFactored = n => /^\d+\(/.test(String(n)) && Number(String(n).match(/^\d+/)[0]) > 1;
 export const stoneOk = (n, r) => {
   if (r.kind === 'seq') return seqIndex(n, r) > 0;
+  if (r.kind === 'fac') return isFactored(n) && sameExpr(n, r.e);
   if (r.kind === 'val') return exprVal(n, r.x) === r.v;
   if (r.kind === 'same') return sameExpr(n, r.e);
   if (r.kind === 'sol') { const q = eqParse(n); return !!q && q.a * r.x + q.b === q.c; }
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'fac') {   // "6(2x + 3) = 12x + 18 ✓": the stone expanded
+    const a = exprVal(n, 0), k = exprVal(n, 1) - a, open = exprShow(`${k === 1 ? '' : k}x${a ? (a > 0 ? '+' : '-') + Math.abs(a) : ''}`);
+    return stoneOk(n, r) ? { ok: true, text: `${exprShow(n)} = ${open} ✓` } : { ok: false, text: `${exprShow(n)} = ${open}, bukan ${exprShow(r.e)}. Batu tenggelam!` };
+  }
   if (r.kind === 'seq') {   // "15 = 3 + 3 × 4: sebutan ke-5 ✓"
     const k = seqIndex(n, r), v = Number(n);
     if (k) return { ok: true, text: `${v} = ${r.a} + ${k - 1} × ${r.d}: sebutan ke-${k} ✓` };
@@ -195,4 +202,18 @@ export function polaCheck(planks, P) {
   if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. Jambatan ke-${P.n} = ${how} = ?` };
   if (planks === need) return { ok: true, need, text: `${how} = ${need}. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${how} = ${need}.` };
+}
+
+// Dunia 7 (Fasa B): the formula bridge. A sign gives a formula and the known values; the gap is as many planks as the unknown.
+export const RUMUS = {
+  segi: { f: 'P = 2(p + l)', unk: 'p', lhs: R => R.P, need: R => R.P / 2 - R.l, put: (R, v) => `2(${v} + ${R.l})`, calc: (R, v) => 2 * (v + R.l), give: R => `P = ${R.P}\nl = ${R.l}`, how: 'p = P/2 − l' },
+  v: { f: 'v = u + at', unk: 't', lhs: R => R.v, need: R => (R.v - R.u) / R.a, put: (R, v) => `${R.u} + ${R.a}(${v})`, calc: (R, v) => R.u + R.a * v, give: R => `v = ${R.v}, u = ${R.u}\na = ${R.a}`, how: 't = (v − u)/a' },
+  luas: { f: 'A = ½ × t × h', unk: 't', lhs: R => R.A, need: R => 2 * R.A / R.h, put: (R, v) => `½ × ${v} × ${R.h}`, calc: (R, v) => v * R.h / 2, give: R => `A = ${R.A}\nh = ${R.h}`, how: 't = 2A/h' },
+};
+export const rumusNeed = R => RUMUS[R.f].need(R);
+export function rumusCheck(planks, R) {
+  const F = RUMUS[R.f], need = rumusNeed(R), side = F.f.split(' = ')[0];
+  if (planks < need) return { ok: false, need, text: `${F.unk} = ${planks}? ${F.put(R, planks)} = ${F.calc(R, planks)}, bukan ${F.lhs(R)}.` };
+  if (planks === need) return { ok: true, need, text: `${F.unk} = ${need}: ${F.put(R, need)} = ${F.lhs(R)}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.unk} = ${need}, ${side} = ${F.lhs(R)}.` };
 }

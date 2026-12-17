@@ -5,7 +5,8 @@
   "rat-ratio.json",
   "alg-expr.json",
   "alg-lin-eq1.json",
-  "pat-seq.json"
+  "pat-seq.json",
+  "alg-fact.json"
  ],
  "adventure": {
   "gate": "ALG.LIN.EQ1"
