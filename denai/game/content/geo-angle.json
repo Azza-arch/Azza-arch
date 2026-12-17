@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "GEO.ANGLE",
+  "title": "Garis, sudut dan poligon",
+  "form": 1,
+  "prerequisite": "NUM.RAT.OP",
+  "worked": {
+   "explanation": "Sudut pelengkap berjumlah 90°, sudut penggenap (pada garis lurus) 180°, sudut di sekitar satu titik 360°. Sudut bertentang bucu sama besar. Bila dua garis selari dipotong garis rentas, sudut sepadan dan sudut selang-seli sama besar, sudut pedalaman berjumlah 180°. Sudut segi tiga berjumlah 180°, sisi empat 360°; sudut peluaran segi tiga = hasil tambah dua sudut pedalaman bertentangan. Teorem Pythagoras: dalam segi tiga bersudut tegak, hipotenus² = a² + b².",
+   "example": "Segi tiga dengan sudut 50° dan 70°: sudut ketiga = 180° − 50° − 70° = 60°. Segi tiga bersudut tegak dengan sisi 6 cm dan 8 cm: hipotenus = √(36 + 64) = √100 = 10 cm.",
+   "source": "DENAI (KSSM Tingkatan 1, KP2027: Garis dan Sudut; Segi Tiga dan Sisi Empat)"
+  }
+ },
+ "_note": "Tingkatan 1 (KP2027). Items come from the generator (src/learn/gen.js, GEO.ANGLE); no handwritten items yet.",
+ "items": []
+}

@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'GEO.ANGLE', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -253,6 +253,36 @@ test('Tingkatan 2 data and chance: every answer is right and no other option is'
   assert.ok(n >= 60, `checked ${n}`);
 });
 
+// Tingkatan 1 geometry and data handling (KP2027), worked from the question's numbers
+const GEO = {
+  'GEO-pelengkap': q => 90 - nums(q)[0],
+  'GEO-penggenap': q => 180 - nums(q)[0],
+  'GEO-bucu': q => nums(q)[0],
+  'GEO-pedalaman': q => 180 - nums(q)[0],
+  'GEO-segitiga': q => { const [a, b] = nums(q); return 180 - a - b; },
+  'GEO-peluaran': q => { const [a, b] = nums(q); return a + b; },
+  'GEO-sisiempat': q => { const [a, b, c] = nums(q); return 360 - a - b - c; },
+  'GEO-pythagoras': q => { const [a, b] = nums(q); return /hipotenus \d/.test(q) ? Math.sqrt(a * a - b * b) : Math.hypot(a, b); },
+  'DAT-kekerapan': q => { const body = q.split('): ')[1].split('. Berapakah')[0].split(', '), name = q.match(/warna (\w+)\?/)[1], c = { merah: 'M', biru: 'B', hijau: 'H', kuning: 'K' }[name]; return body.filter(x => x === c).length; },
+  'DAT-jumlah': q => nums(q).reduce((a, b) => a + b, 0),
+  'DAT-pai': q => { const [n, k] = nums(q); return k / n * 360; },
+  'DAT-peratus': q => nums(q)[0] / 360 * 100,
+  'DAT-palang': q => { const v = {}; for (const m of q.matchAll(/(Isnin|Selasa|Rabu|Khamis|Jumaat) (\d+)/g)) v[m[1]] = +m[2]; const [, a, b] = q.match(/antara (\w+) dan (\w+)\?/); return Math.abs(v[a] - v[b]); },
+};
+const val1 = o => Number(String(o).replace(/[°%]|cm/g, '').trim());
+test('Tingkatan 1 geometry and data: every numeric answer is right and no other option is', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = GEO[tpl(it)]; if (!f) continue; n++;
+    const want = f(it.q); assert.ok(Number.isInteger(want) && want > 0, `${it.id}: ${want} from ${it.q}`);
+    assert.equal(val1(it.answer), want, `${it.id}: ${it.q}`); assert.equal(new Set(it.options).size, 4, it.id);
+    for (const o of it.options) { if (o !== it.answer) assert.notEqual(val1(o), want, `${it.id}: ${o}`); assert.ok(val1(o) >= 0, `${it.id}: ${o} not negative`); }
+  }
+  assert.ok(n >= 110, `checked ${n}`);
+  const kinds = { kategori: /warna|jenama|bulan lahir/, diskret: /bilangan/, selanjar: /tinggi|masa|jisim/ };
+  for (const it of ALL.filter(i => tpl(i) === 'DAT-jenis')) { const k = Object.keys(kinds).find(k => kinds[k].test(it.q)); assert.ok(it.answer.toLowerCase().includes(k), `${it.id}: ${it.answer}`); }
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -264,6 +294,8 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'GEO-sahkan') { const [a, b, c] = nums(it.q); truth = a * a + b * b === c * c; }
+    else if (t === 'DAT-sahkan') { const [n, k, ang] = nums(it.q); truth = k / n * 360 === ang; }
     else if (t === 'STA-sahkan') { const xs = nums(it.q.split('ialah')[0]), shown = nums(it.q.split('ialah')[1])[0]; truth = medianOf(xs) === shown; }
     else if (t === 'SPD-sahkan') { const [d, h, v] = dnums(it.q); truth = d / h === v; }
     else if (t === 'GRA-sahkan') { const [[a, b], [c, d]] = pts(it.q), m = N(it.q.split('ialah ')[1].replace('.', '')); truth = (d - b) / (c - a) === m; }

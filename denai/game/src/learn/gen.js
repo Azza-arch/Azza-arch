@@ -708,13 +708,122 @@ const T = {
         hints: ['Susun data dahulu.', `${st.join(', ')}`], why: `Tersusun: ${st.join(', ')}. Median = ${md}${shown === md ? ', jadi betul' : `, bukan ${shown}`}.` };
     },
   },
+  'GEO.ANGLE': {   // T1 KP2027: Garis dan sudut, Segi tiga dan sisi empat (dengan teorem Pythagoras)
+    pelengkap(r) {
+      const a = int(r, 12, 78), x = 90 - a;
+      return { band: 1, q: `Sudut P dan sudut Q ialah sudut pelengkap. Jika P = ${a}°, cari Q.`, answer: `${x}°`,
+        options: options(r, `${x}°`, [180 - a, a, 360 - a].filter(w => w !== x).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+        hints: ['Sudut pelengkap: hasil tambah 90°', `90° − ${a}°`], why: `${a}° + ${x}° = 90°.` };
+    },
+    penggenap(r) {
+      const a = int(r, 25, 165), x = 180 - a;
+      return { band: 1, q: `Dua sudut pada satu garis lurus. Satu sudut ialah ${a}°. Cari sudut yang satu lagi.`, answer: `${x}°`,
+        options: options(r, `${x}°`, [90 - a, a, 360 - a].filter(w => w !== x && w > 0).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+        hints: ['Sudut pada garis lurus: hasil tambah 180°', `180° − ${a}°`], why: `${a}° + ${x}° = 180°.` };
+    },
+    bucu(r) {
+      const a = int(r, 20, 160), kind = pickOf(r, ['bertentang bucu', 'selang-seli', 'sepadan']);
+      const ctx = kind === 'bertentang bucu' ? `Dua garis lurus bersilang. Satu sudut ialah ${a}°. Berapakah sudut yang bertentang bucu dengannya?`
+        : `Dua garis selari dipotong oleh satu garis rentas. Satu sudut ialah ${a}°. Berapakah sudut ${kind} dengannya?`;
+      return { band: 1, q: ctx, answer: `${a}°`, options: options(r, `${a}°`, [180 - a, 90 - a, 360 - a].filter(w => w !== a && w > 0).map(v => `${v}°`), d => [`${a + d}°`, `${a - d}°`]),
+        hints: [`Sudut ${kind} adalah sama besar.`, 'Tiada apa-apa perlu dikira.'], why: `Sudut ${kind} sama: ${a}°.` };
+    },
+    pedalaman(r) {
+      const a = int(r, 35, 145), x = 180 - a;
+      return { band: 2, q: `Dua garis selari dipotong oleh satu garis rentas. Sudut pedalaman ialah ${a}°. Cari sudut pedalaman yang satu lagi di sebelah yang sama.`, answer: `${x}°`,
+        options: options(r, `${x}°`, [a, 90 - a, 360 - a].filter(w => w !== x && w > 0).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+        hints: ['Sudut pedalaman (di antara dua garis selari, sebelah yang sama): hasil tambah 180°', `180° − ${a}°`], why: `${a}° + ${x}° = 180°.` };
+    },
+    segitiga(r) {
+      const a = int(r, 25, 90), b = int(r, 20, 150 - a), x = 180 - a - b;
+      return { band: 1, q: `Dua sudut sebuah segi tiga ialah ${a}° dan ${b}°. Cari sudut ketiga.`, answer: `${x}°`,
+        options: options(r, `${x}°`, [360 - a - b, a + b, 90 - Math.abs(a - b)].filter(w => w !== x && w > 0).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+        hints: ['Hasil tambah sudut segi tiga = 180°', `180° − ${a}° − ${b}°`], why: `180° − ${a}° − ${b}° = ${x}°.` };
+    },
+    peluaran(r) {
+      const a = int(r, 30, 80), b = int(r, 25, 80), x = a + b;
+      return { band: 2, q: `Dalam sebuah segi tiga, dua sudut pedalaman ialah ${a}° dan ${b}°. Berapakah sudut peluaran pada bucu ketiga?`, answer: `${x}°`,
+        options: options(r, `${x}°`, [180 - a - b, 180 - x + a, 360 - x].filter(w => w !== x && w > 0).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+        hints: ['Sudut peluaran = hasil tambah dua sudut pedalaman yang bertentangan', `${a}° + ${b}°`], why: `${a}° + ${b}° = ${x}° (atau 180° − ${180 - x}°).` };
+    },
+    sisiempat(r) {
+      for (;;) {
+        const a = int(r, 60, 130), b = int(r, 60, 130), c = int(r, 50, 130), x = 360 - a - b - c;
+        if (x < 40 || x > 170) continue;
+        return { band: 2, q: `Tiga sudut sebuah sisi empat ialah ${a}°, ${b}° dan ${c}°. Cari sudut keempat.`, answer: `${x}°`,
+          options: options(r, `${x}°`, [180 - a - b - c, 360 - a - b, x + 90].filter(w => w !== x && w > 0).map(v => `${v}°`), d => [`${x + d}°`, `${x - d}°`]),
+          hints: ['Hasil tambah sudut sisi empat = 360°', `360° − ${a}° − ${b}° − ${c}°`], why: `360° − ${a + b + c}° = ${x}°.` };
+      }
+    },
+    pythagoras(r) {
+      const [p, q, h] = pickOf(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25], [12, 16, 20]]), leg = r() < 0.5;
+      return leg
+        ? { band: 3, q: `Sebuah segi tiga bersudut tegak mempunyai hipotenus ${h} cm dan satu sisi ${p} cm. Cari panjang sisi yang satu lagi.`, answer: `${q} cm`,
+          options: options(r, `${q} cm`, [h - p, h + p, Math.round(Math.sqrt(h * h + p * p))].filter(w => w !== q).map(v => `${v} cm`), d => [`${q + d} cm`, `${q - d} cm`]),
+          hints: ['Hipotenus² = sisi² + sisi², jadi sisi² = hipotenus² − sisi²', `√(${h}² − ${p}²) = √${h * h - p * p}`], why: `√(${h * h} − ${p * p}) = √${q * q} = ${q} cm.` }
+        : { band: 2, q: `Dua sisi yang membentuk sudut tegak sebuah segi tiga ialah ${p} cm dan ${q} cm. Cari panjang hipotenus.`, answer: `${h} cm`,
+          options: options(r, `${h} cm`, [p + q, q + 1, Math.abs(q - p) + 4].filter(w => w !== h).map(v => `${v} cm`), d => [`${h + d} cm`, `${h - d} cm`]),
+          hints: ['Teorem Pythagoras: hipotenus² = a² + b²', `√(${p}² + ${q}²) = √${p * p + q * q}`], why: `√(${p * p} + ${q * q}) = √${h * h} = ${h} cm.` };
+    },
+    sahkan(r) {
+      const [p, q, h] = pickOf(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]]), ok = r() < 0.5, c = ok ? h : h + pickOf(r, [-1, 1]);
+      return { band: 2, type: 'truefalse', q: `Segi tiga dengan sisi ${p} cm, ${q} cm dan ${c} cm ialah segi tiga bersudut tegak.`, answer: ok,
+        hints: ['Uji: adakah sisi terpanjang² = jumlah kuasa dua dua sisi yang lain?', `${p}² + ${q}² = ${p * p + q * q}, ${c}² = ${c * c}`],
+        why: `${p * p} + ${q * q} = ${p * p + q * q}${ok ? ` = ${c}², jadi betul` : `, tetapi ${c}² = ${c * c}`}.` };
+    },
+  },
+  'DAT.HANDLE': {   // T1 KP2027: Pengendalian data
+    kekerapan(r) {
+      const cats = ['M', 'B', 'H', 'K'], names = { M: 'merah', B: 'biru', H: 'hijau', K: 'kuning' }, xs = Array.from({ length: int(r, 10, 14) }, () => pickOf(r, cats)), c = pickOf(r, cats.filter(v => xs.includes(v))), f = xs.filter(v => v === c).length;
+      return { band: 1, q: `Warna kegemaran murid (M = merah, B = biru, H = hijau, K = kuning): ${xs.join(', ')}. Berapakah kekerapan warna ${names[c]}?`, answer: num(f),
+        options: options(r, num(f), [xs.length, f + 2, xs.length - f].filter(w => w !== f && w >= 0).map(num), nearN(f)),
+        hints: ['Kira berapa kali huruf itu muncul (guna gundalan).', `Cari setiap ${c}.`], why: `${c} muncul ${f} kali.` };
+    },
+    jumlah(r) {
+      const fs = Array.from({ length: 4 }, () => int(r, 2, 15)), cat = ['Bola sepak', 'Badminton', 'Bola jaring', 'Renang'], n = fs.reduce((a, b) => a + b, 0);
+      return { band: 1, q: `Jadual kekerapan sukan kegemaran: ${cat.map((c, i) => `${c} ${fs[i]}`).join(', ')}. Berapakah bilangan murid yang ditinjau?`, answer: num(n),
+        options: options(r, num(n), [Math.max(...fs), n - fs[0], 4].filter(w => w !== n).map(num), nearN(n)),
+        hints: ['Jumlah murid = jumlah semua kekerapan', fs.join(' + ')], why: `${fs.join(' + ')} = ${n}.` };
+    },
+    pai(r) {
+      const n = pickOf(r, [20, 24, 30, 36, 40, 60, 72]), ks = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30].filter(k => k < n && (k * 360) % n === 0), k = pickOf(r, ks), ang = k * 360 / n;
+      return { band: 2, q: `Seramai ${n} orang murid ditinjau. ${k} orang memilih nasi lemak. Dalam carta pai, berapakah sudut sektor nasi lemak?`, answer: `${ang}°`,
+        options: options(r, `${ang}°`, [k * 10, Math.round(k / n * 100), 360 - ang].filter(w => w !== ang && w > 0).map(v => `${v}°`), d => [`${ang + d * 2}°`, `${ang - d * 2}°`]),
+        hints: ['Sudut sektor = (kekerapan ÷ jumlah) × 360°', `${k}/${n} × 360°`], why: `${k}/${n} × 360° = ${ang}°.` };
+    },
+    peratus(r) {
+      const ang = pickOf(r, [36, 72, 90, 108, 144, 180, 54, 18, 126, 162]), p = ang / 3.6;
+      return { band: 2, q: `Satu sektor dalam carta pai bersudut ${ang}°. Berapa peratuskah sektor itu daripada keseluruhan data?`, answer: `${p}%`,
+        options: options(r, `${p}%`, [ang, Math.round(ang / 3.6 * 2), 100 - p].filter(w => w !== p).map(v => `${v}%`), d => [`${p + d * 5}%`, `${p - d * 5}%`].filter(x => !x.startsWith('-'))),
+        hints: ['Peratus = sudut ÷ 360° × 100%', `${ang} ÷ 360 × 100`], why: `${ang}/360 × 100% = ${p}%.` };
+    },
+    palang(r) {
+      const days = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'], v = days.map(() => int(r, 2, 12) * 5), [i, j] = shuffle(r, [0, 1, 2, 3, 4]).slice(0, 2);
+      if (v[i] === v[j]) v[j] += 5;
+      const dd = Math.abs(v[i] - v[j]);
+      return { band: 1, q: `Carta palang jualan roti: ${days.map((x, k) => `${x} ${v[k]}`).join(', ')}. Berapakah beza jualan antara ${days[i]} dan ${days[j]}?`, answer: num(dd),
+        options: options(r, num(dd), [v[i] + v[j], Math.max(...v) - Math.min(...v), v[i]].filter(w => w !== dd).map(num), d => [num(dd + d * 5), ...(dd - d * 5 > 0 ? [num(dd - d * 5)] : [])]),
+        hints: ['Baca tinggi kedua-dua palang, kemudian tolak.', `${Math.max(v[i], v[j])} − ${Math.min(v[i], v[j])}`], why: `${Math.max(v[i], v[j])} − ${Math.min(v[i], v[j])} = ${dd}.` };
+    },
+    jenis(r) {
+      const [what, ans] = pickOf(r, [['warna kereta di tempat letak kereta', 'Data kategori'], ['jenama telefon murid', 'Data kategori'], ['bilangan adik-beradik murid', 'Data numerik diskret'],
+        ['bilangan buku yang dibaca sebulan', 'Data numerik diskret'], ['tinggi murid (cm)', 'Data numerik selanjar'], ['masa larian 100 m (s)', 'Data numerik selanjar'], ['jisim beg sekolah (kg)', 'Data numerik selanjar'], ['bulan lahir murid', 'Data kategori']]);
+      return { band: 2, q: `Apakah jenis data bagi: ${what}?`, answer: ans, options: shuffle(r, ['Data kategori', 'Data numerik diskret', 'Data numerik selanjar', 'Bukan data']),
+        hints: ['Kategori: label atau kumpulan. Diskret: dibilang (nombor bulat). Selanjar: diukur.', 'Boleh dibilang atau diukur?'], why: `${what[0].toUpperCase() + what.slice(1)}: ${ans.toLowerCase()}.` };
+    },
+    sahkan(r) {
+      const n = pickOf(r, [30, 36, 40, 60]), k = pickOf(r, [3, 6, 9, 10, 12, 15].filter(x => x < n && (x * 360) % n === 0)), ang = k * 360 / n, ok = r() < 0.5, shown = ok ? ang : ang + pickOf(r, [-10, 10, 20]);
+      return { band: 2, type: 'truefalse', q: `Daripada ${n} orang murid, ${k} orang suka sains. Sudut sektor sains dalam carta pai ialah ${shown}°.`, answer: ok,
+        hints: ['Sudut sektor = kekerapan ÷ jumlah × 360°', `${k}/${n} × 360°`], why: `${k}/${n} × 360° = ${ang}°${ok ? ', jadi betul' : `, bukan ${shown}°`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

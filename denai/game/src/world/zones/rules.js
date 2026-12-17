@@ -86,8 +86,13 @@ export const pecutOf = n => { const m = /^(\d+)>(\d+)\/(\d+)$/.exec(String(n)); 
 // Dunia 10 (Fasa B): 'min' and 'median' stones are three numbers 'a,b,c': they hold if their mean (or median) is the sign's.
 export const setOf = n => String(n).split(',').map(Number);
 const medianOf = xs => [...xs].sort((a, b) => a - b)[xs.length >> 1];
-export const stoneTag = (n, r) => { if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
+// Tingkatan 1 KP2027: 'pai' stones are 'k>ang' (k pupils of n drawn as a sector of ang degrees): they hold if k/n × 360° = ang.
+// 'tri' stones are three angles 'a,b,c': they hold if they can be a triangle's (a + b + c = 180°).
+export const paiOf = n => String(n).split('>').map(Number);
+export const stoneTag = (n, r) => { if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'pai') { const [k, a] = paiOf(n); return k * 360 === a * r.n; }
+  if (r.kind === 'tri') { const xs = setOf(n); return xs.length === 3 && xs.every(v => v > 0) && xs[0] + xs[1] + xs[2] === 180; }
   if (r.kind === 'min') { const xs = setOf(n); return xs.reduce((a, b) => a + b, 0) === r.m * xs.length; }
   if (r.kind === 'median') return medianOf(setOf(n)) === r.m;
   if (r.kind === 'laju') { const L = lajuOf(n); return !!L && L[0] === r.v * L[1]; }
@@ -102,8 +107,16 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'pai') {   // "10/40 × 360° = 90° ✓"
+    const [k, a] = paiOf(n), how = `${k}/${r.n} × 360°`, v = k * 360 / r.n, show = Number.isInteger(v) ? v : v.toFixed(1);
+    return stoneOk(n, r) ? { ok: true, text: `${how} = ${a}° ✓` } : { ok: false, text: `${how} = ${show}°, bukan ${a}°. Batu tenggelam!` };
+  }
+  if (r.kind === 'tri') {   // "50° + 60° + 70° = 180° ✓"
+    const xs = setOf(n), sum = xs.reduce((a, b) => a + b, 0), how = xs.map(v => `${v}°`).join(' + ');
+    return stoneOk(n, r) ? { ok: true, text: `${how} = 180° ✓` } : { ok: false, text: `${how} = ${sum}°, bukan 180°. Batu tenggelam!` };
+  }
   if (r.kind === 'min') {   // "(4 + 6 + 8) ÷ 3 = 6 ✓"
     const xs = setOf(n), sum = xs.reduce((a, b) => a + b, 0), how = `(${xs.join(' + ')}) ÷ ${xs.length}`, m = frac(sum, xs.length);
     return stoneOk(n, r) ? { ok: true, text: `${how} = ${m} ✓` } : { ok: false, text: `${how} = ${m}, bukan ${r.m}. Batu tenggelam!` };

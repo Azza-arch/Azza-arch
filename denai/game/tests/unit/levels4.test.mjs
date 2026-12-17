@@ -81,7 +81,7 @@ test('coin stalls: room on the ground, a whole silver amount on the lever, only 
 });
 
 test('ratio stones: one per tile, equivalent ratios a jump apart, near misses for the rest, short labels', () => {
-  const rows = all('stones'); assert.deepEqual(rows.map(r => r.l.n), [3, 5, 8]);
+  const rows = all('stones').filter(r => r.t.rule.kind === 'eq'); assert.deepEqual(rows.map(r => r.l.n), [3, 8]);
   rows.forEach(({ l, t }) => {
     assert.equal(t.rule.kind, 'eq'); assert.equal(t.part.kind, 'river'); assert.equal((t.part.x1 - t.part.x0) / 64, t.nums.length);
     assert.equal(new Set(t.nums).size, t.nums.length); t.nums.forEach(n => assert.ok(/^\d+:\d+$/.test(n) && n.length <= 5, `L${l.n}: ${n}`));
@@ -119,4 +119,21 @@ test('the room of world 4: its ground, its eight doors, and Peta penuh starts th
   assert.ok(st.filter(s => s.kind === 'level').every((s, i) => s.name.includes(LEVELS[i].name)));
   assert.equal(st.find(s => s.id === 'penuh').zone, 3);
   R.SEGMENTS.forEach(g => assert.equal(g.set, WORLD.set)); R.PROPS_AT.forEach(p => assert.ok(PROPS[WORLD.set].includes(p.frame)));
+});
+
+// KP2027 (Tingkatan 1 Pengendalian data): level 5 has pie-chart stones, and level 7's gate asks a data-handling question.
+test('pie-chart stones (L5): k pupils of n make a sector of k/n × 360°; right ones a jump apart, wrong ones a few degrees off', () => {
+  const rows = all('stones').filter(r => r.t.rule.kind === 'pai'); assert.deepEqual(rows.map(r => r.l.n), [5]);
+  rows.forEach(({ l, t }) => {
+    assert.equal(t.part.kind, 'river'); assert.equal((t.part.x1 - t.part.x0) / 64, t.nums.length);
+    const ok = t.nums.map(n => stoneOk(n, t.rule));
+    t.nums.forEach((n, i) => {
+      const [k, a] = n.split('>').map(Number), want = k / t.rule.n * 360;
+      assert.equal(ok[i], want === a, `L${l.n}: ${n}`); if (!ok[i]) assert.ok(Math.abs(want - a) <= 15, `L${l.n}: ${n} is a near miss`);
+      const v = stoneCheck(n, t.rule); assert.equal(v.ok, ok[i]); assert.ok(v.text.length <= 56 && /360°/.test(v.text), v.text);
+    });
+    assert.ok(ok.filter(Boolean).length >= 3);
+    const path = [true, ...ok, true]; let run = 0; path.forEach(x => { run = x ? 0 : run + 1; assert.ok(run <= 1, `L${l.n}: a jump apart`); });
+  });
+  assert.equal(LEVELS[6].skill, 'DAT.HANDLE', 'level 7 gate asks Pengendalian data'); assert.ok(levelLayout(LEVELS[6]).things.some(t => t.k === 'qgate'));
 });

@@ -1,4 +1,4 @@
-// P2b browser test: five skills, rotation, and the support triggers in the real dialogs.
+// P2b browser test: seven T1 skills, rotation, and the support triggers in the real dialogs.
 // The S1 switch is re-armed between questions (test-only) so the gate asks again; answers come from the content files.
 // Usage: node tests/e2e/p2b-support.cjs
 const { enterGame } = require('./enter.cjs');
@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const ev = (fn, arg) => page.evaluate(fn, arg);
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload();
   await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(600);
-  ok(await ev(() => window.DENAI.skills().length === 10 && window.DENAI.skills().every(s => s.items > 40)), '10 skills loaded (5 T1 + 5 T2), handwritten and generated items', JSON.stringify(await ev(() => window.DENAI.skills().map(s => s.skill))));
+  ok(await ev(() => window.DENAI.skills().length === 12 && window.DENAI.skills().every(s => s.items > 40)), '12 skills loaded (7 T1 + 5 T2), handwritten and generated items', JSON.stringify(await ev(() => window.DENAI.skills().map(s => s.skill))));
 
   // ask(decide): decide(item) -> true to answer right, false to answer wrong (all tries) -> { skill, band, worked, label, id }
   const ask = async decide => {
@@ -43,7 +43,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(order.join() === 'NUM.RAT.OP,NUM.HCF.LCM,RAT.RATIO,ALG.EXPR,ALG.LIN.EQ1', 'rotation: one question from each skill in curriculum order', order.join(','));
 
   // ALG.LIN.EQ1 has the proposed prerequisite ALG.EXPR. Answer everything right except ALG.LIN.EQ1.
-  let q; for (let i = 0; i < 6; i++) { q = await ask(missLin); if (q.skill === 'ALG.LIN.EQ1') break; }
+  let q; for (let i = 0; i < 8; i++) { q = await ask(missLin); if (q.skill === 'ALG.LIN.EQ1') break; }
   ok(q.skill === 'ALG.LIN.EQ1' && !q.worked, 'miss 1 on ALG.LIN.EQ1');
   const m2 = await ask(missLin);
   ok(m2.skill === 'ALG.LIN.EQ1' && !m2.worked, 'after 1 miss: stays on the skill, no worked example yet', `${m2.skill} worked=${m2.worked}`);
@@ -51,13 +51,13 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   ok(m3.skill === 'ALG.LIN.EQ1' && m3.worked === 'Persamaan dan ketaksamaan linear', 'after 2 misses: worked example shown before the next question', `${m3.skill} worked=${m3.worked}`);
   const m4 = await ask(right);
   ok(m4.skill === 'ALG.EXPR' && /Asas dahulu: Ungkapan algebra/.test(m4.label), 'after 3 misses: one prerequisite question (ALG.EXPR), labelled', `${m4.skill} "${m4.label}"`);
-  let m5; for (let i = 0; i < 12; i++) { m5 = await ask(right); if (m5.skill === 'ALG.LIN.EQ1') break; }
+  let m5; for (let i = 0; i < 30; i++) { m5 = await ask(right); if (m5.skill === 'ALG.LIN.EQ1') break; }
   ok(m5.skill === 'ALG.LIN.EQ1' && m5.band === 1 && !m5.worked && !/Asas/.test(m5.label), 'back on the skill later: band 1, no repeat of worked example or prerequisite', `${m5.skill} band ${m5.band} worked=${m5.worked} label="${m5.label}"`);
   if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'p2b-after.png') }).catch(() => null);   // only when asked; never into the project root
 
   const prof = await ev(() => JSON.parse(localStorage.getItem('denai-unified-v1')).mastery);
   const sk = Object.keys(prof).sort();
-  ok(sk.length === 5, 'answers recorded under each skill in the unified save', sk.join(','));
+  ok(sk.length === 7, 'answers recorded under each skill in the unified save', sk.join(','));
   const lin = prof['ALG.LIN.EQ1'].evidence.filter(a => a.attemptNo === 1);
   ok(lin.filter(a => !a.ok).length >= 3, 'the misses are recorded as live first attempts (not first-try)', lin.map(a => a.ok ? 1 : 0).join(''));
   ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
