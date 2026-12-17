@@ -7,8 +7,8 @@ import { PROPS, ZONE_SPEC } from '../../src/world/zones/layout.js';
 
 const longWorlds = WORLDS.filter(w => w && w.WORLD.acts);
 
-test('worlds 1 to 3, 6 and 7 change ground by act; every world of a Tingkatan has a ground of its own', () => {
-  assert.deepEqual(longWorlds.map(w => w.WORLD.index), [0, 1, 2, 5, 6]);
+test('worlds 1 to 3 and 6 to 8 change ground by act; every world of a Tingkatan has a ground of its own', () => {
+  assert.deepEqual(longWorlds.map(w => w.WORLD.index), [0, 1, 2, 5, 6, 7]);
   for (const form of [1, 2]) { const sets = WORLDS.filter(w => (w.WORLD.form || 1) === form).map(w => w.WORLD.set); assert.equal(new Set(sets).size, sets.length, `no two Tingkatan ${form} worlds on the same ground`); }
   assert.equal(ZONE_SPEC[2].set, 'stone');
 });

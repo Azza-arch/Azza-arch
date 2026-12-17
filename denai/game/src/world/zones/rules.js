@@ -73,7 +73,15 @@ export const seqShow = (a, d, k = 3) => Array.from({ length: k }, (_, i) => a + 
 export const seqIndex = (n, r) => { const q = (Number(n) - r.a) / r.d; return Number.isInteger(q) && q >= 0 ? q + 1 : 0; };
 // Dunia 7 (Fasa B): a stone holds if it is a factorisation k(ax + b), k > 1, of the sign's expression
 const isFactored = n => /^\d+\(/.test(String(n)) && Number(String(n).match(/^\d+/)[0]) > 1;
+// Dunia 8 (Fasa B): stones are points (x, y). 'line' holds a point on y = mx + c; 'grad' a point B with AB of gradient m.
+export const ptOf = n => { const m = /^\((-?\d+),\s*(-?\d+)\)$/.exec(String(n).replace(/−/g, '-')); return m ? [+m[1], +m[2]] : null; };
+export const ptShow = n => { const [x, y] = ptOf(n); return `(${x}, ${y})`.replace(/-/g, '−'); };
+export const lineShow = (m, c) => `y = ${m === 1 ? '' : m === -1 ? '−' : m}x${c ? (c > 0 ? ' + ' : ' − ') + Math.abs(c) : ''}`.replace(/-/g, '−');
+const sgn = v => String(v).replace(/-/g, '−'), par = v => (v < 0 ? `(${sgn(v)})` : String(v));
+const frac = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(Math.abs(p), q) || 1; return q / g === 1 ? sgn(p / g) : `${sgn(p / g)}/${q / g}`; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'line') { const P = ptOf(n); return !!P && P[1] === r.m * P[0] + r.c; }
+  if (r.kind === 'grad') { const P = ptOf(n); return !!P && P[0] !== r.ax && (P[1] - r.ay) === r.m * (P[0] - r.ax); }
   if (r.kind === 'seq') return seqIndex(n, r) > 0;
   if (r.kind === 'fac') return isFactored(n) && sameExpr(n, r.e);
   if (r.kind === 'val') return exprVal(n, r.x) === r.v;
@@ -82,8 +90,18 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'line') {   // "(2, 5): 2(2) + 1 = 5 ✓": x put into the line, against the point's y
+    const [x, y] = ptOf(n), v = r.m * x + r.c, put = `${r.m === 1 ? par(x) : r.m === -1 ? '−' + par(x) : `${sgn(r.m)}${'(' + sgn(x) + ')'}`}${r.c ? (r.c > 0 ? ' + ' : ' − ') + Math.abs(r.c) : ''}`;
+    return v === y ? { ok: true, text: `${ptShow(n)}: ${put} = ${sgn(v)} ✓` } : { ok: false, text: `${ptShow(n)}: ${put} = ${sgn(v)}, bukan ${sgn(y)}. Batu tenggelam!` };
+  }
+  if (r.kind === 'grad') {   // "(3, 8): (8 − 2) ÷ (3 − 1) = 3 ✓"
+    const [x, y] = ptOf(n), how = `(${sgn(y)} − ${par(r.ay)}) ÷ (${sgn(x)} − ${par(r.ax)})`;
+    if (x === r.ax) return { ok: false, text: `${ptShow(n)}: lari = 0, garis tegak. Batu tenggelam!` };
+    const m = frac(y - r.ay, x - r.ax);
+    return stoneOk(n, r) ? { ok: true, text: `${ptShow(n)}: ${how} = ${m} ✓` } : { ok: false, text: `${ptShow(n)}: ${how} = ${m}, bukan ${sgn(r.m)}. Batu tenggelam!` };
+  }
   if (r.kind === 'fac') {   // "6(2x + 3) = 12x + 18 ✓": the stone expanded
     const a = exprVal(n, 0), k = exprVal(n, 1) - a, open = exprShow(`${k === 1 ? '' : k}x${a ? (a > 0 ? '+' : '-') + Math.abs(a) : ''}`);
     return stoneOk(n, r) ? { ok: true, text: `${exprShow(n)} = ${open} ✓` } : { ok: false, text: `${exprShow(n)} = ${open}, bukan ${exprShow(r.e)}. Batu tenggelam!` };
@@ -216,4 +234,13 @@ export function rumusCheck(planks, R) {
   if (planks < need) return { ok: false, need, text: `${F.unk} = ${planks}? ${F.put(R, planks)} = ${F.calc(R, planks)}, bukan ${F.lhs(R)}.` };
   if (planks === need) return { ok: true, need, text: `${F.unk} = ${need}: ${F.put(R, need)} = ${F.lhs(R)}. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.unk} = ${need}, ${side} = ${F.lhs(R)}.` };
+}
+
+// Dunia 8 (Fasa B): the distance bridge. Signs give A and B; the gap is AB planks wide. AB = √(dx² + dy²), whole by design.
+export const jarakNeed = J => Math.hypot(J.bx - J.ax, J.by - J.ay);
+export function jarakCheck(planks, J) {
+  const dx = Math.abs(J.bx - J.ax), dy = Math.abs(J.by - J.ay), need = jarakNeed(J), how = `√(${dx}² + ${dy}²) = √${dx * dx + dy * dy} = ${need}`;
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. AB = √(dx² + dy²)` };
+  if (planks === need) return { ok: true, need, text: `${how}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${how}.` };
 }
