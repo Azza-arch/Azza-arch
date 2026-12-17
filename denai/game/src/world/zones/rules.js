@@ -83,8 +83,13 @@ const frac = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(Math.abs(p
 // (from u m/s to v m/s in t s): they hold if (v − u) ÷ t is the sign's acceleration.
 export const lajuOf = n => { const m = /^(\d+)\/(\d+)$/.exec(String(n)); return m ? [+m[1], +m[2]] : null; };
 export const pecutOf = n => { const m = /^(\d+)>(\d+)\/(\d+)$/.exec(String(n)); return m ? [+m[1], +m[2], +m[3]] : null; };
+// Dunia 10 (Fasa B): 'min' and 'median' stones are three numbers 'a,b,c': they hold if their mean (or median) is the sign's.
+export const setOf = n => String(n).split(',').map(Number);
+const medianOf = xs => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 export const stoneTag = (n, r) => { if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'min') { const xs = setOf(n); return xs.reduce((a, b) => a + b, 0) === r.m * xs.length; }
+  if (r.kind === 'median') return medianOf(setOf(n)) === r.m;
   if (r.kind === 'laju') { const L = lajuOf(n); return !!L && L[0] === r.v * L[1]; }
   if (r.kind === 'pecut') { const P = pecutOf(n); return !!P && P[1] - P[0] === r.a * P[2]; }
   if (r.kind === 'line') { const P = ptOf(n); return !!P && P[1] === r.m * P[0] + r.c; }
@@ -97,8 +102,16 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'min') {   // "(4 + 6 + 8) ÷ 3 = 6 ✓"
+    const xs = setOf(n), sum = xs.reduce((a, b) => a + b, 0), how = `(${xs.join(' + ')}) ÷ ${xs.length}`, m = frac(sum, xs.length);
+    return stoneOk(n, r) ? { ok: true, text: `${how} = ${m} ✓` } : { ok: false, text: `${how} = ${m}, bukan ${r.m}. Batu tenggelam!` };
+  }
+  if (r.kind === 'median') {   // "2, 5, 9: median 5 ✓": sorted first
+    const st = [...setOf(n)].sort((a, b) => a - b), md = medianOf(st);
+    return md === r.m ? { ok: true, text: `Susun: ${st.join(', ')}. Median ${md} ✓` } : { ok: false, text: `Susun: ${st.join(', ')}. Median ${md}, bukan ${r.m}. Batu tenggelam!` };
+  }
   if (r.kind === 'laju') {   // "180 ÷ 3 = 60 km/j ✓"
     const [d, t] = lajuOf(n), v = d / t, show = Number.isInteger(v) ? v : v.toFixed(1);
     return stoneOk(n, r) ? { ok: true, text: `${d} km ÷ ${t} j = ${show} km/j ✓` } : { ok: false, text: `${d} km ÷ ${t} j = ${show} km/j, bukan ${r.v}. Batu tenggelam!` };
@@ -272,4 +285,22 @@ export function lajuCheck(planks, L) {
   if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. Guna ${F.f}.` };
   if (planks === need) return { ok: true, need, text: `${F.how(L)} = ${need}. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.how(L)} = ${need}.` };
+}
+
+// Dunia 10 (Fasa B): the data bridge. 'julat': the gap is the range of the sign's data; 'hilang': the mean of k numbers is m and one is
+// missing, the gap is that number; 'peluang': P(merah) = a/b of n marbles, the gap is how many are red.
+const fr = (p, q) => { const h = gcd(p, q); return `${p / h}/${q / h}`; };
+const lines = xs => (xs.length > 3 ? `${xs.slice(0, 3).join(', ')}\n${xs.slice(3).join(', ')}` : xs.join(', '));
+export const DATA = {
+  julat: { need: D => Math.max(...D.xs) - Math.min(...D.xs), rule: 'jurang\n= julat', data: D => lines(D.xs), how: D => `${Math.max(...D.xs)} − ${Math.min(...D.xs)}`, ask: 'julat', tip: 'Julat = terbesar − terkecil' },
+  hilang: { need: D => D.m * (D.xs.length + 1) - D.xs.reduce((a, b) => a + b, 0), rule: D => `min = ${D.m}\n${D.xs.length + 1} nombor`, data: D => lines([...D.xs, '?']), how: D => `${D.m} × ${D.xs.length + 1} − ${D.xs.reduce((a, b) => a + b, 0)}`, ask: 'nombor yang hilang', tip: 'Jumlah = min × bilangan' },
+  peluang: { need: D => D.n * D.a / D.b, rule: D => `P(merah)\n= ${fr(D.a, D.b)}`, data: D => `${D.n} guli\nmerah = ?`, how: D => `${fr(D.a, D.b)} × ${D.n}`, ask: 'bilangan guli merah', tip: 'Merah = P(merah) × jumlah guli' },
+};
+export const dataNeed = D => DATA[D.f].need(D);
+export const dataSign = (D, k) => { const v = DATA[D.f][k]; return typeof v === 'function' ? v(D) : v; };
+export function dataCheck(planks, D) {
+  const F = DATA[D.f], need = dataNeed(D);
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. ${F.tip}.` };
+  if (planks === need) return { ok: true, need, text: `${F.how(D)} = ${need}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.how(D)} = ${need}.` };
 }

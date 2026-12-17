@@ -29,13 +29,13 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   ok(/Tingkatan 2/.test(await prompt()) && await ev(() => !!document.querySelector('[data-act=masuk]')), 'the meadow has a Tingkatan 2 door, open on a fresh save', await prompt());
   if (shotDir) await p.screenshot({ path: `${shotDir}/t2-door.png` });
   await p.click('[data-act=masuk]'); await meadow(2); await p.waitForTimeout(700);
-  ok(await ev(() => window.__dunia.t2.join()) === 'open,locked,locked,locked,soon', 'T2 meadow: world 6 open, 7 to 9 locked, the rest to come');
+  ok(await ev(() => window.__dunia.t2.join()) === 'open,locked,locked,locked,locked', 'T2 meadow: world 6 open, 7 to 10 locked');
   ok(/Tingkatan 2/.test(await ev(() => document.querySelector('.dunia-room')?.textContent || '')), 'the bar says Tingkatan 2');
   ok(/Dunia 6: Lembah Pola/.test(await prompt()), 'the player stands at door 6', await prompt());
   if (shotDir) await p.screenshot({ path: `${shotDir}/t2-meadow.png` });
   await walkTo('w9'); await p.waitForTimeout(400);
-  ok(/Dunia 10/.test(await prompt()) && /akan datang/.test(await prompt()) && await ev(() => !document.querySelector('[data-act=masuk]')), 'world 10 is to come, with no button', await prompt());
-  if (shotDir) await p.screenshot({ path: `${shotDir}/t2-soon.png` });
+  ok(/Dunia 10/.test(await prompt()) && !/akan datang/.test(await prompt()) && await ev(() => !document.querySelector('[data-act=masuk]')), 'world 10 is built but locked, with no button', await prompt());
+  if (shotDir) await p.screenshot({ path: `${shotDir}/t2-locked10.png` });
   await walkTo('w5'); await p.waitForTimeout(400);
   await p.click('[data-act=masuk]'); await room(); await p.waitForTimeout(700);
   ok(await ev(() => window.__dunia.lvStates.join()) === 'open,' + Array(7).fill('locked').join(), 'world 6: level 1 open, 2-8 locked');

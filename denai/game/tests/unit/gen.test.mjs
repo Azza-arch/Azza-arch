@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -227,6 +227,32 @@ test('Tingkatan 2 speed: every answer is right and no other option is', () => {
   assert.ok(n >= 50, `checked ${n}`);
 });
 
+// Tingkatan 2 data and chance, worked from the question's numbers
+const after = (q, k) => nums(q.split(k)[1]);
+const sorted = xs => [...xs].sort((a, b) => a - b), medianOf = xs => { const st = sorted(xs), k = st.length; return k % 2 ? st[k >> 1] : (st[k / 2 - 1] + st[k / 2]) / 2; };
+const frOf = s => { const [p, q] = String(s).split('/').map(Number); return q ? p / q : p; };
+const STA = {
+  'STA-min': q => { const xs = after(q, ':'); return xs.reduce((a, b) => a + b, 0) / xs.length; },
+  'STA-median': q => medianOf(after(q, ':')),
+  'STA-mod': q => { const xs = after(q.split('. Apakah')[0], ':'), c = {}; xs.forEach(x => (c[x] = (c[x] || 0) + 1)); return +Object.keys(c).sort((a, b) => c[b] - c[a])[0]; },
+  'STA-julat': q => { const xs = after(q.split('. Berapakah')[0], ':'); return Math.max(...xs) - Math.min(...xs); },
+  'STA-cariNilai': q => { const [k, m] = nums(q), known = nums(q.split('. Cari')[0].split('ialah ').pop()); return m * k - known.reduce((a, b) => a + b, 0); },
+  'STA-peluang': q => { const [a, b, c] = nums(q); return a / (a + b + c); },
+  'STA-pelengkap': q => 1 - frOf(q.match(/ialah (\d+\/\d+)/)[1]),
+  'STA-dadu': q => { const k = nums(q)[0], set = /genap/.test(q) ? [2, 4, 6] : /ganjil/.test(q) ? [1, 3, 5] : /perdana/.test(q) ? [2, 3, 5] : /lebih/.test(q) ? [1, 2, 3, 4, 5, 6].filter(v => v > k) : [1, 2, 3, 4, 5, 6].filter(v => v < k); return set.length / 6; },
+};
+test('Tingkatan 2 data and chance: every answer is right and no other option is', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = STA[tpl(it)]; if (!f) continue; n++;
+    const want = f(it.q), got = frOf(it.answer);
+    assert.ok(Math.abs(got - want) < 1e-9, `${it.id}: ${it.answer} vs ${want} from ${it.q}`); assert.equal(new Set(it.options).size, 4, it.id);
+    if (/\//.test(it.answer)) { const [p, q] = it.answer.split('/').map(Number); assert.equal(gcd(p, q), 1, `${it.id}: lowest terms`); }
+    for (const o of it.options) if (o !== it.answer) assert.ok(Math.abs(frOf(o) - want) > 1e-9, `${it.id}: ${o}`);
+  }
+  assert.ok(n >= 60, `checked ${n}`);
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -238,6 +264,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'STA-sahkan') { const xs = nums(it.q.split('ialah')[0]), shown = nums(it.q.split('ialah')[1])[0]; truth = medianOf(xs) === shown; }
     else if (t === 'SPD-sahkan') { const [d, h, v] = dnums(it.q); truth = d / h === v; }
     else if (t === 'GRA-sahkan') { const [[a, b], [c, d]] = pts(it.q), m = N(it.q.split('ialah ')[1].replace('.', '')); truth = (d - b) / (c - a) === m; }
     else assert.fail('unchecked true/false template ' + t);
