@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -205,6 +205,28 @@ test('Tingkatan 2 graphs: every numeric answer is right and no other option is',
   }
 });
 
+// Tingkatan 2 speed and acceleration, worked from the question's numbers (decimals and "30 minit" included)
+const dnums = q => (q.replace(/−/g, '-').replace(/m\/s²/g, '').match(/-?\d+(\.\d+)?/g) || []).map(Number);
+const SPD = {
+  'SPD-laju': q => { const [d, t] = dnums(q); return d / t; },
+  'SPD-jarak': q => { const [v, t, min] = dnums(q); return v * (t + (/minit/.test(q) ? min / 60 : 0)); },
+  'SPD-masa': q => { const [d, v] = dnums(q); return d / v; },
+  'SPD-tukar': q => { const [x] = dnums(q); return /kepada m\/s/.test(q) ? x * 1000 / 3600 : x * 3600 / 1000; },
+  'SPD-purata': q => { const [d1, t1, d2, t2] = dnums(q); return (d1 + d2) / (t1 + t2); },
+  'SPD-pecutan': q => { const [u, v, t] = dnums(q); return (v - u) / t; },
+  'SPD-akhir': q => { const [u, a, t] = dnums(q); return u + a * t; },
+};
+test('Tingkatan 2 speed: every answer is right and no other option is', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = SPD[tpl(it)]; if (!f) continue; n++;
+    const want = f(it.q); assert.ok(Number.isInteger(want), `${it.id}: ${want} from ${it.q}`);
+    assert.equal(N(it.answer), want, `${it.id}: ${it.q}`); assert.equal(new Set(it.options).size, 4, it.id);
+    for (const o of it.options) if (o !== it.answer) assert.notEqual(N(o), want, `${it.id}: ${o}`);
+  }
+  assert.ok(n >= 50, `checked ${n}`);
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -216,6 +238,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'SPD-sahkan') { const [d, h, v] = dnums(it.q); truth = d / h === v; }
     else if (t === 'GRA-sahkan') { const [[a, b], [c, d]] = pts(it.q), m = N(it.q.split('ialah ')[1].replace('.', '')); truth = (d - b) / (c - a) === m; }
     else assert.fail('unchecked true/false template ' + t);
     assert.equal(it.answer, truth, `${it.id}: ${it.q}`);

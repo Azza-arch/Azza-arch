@@ -79,7 +79,14 @@ export const ptShow = n => { const [x, y] = ptOf(n); return `(${x}, ${y})`.repla
 export const lineShow = (m, c) => `y = ${m === 1 ? '' : m === -1 ? '−' : m}x${c ? (c > 0 ? ' + ' : ' − ') + Math.abs(c) : ''}`.replace(/-/g, '−');
 const sgn = v => String(v).replace(/-/g, '−'), par = v => (v < 0 ? `(${sgn(v)})` : String(v));
 const frac = (p, q) => { if (q < 0) { p = -p; q = -q; } const g = gcd(Math.abs(p), q) || 1; return q / g === 1 ? sgn(p / g) : `${sgn(p / g)}/${q / g}`; };
+// Dunia 9 (Fasa B): 'laju' stones are 'd/t' (km in hours): they hold if d ÷ t is the sign's speed. 'pecut' stones are 'u>v/t'
+// (from u m/s to v m/s in t s): they hold if (v − u) ÷ t is the sign's acceleration.
+export const lajuOf = n => { const m = /^(\d+)\/(\d+)$/.exec(String(n)); return m ? [+m[1], +m[2]] : null; };
+export const pecutOf = n => { const m = /^(\d+)>(\d+)\/(\d+)$/.exec(String(n)); return m ? [+m[1], +m[2], +m[3]] : null; };
+export const stoneTag = (n, r) => { if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'laju') { const L = lajuOf(n); return !!L && L[0] === r.v * L[1]; }
+  if (r.kind === 'pecut') { const P = pecutOf(n); return !!P && P[1] - P[0] === r.a * P[2]; }
   if (r.kind === 'line') { const P = ptOf(n); return !!P && P[1] === r.m * P[0] + r.c; }
   if (r.kind === 'grad') { const P = ptOf(n); return !!P && P[0] !== r.ax && (P[1] - r.ay) === r.m * (P[0] - r.ax); }
   if (r.kind === 'seq') return seqIndex(n, r) > 0;
@@ -90,8 +97,16 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'laju') {   // "180 ÷ 3 = 60 km/j ✓"
+    const [d, t] = lajuOf(n), v = d / t, show = Number.isInteger(v) ? v : v.toFixed(1);
+    return stoneOk(n, r) ? { ok: true, text: `${d} km ÷ ${t} j = ${show} km/j ✓` } : { ok: false, text: `${d} km ÷ ${t} j = ${show} km/j, bukan ${r.v}. Batu tenggelam!` };
+  }
+  if (r.kind === 'pecut') {   // "(14 − 2) ÷ 4 = 3 m/s² ✓"
+    const [u, v, t] = pecutOf(n), how = `(${v} − ${u}) ÷ ${t}`, a = frac(v - u, t);
+    return stoneOk(n, r) ? { ok: true, text: `${how} = ${a} m/s² ✓` } : { ok: false, text: `${how} = ${a} m/s², bukan ${sgn(r.a)}. Batu tenggelam!` };
+  }
   if (r.kind === 'line') {   // "(2, 5): 2(2) + 1 = 5 ✓": x put into the line, against the point's y
     const [x, y] = ptOf(n), v = r.m * x + r.c, put = `${r.m === 1 ? par(x) : r.m === -1 ? '−' + par(x) : `${sgn(r.m)}${'(' + sgn(x) + ')'}`}${r.c ? (r.c > 0 ? ' + ' : ' − ') + Math.abs(r.c) : ''}`;
     return v === y ? { ok: true, text: `${ptShow(n)}: ${put} = ${sgn(v)} ✓` } : { ok: false, text: `${ptShow(n)}: ${put} = ${sgn(v)}, bukan ${sgn(y)}. Batu tenggelam!` };
@@ -243,4 +258,18 @@ export function jarakCheck(planks, J) {
   if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. AB = √(dx² + dy²)` };
   if (planks === need) return { ok: true, need, text: `${how}. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${how}.` };
+}
+
+// Dunia 9 (Fasa B): the speed bridge. 'jarak': a cart runs v m/s for t s; the gap is the distance, v × t planks (1 m each).
+// 'akhir': a cart starts at u m/s and speeds up a m/s² for t s; the gap is its final speed u + at.
+export const LAJU = {
+  jarak: { f: 'jarak = laju × masa', sign: 'jarak\n= v × t', need: L => L.v * L.t, give: L => `laju ${L.v} m/s\nmasa ${L.t} s`, how: L => `${L.v} × ${L.t}`, ask: 'jarak' },
+  akhir: { f: 'v = u + at', sign: 'v =\nu + at', need: L => L.u + L.a * L.t, give: L => `u = ${L.u}, a = ${L.a}\nt = ${L.t} s`, how: L => `${L.u} + ${L.a} × ${L.t}`, ask: 'laju akhir' },
+};
+export const lajuNeed = L => LAJU[L.f].need(L);
+export function lajuCheck(planks, L) {
+  const F = LAJU[L.f], need = lajuNeed(L);
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. Guna ${F.f}.` };
+  if (planks === need) return { ok: true, need, text: `${F.how(L)} = ${need}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.how(L)} = ${need}.` };
 }

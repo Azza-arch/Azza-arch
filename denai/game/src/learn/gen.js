@@ -580,13 +580,70 @@ const T = {
         why: `(${num(y2)} − ${num(y1)}) ÷ (${num(x2)} − ${num(x1)}) = ${num(m)}${ok ? ', jadi betul' : `, bukan ${num(shown)}`}.` };
     },
   },
+  'SPD.RATE': {   // Bab 9 Laju dan pecutan
+    laju(r) {
+      const v = pickOf(r, [40, 45, 50, 60, 70, 75, 80, 90]), t = int(r, 2, 5), d = v * t, who = pickOf(r, ['Sebuah bas', 'Sebuah kereta', 'Sebuah lori', 'Encik Ali']);
+      return { band: 1, q: `${who} bergerak sejauh ${d} km dalam ${t} jam. Berapakah lajunya, dalam km/j?`, answer: num(v),
+        options: options(r, num(v), [d * t, d - t, v + t * 5].filter(w => w !== v).map(num), nearN(v)),
+        hints: ['Laju = jarak ÷ masa', `${d} ÷ ${t}`], why: `Laju = ${d} km ÷ ${t} j = ${v} km/j.` };
+    },
+    jarak(r) {
+      const v = pickOf(r, [4, 6, 8, 12, 15, 20, 60, 80]), half = v % 2 === 0 && r() < 0.4, t = half ? int(r, 1, 3) + 0.5 : int(r, 2, 5), d = v * t, unit = v < 30 ? ['m/s', 's', 'm'] : ['km/j', 'jam', 'km'];
+      const tt = unit[1] === 'jam' && half ? `${Math.floor(t)} jam 30 minit` : `${t} ${unit[1]}`;
+      return { band: 2, q: `Sebuah objek bergerak dengan laju seragam ${v} ${unit[0]} selama ${tt}. Berapakah jarak yang dilalui, dalam ${unit[2]}?`, answer: num(d),
+        options: options(r, num(d), [v + t, v * Math.floor(t), d * 2].filter(w => w !== d && Number.isInteger(w)).map(num), nearN(d)),
+        hints: ['Jarak = laju × masa', half ? '30 minit = 0.5 jam' : `${v} × ${t}`], why: `Jarak = ${v} × ${t} = ${d} ${unit[2]}.` };
+    },
+    masa(r) {
+      const v = pickOf(r, [30, 40, 50, 60, 80, 90]), t = int(r, 2, 6), d = v * t;
+      return { band: 1, q: `Jarak dari bandar P ke bandar Q ialah ${d} km. Sebuah kereta bergerak dengan laju purata ${v} km/j. Berapa jamkah masa perjalanan itu?`, answer: num(t),
+        options: options(r, num(t), [d * v, v / 10 + t, t + 1].filter(w => w !== t && Number.isInteger(w)).map(num), nearN(t)),
+        hints: ['Masa = jarak ÷ laju', `${d} ÷ ${v}`], why: `Masa = ${d} ÷ ${v} = ${t} jam.` };
+    },
+    tukar(r) {
+      const [k, m] = pickOf(r, [[18, 5], [36, 10], [54, 15], [72, 20], [90, 25], [108, 30]]), up = r() < 0.5;
+      return up
+        ? { band: 2, q: `Tukarkan ${m} m/s kepada km/j.`, answer: num(k), options: options(r, num(k), [m * 60, m * 10, Math.round(m * 3.6) + 6].filter(w => w !== k).map(num), nearN(k)),
+          hints: ['1 m/s = 3.6 km/j (darab 3600, bahagi 1000)', `${m} × 3.6`], why: `${m} m/s = ${m} × 3600 ÷ 1000 = ${k} km/j.` }
+        : { band: 2, q: `Tukarkan ${k} km/j kepada m/s.`, answer: num(m), options: options(r, num(m), [k * 3.6, k / 60, m * 2].filter(w => w !== m && Number.isInteger(w)).map(num), nearN(m)),
+          hints: ['1 km = 1000 m, 1 jam = 3600 s', `${k} × 1000 ÷ 3600`], why: `${k} km/j = ${k} × 1000 ÷ 3600 = ${m} m/s.` };
+    },
+    purata(r) {
+      for (;;) {
+        const t1 = int(r, 1, 3), t2 = int(r, 1, 3), v1 = pickOf(r, [40, 50, 60, 70, 80, 90]), v2 = pickOf(r, [30, 40, 60, 90, 100]), d1 = v1 * t1, d2 = v2 * t2, avg = (d1 + d2) / (t1 + t2), wrong = (v1 + v2) / 2;
+        if (!Number.isInteger(avg) || avg === wrong || v1 === v2) continue;
+        return { band: 3, q: `Encik Raju memandu ${d1} km dalam ${t1} jam, kemudian ${d2} km lagi dalam ${t2} jam. Berapakah laju puratanya, dalam km/j?`, answer: num(avg),
+          options: options(r, num(avg), [wrong, d1 + d2, avg + 10].filter(w => w !== avg && Number.isInteger(w)).map(num), nearN(avg)),
+          hints: ['Laju purata = jumlah jarak ÷ jumlah masa (bukan purata dua laju)', `(${d1} + ${d2}) ÷ (${t1} + ${t2})`],
+          why: `(${d1} + ${d2}) ÷ (${t1} + ${t2}) = ${d1 + d2} ÷ ${t1 + t2} = ${avg} km/j.` };
+      }
+    },
+    pecutan(r) {
+      const t = int(r, 2, 6), a = pickOf(r, [2, 3, 4, 5, -2, -3, -4]), u = a > 0 ? int(r, 0, 10) : int(r, 4, 8) * -a, v = u + a * t;
+      return { band: 2, q: `Laju sebuah kereta berubah daripada ${u} m/s kepada ${v} m/s dalam ${t} s. Berapakah pecutannya, dalam m/s²?`, answer: num(a),
+        options: options(r, num(a), [-a, v - u, (u + v) / t].filter(w => w !== a && Number.isInteger(w)).map(num), nearN(a)),
+        hints: ['Pecutan = (laju akhir − laju awal) ÷ masa', `(${v} − ${u}) ÷ ${t}${a < 0 ? '. Laju berkurang: nyahpecutan, negatif' : ''}`],
+        why: `(${v} − ${u}) ÷ ${t} = ${num(a)} m/s²${a < 0 ? ' (nyahpecutan)' : ''}.` };
+    },
+    akhir(r) {
+      const u = int(r, 0, 12), a = int(r, 2, 5), t = int(r, 2, 6), v = u + a * t;
+      return { band: 3, q: `Sebuah motosikal bermula dengan laju ${u} m/s dan memecut ${a} m/s² selama ${t} s. Berapakah laju akhirnya, dalam m/s?`, answer: num(v),
+        options: options(r, num(v), [a * t, u + a + t, u * t + a].filter(w => w !== v).map(num), nearN(v)),
+        hints: ['Laju bertambah a m/s setiap saat', `${u} + ${a} × ${t}`], why: `${u} + ${a} × ${t} = ${v} m/s.` };
+    },
+    sahkan(r) {
+      const v = pickOf(r, [40, 50, 60, 80]), t = int(r, 2, 4), d = v * t, ok = r() < 0.5, shown = ok ? v : pickOf(r, [d * t, v + 10, v - 10]);
+      return { band: 1, type: 'truefalse', q: `Sebuah kereta bergerak ${d} km dalam ${t} jam. Lajunya ialah ${shown} km/j.`, answer: ok,
+        hints: ['Laju = jarak ÷ masa', `${d} ÷ ${t}`], why: `${d} ÷ ${t} = ${v} km/j${ok ? ', jadi betul' : `, bukan ${shown}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

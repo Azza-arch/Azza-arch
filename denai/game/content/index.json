@@ -7,7 +7,8 @@
   "alg-lin-eq1.json",
   "pat-seq.json",
   "alg-fact.json",
-  "gra-line.json"
+  "gra-line.json",
+  "spd-rate.json"
  ],
  "adventure": {
   "gate": "ALG.LIN.EQ1"
