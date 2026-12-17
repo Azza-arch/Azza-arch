@@ -47,6 +47,7 @@ export class TitleScene extends Phaser.Scene {
     this.showCard();
   }
   async cloud() {   // M7: cloud save + items approved by the owner; a newer cloud copy (another device) restarts the game
+    API.seen(); API.flushPlay();   // the owner's play count, signed in or not
     if (!API.signedIn() || Date.now() - lastCloud < 30e3) return;
     lastCloud = Date.now();
     if ((await API.syncNow()) === 'pulled') { location.reload(); return; }

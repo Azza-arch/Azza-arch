@@ -3,9 +3,12 @@
 // host) the game simply stays local, as before.
 //   - API address: the live/preview site uses PRODUCTION_API; localhost has none unless ?api=<url> is given (tests, dev).
 //   - Account: { token, nick } in localStorage. The recovery code is shown once and never stored on the device.
+//   - Play count: every device (signed in or not) sends a random device id and its correct answers to /api/play, so the
+//     owner's report counts anonymous players too. No name or contact goes with it.
 //   - Cloud save: the keys in SYNC_KEYS as one blob; last write wins; a fresh device or a restore takes the cloud copy.
 export const PRODUCTION_API = 'https://denai-api.syhaziqdev.workers.dev';
 export const ACCOUNT_KEY = 'denai.account.v1', SYNC_META = 'denai.sync.v1', LB_QUEUE = 'denai.lbq.v1';
+export const DEVICE_KEY = 'denai.device.v1', PLAY_QUEUE = 'denai.playq.v1', PLAY_DAY = 'denai.playday.v1';
 export const SYNC_KEYS = ['denai-unified-v1', 'denai.energy.v1', 'denai.shop.v1'];
 
 const LS = () => { try { return window.localStorage; } catch (e) { return null; } };
@@ -90,11 +93,38 @@ export async function syncNow() {
 }
 export const lastSync = () => (read(SYNC_META, { at: 0 }).at || 0);
 
+// ---- anonymous play count (owner's report) ----
+export function deviceId() {
+  let d = read(DEVICE_KEY);
+  if (typeof d !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(d)) {
+    const b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.random() * 256; }
+    d = Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); write(DEVICE_KEY, d);
+  }
+  return d;
+}
+const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);   // Malaysian date
+/** Once a day, tell the server this device opened the game (counts as playing even before a correct answer). */
+export async function seen() {
+  if (!available() || read(PLAY_DAY) === today()) return;
+  const r = await api('POST', '/api/play', { device: deviceId(), n: 0 });
+  if (r.ok) write(PLAY_DAY, today());
+}
+export async function flushPlay() {
+  let q = read(PLAY_QUEUE, 0) | 0;
+  while (q > 0) {
+    const n = Math.min(10, q), r = await api('POST', '/api/play', { device: deviceId(), n });
+    if (!r.ok) return; q -= n; write(PLAY_QUEUE, q || null); write(PLAY_DAY, today());
+  }
+}
+
 // ---- weekly board ----
-let flushT = null;
-/** Count one correct answer for this week's board (queued on the device, sent in small batches). */
+let flushT = null, playT = null;
+/** Count one correct answer: the anonymous play count always, this week's board when signed in (queued, sent in batches). */
 export function countCorrect() {
-  if (!account() || !available()) return;
+  if (!available()) return;
+  write(PLAY_QUEUE, Math.min(500, (read(PLAY_QUEUE, 0) | 0) + 1));
+  clearTimeout(playT); playT = setTimeout(flushPlay, 2500);
+  if (!account()) return;
   write(LB_QUEUE, Math.min(500, (read(LB_QUEUE, 0) | 0) + 1));
   clearTimeout(flushT); flushT = setTimeout(flushBoard, 2500);
 }

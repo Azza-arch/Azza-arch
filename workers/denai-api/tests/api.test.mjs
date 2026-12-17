@@ -168,7 +168,7 @@ test('owner bot: /laporan counts, /tunggu, /bayar, /daftar, /cari; strangers ign
   const text = async cmd => { await s.hook({ message: { chat: { id: 42 }, text: cmd } }); return s.tg.findLast(x => x.method === 'sendMessage').body.text; };
   const r = await text('/laporan');
   assert.match(r, /Daftar: <b>2<\/b> jumlah · \+2 hari ini/); assert.match(r, /Dibayar: <b>1<\/b> \(RM14\.90\) oleh 1 keluarga/);
-  assert.match(r, /Menunggu kelulusan: <b>1<\/b>/); assert.match(r, /1 pemain aktif · 4 soalan betul/); assert.match(r, /DENAI Penuh ×1/);
+  assert.match(r, /Menunggu kelulusan: <b>1<\/b>/); assert.match(r, /Papan minggu ini: 1 pemain berdaftar/); assert.match(r, /Main hari ini: <b>0<\/b> peranti/); assert.match(r, /DENAI Penuh ×1/);
   assert.equal(r, await report(s.env));
   assert.match(await text('/tunggu'), /DENAI Penuh · RM14\.90\n   Encik Ali/);
   assert.match(await text('/bayar'), new RegExp(c1 + '.*Puan Aminah', 's'));
@@ -185,4 +185,27 @@ test('daily cron sends the report; setup registers the webhook only with the sec
   const ok = await s.call('GET', '/api/tg/setup?key=s3cret', { origin: null });
   assert.equal(ok.data.webhook, 'https://api.test/api/tg/webhook');
   assert.equal(s.tg.find(x => x.method === 'setWebhook').body.secret_token, 's3cret');
+});
+
+test('anonymous play: counted in the report without an account; bad ids, sizes and floods refused', async () => {
+  const s = setup(), A = 'a'.repeat(32), B = 'b1c2d3e4f5a6b7c8';
+  assert.equal((await s.call('POST', '/api/play', { body: { device: A, n: 0 } })).status, 200, 'no token needed');
+  assert.equal((await s.call('POST', '/api/play', { body: { device: A, n: 4 } })).data.added, 4);
+  await s.call('POST', '/api/play', { body: { device: B, n: 3 } });
+  assert.equal((await s.call('POST', '/api/play', { body: { device: 'short', n: 1 } })).status, 400);
+  assert.equal((await s.call('POST', '/api/play', { body: { device: 'x<script>'.repeat(3), n: 1 } })).status, 400);
+  assert.equal((await s.call('POST', '/api/play', { body: { device: A, n: 11 } })).status, 400);
+  assert.equal((await s.call('POST', '/api/play', { body: { device: A, n: 1 }, origin: 'https://evil.example' })).status, 403);
+  for (let i = 0; i < 3; i++) await s.call('POST', '/api/play', { body: { device: B, n: 10 } });   // 33 in one minute: capped at 30
+  let r = await report(s.env);
+  assert.match(r, /Main hari ini: <b>2<\/b> peranti · 34 soalan betul/);
+  assert.match(r, /Main 7 hari: <b>2<\/b> peranti · 34 soalan betul/);
+  assert.match(r, /Papan minggu ini: 0 pemain berdaftar/);
+  s.tick(864e5); await s.call('POST', '/api/play', { body: { device: A, n: 2 } });   // next day: same device again
+  r = await report(s.env);
+  assert.match(r, /Main hari ini: <b>1<\/b> peranti · 2 soalan betul/);
+  assert.match(r, /Main 7 hari: <b>2<\/b> peranti · 36 soalan betul/, 'a device is counted once over 7 days');
+  s.tick(70 * 864e5); r = await report(s.env);
+  assert.match(r, /Main 7 hari: <b>0<\/b> peranti/);
+  assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM plays').first()).n, 0, 'old rows deleted');
 });

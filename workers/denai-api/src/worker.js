@@ -5,6 +5,7 @@
 //   GET/PATCH/DELETE /api/me    nickname, board choice, owned items, recent claims / change board choice / delete all data
 //   GET/PUT /api/save           cloud save (the game's local keys as one blob, last write wins)
 //   POST /api/lb/add  GET /api/lb   weekly board of correct answers (generated nicknames only)
+//   POST /api/play              anonymous activity: a random device id + correct answers, registered or not (owner's report)
 //   GET /api/pay/info  POST /api/pay/claim   bank details; a transfer receipt goes to the owner's Telegram for approval
 //   POST /api/tg/webhook  GET /api/tg/setup   the owner's bot: Lulus/Tolak buttons and /laporan-style commands
 // Cron: a daily report to the owner at 21:00 Malaysian time.
@@ -102,6 +103,26 @@ async function lbAdd(env, o, req, a) {
   else await env.DB.prepare('INSERT INTO scores (account_id, week, score, minute, minute_n) VALUES (?, ?, ?, ?, ?)').bind(a.id, week, add, minute, add).run();
   return json(o, { added: add, score: (row ? row.score : 0) + add, week });
 }
+// Anonymous play counts. The table is created here on first use too, so a deploy needs no manual D1 step.
+let playsReady = false;
+async function plays(env) {
+  if (playsReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS plays (device TEXT NOT NULL, day INTEGER NOT NULL, correct INTEGER NOT NULL DEFAULT 0, minute INTEGER NOT NULL DEFAULT 0, minute_n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (device, day))').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS plays_day ON plays (day)').run();
+  playsReady = true;
+}
+async function play(env, o, req) {
+  const b = await body(req), device = b && b.device, n = Math.floor(Number(b && b.n) || 0);
+  if (typeof device !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(device)) return fail(o, 400, 'device');
+  if (!(n >= 0 && n <= LIMITS.perAdd)) return fail(o, 400, 'n');
+  await plays(env);
+  const t = now(env), day = dayStart(t), minute = Math.floor(t / 60e3);
+  const row = await env.DB.prepare('SELECT correct, minute, minute_n FROM plays WHERE device = ? AND day = ?').bind(device, day).first();
+  const used = row && row.minute === minute ? row.minute_n : 0, add = Math.max(0, Math.min(n, LIMITS.perMinute - used));
+  if (row) await env.DB.prepare('UPDATE plays SET correct = correct + ?, minute = ?, minute_n = ? WHERE device = ? AND day = ?').bind(add, minute, used + add, device, day).run();
+  else await env.DB.prepare('INSERT INTO plays (device, day, correct, minute, minute_n) VALUES (?, ?, ?, ?, ?)').bind(device, day, add, minute, add).run();
+  return json(o, { added: add });
+}
 async function lbGet(env, o, a) {
   const week = weekKey(now(env));
   const top = (await env.DB.prepare('SELECT a.nick, s.score, a.id = ? AS me FROM scores s JOIN accounts a ON a.id = s.account_id WHERE s.week = ? AND a.lb = 1 AND s.score > 0 ORDER BY s.score DESC, s.account_id ASC LIMIT 20').bind(a ? a.id : -1, week).all()).results
@@ -158,14 +179,19 @@ export async function report(env) {
   const paid = await one("SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS sen, SUM(decided_at >= ?) AS today, COALESCE(SUM(CASE WHEN decided_at >= ? THEN amount END), 0) AS today_sen FROM claims WHERE status = 'approved'", d0, d0);
   const payers = await one("SELECT COUNT(DISTINCT account_id) AS n FROM claims WHERE status = 'approved'");
   const pend = await one("SELECT COUNT(*) AS n FROM claims WHERE status = 'pending'");
-  const play = await one('SELECT COUNT(*) AS n, COALESCE(SUM(score), 0) AS total FROM scores WHERE week = ? AND score > 0', week);
+  const board = await one('SELECT COUNT(*) AS n FROM scores WHERE week = ? AND score > 0', week);
+  await plays(env); await DB.prepare('DELETE FROM plays WHERE day < ?').bind(d0 - 60 * 864e5).run();
+  const today = await one('SELECT COUNT(*) AS n, COALESCE(SUM(correct), 0) AS total FROM plays WHERE day = ?', d0);
+  const week7 = await one('SELECT COUNT(DISTINCT device) AS n, COALESCE(SUM(correct), 0) AS total FROM plays WHERE day >= ?', w0);
   const best = (await DB.prepare("SELECT item, COUNT(*) AS n FROM claims WHERE status = 'approved' GROUP BY item ORDER BY n DESC LIMIT 3").all()).results;
   return [
     `📊 <b>Laporan DENAI</b> · ${fmtDate(t).slice(0, 10)}`,
     `👪 Daftar: <b>${acc.n || 0}</b> jumlah · +${acc.today || 0} hari ini · +${acc.week || 0} 7 hari`,
     `💳 Dibayar: <b>${paid.n || 0}</b> (${rm(paid.sen || 0)}) oleh ${payers.n || 0} keluarga · hari ini ${paid.today || 0} (${rm(paid.today_sen || 0)})`,
     `⏳ Menunggu kelulusan: <b>${pend.n || 0}</b>` + (pend.n ? ' → /tunggu' : ''),
-    `🏆 Minggu ini: ${play.n || 0} pemain aktif · ${play.total || 0} soalan betul`,
+    `🎮 Main hari ini: <b>${today.n || 0}</b> peranti · ${today.total || 0} soalan betul`,
+    `🎮 Main 7 hari: <b>${week7.n || 0}</b> peranti · ${week7.total || 0} soalan betul (berdaftar atau tidak)`,
+    `🏆 Papan minggu ini: ${board.n || 0} pemain berdaftar`,
     best.length ? `🛍️ Paling laku: ${best.map(b => `${esc(NAMES[b.item] || b.item)} ×${b.n}`).join(', ')}` : '🛍️ Belum ada jualan',
   ].join('\n');
 }
@@ -251,6 +277,7 @@ export default {
         return await restore(env, o, req);
       }
       if (path === '/api/pay/info' && method === 'GET') return payInfo(env, o);
+      if (path === '/api/play' && method === 'POST') return await play(env, o, req);
       const a = await account(env, req);
       if (path === '/api/lb' && method === 'GET') return await lbGet(env, o, a);
       if (!a) return fail(o, 401, 'auth');
