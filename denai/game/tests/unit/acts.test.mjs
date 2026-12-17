@@ -7,9 +7,10 @@ import { PROPS, ZONE_SPEC } from '../../src/world/zones/layout.js';
 
 const longWorlds = WORLDS.filter(w => w && w.WORLD.acts);
 
-test('worlds 1 to 3 change ground by act; every world has a ground of its own', () => {
-  assert.deepEqual(longWorlds.map(w => w.WORLD.index), [0, 1, 2]);
-  assert.equal(new Set(ZONE_SPEC.map(z => z.set)).size, ZONE_SPEC.length, 'no two worlds on the same ground');
+test('worlds 1 to 3 and 6 change ground by act; every world has a ground of its own', () => {
+  assert.deepEqual(longWorlds.map(w => w.WORLD.index), [0, 1, 2, 5]);
+  const sets = WORLDS.map(w => w.WORLD.set);
+  assert.equal(new Set(sets).size, sets.length, 'no two worlds on the same ground');
   assert.equal(ZONE_SPEC[2].set, 'stone');
 });
 

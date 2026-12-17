@@ -39,6 +39,17 @@ const SOLVE = {
   'LIN-umur': q => { const k = /Dua/.test(q) ? 2 : 3, [b, c] = nums(q); return (c - b) / k; },
   'LIN-panjang': q => { const [w, P] = nums(q); return P / 2 - w; },
   'NRO-punca': q => { const [v] = nums(q); return Math.round(q.includes('∛') ? Math.cbrt(v) : Math.sqrt(v)); },
+  // Tingkatan 2: Pola dan jujukan, from the terms shown alone
+  'SEQ-seterusnya': q => { const t = nums(q); return 2 * t[t.length - 1] - t[t.length - 2]; },
+  'SEQ-hilang': q => { const t = q.split(': ')[1].split(', '); const d = (Number(t[3]) - Number(t[0])) / 3; return Number(t[0]) + t.indexOf('?') * d; },
+  'SEQ-darab': q => { const t = nums(q); return t[2] * t[2] / t[1]; },
+  'SEQ-khas': q => {
+    const t = nums(q), n = t.length;
+    if (t.slice(2).every((v, i) => v === t[i] + t[i + 1])) return t[n - 1] + t[n - 2];
+    const d = t.slice(1).map((v, i) => v - t[i]), dd = d[1] - d[0];
+    assert.ok(d.slice(1).every((v, i) => v - d[i] === dd), q); return t[n - 1] + d[d.length - 1] + dd;
+  },
+  'SEQ-keN': q => { const [a, b, , n] = nums(q.replace('ke-', 'ke ')); return a + (n - 1) * (b - a); },
   'RAT-kadar': q => { const [d, t] = nums(q); return d / t; },
   'RAT-seunit': q => { const [k, p, m] = nums(q); return p / k * m; },
 };
@@ -48,6 +59,7 @@ const SOLVE_S = {
   'RAT-tiga': q => { const [a, b, c] = nums(q); return reduce(a, b, c); },
   'EXP-serupa': q => { const [a, b] = nums(q); const v = q.match(/\d([a-z])/)[1]; return `${a + b}${v}`; },
   'EXP-perimeter': q => { const [a, b] = nums(q); return `2x + ${2 * a + 2 * b}`; },
+  'SEQ-ungkapan': q => { const [a, b] = nums(q), d = b - a, c = a - d; return `${d}n${c ? (c < 0 ? ' − ' + -c : ' + ' + c) : ''}`; },
   'NRO-anggar': q => { const n = nums(q)[0], lo = Math.floor(Math.sqrt(n)); return `${lo} dan ${lo + 1}`; },
   'LIN-taksama': q => {   // a·x + b (sg) c, solved by testing which side of the boundary holds
     const m = q.replace(/−/g, '-').match(/: (-?\d*)x \+ (\d+) (<|>|≤|≥) (-?\d+)/);
@@ -60,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'RAT.RATIO']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -131,6 +143,7 @@ test('true/false items say the truth', () => {
     else if (t === 'RAT-betul') { const [a, b, c, d] = nums(q); truth = a * d === b * c; }
     else if (t === 'LIN-semak') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = a * x + b === c; }
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
+    else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else assert.fail('unchecked true/false template ' + t);
     assert.equal(it.answer, truth, `${it.id}: ${it.q}`);
   }

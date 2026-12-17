@@ -68,15 +68,25 @@ export function exprVal(e, x) {   // the value of a linear expression in x, or n
 }
 export const exprShow = e => String(e).replace(/-/g, '−').replace(/([+−])/g, ' $1 ').replace(/^ − /, '−').replace(/\( /g, '(');
 const sameExpr = (a, b) => [1, 2].every(x => exprVal(a, x) !== null && exprVal(a, x) === exprVal(b, x));
+// Dunia 6 (Fasa B, Tingkatan 2): a stone holds if its number is a term of the sign's sequence a, a + d, a + 2d, ...
+export const seqShow = (a, d, k = 3) => Array.from({ length: k }, (_, i) => a + i * d).join(', ') + ', …';
+export const seqIndex = (n, r) => { const q = (Number(n) - r.a) / r.d; return Number.isInteger(q) && q >= 0 ? q + 1 : 0; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'seq') return seqIndex(n, r) > 0;
   if (r.kind === 'val') return exprVal(n, r.x) === r.v;
   if (r.kind === 'same') return sameExpr(n, r.e);
   if (r.kind === 'sol') { const q = eqParse(n); return !!q && q.a * r.x + q.b === q.c; }
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'seq') {   // "15 = 3 + 3 × 4: sebutan ke-5 ✓"
+    const k = seqIndex(n, r), v = Number(n);
+    if (k) return { ok: true, text: `${v} = ${r.a} + ${k - 1} × ${r.d}: sebutan ke-${k} ✓` };
+    const lo = Math.max(0, Math.floor((v - r.a) / r.d)), a = r.a + lo * r.d;
+    return { ok: false, text: `${v} bukan sebutan: ${a} lepas itu ${a + r.d}. Batu tenggelam!` };
+  }
   if (r.kind === 'val') {   // "2(3) + 5 = 11 ✓": the expression with x put in, then its value
     const v = exprVal(n, r.x), put = exprShow(n).replace(/(\d)x/g, `$1(${r.x})`).replace(/x/g, String(r.x));
     return v === r.v ? { ok: true, text: `${put} = ${v} ✓` } : { ok: false, text: `${put} = ${v}, bukan ${r.v}. Batu tenggelam!` };
@@ -176,4 +186,13 @@ export function angleCheck(x, A) {
   if (turn === up) return { ok: true, x, text: `${head}. Garis lurus: jambatan rata!` };
   if (turn < up) return { ok: false, short: true, x, text: `${head}. Belum 180°: masih terangkat ${up - turn}°.` };
   return { ok: false, over: true, x, text: `${head}. Lebih 180°: terjunam ${turn - up}°.` };
+}
+
+// Dunia 6 (Fasa B): the pattern bridge. Bridge 1 took a planks, bridge 2 a + d, bridge 3 a + 2d; this gap is bridge n: the nth term.
+export const polaNeed = P => P.a + (P.n - 1) * P.d;
+export function polaCheck(planks, P) {
+  const need = polaNeed(P), how = `${P.a} + (${P.n} − 1) × ${P.d}`;
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. Jambatan ke-${P.n} = ${how} = ?` };
+  if (planks === need) return { ok: true, need, text: `${how} = ${need}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${how} = ${need}.` };
 }

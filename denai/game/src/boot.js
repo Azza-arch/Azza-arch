@@ -52,7 +52,8 @@ export async function boot() {
       return { saved, first, newTime, bestTime: (g.best || {}).time };
     },
   };
-  const sched = createScheduler(packs, skill => profile.mastery[skill], session, today);
+  // the gate and Guardian rotate Tingkatan 1 skills only; a Tingkatan 2 world asks its own skill (pickSkill)
+  const sched = createScheduler(packs.filter(p => p.form === 1), skill => profile.mastery[skill], session, today);
   const pending = new Map();   // item id -> scheduler extras for Ask.before
   const pick = () => { const n = sched.next(); if (!n) return null; pending.set(n.item.id, n); return n.item; };
   Hooks.items.pickGate = pick; Hooks.items.pickBoss = pick;

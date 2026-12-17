@@ -42,7 +42,7 @@ const DAY = '2027-01-18';
 
   // a right answer, through the game's own Ask module: the fifth one finishes the first mission, with a toast
   await ev(async () => { const { Ask } = await import(new URL('src/learn/ask.js', location.href).href); Ask.record({ id: 'x', skill: 'NUM.RAT.OP' }, { ok: true, tries: 1 }); });
-  await p.waitForTimeout(300);
+  await p.waitForTimeout(1900);   // the mission toast waits for the puzzle's own toast (1.6 s)
   const t1 = await toast(), h1 = await harian();
   ok(/Misi harian siap: Jawab 5 soalan/.test(t1) && h1.done.includes('betul5') && (await wallet()) === w0 + 5, 'the fifth right answer finishes "Jawab 5 soalan": toast and +5 permata', `${t1} · wallet ${w0} -> ${await wallet()}`);
   if (shotDir) await p.screenshot({ path: `${shotDir}/harian-toast.png` });

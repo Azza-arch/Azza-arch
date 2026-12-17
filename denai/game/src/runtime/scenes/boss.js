@@ -20,6 +20,7 @@ export const BOSSES = [
   { name: 'RATU LEBAH', walk: ['bee_a', 'bee_b'], dizzy: 'bee_rest', dz: 0.72, k: 2.2, drop: 'rock', fly: true },
   { name: 'CACING PASIR', walk: ['worm_ring_move_a', 'worm_ring_move_b'], dizzy: 'worm_ring_rest', dz: 0.5, k: 3.0, drop: 'rock', fly: false },
   { name: 'PENJAGA TAKHTA', walk: ['slime_spike_walk_a', 'slime_spike_walk_b'], dizzy: 'slime_spike_flat', dz: 0.55, k: 2.6, drop: 'fireball', fly: false },
+  { name: 'KATAK SALJI', walk: ['frog_idle', 'frog_jump'], dizzy: 'frog_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 6 (T2)
 ];
 export const BOS = { hp: 3, intro: 1400, dizzy: 6500, idle: [1100, 850, 650], attacks: [2, 3, 3], waveSpeed: [240, 290, 330], rainWarn: [1000, 850, 750] };
 
