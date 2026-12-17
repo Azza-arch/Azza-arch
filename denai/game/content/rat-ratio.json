@@ -1,7 +1,7 @@
 {
  "skill": {
   "id": "RAT.RATIO",
-  "title": "Nisbah",
+  "title": "Nisbah, kadar dan perkadaran",
   "prerequisite": "NUM.HCF.LCM",
   "worked": {
    "explanation": "Nisbah membandingkan kuantiti sejenis, ditulis a : b atau a : b : c mengikut urutan yang disebut. Nisbah setara diperoleh dengan mendarab atau membahagi semua sebutan dengan nombor yang sama. Bentuk termudah: bahagi dengan FSTB.",

@@ -1,7 +1,7 @@
 {
  "skill": {
   "id": "NUM.RAT.OP",
-  "title": "Operasi nombor nisbah",
+  "title": "Nombor nyata",
   "prerequisite": null,
   "worked": {
    "explanation": "Hukum tukar tertib: a + b = b + a dan a × b = b × a. Hukum sekutuan: (a + b) + c = a + (b + c). Hukum kalis agihan: a × (b + c) = a × b + a × c. Tolak dan bahagi tidak mematuhi hukum tukar tertib. Dalam satu ayat, buat kurungan dahulu, kemudian darab/bahagi, akhir sekali tambah/tolak.",
