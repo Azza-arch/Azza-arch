@@ -42,6 +42,8 @@ export function results(c, act) {
         LV ? null : stat('secret', 'Tiles/Default/gem_yellow.png', 'Rahsia', typeof c.secret === 'boolean' ? (c.secret ? 'Ditemui' : 'Tersembunyi') : null)),
       okNum(c.earned) && c.earned > 0 ? h('p', { class: 'res-earn', 'data-res-earn': String(c.earned) }, h('img', { src: KS + 'Tiles/Default/gem_blue.png', alt: '', 'aria-hidden': 'true' }),
         h('span', { text: `+${c.earned} permata untuk Kedai` + (okNum(c.wallet) ? ` · jumlah ${c.wallet}` : '') })) : null,
+      c.harian && Array.isArray(c.harian.names) && c.harian.names.length ? h('p', { class: 'res-earn', 'data-res-harian': String(c.harian.names.length) }, h('img', { src: KS + 'Tiles/Default/star.png', alt: '', 'aria-hidden': 'true' }),
+        h('span', { text: `Misi harian siap: ${c.harian.names.join(', ')} · +${c.harian.permata} permata` })) : null,
       PU && PU.note ? h('p', { class: 'res-note', 'data-res-note': '1', text: PU.note }) : null,
       !PU && note ? h('p', { class: 'res-note', 'data-res-note': '1', text: note }) : null),
     h('div', { class: 'res-actions' }, ...(custom || [nextBtn, pathBtn, againBtn])));

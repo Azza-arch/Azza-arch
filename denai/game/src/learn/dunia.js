@@ -12,14 +12,15 @@ const SKILL_WORD = { 'NUM.RAT.OP': 'Nombor nisbah', 'NUM.HCF.LCM': 'Faktor dan g
 export const W = 3400, G = 412, SPAWN_X = 150;
 /** Every station along the meadow, left to right. */
 export const STATIONS = [
-  { id: 'teka', kind: 'link', x: 420, set: 'grass', name: 'Teka harian', sub: 'Satu teka-teki sehari', href: '/denai/teka/?dari=dunia' },
+  { id: 'misi', kind: 'misi', x: 380, set: 'grass', name: 'Misi harian', sub: 'Tiga misi kecil setiap hari' },
+  { id: 'teka', kind: 'link', x: 600, set: 'grass', name: 'Teka harian', sub: 'Satu teka-teki sehari', href: '/denai/teka/?dari=dunia' },
   ...ZONE_SPEC.map((z, i) => ({ id: 'z' + i, kind: 'zone', zone: i, x: 800 + i * 380, name: z.name, sub: SKILL_WORD[z.skill] || '', color: z.color, set: z.set })),
   { id: 'menara', kind: 'link', x: 2780, set: 'stone', name: 'Menara Add Math', sub: 'Laluan Bab 1: Asas hingga KBAT', href: '/denai/hub/#/laluan/t4-1' },
   { id: 'ulang', kind: 'link', x: 3120, set: 'stone', name: 'Ulang kaji', sub: 'Soalan yang pernah salah', href: '/denai/hub/#/ulang-kaji' },
 ];
 // The meadow is a small level, not a flat line: the ground steps up and down one tile between stations, so the doors stand
 // at different heights (one tile is an easy jump). h = tiles above the base ground G.
-const HEIGHT = { teka: 0, z0: 0, z1: 1, z2: 2, z3: 1, z4: 0, menara: 0, ulang: 0 };
+const HEIGHT = { misi: 0, teka: 0, z0: 0, z1: 1, z2: 2, z3: 1, z4: 0, menara: 0, ulang: 0 };
 export const REACH = 70;
 
 /** A walkable map of stations: each station owns the ground from the midpoint before it to the midpoint after it, at its own

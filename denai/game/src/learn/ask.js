@@ -9,6 +9,7 @@ import { question } from '../ui/question-dialog.js';
 import { worked } from '../ui/worked-dialog.js';
 import { earnCorrect } from './energy.js';
 import { countCorrect } from '../net/api.js';
+import { count as harian } from './harian.js';
 
 const TYPES = ['choose', 'symbol', 'truefalse', 'order', 'game_gate', 'boss_phase1'];
 
@@ -32,7 +33,7 @@ export const Ask = {
   // An answer given in the world (answer blocks, runtime/scenes/answers.js), not in the dialog: recorded the same way.
   record(it, res) {
     try { this.onResult && this.onResult(it, res); } catch (e) { console.warn('[denai] recording failed', e); }
-    if (res && res.ok && !res.skipped) { earnCorrect(); countCorrect(); }
+    if (res && res.ok && !res.skipped) { earnCorrect(); countCorrect(); harian('betul'); }
   },
   ask(scene, it, cb, meta) {
     if (!validItem(it) || this.busy) { cb && cb({ ok: true, tries: 0, skipped: true }); return; }
@@ -44,7 +45,7 @@ export const Ask = {
     const show = () => question(it, m, res => {
       this.busy = false; scene.scene.resume(); window.TOUCH_SHOW && window.IS_TOUCH && window.TOUCH_SHOW(true);
       try { this.onResult && this.onResult(it, res); } catch (e) { console.warn('[denai] recording failed', e); }
-      if (res && res.ok && !res.skipped) { earnCorrect(); countCorrect(); }   // every 5 correct answers give back one unit of play energy; +1 on the weekly board (M8)
+      if (res && res.ok && !res.skipped) { earnCorrect(); countCorrect(); harian('betul'); }   // every 5 correct answers give back one unit of play energy; +1 on the weekly board (M8)
       cb && cb(res);
     });
     if (extra && extra.worked) worked(extra.worked, show); else show();

@@ -26,6 +26,7 @@ import { RM } from '../motion.js';
 import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll, load as duniaLoad, finishLevel, levelStarsOf } from '../../learn/dunia.js';
 import { levelOf, levelLayout, levelStars, worldOf, levelCount } from '../../world/levels/index.js';
 import { populateLevel, dressLevel } from './level-build.js';
+import { count as harian, onFinish as harianToast } from '../../learn/harian.js';
 
 const W0 = 960;
 import { Y, BOTTOM, TILE, ZONE_SPEC, layout, LAY, ZLV, ZZONES, PUZZLES, PROPS } from '../../world/zones/layout.js';
@@ -70,7 +71,10 @@ export class ZonesScene extends GroveScene {
     if (this.level) { this.lay = levelLayout(this.world, this.level); this.LV = { w: this.lay.w, G: 412, gemTotal: this.lay.gems, checkpoints: this.lay.cps.map(c => c[0]), spawn: this.lay.spawn }; }
     else this.lay = LAY;
     this.kstkClock = false; this.board3 = null;   // the scene object is reused between runs
-    this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.solved = new Set(); this.wrong = {}; this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
+    this.before = data && Array.isArray(data.before) ? data.before : duniaLoad().done; this.solved = new Set(); this.wrong = {};
+    // Misi harian: a puzzle solved in play counts once (not a question gate, not one restored from a checkpoint as the scene starts)
+    { const add = this.solved.add.bind(this.solved); this.solved.add = k => { if (!this.solved.has(k) && !/^soalan/.test(String(k)) && this.t0 && this.time.now - this.t0 > 1500) harian('puzzle'); return add(k); }; }
+    harianToast(t => this.registry.set('toast', t)); this.events.once('shutdown', () => harianToast(null)); this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
   }
 
   buildWorld() {
@@ -435,6 +439,11 @@ export class ZonesScene extends GroveScene {
     rec.stars = levelStars(this.level, { gems: rec.gems, total: rec.total, deaths: rec.deaths });
     rec.level = { world: this.world + 1, n, name: this.level.name, next: n < levelCount(this.world) };
     rec.questions = this.quiz && this.quiz.asked ? { right: this.quiz.right, asked: this.quiz.asked } : null;
+    // Misi harian: what this finished level counts towards today's missions (the results card names any that finished)
+    harianToast(null);
+    const got = [harian('tahap'), harian('permata', rec.gems), rec.stars === 3 ? harian('bintang3') : null, rec.secret ? harian('rahsia') : null, rec.deaths === 0 ? harian('bersih') : null].filter(Boolean);
+    const fin = got.flatMap(r => r.finished || []);
+    rec.harian = fin.length ? { names: fin.map(m => m.t), permata: got.reduce((a, r) => a + (r.permata || 0), 0) } : null;
   }
   // a finished level: its best stars in the Dunia save (the long map keeps its own record in the profile)
   get recordRun() {

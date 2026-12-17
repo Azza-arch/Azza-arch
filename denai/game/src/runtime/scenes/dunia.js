@@ -17,6 +17,7 @@ import { energyOut } from '../../ui/energy-dialog.js';
 import { hasPass } from '../../learn/shop.js';
 import { mount, S } from '../../ui/dom.js';
 import { cleanStore, applyShields, streak, localDate } from '/denai/teka/teka-logic.js';
+import { load as harianLoad, view as harianView } from '../../learn/harian.js';
 
 const ZOOM = 1.25;
 const tekaStreak = () => { try { const d = localDate(); return streak(applyShields(cleanStore(JSON.parse(localStorage.getItem('denai.teka.v1') || 'null'), d), d), d); } catch (e) { return 0; } };
@@ -161,6 +162,12 @@ export class DuniaScene extends Phaser.Scene {
         const d = this.add.image(s.x, G, 'tiles', 'door_open').setOrigin(0.5, 1).setScale(R).setDepth(3);
         this.label(s.x, G - 330, 'Menara Add Math', 20); this.label(s.x, G - 306, 'Bab 1: Asas → KBAT', 14, '#FFE27A');
         d.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
+      } else if (s.kind === 'misi') {   // Misi harian: a board with today's count (n/3), gold while open, green when all three are done
+        const v = harianView(harianLoad()), n = v.filter(m => m.ok).length;
+        const b = this.add.image(s.x, groundY(s.x), 'tiles', 'sign').setOrigin(0.5, 1).setScale(R * 1.6).setDepth(3);
+        this.label(s.x, G - 50, `${n}/${v.length}`, 24, n === v.length ? '#B8E986' : '#FFCF3F', 5);
+        this.label(s.x, G - 112, s.name, 20); this.label(s.x, G - 90, n === v.length ? 'Semua siap hari ini!' : `${v.length - n} misi menunggu`, 14, '#FFE27A');
+        b.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.enter(s));
       } else {   // a notice board: Teka harian (with the streak) or Ulang kaji (with the count due)
         const b = this.add.image(s.x, groundY(s.x), 'tiles', 'sign').setOrigin(0.5, 1).setScale(R * 1.6).setDepth(3);
         const n = s.id === 'teka' ? (sk ? `🔥 ${sk}` : '?') : due ? String(due) : '✓';
@@ -195,6 +202,12 @@ export class DuniaScene extends Phaser.Scene {
     t.querySelector('small').textContent = o.locked ? (s.kind === 'level' ? `Siapkan Tahap ${s.level - 1} dulu.` : `Siapkan ${this.map.STATIONS.find(x => x.zone === s.zone - 1).name} dulu.`)
       : s.sub + (stars ? ` · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : st === 'done' ? ' · siap ✓' : '');
     p.append(t);
+    if (s.kind === 'misi') {   // today's three missions, each with its progress; nothing to enter
+      t.querySelector('small').textContent = 'Siapkan untuk +5 permata setiap satu, +5 lagi untuk ketiga-tiganya.';
+      const ul = document.createElement('ul'); ul.className = 'dunia-misi';
+      harianView(harianLoad()).forEach(m => { const li = document.createElement('li'); li.className = m.ok ? 'is-done' : ''; li.textContent = `${m.ok ? '✓' : '○'} ${m.t} (${m.have}/${m.n})`; ul.append(li); });
+      t.append(ul); return;
+    }
     if (!o.locked) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dunia-go'; b.dataset.act = 'masuk';
       b.textContent = s.kind === 'back' ? 'Keluar' : s.kind === 'level' ? (stars ? 'Main lagi' : 'Main') : s.kind === 'zone' ? (this.savedZone && this.savedZone.zone === s.zone && (room || s.zone > 0) ? 'Sambung' : 'Masuk') : 'Buka';
       b.addEventListener('click', () => this.enter(s)); p.append(b); }
@@ -204,6 +217,7 @@ export class DuniaScene extends Phaser.Scene {
   enter(s) {
     if (this.leaving) return;
     if (s.kind === 'link') { this.leaving = true; location.href = s.href; return; }
+    if (s.kind === 'misi') return;   // the prompt already lists the missions
     const fade = go => { if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); } };
     if (s.kind === 'back') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({})); return; }
     if (s.kind === 'zone' && hasLevels(s.zone) && this.room == null && !this.objs[s.id].locked) {   // a world with levels: its door opens its room
