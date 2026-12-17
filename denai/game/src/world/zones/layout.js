@@ -11,7 +11,7 @@ export const ZONE_SPEC = [
     row: [['s', 1, 5, 'start'], ['dry', 2, 'dry1'], ['s', 1, 6, 'gate'], ['s', 2, 8, 'levers'], ['pool', 4, 'pool'], ['s', 2, 2, 'pond2'], ['s', 1, 5, 'spring'], ['s', 3, 6, 'tree']] },
   { name: 'Gaung Kayu', color: '#e07a45', set: 'dirt', skill: 'NUM.HCF.LCM',
     row: [['s', 4, 4, 'z2'], ['s', 3, 6, 'logs'], ['river', 5, 'river'], ['s', 3, 4, 'crate'], ['s', 5, 3, 'z2end']] },
-  { name: 'Kanopi', color: '#2f9e6f', set: 'stone', skill: 'NUM.HCF.LCM',
+  { name: 'Kanopi', color: '#2f9e6f', set: 'stone', skill: 'ALG.EXPR',
     row: [['s', 4, 3, 'z3'], ['s', 5, 3, 'step5'], ['s', 6, 5, 'kstk'], ['chasm', 6, 'chasm'], ['s', 5, 4, 'house'], ['s', 4, 3, 'z3end']] },
   { name: 'Pasar Lama', color: '#d9a441', set: 'sand', skill: 'RAT.RATIO',
     row: [['s', 3, 4, 'z4'], ['dry', 2, 'dry2'], ['s', 3, 7, 'market'], ['dry', 4, 'scale'], ['s', 3, 9, 'fountain'], ['s', 4, 3, 'z4end']] },

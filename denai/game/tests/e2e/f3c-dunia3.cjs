@@ -1,5 +1,5 @@
 // Fasa 3 Denai: World 3's eight levels. With worlds 1 and 2 done, door 3 on the meadow opens World 3's room ("Kanopi"); its level 1
-// is open; a wrong number stone sinks with the player and a right one lights; the jump clock takes the GSTK; every level loads without
+// is open; a wrong expression stone sinks with the player and a right one lights; the expression bridge takes exactly a·x + b planks; every level loads without
 // errors and the results card goes on to the next; the last finishes world 3.
 // Usage: node tests/e2e/f3c-dunia3.cjs [--shots <dir>]
 const { chromium } = require('playwright');
@@ -61,20 +61,17 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       ok(/Batu tenggelam/.test(r.toastBad) && r.sinking === 'sink' && r.through && r.fell && r.back && r.lit === 'lit' && /✓/.test(r.toastGood), `level ${n}: a wrong stone sinks with the player and comes back, a right one lights`, JSON.stringify(r));
       if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}-stones.png` });
     }
-    if (info.kinds.includes('kstk')) {   // A and B wait raised; the clock lowers them at their multiples; only the GSTK locks both down
+    if (info.kinds.includes('ungkap')) {   // Fasa A: one plank short of a·x + b: they fall onto the spikes; the exact count builds the bridge
       const r = await ev(async () => {
-        const a = window.__arena, t = a.lay.things.find(t => t.k === 'kstk'), m = a.missions.find(q => q.key === 'kstk'), g = (x, y) => (y ? g(y, x % y) : x), best = t.a / g(t.a, t.b) * t.b;
-        a.player.b.reset(m.x0 + 40, t.part.prev.y - 40); const wait = ms => new Promise(r => setTimeout(r, ms)); await wait(400);
-        const raised = a.hang.every(h => !h.p.body.enable && !h.down), d = a.kstkDial, sw = a.switches.kstk, toast = () => a.scene.get('HUD').toast.text;
-        const runTo = async T => { d.to(T - 1); d.lever.at = -1e9; d.lever.hit(); sw.hit(1, 0, 'tap'); for (let i = 0; i < 80 && a.board3.running !== false; i++) await wait(100); for (let i = 0; i < 80 && a.board3.running; i++) await wait(100); };
-        await runTo(t.a); const wrong = !a.solved.has('kstk'), toastWrong = toast();   // a's own period: A down, B up
-        for (let i = 0; i < 40 && sw.lit; i++) await wait(100);
-        await runTo(best); await wait(200);
-        return { a: t.a, b: t.b, best, raised, wrong, toastWrong, ok: a.solved.has('kstk'), locked: a.hang.every(h => h.locked), toast: toast(), clock: a.kstkT };
+        const a = window.__arena, t = a.lay.things.find(t => t.k === 'ungkap'), need = t.a * t.xv + t.b, wait = ms => new Promise(r => setTimeout(r, ms));
+        const m = a.missions.find(q => q.key === 'ungkap'); a.player.b.reset(m.x0 + 60, t.part.prev.y - 40); await wait(400);
+        a.ungkapDial.to(need - 1); a.switches.ungkap.hit(1, 0, 'tap'); const short = !a.solved.has('ungkap'), toastShort = a.scene.get('HUD').toast.text; for (let i = 0; i < 80 && a.switches.ungkap.lit; i++) await wait(100); await wait(200);
+        a.ungkapDial.to(need); a.switches.ungkap.hit(1, 0, 'tap'); await wait(200);
+        return { need, short, toastShort, solved: a.solved.has('ungkap'), toast: a.scene.get('HUD').toast.text, gap: (t.part.x1 - t.part.x0) / 64 };
       });
       await p.waitForTimeout(700);
-      ok(r.raised && r.wrong && /B di atas/.test(r.toastWrong) && r.ok && r.locked && /serentak/.test(r.toast) && r.clock === r.best, `level ${n}: A and B wait raised; ${r.a} s drops only A; the GSTK on the gantry clock locks both down`, JSON.stringify(r));
-      if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}-kstk.png` });
+      ok(r.short && /tak cukup/.test(r.toastShort) && r.solved && /Tepat/.test(r.toast) && r.gap === r.need, `level ${n}: the expression bridge: one plank short falls, exactly a·x + b builds`, JSON.stringify(r));
+      if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}-ungkap.png` });
     } else if (shotDir) await p.screenshot({ path: `${shotDir}/w3l${n}.png` });
     await finish();
     await p.waitForFunction(n => (document.querySelector('[data-results]')?.textContent || '').includes('TAHAP ' + n), n, { timeout: 10000 }); await p.waitForTimeout(300);

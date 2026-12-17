@@ -49,13 +49,42 @@ export function eqParse(e) {
   return { a: m[1] ? +m[1] : 1, b: m[2] ? (m[2] === '-' ? -m[3] : +m[3]) : 0, c: +m[4] };
 }
 export const eqShow = e => String(e).replace(/-/g, '−').replace(/([+=−])/g, ' $1 ');
+// Dunia 3 (Fasa A: Ungkapan algebra) adds 'val' and 'same'. Stones carry linear expressions in x, written plain ("2x+5", "3(x+1)",
+// "4x-1", "3x+2x+2"). 'val': a stone holds if its value at x = r.x is r.v. 'same': a stone holds if it equals the expression r.e
+// for every x (two values of x are enough for a linear expression).
+export function exprVal(e, x) {   // the value of a linear expression in x, or null if it is not one this game writes
+  const src = String(e).replace(/\s+/g, '').replace(/−/g, '-'); let i = 0, total = 0;
+  if (!/^[-+]?[\dx(]/.test(src)) return null;
+  while (i < src.length) {
+    let sign = 1; if (src[i] === '+' || src[i] === '-') { sign = src[i] === '-' ? -1 : 1; i++; }
+    const m = /^(\d*)(x|\(([-+]?\d*x?(?:[-+]\d*x?)*)\))?/.exec(src.slice(i)); if (!m || !m[0]) return null;
+    const k = m[1] === '' ? 1 : +m[1];
+    if (!m[2]) { if (m[1] === '') return null; total += sign * k; }
+    else if (m[2] === 'x') total += sign * k * x;
+    else { const inner = exprVal(m[3], x); if (inner === null) return null; total += sign * k * inner; }
+    i += m[0].length;
+  }
+  return total;
+}
+export const exprShow = e => String(e).replace(/-/g, '−').replace(/([+−])/g, ' $1 ').replace(/^ − /, '−').replace(/\( /g, '(');
+const sameExpr = (a, b) => [1, 2].every(x => exprVal(a, x) !== null && exprVal(a, x) === exprVal(b, x));
 export const stoneOk = (n, r) => {
+  if (r.kind === 'val') return exprVal(n, r.x) === r.v;
+  if (r.kind === 'same') return sameExpr(n, r.e);
   if (r.kind === 'sol') { const q = eqParse(n); return !!q && q.a * r.x + q.b === q.c; }
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'val') {   // "2(3) + 5 = 11 ✓": the expression with x put in, then its value
+    const v = exprVal(n, r.x), put = exprShow(n).replace(/(\d)x/g, `$1(${r.x})`).replace(/x/g, String(r.x));
+    return v === r.v ? { ok: true, text: `${put} = ${v} ✓` } : { ok: false, text: `${put} = ${v}, bukan ${r.v}. Batu tenggelam!` };
+  }
+  if (r.kind === 'same') {
+    const a = exprVal(n, 0), k = exprVal(n, 1) - a, simple = exprShow(`${k === 1 ? '' : k}x${a ? (a > 0 ? '+' : '-') + Math.abs(a) : ''}`);
+    return sameExpr(n, r.e) ? { ok: true, text: `${exprShow(n)} = ${simple} ✓` } : { ok: false, text: `${exprShow(n)} = ${simple}, bukan ${exprShow(r.e)}. Batu tenggelam!` };
+  }
   if (r.kind === 'sol') {
     const q = eqParse(n), lhs = q.a * r.x + q.b, side = `${q.a === 1 ? r.x : `${q.a}(${r.x})`}${q.b ? (q.b > 0 ? ' + ' : ' − ') + Math.abs(q.b) : ''}`;
     return lhs === q.c ? { ok: true, text: `${side} = ${q.c} ✓` } : { ok: false, text: `${side} = ${lhs}, bukan ${q.c}. Batu tenggelam!` };
@@ -78,6 +107,15 @@ export function skalaCheck(planks, S) {   // S: the map's numbers (the Dunia 4 l
   if (planks < need) return { ok: false, need, text: `${planks} papan = ${planks * S.plankM} m. Jurang lebih lebar!` };
   if (planks === need) return { ok: true, need, text: `${S.mapCm} cm × ${S.mPerCm} = ${m} m. Tepat ${need} papan!` };
   return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir.` };
+}
+
+// Dunia 3 (Fasa A): the expression bridge. The gap is (a·x + b) planks wide and the sign gives x: take exactly that many planks.
+export const ungkapNeed = U => U.a * U.x + U.b;
+export function ungkapCheck(planks, U) {
+  const need = ungkapNeed(U), e = exprShow(`${U.a === 1 ? '' : U.a}x${U.b > 0 ? '+' + U.b : U.b < 0 ? U.b : ''}`), put = e.replace(/(\d)x/, `$1(${U.x})`).replace('x', String(U.x));
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. ${put} = ?` };
+  if (planks === need) return { ok: true, need, text: `${put} = ${need}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${put} = ${need}.` };
 }
 
 // Zone 4b (the long map) and Dunia 4: the coin exchange stall. The toll gate wants `want` gold coins; the stall changes p silver for
