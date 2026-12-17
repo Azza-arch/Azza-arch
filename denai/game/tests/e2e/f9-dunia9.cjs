@@ -27,7 +27,7 @@ const W = 8;
   await p.reload(); await p.waitForSelector('[data-act=play]', { timeout: 30000 });
   await p.click('[data-act=play]'); await p.waitForFunction(() => window.__dunia && window.__dunia.player, null, { timeout: 30000 });
   await ev(() => window.__dunia.enter(window.__dunia.map.STATIONS.find(s => s.id === 't2'))); await meadow(); await p.waitForTimeout(700);
-  ok(await ev(() => window.__dunia.t2.join()) === 'done,done,done,open,soon', 'T2 meadow: worlds 6 to 8 done, world 9 open');
+  ok(await ev(() => window.__dunia.t2.join()) === 'done,done,done,open,locked', 'T2 meadow: worlds 6 to 8 done, world 9 open');
   ok(/Dunia 9: Landasan Laju/.test(await prompt()), 'the T2 meadow suggests door 9', await prompt());
   if (shotDir) await p.screenshot({ path: `${shotDir}/t2-door9.png` });
   await p.click('[data-act=masuk]'); await room(); await p.waitForTimeout(700);

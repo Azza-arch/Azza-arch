@@ -24,6 +24,7 @@ export const BOSSES = [
   { name: 'GERGAJI BESI', walk: ['saw_a', 'saw_b'], dizzy: 'saw_rest', dz: 0.6, k: 2.4, drop: 'bridge_logs', fly: false },   // Dunia 7 (T2)
   { name: 'LALAT BUKIT', walk: ['fly_a', 'fly_b'], dizzy: 'fly_rest', dz: 0.72, k: 2.4, drop: 'rock', fly: true },   // Dunia 8 (T2)
   { name: 'TIKUS PECUT', walk: ['mouse_walk_a', 'mouse_walk_b'], dizzy: 'mouse_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 9 (T2)
+  { name: 'KOTAK DATA', walk: ['slime_block_walk_a', 'slime_block_walk_b'], dizzy: 'slime_block_rest', dz: 0.6, k: 2.4, drop: 'rock', fly: false },   // Dunia 10 (T2)
 ];
 export const BOS = { hp: 3, intro: 1400, dizzy: 6500, idle: [1100, 850, 650], attacks: [2, 3, 3], waveSpeed: [240, 290, 330], rainWarn: [1000, 850, 750] };
 

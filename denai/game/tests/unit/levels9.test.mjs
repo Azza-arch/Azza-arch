@@ -97,7 +97,7 @@ test('progress: world 9 opens after world 8, its levels one by one; its room lea
   for (let n = 1; n <= 8; n++) s = finishLevel(s, 7, n, 2);
   assert.equal(t2States(s)[3], 'open'); assert.deepEqual(levelStates(s, 8), ['open', ...Array(7).fill('locked')]);
   for (let n = 1; n <= 8; n++) s = finishLevel(s, 8, n, 3);
-  assert.deepEqual(t2States(s), ['done', 'done', 'done', 'done', 'soon']); assert.deepEqual(s.done, []);
+  assert.deepEqual(t2States(s), ['done', 'done', 'done', 'done', 'open']); assert.deepEqual(s.done, []);
   assert.deepEqual(clean(JSON.parse(JSON.stringify(s))).lv, s.lv);
   const R = roomOf(8); assert.ok(R.STATIONS[0].name.includes('Tingkatan 2') && !R.STATIONS.some(x => x.id === 'penuh'));
   R.SEGMENTS.forEach(g => assert.equal(g.set, 'sand'));

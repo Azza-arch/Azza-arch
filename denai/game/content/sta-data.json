@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "STA.DATA",
+  "title": "Statistik dan kebarangkalian",
+  "form": 2,
+  "prerequisite": "NUM.RAT.OP",
+  "worked": {
+   "explanation": "Min = jumlah semua nilai ÷ bilangan nilai. Median ialah nilai di tengah selepas data disusun (purata dua nilai tengah jika bilangan data genap). Mod ialah nilai paling kerap. Julat = nilai terbesar − nilai terkecil. Kebarangkalian suatu peristiwa E ialah P(E) = bilangan kesudahan E ÷ jumlah kesudahan, antara 0 dan 1; P(bukan E) = 1 − P(E).",
+   "example": "Data 4, 9, 2, 5, 5: min = 25 ÷ 5 = 5, tersusun 2, 4, 5, 5, 9 jadi median 5, mod 5, julat 9 − 2 = 7. Beg dengan 3 guli merah dan 5 biru: P(merah) = 3/8, P(bukan merah) = 5/8.",
+   "source": "DENAI Fasa B (KSSM Tingkatan 2 Bab 12 Sukatan Kecenderungan Memusat, Bab 13 Kebarangkalian Mudah)"
+  }
+ },
+ "_note": "Tingkatan 2. Items come from the generator (src/learn/gen.js, STA.DATA); no handwritten items yet.",
+ "items": []
+}

@@ -637,13 +637,84 @@ const T = {
         hints: ['Laju = jarak ÷ masa', `${d} ÷ ${t}`], why: `${d} ÷ ${t} = ${v} km/j${ok ? ', jadi betul' : `, bukan ${shown}`}.` };
     },
   },
+  'STA.DATA': {   // Bab 12 Sukatan kecenderungan memusat, Bab 13 Kebarangkalian mudah
+    min(r) {
+      for (;;) {
+        const k = int(r, 4, 6), xs = Array.from({ length: k }, () => int(r, 2, 15)), sum = xs.reduce((a, b) => a + b, 0), m = sum / k;
+        if (!Number.isInteger(m)) continue;
+        return { band: 1, q: `Cari min bagi data ini: ${xs.join(', ')}`, answer: num(m),
+          options: options(r, num(m), [sum, Math.max(...xs) - Math.min(...xs), m + 1, [...xs].sort((a, b) => a - b)[k >> 1]].filter(w => w !== m).map(num), nearN(m)),
+          hints: ['Min = jumlah semua nilai ÷ bilangan nilai', `${sum} ÷ ${k}`], why: `(${xs.join(' + ')}) ÷ ${k} = ${sum} ÷ ${k} = ${m}.` };
+      }
+    },
+    median(r) {
+      for (;;) {
+        const k = pickOf(r, [5, 7, 6]), xs = Array.from({ length: k }, () => int(r, 1, 20)), st = [...xs].sort((a, b) => a - b), md = k % 2 ? st[k >> 1] : (st[k / 2 - 1] + st[k / 2]) / 2;
+        if (!Number.isInteger(md)) continue;
+        return { band: 2, q: `Cari median bagi data ini: ${xs.join(', ')}`, answer: num(md),
+          options: options(r, num(md), [xs[k >> 1], st[k - 1] - st[0], st[(k >> 1) + 1]].filter(w => w !== md).map(num), nearN(md)),
+          hints: ['Susun data dahulu, dari kecil ke besar', `${st.join(', ')}: ambil nilai di tengah${k % 2 ? '' : ' (purata dua nilai tengah)'}`],
+          why: `Tersusun: ${st.join(', ')}. Median = ${md}.` };
+      }
+    },
+    mod(r) {
+      const md = int(r, 1, 6), others = shuffle(r, [1, 2, 3, 4, 5, 6].filter(v => v !== md)).slice(0, 4), xs = shuffle(r, [md, md, md, others[0], others[0], others[1], others[2], others[3]]);
+      return { band: 1, q: `Skor sebiji dadu yang dilambung 8 kali: ${xs.join(', ')}. Apakah mod?`, answer: num(md),
+        options: options(r, num(md), [others[0], others[1], 8].filter(w => w !== md).map(num), nearN(md)),
+        hints: ['Mod ialah nilai yang paling kerap muncul', 'Kira berapa kali setiap nilai muncul.'], why: `${md} muncul 3 kali, paling kerap. Mod = ${md}.` };
+    },
+    julat(r) {
+      for (;;) {
+        const xs = Array.from({ length: int(r, 5, 7) }, () => int(r, 10, 60)), hi = Math.max(...xs), lo = Math.min(...xs), rg = hi - lo;
+        if (rg < 5) continue;
+        return { band: 1, q: `Jisim (kg) beberapa orang murid: ${xs.join(', ')}. Berapakah julat jisim itu?`, answer: num(rg),
+          options: options(r, num(rg), [hi, xs[xs.length - 1] - xs[0], hi + lo].filter(w => w !== rg && w > 0).map(num), nearN(rg)),
+          hints: ['Julat = nilai terbesar − nilai terkecil', `${hi} − ${lo}`], why: `${hi} − ${lo} = ${rg} kg.` };
+      }
+    },
+    cariNilai(r) {
+      for (;;) {
+        const k = int(r, 4, 5), m = int(r, 5, 12), known = Array.from({ length: k - 1 }, () => int(r, m - 4, m + 4)), have = known.reduce((a, b) => a + b, 0), x = m * k - have;
+        if (x < 1 || x > 30) continue;
+        return { band: 3, q: `Min bagi ${k} nombor ialah ${m}. ${k === 5 ? 'Empat' : 'Tiga'} daripadanya ialah ${known.join(', ')}. Cari nombor yang ${k === 5 ? 'kelima' : 'keempat'}.`, answer: num(x),
+          options: options(r, num(x), [m, m * k, x + k].filter(w => w !== x).map(num), nearN(x)),
+          hints: ['Jumlah semua nombor = min × bilangan', `${m} × ${k} = ${m * k}, tolak jumlah yang diketahui.`], why: `${m} × ${k} = ${m * k}. ${m * k} − ${have} = ${x}.` };
+      }
+    },
+    peluang(r) {
+      const fr = (p, q) => { const h = gcd(p, q); return `${p / h}/${q / h}`; };
+      const a = int(r, 2, 7), b = int(r, 2, 7), c = int(r, 1, 5), n = a + b + c, ans = fr(a, n);
+      return { band: 2, q: `Sebuah beg mengandungi ${a} guli merah, ${b} guli biru dan ${c} guli hijau. Sebiji guli dipilih secara rawak. Apakah kebarangkalian guli itu merah?`, answer: ans,
+        options: options(r, ans, [...new Set([fr(a, b + c), fr(b, n), fr(a + c, n), fr(c, n), fr(1, 3)])].filter(w => w !== ans)),
+        hints: ['P(E) = bilangan kesudahan E ÷ jumlah kesudahan', `${a} ÷ (${a} + ${b} + ${c})`], why: `P(merah) = ${a}/${n}${fr(a, n) !== `${a}/${n}` ? ` = ${ans}` : ''}.` };
+    },
+    pelengkap(r) {
+      const fr = (x, y) => { const h = gcd(x, y); return `${x / h}/${y / h}`; }, q = pickOf(r, [5, 7, 8, 9, 10, 12]), p = int(r, 1, q - 1), ans = fr(q - p, q);
+      return { band: 2, q: `Kebarangkalian hujan esok ialah ${fr(p, q)}. Apakah kebarangkalian esok tidak hujan?`, answer: ans,
+        options: options(r, ans, [...new Set([fr(p, q), fr(q, q + p), `1/${q}`, fr(p, q + 1), fr(q - p, q + 1)])].filter(w => w !== ans)),
+        hints: ["P(E') = 1 − P(E)", `1 − ${fr(p, q)}`], why: `1 − ${fr(p, q)} = ${ans}.` };
+    },
+    dadu(r) {
+      const kind = pickOf(r, ['genap', 'ganjil', 'lebih', 'kurang', 'perdana']), k = int(r, 2, 4), set = { genap: [2, 4, 6], ganjil: [1, 3, 5], lebih: [1, 2, 3, 4, 5, 6].filter(v => v > k), kurang: [1, 2, 3, 4, 5, 6].filter(v => v < k), perdana: [2, 3, 5] }[kind];
+      const what = { genap: 'nombor genap', ganjil: 'nombor ganjil', lebih: `nombor lebih besar daripada ${k}`, kurang: `nombor kurang daripada ${k}`, perdana: 'nombor perdana' }[kind];
+      const h = gcd(set.length, 6), ans = `${set.length / h}/${6 / h}`;
+      return { band: 2, q: `Sebiji dadu adil dilambung. Apakah kebarangkalian mendapat ${what}?`, answer: ans,
+        options: options(r, ans, ['1/6', '1/2', '1/3', '2/3', '5/6'].filter(w => w !== ans)),
+        hints: ['Ruang sampel dadu: 1, 2, 3, 4, 5, 6', `Kesudahan: ${set.join(', ')}`], why: `${set.length} daripada 6 kesudahan: ${set.length}/6${h > 1 ? ` = ${ans}` : ''}.` };
+    },
+    sahkan(r) {
+      const xs = Array.from({ length: 5 }, () => int(r, 1, 12)), st = [...xs].sort((a, b) => a - b), md = st[2], shown = r() < 0.5 ? md : (xs[2] !== md ? xs[2] : md + 1);
+      return { band: 2, type: 'truefalse', q: `Median bagi ${xs.join(', ')} ialah ${shown}.`, answer: shown === md,
+        hints: ['Susun data dahulu.', `${st.join(', ')}`], why: `Tersusun: ${st.join(', ')}. Median = ${md}${shown === md ? ', jadi betul' : `, bukan ${shown}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {
