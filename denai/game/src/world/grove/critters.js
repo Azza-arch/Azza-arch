@@ -1,5 +1,5 @@
 // Small platformer foes and toys for the long Dunia levels (owner, Dec 2026: longer, livelier solo levels).
-//  Walker: a Kenney critter that patrols its ground (snail, slime, mouse). Touching its side hurts; landing on it from above
+//  Walker: a Kenney critter that patrols its ground (snail, slime, mouse, worm). Touching its side hurts; landing on it from above
 //          squashes it and bounces the player up (a stomp). A bolt or a hit beats it too.
 //  Flyer:  a fly that drifts to and fro in the air over its stretch; stomp it or shoot it.
 //  GemBlock: a Kenney coin block over the path; knock it from below (or shoot it) and a gem pops out, collected at once.
@@ -13,13 +13,17 @@ export const CRITTERS = {
   snail: { walk: ['snail_walk_a', 'snail_walk_b'], flat: 'snail_shell', speed: 45, w: 54, h: 40 },
   slime: { walk: ['slime_normal_walk_a', 'slime_normal_walk_b'], flat: 'slime_normal_flat', speed: 75, w: 50, h: 36 },
   mouse: { walk: ['mouse_walk_a', 'mouse_walk_b'], flat: 'mouse_rest', speed: 135, w: 50, h: 36 },
+  worm: { walk: ['worm_normal_move_a', 'worm_normal_move_b'], flat: 'worm_normal_rest', speed: 38, w: 56, h: 30 },
 };
 export const STOMP = { bounce: -600, slack: 22 };
 
-// a stomp: the player is falling and its feet are at the foe's top (not its side)
-export function stomped(P, b) {
-  const pb = P.b; if (P.dead || pb.velocity.y <= 40) return false;
-  return pb.bottom >= b.top - 6 && pb.bottom <= b.top + STOMP.slack && pb.right > b.left + 4 && pb.left < b.right - 4;
+// a stomp: the player is falling and its feet came down onto the foe's top (not its side). `last` is where the player's feet
+// were on the foe's previous update: at a low frame rate one update can carry the feet well past the top, so a fall that
+// started above the top counts too.
+export function stomped(P, b, last) {
+  const pb = P.b; if (P.dead || pb.velocity.y <= 40 || pb.right <= b.left + 4 || pb.left >= b.right - 4) return false;
+  if (pb.bottom < b.top - 6) return false;
+  return pb.bottom <= b.top + STOMP.slack || (last != null && last <= b.top + 8 && last >= b.top - 90 && pb.bottom <= b.bottom + 8);
 }
 function bounce(s, P) { P.b.velocity.y = STOMP.bounce; P.jumping = false; s.sfx('bump', 0.5); s.fx.dust.explode(5, P.b.center.x, P.b.bottom); }
 
@@ -29,7 +33,8 @@ export class Walker extends Enemy {
     super(s, x, y, { kind, hp: 1, w: c.w, h: c.h, frame: c.walk[0], x0, x1 }); this.c = c; this.stunFrame = c.flat; this.go('walk', 0);
   }
   think(now) {
-    const P = this.s.player; if (stomped(P, this.b)) { bounce(this.s, P); this.squash(); return; }
+    const P = this.s.player, last = this.lastFeet; this.lastFeet = P.b.bottom;
+    if (stomped(P, this.b, last)) { bounce(this.s, P); this.squash(); return; }
     this.clampPatrol(); if (this.b.blocked.left) this.face = 1; else if (this.b.blocked.right) this.face = -1;
     this.b.velocity.x = this.face * this.c.speed; this.frame = this.walkFrame(now, this.c.walk[0], this.c.walk[1], 200);
   }
@@ -49,7 +54,8 @@ export class Flyer extends Enemy {
     this.draw(now);
   }
   think(now) {
-    const P = this.s.player, b = this.b; if (stomped(P, b)) { bounce(this.s, P); this.die(0); return; }
+    const P = this.s.player, b = this.b, last = this.lastFeet; this.lastFeet = P.b.bottom;
+    if (stomped(P, b, last)) { bounce(this.s, P); this.die(0); return; }
     this.clampPatrol(); b.velocity.x = this.face * 80; b.velocity.y = (this.hy + Math.sin(now * 0.003 + this.x0) * 26 - b.center.y) * 5;
     this.frame = Math.floor(now / 90) % 2 ? 'fly_a' : 'fly_b';
   }

@@ -85,7 +85,7 @@ export function populateLevel(s) {
       }
       case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
       case 'gblock': { const g = new GemBlock(s, t.x, t.gy, t.lift || 152); gems.push(g.gem); P.push(g); break; }   // its gem joins the level's gems
-      case 'mover': P.push(new MovingPlatform(s, p.x0 + 64 + 8, p.x1 - 64 - 8, p.bank, 128)); break;   // over a wide gap, bank to bank
+      case 'mover': P.push(new MovingPlatform(s, p.x0 + 64 + 8, p.x1 - 64 - 8, p.bank, 128, s.W.set)); break;   // over a wide gap, bank to bank
       case 'weight': s.hazards.push(new FallingWeight(s, t.x, t.gy)); break;
       case 'rumah': rumahKampung(s, t.x, t.gy); break;
       case 'kilang': kilangPapan(s, t.x, t.gy); break;
