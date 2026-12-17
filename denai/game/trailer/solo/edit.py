@@ -84,7 +84,8 @@ def shot(i, c):
     vf.append(pre + 'setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=4')
     if c.get('pushin'):   # T12: the last 0.45 s push in on the gate (right of frame), into the white flash
         p0 = d - 0.45
-        vf.append(f"scale=w='1920*(1+1.6*pow(max(0\\,t-{p0:.3f})/0.45\\,2))':h=-2:eval=frame,crop=1920:1080:x='(iw-1920)*0.62':y='(ih-1080)*0.55'")
+        n0 = fr(p0); z = f"if(gte(in\\,{n0})\\,1+1.6*pow((in-{n0})/{fr(0.45)}\\,2)\\,1)"   # zoompan: the player's spot stays put
+        vf.append(f"zoompan=z='{z}':x='iw*0.46*(1-1/zoom)':y='ih*0.66*(1-1/zoom)':d=1:s=1920x1080:fps={FPS}")
     if c.get('whip_out'):   # T8: whip pan out of the dash: a hard horizontal smear over the last 4 frames...
         vf.append(f"avgblur=sizeX=90:sizeY=1:enable='gte(t\\,{d - 4 / FPS:.4f})'")
     if c.get('whip'):       # ...and into the stones over the first 4, so the cut hides inside the blur
@@ -115,7 +116,10 @@ def t13(i, c):
         args += ['-ss', f'{a:.4f}', '-i', mp4]
         fc.append(f'[{k}:v]trim=end_frame={fr(b - a)},setpts=PTS-STARTPTS[p{k}]')
     tilt0 = B(c['d']) - 0.35   # T14: the camera tilts up off the last world, into the sky
-    fc.append(''.join(f'[p{k}]' for k in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0,scale=1920:2160,crop=1920:1080:0:'1080-1080*pow(max(0\\,t-{tilt0:.3f})/0.35\\,2)'[v]")
+    fc.append(''.join(f'[p{k}]' for k in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0,split[a][b]")
+    # the sky above the frame: its top row stretched up, so the tilt never shows an edge or stretches the picture
+    fc.append(f"[a]crop=1920:2:0:0,scale=1920:1080[sky];[sky][b]vstack,crop=1920:1080:0:'1080-1080*pow(max(0\\,t-{tilt0:.3f})/0.35\\,2)',"
+              f"avgblur=sizeX=1:sizeY=40:enable='gte(t\\,{tilt0 + 0.08:.3f})'[v]")
     out = os.path.join(WORK, f'seg{i:02d}.mp4')
     cues['t13'] = [B(c['t']) + sum(b - a for a, b in c['pieces'][:k + 1]) for k in range(4)]
     return enc([*args, '-filter_complex', ';'.join(fc), '-map', '[v]'], out, fr(B(c['d'])))
