@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'GRA.LINE', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -172,6 +172,39 @@ test('Tingkatan 2 formulae: values put in give the answer, and the subject of th
   }
 });
 
+// Tingkatan 2 coordinates and graphs, from the question's numbers alone
+const pts = q => [...q.replace(/−/g, '-').matchAll(/\((-?\d+), (-?\d+)\)/g)].map(m => [Number(m[1]), Number(m[2])]);
+const GRA = {
+  'GRA-jarak': q => { const [[a, b], [c, d]] = pts(q); return Math.hypot(c - a, d - b); },
+  'GRA-kecerunan': q => { const [[a, b], [c, d]] = pts(q); return (d - b) / (c - a); },
+  'GRA-naikLari': q => { const [r, u] = nums(q); return (/turun/.test(q) ? -1 : 1) * r / u; },
+  'GRA-pintasan': q => { const [[a], [, b]] = pts(q); return (b - 0) / (0 - a); },
+  'GRA-fungsi': q => { const f = q.split('y = ')[1].split('.')[0], x = nums(q.split('apabila')[1])[0]; return val(f, { x }); },
+};
+test('Tingkatan 2 graphs: every numeric answer is right and no other option is', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = GRA[tpl(it)]; if (!f) continue; n++;
+    const want = f(it.q); assert.ok(Number.isInteger(want), `${it.id}: ${want}`);
+    assert.equal(N(it.answer), want, `${it.id}: ${it.q}`);
+    for (const o of it.options) if (o !== it.answer) assert.notEqual(N(o), want, `${it.id}: ${o}`);
+  }
+  assert.ok(n >= 45, `checked ${n}`);
+  for (const it of ALL.filter(i => tpl(i) === 'GRA-sukuan')) {
+    const [[x, y]] = pts(it.q), q = x > 0 ? (y > 0 ? 'I' : 'IV') : (y > 0 ? 'II' : 'III');
+    assert.equal(it.answer, `Sukuan ${q}`, it.id); assert.equal(new Set(it.options).size, 4);
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'GRA-tengah')) {
+    const [[a, b], [c, d]] = pts(it.q), [[mx, my]] = pts(it.answer);
+    assert.deepEqual([mx, my], [(a + c) / 2, (b + d) / 2], it.id);
+    for (const o of it.options) if (o !== it.answer) assert.notDeepEqual(pts(o)[0], [mx, my], `${it.id}: ${o}`);
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'GRA-atasGaris')) {   // exactly one option is on the line
+    const f = it.q.split('y = ')[1].replace('?', ''), on = o => { const [[x, y]] = pts(o); return val(f, { x }) === y; };
+    assert.equal(it.options.filter(on).length, 1, `${it.id}: ${it.options}`); assert.ok(on(it.answer), it.id);
+  }
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -183,6 +216,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'GRA-sahkan') { const [[a, b], [c, d]] = pts(it.q), m = N(it.q.split('ialah ')[1].replace('.', '')); truth = (d - b) / (c - a) === m; }
     else assert.fail('unchecked true/false template ' + t);
     assert.equal(it.answer, truth, `${it.id}: ${it.q}`);
   }

@@ -510,13 +510,83 @@ const T = {
       return { band: 2, type: 'truefalse', q: st, answer: ok, hints: ['Kembangkan sebelah kanan, atau gantikan x = 1 di kedua-dua belah.', 'Sama atau tidak?'], why };
     },
   },
+  'GRA.LINE': {   // Bab 7 Koordinat, Bab 8 Graf fungsi, Bab 10 Kecerunan garis lurus
+    sukuan(r) {
+      const a = int(r, 1, 9), b = int(r, 1, 9), q = int(r, 1, 4), [sx, sy] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][q - 1];
+      const right = `Sukuan ${['I', 'II', 'III', 'IV'][q - 1]}`;
+      return { band: 1, q: `Titik (${num(sx * a)}, ${num(sy * b)}) terletak di sukuan mana?`, answer: right,
+        options: options(r, right, ['Sukuan I', 'Sukuan II', 'Sukuan III', 'Sukuan IV'].filter(x => x !== right)),
+        hints: ['Lihat tanda koordinat-x dan koordinat-y.', 'Sukuan I (+, +), II (−, +), III (−, −), IV (+, −).'],
+        why: `x ${sx > 0 ? 'positif' : 'negatif'}, y ${sy > 0 ? 'positif' : 'negatif'}: ${right}.` };
+    },
+    jarak(r) {
+      const [p, q, d] = pickOf(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 6, 10], [4, 3, 5], [9, 12, 15]]), x1 = int(r, -5, 5), y1 = int(r, -5, 5);
+      const x2 = x1 + p * (r() < 0.5 ? 1 : -1), y2 = y1 + q * (r() < 0.5 ? 1 : -1);
+      return { band: 2, q: `Cari jarak antara titik (${num(x1)}, ${num(y1)}) dan (${num(x2)}, ${num(y2)}).`, answer: num(d),
+        options: options(r, num(d), [p + q, d * d, Math.abs(p - q), p * q].map(num), nearN(d)),
+        hints: ['Jarak = √((x₂ − x₁)² + (y₂ − y₁)²)', `Beza x = ${p}, beza y = ${q}.`],
+        why: `√(${p}² + ${q}²) = √${d * d} = ${d}.` };
+    },
+    tengah(r) {
+      const x1 = int(r, -6, 6), y1 = int(r, -6, 6), x2 = x1 + 2 * int(r, -4, 4), y2 = y1 + 2 * int(r, 1, 4), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const pt = (a, b) => `(${num(a)}, ${num(b)})`, right = pt(mx, my);
+      return { band: 2, q: `Cari titik tengah bagi (${num(x1)}, ${num(y1)}) dan (${num(x2)}, ${num(y2)}).`, answer: right,
+        options: options(r, right, [pt(x2 - x1, y2 - y1), pt(x1 + x2, y1 + y2), pt(my, mx), pt(mx, y2)].filter(w => w !== right), d => [pt(mx + d, my), pt(mx, my - d)]),
+        hints: ['Titik tengah = ((x₁ + x₂)/2, (y₁ + y₂)/2)', `(${num(x1)} + ${num(x2)}) ÷ 2`],
+        why: `((${num(x1)} + ${num(x2)})/2, (${num(y1)} + ${num(y2)})/2) = ${right}.` };
+    },
+    kecerunan(r) {
+      const m = pickOf(r, [-4, -3, -2, -1, 1, 2, 3, 4, 5]), x1 = int(r, -4, 4), y1 = int(r, -6, 6), run = int(r, 1, 4), x2 = x1 + run, y2 = y1 + m * run;
+      return { band: 2, q: `Cari kecerunan garis lurus yang melalui (${num(x1)}, ${num(y1)}) dan (${num(x2)}, ${num(y2)}).`, answer: num(m),
+        options: options(r, num(m), [-m, m * run, run, y2 - y1].filter(v => v !== m).map(num), nearN(m)),
+        hints: ['Kecerunan = (y₂ − y₁) ÷ (x₂ − x₁)', `(${num(y2)} − ${num(y1)}) ÷ (${num(x2)} − ${num(x1)})`],
+        why: `(${num(y2)} − ${num(y1)}) ÷ (${num(x2)} − ${num(x1)}) = ${num(y2 - y1)} ÷ ${run} = ${num(m)}.` };
+    },
+    naikLari(r) {
+      const m = int(r, 2, 6), run = int(r, 2, 6), rise = m * run, down = r() < 0.35, ans = down ? -m : m;
+      return { band: 1, q: `Sebatang garis ${down ? 'turun' : 'naik'} ${rise} unit bagi setiap ${run} unit ke kanan. Apakah kecerunannya?`, answer: num(ans),
+        options: options(r, num(ans), [-ans, rise, run, rise - run].filter(v => v !== ans).map(num), nearN(ans)),
+        hints: ['Kecerunan = jarak mencancang ÷ jarak mengufuk.', down ? 'Garis yang turun ke kanan mempunyai kecerunan negatif.' : `${rise} ÷ ${run}`],
+        why: `${down ? '−' : ''}${rise} ÷ ${run} = ${num(ans)}.` };
+    },
+    fungsi(r) {
+      const sq = r() < 0.5, x = int(r, -4, 5), a = int(r, 2, 5), c = int(r, -6, 6), y = sq ? x * x + c : a * x + c;
+      const f = sq ? lin(1, 'x²', c) : lin(a, 'x', c);
+      return { band: 1, q: `Diberi y = ${f}. Cari nilai y apabila x = ${num(x)}.`, answer: num(y),
+        options: options(r, num(y), (sq ? [-x * x + c, 2 * x + c, x * x - c, x + c] : [a + x + c, a * x - c, -a * x + c, a * (x + c)]).map(num), nearN(y)),
+        hints: [`Gantikan x = ${num(x)}.`, sq ? `(${num(x)})² = ${x * x}` : `${a} × (${num(x)}) = ${a * x}`],
+        why: sq ? `(${num(x)})² ${c < 0 ? '−' : '+'} ${Math.abs(c)} = ${x * x} ${c < 0 ? '−' : '+'} ${Math.abs(c)} = ${num(y)}.` : `${a}(${num(x)}) ${c < 0 ? '−' : '+'} ${Math.abs(c)} = ${num(y)}.` };
+    },
+    atasGaris(r) {
+      const m = int(r, 2, 4), c = int(r, -5, 5), xs = shuffle(r, [-2, -1, 0, 1, 2, 3]).slice(0, 4), pt = (x, y) => `(${num(x)}, ${num(y)})`;
+      const on = (x, y) => y === m * x + c, cand = [[xs[1], m * xs[1] + c + 1], [xs[2], m * xs[2] - c + (c === 0 ? 2 : 0)], [xs[3], xs[3] + c], [m * xs[0] + c, xs[0]], [xs[3], m * xs[3] + c - 2]];
+      const right = pt(xs[0], m * xs[0] + c), wrong = cand.filter(([x, y]) => !on(x, y)).map(([x, y]) => pt(x, y));   // a "wrong" point must really be off the line
+      return { band: 2, q: `Titik manakah terletak pada garis y = ${lin(m, 'x', c)}?`, answer: right,
+        options: options(r, right, wrong.filter(w => w !== right)),
+        hints: ['Gantikan koordinat-x ke dalam persamaan.', 'Nilai y yang dikira mesti sama dengan koordinat-y titik itu.'],
+        why: `x = ${num(xs[0])}: y = ${m}(${num(xs[0])}) ${c < 0 ? '−' : '+'} ${Math.abs(c)} = ${num(m * xs[0] + c)}. Titik ${right} pada garis.` };
+    },
+    pintasan(r) {
+      const a = pickOf(r, [1, 2, 3, 4, 5]), k = int(r, 1, 4), neg = r() < 0.5, b = (neg ? -1 : 1) * a * k, m = -b / a;
+      return { band: 3, q: `Satu garis lurus memotong paksi-x di (${a}, 0) dan paksi-y di (0, ${num(b)}). Apakah kecerunannya?`, answer: num(m),
+        options: options(r, num(m), [-m, b, a, b + a].filter(v => v !== m).map(num), nearN(m)),
+        hints: ['Kecerunan = −(pintasan-y) ÷ (pintasan-x)', `Atau guna dua titik (${a}, 0) dan (0, ${num(b)}).`],
+        why: `(${num(b)} − 0) ÷ (0 − ${a}) = ${num(m)}.` };
+    },
+    sahkan(r) {
+      const x1 = int(r, -3, 3), y1 = int(r, -3, 5), run = int(r, 1, 3), m = int(r, -3, 4) || 2, x2 = x1 + run, y2 = y1 + m * run, ok = r() < 0.5, shown = ok ? m : m + pickOf(r, [-1, 1, 2]);
+      return { band: 2, type: 'truefalse', q: `Kecerunan garis yang melalui (${num(x1)}, ${num(y1)}) dan (${num(x2)}, ${num(y2)}) ialah ${num(shown)}.`, answer: ok,
+        hints: ['Kecerunan = (y₂ − y₁) ÷ (x₂ − x₁)', `(${num(y2)} − ${num(y1)}) ÷ ${run}`],
+        why: `(${num(y2)} − ${num(y1)}) ÷ (${num(x2)} − ${num(x1)}) = ${num(m)}${ok ? ', jadi betul' : `, bukan ${num(shown)}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

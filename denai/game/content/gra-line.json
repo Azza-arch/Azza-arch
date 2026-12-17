@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "GRA.LINE",
+  "title": "Koordinat, graf dan kecerunan",
+  "form": 2,
+  "prerequisite": "ALG.LIN.EQ1",
+  "worked": {
+   "explanation": "Titik (x, y): x dahulu, kemudian y. Jarak antara dua titik ialah √((x₂ − x₁)² + (y₂ − y₁)²), teorem Pythagoras pada segi tiga di bawah garis. Kecerunan ialah naik ÷ lari = (y₂ − y₁) ÷ (x₂ − x₁); positif jika garis naik ke kanan, negatif jika turun. Satu titik terletak pada garis y = mx + c jika nilai y yang dikira daripada x sama dengan koordinat-y titik itu.",
+   "example": "A(1, 2) dan B(4, 6): jarak AB = √(3² + 4²) = √25 = 5, kecerunan = (6 − 2) ÷ (4 − 1) = 4/3. Adakah (2, 5) pada y = 2x + 1? 2(2) + 1 = 5, ya.",
+   "source": "DENAI Fasa B (KSSM Tingkatan 2 Bab 7 Koordinat, Bab 8 Graf Fungsi, Bab 10 Kecerunan Garis Lurus)"
+  }
+ },
+ "_note": "Tingkatan 2. Items come from the generator (src/learn/gen.js, GRA.LINE); no handwritten items yet.",
+ "items": []
+}

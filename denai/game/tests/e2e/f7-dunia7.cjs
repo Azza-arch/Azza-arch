@@ -27,7 +27,7 @@ const W = 6;
   await p.reload(); await p.waitForSelector('[data-act=play]', { timeout: 30000 });
   await p.click('[data-act=play]'); await p.waitForFunction(() => window.__dunia && window.__dunia.player, null, { timeout: 30000 });
   await ev(() => window.__dunia.enter(window.__dunia.map.STATIONS.find(s => s.id === 't2'))); await meadow(); await p.waitForTimeout(700);
-  ok(await ev(() => window.__dunia.t2.slice(0, 3).join()) === 'done,open,soon', 'T2 meadow: world 6 done, world 7 open');
+  ok(await ev(() => window.__dunia.t2.slice(0, 3).join()) === 'done,open,locked', 'T2 meadow: world 6 done, world 7 open');
   ok(/Dunia 7: Bengkel Algebra/.test(await prompt()), 'the T2 meadow suggests door 7', await prompt());
   if (shotDir) await p.screenshot({ path: `${shotDir}/t2-door7.png` });
   await p.click('[data-act=masuk]'); await room(); await p.waitForTimeout(700);
