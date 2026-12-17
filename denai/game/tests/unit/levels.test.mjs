@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, WORLD, levelLayout, levelStars, reachable, JUMP } from '../../src/world/levels/dunia1.js';
 import { blank, levelStates, finishLevel, levelStarsOf, doors, clean, ROOM } from '../../src/learn/dunia.js';
-import { PROPS } from '../../src/world/zones/layout.js';
+import { PROPS, Y } from '../../src/world/zones/layout.js';
 import { liftMove, fracNeed, ropeNeed } from '../../src/world/zones/rules.js';
 
 test('eight levels, numbered 1-8, each with a name, a hint and one exit at the end', () => {
@@ -44,6 +44,7 @@ test('every gap and step can be cleared with the player\'s own jump (or the spri
         assert.ok(fracNeed(fr) > JUMP.gap, `L${l.n}: ${p.id} cannot be jumped`); assert.ok((p.prev.x1 - p.prev.x0) / 64 >= 7, `L${l.n}: room for the planks, sign, lever and switch`);
         assert.equal((fr.d * fr.built[0]) % fr.built[1], 0, `L${l.n}: a/b is a whole number of planks`); return;
       }
+      if (has('mover', p.id)) { assert.ok(tiles <= JUMP.moverGap && tiles > JUMP.gap, `L${l.n}: mover gap ${p.id} (${tiles})`); assert.equal(p.prev.h, p.next.h, `L${l.n}: ${p.id} banks level for the mover`); return; }
       if (tiles > JUMP.gap) assert.ok(has('ledge', p.id) && tiles <= JUMP.ledgeGap, `L${l.n}: gap ${p.id} (${tiles} tiles) needs a ledge`);
       assert.ok(p.next.h - p.prev.h <= JUMP.step, `L${l.n}: no climb across gap ${p.id}`);
     });
@@ -94,4 +95,18 @@ test('the room: a door per level in order, the long map and the way back, never 
   for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 200);
   for (let i = 1; i < ROOM.SEGMENTS.length; i++) assert.ok(Math.abs(ROOM.SEGMENTS[i].h - ROOM.SEGMENTS[i - 1].h) <= 1);
   ROOM.PROPS_AT.forEach(p => assert.ok(PROPS.grass.includes(p.frame)));
+});
+
+test('long levels (Dec 2026): 85+ tiles, foes to stomp, gem blocks, and one red secret gem standing on a high ledge', () => {
+  LEVELS.forEach(l => {
+    const lay = levelLayout(l), th = lay.things, tiles = lay.w / 64;
+    assert.ok(tiles >= 85, `L${l.n}: ${tiles} tiles`);
+    assert.ok(th.filter(t => ['walker', 'fly', 'stalker', 'caster'].includes(t.k)).length >= 3, `L${l.n}: foes`);
+    assert.ok(th.some(t => t.k === 'gblock'), `L${l.n}: a gem block`);
+    th.filter(t => t.k === 'walker' || t.k === 'fly').forEach(t => assert.ok(t.dx >= 0 && t.dx2 > t.dx && t.dx2 <= t.part.x1 - t.part.x0 + (t.k === 'fly' ? 64 : 0), `L${l.n}: ${t.k} at ${t.at} stays on its part`));
+    const sec = th.filter(t => t.secret); assert.equal(sec.length, 1, `L${l.n}: one secret`);
+    const g = sec[0], gx = g.x, gy = g.gy - g.dy;
+    const on = th.find(t => t.k === 'ledge' && gx >= t.x && gx <= t.x + 64 * (t.n || 1) && gy < Y(t.h) - 30 && gy > Y(t.h) - 90);
+    assert.ok(on, `L${l.n}: the secret gem stands on a ledge`);
+  });
 });

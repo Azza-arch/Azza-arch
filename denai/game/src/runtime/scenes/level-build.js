@@ -4,9 +4,10 @@
 // A question gate never blocks the way: a wrong answer still opens it (the worked answer is shown), as everywhere in DENAI.
 import { Y, PROPS } from '../../world/zones/layout.js';
 import { GroveStalker, SporeCaster } from '../../world/grove/enemies.js';
-import { Gem, Checkpoint, ExitDoor } from '../../world/grove/pickups.js';
+import { Gem, Checkpoint, ExitDoor, MovingPlatform } from '../../world/grove/pickups.js';
+import { Walker, Flyer, GemBlock } from '../../world/grove/critters.js';
 import { PulseSwitch } from '../../world/grove/puzzle.js';
-import { Spikes, TimedSpikes } from '../../world/grove/hazards.js';
+import { Spikes, TimedSpikes, FallingWeight } from '../../world/grove/hazards.js';
 import { Sign, Lever, Spring, Ladder, LockGate, WaterGauge, PlankBridge, HangPlatform, ChasmClock, MineLift, KeyStall, AngleBridge, LiftPlatform, Balance, DrawBridge, Dial, tap, label } from '../../world/zones/mechanics.js';
 import { liftMove, fmtInt, sawLine, sawCut, kstkCheck, gcd, lcm, stoneCheck, stoneRule, skalaCheck, skalaNeed, tradeCheck, tradeNeed, keyCheck, keyPrice, keyExpr, fracFill, fracNeed, ropeCheck, ropeNeed, dec, angleCheck, angleNeed } from '../../world/zones/rules.js';
 import { Ask } from '../../learn/ask.js';
@@ -59,6 +60,8 @@ export function populateLevel(s) {
       E.push(new GroveStalker(s, (a + b) / 2, t.gy, a, b));
     }
     if (t.k === 'caster') E.push(new SporeCaster(s, t.x, t.gy, t.x - 30, t.x + 30));
+    if (t.k === 'walker') E.push(new Walker(s, p.x0 + (t.dx + t.dx2) / 2, t.gy, p.x0 + t.dx, p.x0 + t.dx2, t.kind));
+    if (t.k === 'fly') E.push(new Flyer(s, p.x0 + (t.dx + t.dx2) / 2, t.gy - (t.dy || 170), p.x0 + t.dx, p.x0 + t.dx2));
   });
   s.targets = [...E];
   s.hazards = lay.parts.filter(p => p.spikes).map(p => new Spikes(s, p.spikes.x, p.spikes.y, p.spikes.n));
@@ -78,9 +81,12 @@ export function populateLevel(s) {
       case 'arc': arc(p.x0 - 40, p.prev.y, p.x1 + 40, p.next.y); break;
       case 'gem': {   // the last gem before the exit sits low, high (a jump) or a step back, by level, so the ends of levels differ
         const end = t.at === 'end' && t.dx === 96 && t.dy === 60, v = END_GEM[((s.level && s.level.n) || 0) % END_GEM.length];
-        gems.push(new Gem(s, clearOfExitSign(lay, end ? t.part.x0 + v[0] : t.x), t.gy - (end ? v[1] : t.dy || 60))); break;
+        gems.push(new Gem(s, clearOfExitSign(lay, end ? t.part.x0 + v[0] : t.x), t.gy - (end ? v[1] : t.dy || 60), !!t.secret)); break;
       }
       case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
+      case 'gblock': { const g = new GemBlock(s, t.x, t.gy, t.lift || 152); gems.push(g.gem); P.push(g); break; }   // its gem joins the level's gems
+      case 'mover': P.push(new MovingPlatform(s, p.x0 + 64 + 8, p.x1 - 64 - 8, p.bank, 128)); break;   // over a wide gap, bank to bank
+      case 'weight': s.hazards.push(new FallingWeight(s, t.x, t.gy)); break;
       case 'rumah': rumahKampung(s, t.x, t.gy); break;
       case 'kilang': kilangPapan(s, t.x, t.gy); break;
       case 'spring': P.push(new Spring(s, t.x, t.gy)); break;

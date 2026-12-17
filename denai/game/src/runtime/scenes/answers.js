@@ -36,6 +36,7 @@ export class AnswerBlocks {
       const op = opts[i], b = { x, top, bottom: top + 64, op, right: op.v === it.answer, out: false, dead: false, ans: this };
       b.img = s.add.image(x, top + 32, 'tiles', 'block_yellow').setScale(R * 1.02).setDepth(6);
       b.txt = label(s, x, top - 6, op.t, op.t.length > 10 ? 17 : 22, 7).setOrigin(0.5, 1).setWordWrapWidth(ANS.wrap).setAlign('center');
+      if (b.txt.width > ANS.wrap + 8) b.txt.setScale((ANS.wrap + 8) / b.txt.width);   // one long word (no space to wrap at): shrink it to fit
       b.body = s.block(x - 32, top, 64, 64);
       b.rect = () => new Phaser.Geom.Rectangle(x - 48, top - 16, 96, 96);   // a little larger than the block, so a bolt counts before it stops on it
       b.hit = () => this.pick(b); tap(b.img, () => this.pick(b));   // a tap works too, as on the old switch

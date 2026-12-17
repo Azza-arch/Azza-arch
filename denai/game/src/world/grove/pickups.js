@@ -9,11 +9,14 @@ export class Gem {
     this.spr = s.add.image(x, y, 'tiles', secret ? 'gem_red' : 'gem_blue').setScale(R).setDepth(8);
   }
   update(now) {
-    if (this.got) return; const P = this.s.player;
+    if (this.got || this.hidden) return; const P = this.s.player;   // hidden: still inside its gem block
     this.spr.y = this.y + Math.sin(now * 0.004 + this.x) * 4;
     if (this.secret && now > this.next) { this.next = now + 650; this.s.fx.stars.emitParticleAt(this.x + Phaser.Math.Between(-30, 30), this.y + Phaser.Math.Between(-30, 20)); }
-    if (!P.dead && Math.abs(P.b.center.x - this.x) < 40 && Math.abs(P.b.center.y - this.y) < 56) {
-      this.got = true; this.s.fx.stars.explode(this.secret ? 14 : 8, this.x, this.y); this.s.fx.ring.emitParticleAt(this.x, this.y); this.s.sfx('magic', 0.5);
+    if (!P.dead && Math.abs(P.b.center.x - this.x) < 40 && Math.abs(P.b.center.y - this.y) < 56) this.take(now);
+  }
+  take(now) {   // collected: by touch, or straight away when a gem block pops it out
+    if (this.got) return;
+    this.got = true; { this.s.fx.stars.explode(this.secret ? 14 : 8, this.x, this.y); this.s.fx.ring.emitParticleAt(this.x, this.y); this.s.sfx('magic', 0.5);
       this.s.tweens.add({ targets: this.spr, y: this.y - 30, alpha: 0, scale: R * 1.5, duration: 260, onComplete: () => this.spr.destroy() });
       const cam = this.s.cameras.main; this.s.registry.set('gemFly', { sx: (this.x - cam.worldView.x) * cam.zoom, sy: (this.y - cam.worldView.y) * cam.zoom, red: this.secret, t: now });   // M5: the HUD flies it to the counter
       this.s.registry.set('gems', (this.s.registry.get('gems') || 0) + 1); if (this.secret) this.s.registry.set('toast', 'Rahsia ditemui!');
