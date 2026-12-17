@@ -1,0 +1,131 @@
+// Fasa A: the question generator (src/learn/gen.js). Every generated item is solved again here from its own question text,
+// by a solver written separately from the generator, so a template that computes the wrong answer, or offers a "wrong"
+// option that is in fact right, fails the test.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generate, TEMPLATES, gcd, lcm } from '../../src/learn/gen.js';
+import { validItem } from '../../src/learn/ask.js';
+import { adaptPack, pickItem } from '../../src/learn/items.js';
+
+const SKILLS = Object.keys(TEMPLATES);
+const ALL = SKILLS.flatMap(s => generate(s));
+const N = s => Number(String(s).replace('−', '-'));
+const nums = q => (q.replace(/−/g, '-').match(/-?\d+/g) || []).map(Number);
+const tpl = it => it.id.split('-').slice(1).join('-');
+const reduce = (...xs) => { const g = xs.reduce(gcd); return xs.map(x => x / g).join(' : '); };
+const isRatioOf = (s, ...xs) => reduce(...s.split(' : ').map(Number)) === reduce(...xs) && s.split(' : ').length === xs.length;
+
+// answer of a numeric question, from its text alone
+const SOLVE = {
+  'NRO-agih': q => { const [a, b, c] = nums(q); return a * (b + c); },
+  'NRO-cekap': q => nums(q).reduce((x, y) => x * y, 1),
+  'NRO-hampir100': q => { const [a, b] = nums(q); return a * b; },
+  'NRO-suhu': q => { const [t, a, b] = nums(q); return t + a - b; },
+  'NRO-integer': q => { const [a, b, c] = nums(q); return a * b + c; },
+  'NRO-baki': q => { const [t, , k] = nums(q); return t - t / k; },
+  'NRO-diskaun': q => { const [p, d] = nums(q); return p - p * d / 100; },
+  'HCF-fstb': q => { const [a, b] = nums(q); return gcd(a, b); },
+  'HCF-gstk': q => { const [a, b] = nums(q); return lcm(a, b); },
+  'HCF-bas': q => { const [a, b] = nums(q); return lcm(a, b); },
+  'HCF-kayu': q => { const [a, b] = nums(q); return gcd(a, b); },
+  'HCF-tiga': q => { const [a, b, c] = nums(q); return gcd(gcd(a, b), c); },
+  'RAT-bahagi': q => { const [t, m, n] = nums(q); return t * m / (m + n); },
+  'RAT-skala': q => { const [, k, d] = nums(q); return k * d; },
+  'RAT-syiling': q => { const [p, , e] = nums(q); return p * e; },
+  'EXP-nilai': q => { const [p, m, v] = nums(q.replace(/(\d)x/, '$1 x')); return p * v - m; },
+  'LIN-selesai': q => { const [a, b, c] = nums(q.replace(/ \+ /, ' ').replace(/ − /, ' -')); return (c - b) / a; },
+  'LIN-pecahan': q => { const [a, b, c] = nums(q); return (c - b) * a; },
+  'LIN-kurungan': q => { const [a, b, c] = nums(q.replace(' − ', ' ')); return c / a + b; },
+  'LIN-umur': q => { const k = /Dua/.test(q) ? 2 : 3, [b, c] = nums(q); return (c - b) / k; },
+  'LIN-panjang': q => { const [w, P] = nums(q); return P / 2 - w; },
+};
+// answer of a written (expression / ratio) question
+const SOLVE_S = {
+  'RAT-termudah': q => { const [a, b] = nums(q); return reduce(a, b); },
+  'RAT-tiga': q => { const [a, b, c] = nums(q); return reduce(a, b, c); },
+  'EXP-serupa': q => { const [a, b] = nums(q); const v = q.match(/\d([a-z])/)[1]; return `${a + b}${v}`; },
+  'EXP-perimeter': q => { const [a, b] = nums(q); return `2x + ${2 * a + 2 * b}`; },
+  'EXP-umur': q => { const [k] = nums(q); return /tua/.test(q) ? `x + ${k}` : `x − ${k}`; },
+};
+
+test('the generator gives many valid, unique, stable items for every T1 skill', () => {
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.LIN.EQ1', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'RAT.RATIO']);
+  for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
+  assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
+  assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
+  for (const it of ALL) {
+    assert.ok(validItem(it), it.id);
+    assert.ok([1, 2, 3].includes(it.band), it.id);
+    const text = JSON.stringify(it);
+    assert.ok(!/NaN|undefined|Infinity|null/.test(text), `${it.id}: ${text}`);
+    if (it.type === 'choose') {
+      assert.equal(it.options.length, 4, it.id);
+      assert.equal(new Set(it.options).size, 4, `${it.id} options distinct`);
+      for (const o of it.options) assert.ok(!/\d\.\d/.test(o), `${it.id}: whole numbers only (${o})`);
+    }
+  }
+});
+
+test('every numeric answer is right and every other option is wrong', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = SOLVE[tpl(it)]; if (!f) continue;
+    const want = f(it.q); n++;
+    assert.ok(Number.isInteger(want), `${it.id}: ${it.q} -> ${want}`);
+    assert.equal(N(it.answer), want, `${it.id}: ${it.q}`);
+    for (const o of it.options) if (o !== it.answer) assert.notEqual(N(o), want, `${it.id}: option ${o} is also right`);
+  }
+  assert.ok(n > 180, `checked ${n}`);
+});
+
+test('ratio and expression answers are right and their other options wrong', () => {
+  let n = 0;
+  for (const it of ALL) {
+    const f = SOLVE_S[tpl(it)]; if (!f) continue; n++;
+    assert.equal(it.answer, f(it.q), `${it.id}: ${it.q}`);
+    for (const o of it.options) if (o !== it.answer) assert.notEqual(o, f(it.q), it.id);
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'RAT-setara')) {   // equivalent to m : n, and the others not
+    const [m, n2] = nums(it.q);
+    assert.ok(isRatioOf(it.answer, m, n2), it.id);
+    for (const o of it.options) if (o !== it.answer) assert.ok(!isRatioOf(o, m, n2), `${it.id}: ${o} is also equivalent`);
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'HCF-koperdana')) {
+    const pairs = it.options.map(o => o.split(' dan ').map(Number));
+    pairs.forEach((p, i) => assert.equal(gcd(...p) === 1, it.options[i] === it.answer, `${it.id}: ${it.options[i]}`));
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'EXP-kembang')) {   // k(v ± c) = kv ± kc
+    const [k, c] = nums(it.q.replace(' − ', ' -')); const v = it.q.match(/\(([a-z])/)[1];
+    const want = `${k}${v} ${k * c < 0 ? '−' : '+'} ${Math.abs(k * c)}`;
+    assert.equal(it.answer, want, it.id);
+  }
+  for (const it of ALL.filter(i => tpl(i) === 'EXP-kumpul')) {   // pa + c − qa + d
+    const [, p, c, q, d] = it.q.match(/(\d*)a \+ (\d+) − (\d*)a \+ (\d+)/).map(x => (x === '' ? 1 : Number(x)));
+    assert.equal(it.answer, `${p - q === 1 ? '' : p - q}a + ${c + d}`, `${it.id}: ${it.q}`);
+  }
+  assert.ok(n > 40, `checked ${n}`);
+});
+
+test('true/false items say the truth', () => {
+  for (const it of ALL.filter(i => i.type === 'truefalse')) {
+    const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+    let truth;
+    if (t === 'NRO-hukum') { const [l, r] = q.split('='); truth = Function(`return ${l}`)() === Function(`return ${r}`)(); }
+    else if (t === 'HCF-betul') { const [a, b, g] = nums(q); truth = gcd(a, b) === g; }
+    else if (t === 'RAT-betul') { const [a, b, c, d] = nums(q); truth = a * d === b * c; }
+    else if (t === 'LIN-semak') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = a * x + b === c; }
+    else assert.fail('unchecked true/false template ' + t);
+    assert.equal(it.answer, truth, `${it.id}: ${it.q}`);
+  }
+});
+
+test('packs carry the generated items after the handwritten ones, and the picker cycles the kinds of question', () => {
+  const pack = adaptPack({ skill: { id: 'NUM.HCF.LCM', title: 'FSTB dan GSTK' }, items: [] });
+  assert.ok(pack.items.length >= 40);
+  const seen = [], ev = [];
+  for (let i = 0; i < 8; i++) {   // answer each picked item right; the next pick should not repeat the same template at once
+    const it = pickItem(pack, { skill: pack.skill, evidence: ev }, 's1', '2026-12-17');
+    seen.push(tpl(it)); ev.push({ item: it.id, skill: pack.skill, seq: i, ok: true, attemptNo: 1, hint: false, source: 'live', session: 's1', date: '2026-12-17', band: it.band });
+  }
+  assert.ok(new Set(seen).size >= 4, seen.join(' '));
+});

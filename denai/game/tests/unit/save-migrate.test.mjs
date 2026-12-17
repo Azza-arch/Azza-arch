@@ -141,7 +141,7 @@ test('honesty: imported evidence never reaches faham or mahir, whatever its volu
 });
 
 test('items: pack is the ALG.LIN.EQ1 skill, 8-10 candidate items; picker follows the support rules', () => {
-  assert.equal(pack.skill, 'ALG.LIN.EQ1'); assert.ok(pack.items.length >= 8 && pack.items.length <= 10);
+  assert.equal(pack.skill, 'ALG.LIN.EQ1'); const hand = pack.items.filter(i => !i.gen); assert.ok(hand.length >= 8 && hand.length <= 10 && pack.items.length > 40);   // handwritten 8-10, then the generated ones (Fasa A)
   assert.ok(pack.items.every(i => i.status === 'candidate'));
   assert.equal(pickItem(pack, null, 's', TODAY).band, 1);
   let rec = null; const miss = { ok: false, tries: 3, asked: false };
