@@ -1,7 +1,8 @@
 // The world boss (Bos Dunia) at the end of each world's level 8: an arena on the level's last ground, its gate shut behind the
 // player and its exit door locked until the boss is beaten. One plain state machine for all five worlds; each world only
 // changes the Kenney enemy it is made of, its name and what it drops.
-//   DORMANT -> (player walks into the arena) INTRO -> ATTACK ... -> DIZZY -> (hit it) a question of the world's skill
+//   DORMANT -> (player walks into the arena) INTRO -> ATTACK ... -> DIZZY -> (hit it) a question of the world's skill as answer
+//   blocks over the arena floor (runtime/scenes/answers.js; the boss stays dizzy until it is answered)
 //   -> right: the boss loses a heart (three hearts) -> ATTACK again, a little faster; wrong: no harm done, ATTACK again
 // Attacks: 'wave' (a saw rolls along the floor from the boss: jump it) and 'rain' (three marks on the floor, then things drop
 // on them: step off the marks). While it is dizzy (stars round its head) it does no harm and waits to be hit.
@@ -11,6 +12,7 @@ import { Hooks } from '../hooks.js';
 import { LockGate } from '../../world/zones/mechanics.js';
 import { RM } from '../motion.js';
 import { ZOOM } from './grove.js';
+import { AnswerBlocks, choices } from './answers.js';
 
 export const BOSSES = [
   { name: 'RAJA SIPUT', walk: ['snail_walk_a', 'snail_walk_b'], dizzy: 'snail_shell', dz: 0.62, k: 2.4, drop: 'rock', fly: false },
@@ -38,7 +40,7 @@ export class WorldBoss {
   rect() { const b = this.spr.getBounds(); return new Phaser.Geom.Rectangle(b.x + b.width * 0.15, b.y + b.height * 0.2, b.width * 0.7, b.height * 0.8); }
   go(st) { this.state = st; this.at = this.s.time.now; }
   publish() { this.s.registry.set('boss', this.engaged && !this.defeated ? { hp: this.hp, max: BOS.hp, phase: this.round + 1, exposed: this.dizzy, name: this.cfg.name,
-    hint: this.dizzy ? 'Pukul bos dan jawab soalan!' : 'Elak serangan sampai bos pening.' } : null); }
+    hint: this.asking ? '' : this.dizzy ? 'Pukul bos dan jawab soalan!' : 'Elak serangan sampai bos pening.' } : null); }
 
   start() {
     const s = this.s; this.engaged = true; this.hp = BOS.hp; this.round = 0; this.gate.close();
@@ -47,10 +49,10 @@ export class WorldBoss {
   }
   reset() {   // the player fell: everything back as it was before the fight
     const s = this.s; this.engaged = false; this.asking = false; this.state = 'DORMANT'; this.hp = BOS.hp; this.round = 0; this.clear();
-    this.gate.open(true); this.calm(); this.spr.setPosition(this.home, this.by).setAngle(0);
+    this.gate.open(true); this.calm(); s.tweens.killTweensOf(this.spr); this.spr.setPosition(this.home, this.by).setAngle(0);
     s.cameras.main.setBounds(0, s.cfg.top, s.cfg.w, s.cfg.h); s.setZoomK(ZOOM); this.publish();
   }
-  clear() { this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; }
+  clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; }
   calm() { this.stars.forEach(st => st.setVisible(false)); this.tag.setVisible(false); this.spr.clearTint(); }
 
   update(now, dtMs) {
@@ -64,7 +66,7 @@ export class WorldBoss {
       case 'INTRO': if (t > BOS.intro) { this.left = BOS.attacks[ph]; this.go('IDLE'); } break;
       case 'IDLE': if (t > BOS.idle[ph]) { if (this.left-- > 0) this.attack(ph); else this.getDizzy(); } break;
       case 'ATTACK': if (t > 700) this.go('IDLE'); break;
-      case 'DIZZY': this.spinStars(now); if (t > BOS.dizzy) { this.calm(); this.left = BOS.attacks[ph]; this.go('IDLE'); this.publish(); } break;
+      case 'DIZZY': this.spinStars(now); if (t > BOS.dizzy && !this.asking) { this.calm(); this.left = BOS.attacks[ph]; this.go('IDLE'); this.publish(); } break;
       default: break;
     }
     if (!this.dizzy && this.state !== 'INTRO' && Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), P.b)) P.hurt(Math.sign(P.b.center.x - this.spr.x) || -1, 1, 380);
@@ -120,18 +122,26 @@ export class WorldBoss {
     if (!this.dizzy) { s.fx.sparks.explode(4, this.spr.x, this.spr.y - 60); s.sfx('bump', 0.3); return; }   // it shrugs off hits until it is dizzy
     this.asking = true; this.publish();
     const it = this.item = Hooks.items.pickSkill(s.W.skill);   // kept for the e2e test
-    Ask.ask(s, it, res => {
-      this.asking = false; if (this.defeated || !this.engaged) return;
-      if (res && !res.skipped) { s.quiz.asked++; if (res.ok && res.tries === 1) s.quiz.right++; }
-      const ok = !res || res.ok || res.skipped; this.calm(); this.round++;
-      if (ok) {
-        this.hp--; s.fx.stars.explode(10, this.spr.x, this.spr.y - 80); s.sfx('hurt', 0.6); s.shake(0.012, 260); s.hitstop(90);
-        this.spr.setTintFill(0xffffff); s.time.delayedCall(120, () => this.spr.clearTint());
-        if (this.hp <= 0) { this.defeat(); return; }
-        s.registry.set('toast', `Betul! Bos tinggal ${this.hp} nyawa.`);
-      } else s.registry.set('toast', 'Belum tepat. Bos bangun semula!');
-      this.left = BOS.attacks[Math.min(this.round, 2)]; this.go('IDLE'); this.publish();
-    }, { label: 'Soalan Bos', why: 'Jawab betul untuk melemahkan bos. Ada petunjuk jika perlu.' });
+    if (choices(it)) {   // answer blocks over the floor between the gate and the boss; the question on the card under the boss bar
+      s.tweens.add({ targets: this.spr, x: this.x1 - 170, duration: 420, ease: 'Quad.easeOut' });   // knocked back to make room
+      this.tag.setVisible(false); this.answers = new AnswerBlocks(s, it, { key: 'bos', x0: this.x0 + 240, x1: this.x0 + 780, gy: this.gy, onDone: res => { this.answers = null; this.answered(res); } });
+      s.missions.push(this.answers.card({ title: 'Soalan Bos', x0: this.x0, x1: this.x1 })); return;
+    }
+    Ask.ask(s, it, res => this.answered(res), { label: 'Soalan Bos', why: 'Jawab betul untuk melemahkan bos. Ada petunjuk jika perlu.' });
+  }
+  answered(res) {
+    const s = this.s; this.asking = false; if (this.defeated || !this.engaged) return;
+    s.missions = s.missions.filter(m => m.key !== 'bos');
+    if (res && !res.skipped) { s.quiz.asked++; if (res.ok && res.tries === 1) s.quiz.right++; }
+    const ok = !res || res.ok || res.skipped; this.calm(); this.round++;
+    s.tweens.add({ targets: this.spr, x: this.home, duration: 600, ease: 'Sine.easeInOut' });
+    if (ok) {
+      this.hp--; s.fx.stars.explode(10, this.spr.x, this.spr.y - 80); s.sfx('hurt', 0.6); s.shake(0.012, 260); s.hitstop(90);
+      this.spr.setTintFill(0xffffff); s.time.delayedCall(120, () => this.spr.clearTint());
+      if (this.hp <= 0) { this.defeat(); return; }
+      s.registry.set('toast', `Betul! Bos tinggal ${this.hp} nyawa.`);
+    } else s.registry.set('toast', 'Belum tepat. Bos bangun semula!');
+    this.left = BOS.attacks[Math.min(this.round, 2)]; this.go('IDLE'); this.publish();
   }
   defeat() {
     const s = this.s; this.defeated = true; this.state = 'DEFEATED'; this.clear(); this.calm(); s.registry.set('boss', null);

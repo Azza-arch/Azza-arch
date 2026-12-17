@@ -17,6 +17,7 @@ import { R } from '../../config.js';
 import { rumahKampung } from './rumah.js';
 import { kilangPapan } from './kilang.js';
 import { WorldBoss } from './boss.js';
+import { AnswerBlocks, choices } from './answers.js';
 
 // the question gate's words for each world's skill
 const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaan', 'RAT.RATIO': 'nisbah', 'ALG.LIN.EQ1': 'persamaan linear', 'ALG.EXPR': 'algebra' };
@@ -48,7 +49,7 @@ export function populateLevel(s) {
   // full-colour trees, the market's sand dunes, the throne's lilac woods (Kenney's own bands; the pale ones recoloured)
   const band = BANDS[s.world] || BANDS[0], tex = band.dark ? UI.recolorBand(s, band.key, band.dark) : band.key;
   s.bands[1].imgs.forEach(im => im.setTexture(tex)); s.fill.setFillStyle(band.fill);
-  s.solve = {}; s.switches = {}; s.missions = []; s.dials = []; s.missionKey = ''; s.quiz = { asked: 0, right: 0, gates: 0 };
+  s.solve = {}; s.switches = {}; s.answers = {}; s.missions = []; s.dials = []; s.missionKey = ''; s.quiz = { asked: 0, right: 0, gates: 0 };
   s.kstkClock = false; s.kstkT = 0; s.board3 = null;   // the scene object is reused between runs: no jump clock left over from another level
   // enemies first: the levers and switches below add themselves to the targets list after them
   lay.things.forEach(t => {
@@ -121,21 +122,31 @@ export function clearOfExitSign(lay, x) {
   const sx = ex.x - 88; return Math.abs(x - sx) < 96 ? sx - 96 : x;
 }
 
-// A red switch and, three tiles on, a gate of lock blocks. Hitting (or tapping) the switch asks one question of the world's skill.
+// A question gate: a gate of lock blocks two tiles before the end of its ground, and answer blocks (runtime/scenes/answers.js)
+// hanging over the ground before it. The question is on the mission card; knocking the right block opens the gate. A wrong
+// answer to the end still opens it (the right block shows itself and the card says why), as the dialog did: the route is
+// never blocked. An item that cannot be blocks (none in the packs today) is asked in the dialog from a red switch.
 function questionGate(s, t, key) {
-  const gate = new LockGate(s, t.x + 192, t.gy, 3, 'lock_yellow');
-  label(s, t.x + 224, t.gy - 3 * 64 - 26, '?', 30, 2.5).setColor('#ffd36b');
-  label(s, t.x, t.gy - 84, 'Soalan', 20);
+  const p = t.part, gate = new LockGate(s, p.x1 - 128, t.gy, 3, 'lock_yellow');
+  label(s, gate.x + 32, t.gy - 3 * 64 - 26, '?', 30, 2.5).setColor('#ffd36b');
   s.quiz.gates++;
-  const sw = new PulseSwitch(s, t.x, t.gy, () => Ask.ask(s, Hooks.items.pickSkill(s.W.skill), res => {
+  const it = Hooks.items.pickSkill(s.W.skill);
+  const done = res => {
     if (res && !res.skipped) { s.quiz.asked++; if (res.ok && res.tries === 1) s.quiz.right++; }
     s.registry.set('toast', res && res.ok ? 'Betul! Pintu terbuka.' : 'Pintu terbuka. Semak jawapan tadi ya.');
     gate.open(false); s.solved.add(key);
-  }, { label: 'Soalan pintu', why: 'Jawab untuk membuka pintu. Ada petunjuk jika perlu.' }));
+  };
+  if (choices(it)) {
+    const ab = s.answers[key] = new AnswerBlocks(s, it, { key, x0: p.x0 + 64, x1: gate.x - 32, gy: t.gy, onDone: done });
+    s.missions.push(ab.card({ title: 'Pintu soalan', x0: p.x0 - 128, x1: gate.x + 64 }));
+    return;
+  }
+  const sw = new PulseSwitch(s, p.x0 + 128, t.gy, () => Ask.ask(s, it, done, { label: 'Soalan pintu', why: 'Jawab untuk membuka pintu. Ada petunjuk jika perlu.' }));
+  label(s, p.x0 + 128, t.gy - 84, 'Soalan', 20);
   tap(sw.spr, () => sw.hit(1, 0, 'tap'));
   sw.walk = true;   // a question gate opens by walking into its switch (Dunia 1 level 1 has no shooting yet)
   s.switches[key] = sw;
-  s.missions.push({ key, x0: t.x - 128, x1: t.x + 256, title: 'Pintu soalan', goal: `Pintu berkunci. Satu soalan ${TOPIC[s.W.skill] || 'matematik'} membukanya.`, ask: 'Sedia untuk menjawab?', how: 'Jalan ke suis merah (atau tembak / ketik suis)', now: () => '' });
+  s.missions.push({ key, x0: p.x0 - 128, x1: gate.x + 64, title: 'Pintu soalan', goal: `Pintu berkunci. Satu soalan ${TOPIC[s.W.skill] || 'matematik'} membukanya.`, ask: 'Sedia untuk menjawab?', how: 'Jalan ke suis merah (atau tembak / ketik suis)', now: () => '' });
 }
 
 // The water gauge on a 'pool' gap: the levers on the ground before it add `up` metres or take away `down` metres; at 0 m the raft is

@@ -29,6 +29,11 @@ export const Ask = {
   onResult: null,   // (item, result) => void
   // P2b: optional extras for the item about to be asked: { worked: {title, explanation, example} | null, note: string | null }
   before: null,     // (item) => extras
+  // An answer given in the world (answer blocks, runtime/scenes/answers.js), not in the dialog: recorded the same way.
+  record(it, res) {
+    try { this.onResult && this.onResult(it, res); } catch (e) { console.warn('[denai] recording failed', e); }
+    if (res && res.ok && !res.skipped) { earnCorrect(); countCorrect(); }
+  },
   ask(scene, it, cb, meta) {
     if (!validItem(it) || this.busy) { cb && cb({ ok: true, tries: 0, skipped: true }); return; }
     this.busy = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false);
