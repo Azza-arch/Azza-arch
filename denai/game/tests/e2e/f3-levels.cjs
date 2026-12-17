@@ -13,6 +13,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   const ev = (f, a) => p.evaluate(f, a);
   const room = () => p.waitForFunction(() => window.__dunia && window.__dunia.room === 0 && window.__dunia.scene.isActive() && window.__dunia.player, null, { timeout: 30000 });
   const level = n => p.waitForFunction(n => window.__arena && window.__arena.level && window.__arena.level.n === n && window.__arena.scene.isActive() && window.__arena.player, n, { timeout: 30000 });
+  const beatBoss = async () => { if (await ev(() => { const wb = window.__arena.worldBoss; if (!wb || wb.defeated) return false; wb.defeat(); return true; })) await p.waitForTimeout(1300); };   // level 8: the world boss guards the exit
   const store = () => ev(() => JSON.parse(localStorage.getItem('denai.dunia.v1') || '{}'));
 
   await p.goto(url); await ev(() => localStorage.clear()); await p.reload(); await p.waitForSelector('[data-act=play]', { timeout: 30000 });
@@ -90,7 +91,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
       ok(await ev(top => { const b = window.__arena.player.b; return Math.abs(b.bottom - top) < 8; }, top), `level ${n}: the rope is climbed to the top of the cliff`, await ev(() => window.__arena.player.b.bottom));
       if (shotDir) await p.screenshot({ path: `${shotDir}/l${n}-rope.png` });
     }
-    await ev(() => { const a = window.__arena, e = a.exit; a.player.b.reset(e.x, e.y - 40); });
+    await beatBoss(); await ev(() => { const a = window.__arena, e = a.exit; a.player.b.reset(e.x, e.y - 40); });
     await p.waitForFunction(n => (document.querySelector('[data-results]')?.textContent || '').includes('TAHAP ' + n), n, { timeout: 10000 }); await p.waitForTimeout(300);
     if (n < 8) await p.click('[data-act=res-next]');
   }

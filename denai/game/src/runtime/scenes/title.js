@@ -15,6 +15,7 @@ import { hasPass, looks, mergeOwned } from '../../learn/shop.js';
 import { accountScreen } from '../../ui/account-screen.js';
 import { boardScreen } from '../../ui/board-screen.js';
 import * as API from '../../net/api.js';
+export const SHOW_COOP = false;   // Main berdua button on the title (hidden for now, owner Dec 2026: solo first)
 
 let lastCloud = 0;   // the title card syncs with the cloud at most every 30 s
 
@@ -100,8 +101,8 @@ export class TitleScene extends Phaser.Scene {
             pass ? null : h('small', { class: 'splash__energy-why', text: 'Tenaga pulih sendiri. Setiap 5 jawapan betul = +1.' })),
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
           h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => (dunia ? toDunia() : go(true)) }, dunia ? (cp ? 'Peta dunia' : [svg('play'), 'Main']) : cp ? 'Mula dari awal' : [svg('play'), 'Main']),
-          // co-op straight under Main (owner, Dec 2026): two friends, two devices, one room code
-          h('a', { class: 'btn btn--secondary btn--block splash__coop', href: 'berdua.html', 'data-act': 'coop' }, DenaiIcons.make('users'), 'Main berdua (Co-op)'),
+          // co-op hidden for now (owner, Dec 2026): solo first. berdua.html still works by its address; set SHOW_COOP to bring the button back
+          SHOW_COOP ? h('a', { class: 'btn btn--secondary btn--block splash__coop', href: 'berdua.html', 'data-act': 'coop' }, DenaiIcons.make('users'), 'Main berdua (Co-op)') : null,
           h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),

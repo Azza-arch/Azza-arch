@@ -7,7 +7,7 @@ export { TILE };
 export function levelLayout(level, world) {
   const lay = buildLayout([{ set: world.set, row: level.row }]);
   const things = level.things.map(t => { const p = lay.id[t.at]; return { ...t, part: p, x: p.x0 + (t.dx || 0), gy: p.kind === 's' ? p.y : p.bank }; });
-  const gems = things.reduce((n, t) => n + (t.k === 'arc' ? 3 : t.k === 'gem' ? 1 : 0), 0);
+  const gems = things.reduce((n, t) => n + (t.k === 'arc' ? 3 : t.k === 'gem' || t.k === 'gblock' ? 1 : 0), 0);
   const cps = things.filter(t => t.k === 'cp').map(t => [t.x, t.gy]);
   return { ...lay, things, gems, cps, spawn: { x: 120, y: Y(level.row[0][1]) - 72 } };
 }
@@ -24,4 +24,4 @@ export function reachable(start, target, up, down, lo, hi) {
   return -1;
 }
 // what the player can clear: tiles across, tiles up (crateStep: with a crate on the lower ground, two ordinary jumps)
-export const JUMP = { gap: 2, ledgeGap: 4, step: 1, springStep: 3, crateStep: 2 };
+export const JUMP = { gap: 2, ledgeGap: 4, moverGap: 7, step: 1, springStep: 3, crateStep: 2 };   // moverGap: a gap a moving platform crosses

@@ -56,11 +56,12 @@ export class HUDScene extends Phaser.Scene {
     this.misGoal = mt(0, 18, '#4A433C', '700'); this.misAsk = mt(0, 19, '#2F2A26', '800', FH); this.misHow = mt(0, 16, '#6B6158', '700'); this.misNow = mt(0, 20, '#1B6AAE', '800', FH); this.misHint = mt(0, 16, '#8B4A25', '800');
     this.mis.add([this.misG, this.misBg, this.misTitle, this.misGoal, this.misAsk, this.misHow, this.misNow, this.misHint]);
     this.misBg.setInteractive({ useHandCursor: true }).on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); if (this.time.now < this.misOpenUntil) { this.misOpenUntil = 0; this.layMission(); } else this.openMission(); });   // a tap opens or folds it
+    const BX = (180 + HX - 160) / 2;   // the boss bar sits between the gem count and the LONJAK counter
     this.bossBar = this.add.container(0, 0).setVisible(false);
-    this.bbBack = this.add.rectangle(W / 2, 34, 400, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(W / 2 - 198, 34, 396, 10, 0x6fdc6f).setOrigin(0, 0.5);
-    this.bbName = tx(W / 2, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
-    this.bbHint = tx(W / 2, 60, '', { fontFamily: FB, fontSize: '17px', fontStyle: '700', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
-    this.bbTick = [1 / 3, 2 / 3].map(f => this.add.rectangle(W / 2 - 198 + 396 * f, 34, 2, 16, 0xffffff, 0.9));
+    this.bbBack = this.add.rectangle(BX, 34, 380, 16, 0x000000, 0.7).setStrokeStyle(2, 0xffffff, 0.8); this.bbFill = this.add.rectangle(BX - 188, 34, 376, 10, 0x6fdc6f).setOrigin(0, 0.5);
+    this.bbName = tx(BX, 14, 'PENJAGA LOST GROVE', { fontFamily: FB, fontSize: '19px', fontStyle: '800', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
+    this.bbHint = tx(BX, 60, '', { fontFamily: FB, fontSize: '17px', fontStyle: '700', color: '#fff', stroke: '#233B2C', strokeThickness: 4 }).setOrigin(0.5);
+    this.bbTick = [1 / 3, 2 / 3].map(f => this.add.rectangle(BX - 188 + 376 * f, 34, 2, 16, 0xffffff, 0.9));
     this.bossBar.add([this.bbBack, this.bbFill, this.bbName, this.bbHint, ...this.bbTick]);
     if (document.fonts && document.fonts.load) Promise.all(['800 16px "Baloo 2"', '800 16px "Nunito Sans"', '600 16px "Nunito Sans"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { this.fontTexts.forEach(t => { if (t.active) t.updateText(); }); }).catch(() => {});
     const r = this.registry, upd = () => {
@@ -73,8 +74,8 @@ export class HUDScene extends Phaser.Scene {
       const tot = (window.__arena && window.__arena.cfg.gemTotal) || 0; this.gemTxt.setText((r.get('gems') || 0) + (tot ? ' / ' + tot : ''));
       const mi = r.get('mission'); if (mi !== this.misData) { this.misData = mi; this.showMission(mi); }
       const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
-      const bo = r.get('boss'); this.bossBar.setVisible(!!bo);
-      if (bo) { this.bbFill.setSize(396 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.'); }
+      const bo = r.get('boss'), bh = !!(bo && bo.hint !== ''); if (this.bossBar.visible !== !!bo || this.bbHinted !== bh) { this.bbHinted = bh; this.bossBar.setVisible(!!bo); if (bo) this.bbHint.setText(bh ? bo.hint || ' ' : ''); this.layMission(); }
+      if (bo) { this.bbFill.setSize(376 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.name && bo.name !== 'GROVE GUARDIAN' ? bo.name + (bo.exposed ? '  ·  PENING!' : '') : bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.hint === '' ? '' : bo.hint || (bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.')); }
       const lc = r.get('learn'); if (lc) { r.set('learn', null); this.showLearn(lc); }
       const gf = r.get('gemFly'); if (gf) { r.set('gemFly', null); this.flyGem(gf); }
       const c = r.get('complete'); if (c && !this.resShown) this.showResults(c);
@@ -114,7 +115,8 @@ export class HUDScene extends Phaser.Scene {
   openMission() { this.misOpenUntil = this.time.now + 9000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(9050, () => this.layMission()); }   // long enough to read the question and how
   layMission() {
     const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
-    const open = this.time.now < this.misOpenUntil;
+    const open = m.pin || this.time.now < this.misOpenUntil, top = this.bossBar.visible ? (this.bbHint.text ? 80 : 50) : 6;   // a pinned card (answer blocks) stays open; under the boss bar in a boss fight
+    this.mis.setY(top);
     this.misTitle.setText(open ? 'MISI · ' + m.title : `${m.title}  ·  ${m.now}  ·  ketik untuk baca`);
     let y = this.misTitle.y + this.misTitle.height + 2;
     [this.misGoal, this.misAsk, this.misHow, this.misNow, this.misHint].forEach(t => t.setVisible(open));
@@ -122,7 +124,7 @@ export class HUDScene extends Phaser.Scene {
       this.misGoal.setY(y).setText(m.goal); y += this.misGoal.height + 2;
       if (m.ask) { this.misAsk.setY(y).setText('Soalan: ' + m.ask); y += this.misAsk.height + 2; } else this.misAsk.setVisible(false);   // the question to answer, in bold
       if (m.how) { this.misHow.setY(y).setText('Cara: ' + m.how); y += this.misHow.height + 2; } else this.misHow.setVisible(false);
-      this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2;
+      if (m.now || !m.pin) { this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2; } else this.misNow.setVisible(false);
       if (m.hint) { this.misHint.setY(y).setText(m.hint).setVisible(true); y += this.misHint.height + 2; } else this.misHint.setVisible(false);
     }
     const h = y + 6, w = this.misBg.width, zc = Phaser.Display.Color.HexStringToColor(m.color || '#233B2C').color, g = this.misG.clear();
@@ -130,7 +132,7 @@ export class HUDScene extends Phaser.Scene {
     g.fillStyle(0xFFFDF8, 1).fillRoundedRect(-w / 2, 0, w, h, 14).lineStyle(3, zc, 1).strokeRoundedRect(-w / 2, 0, w, h, 14);
     if (m.hint && open) { const hy = this.misHint.y - 3; g.fillStyle(0xF5B82E, 0.22).fillRoundedRect(-w / 2 + 8, hy, w - 16, this.misHint.height + 6, 8); }
     this.misBg.setSize(w, h + 4); this.misBg.input && this.misBg.input.hitArea.setSize(w, h + 4); y = h;
-    this.toast.setY(6 + y + 8 + 24).setX(W / 2);
+    this.toast.setY(top + y + 8 + 24).setX(W / 2);
   }
   flyGem(g) {   // M5: the collected gem flies from where it was to the counter, then the counter pops (reduced motion: just the count)
     this.gemsFlown = (this.gemsFlown || 0) + 1;

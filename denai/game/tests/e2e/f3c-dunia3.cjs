@@ -15,7 +15,8 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   const room = () => p.waitForFunction(() => window.__dunia && window.__dunia.room === 2 && window.__dunia.scene.isActive() && window.__dunia.player, null, { timeout: 30000 });
   const level = n => p.waitForFunction(n => window.__arena && window.__arena.world === 2 && window.__arena.level && window.__arena.level.n === n && window.__arena.scene.isActive() && window.__arena.player, n, { timeout: 30000 });
   const store = () => ev(() => JSON.parse(localStorage.getItem('denai.dunia.v1') || '{}'));
-  const finish = () => ev(() => { const a = window.__arena, e = a.exit; a.player.b.reset(e.x, e.y - 40); });
+  const beatBoss = async () => { if (await ev(() => { const wb = window.__arena.worldBoss; if (!wb || wb.defeated) return false; wb.defeat(); return true; })) await p.waitForTimeout(1300); };   // level 8: the world boss guards the exit
+  const finish = async () => { await beatBoss(); return ev(() => { const a = window.__arena, e = a.exit; a.player.b.reset(e.x, e.y - 40); }); };
 
   await p.goto(url); await ev(() => localStorage.clear());
   const w1 = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3 };

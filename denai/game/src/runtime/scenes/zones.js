@@ -380,7 +380,10 @@ export class ZonesScene extends GroveScene {
     const on = m && this.time.now >= (this.zoneCardUntil || 0) && !(m.done ? m.done() : this.solved.has(m.key));   // wait for the zone name card to go
     this.camAimX = m && !(m.done ? m.done() : this.solved.has(m.key)) ? (m.aim != null ? m.aim : (m.x0 + m.x1) / 2) : null;   // the camera frames the whole puzzle, clear of the touch buttons
     this.camAimDY = this.camAimX == null ? null : m.key === 'pool' ? -48 : m.lookY != null ? m.lookY : null;   // Paras air: look down into the pit, so the water and the raft show from the levers; a mission's lookY looks up (the rope cliff)
-    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), hint: m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
+    const zk = on && m.zoom ? m.zoom : null;   // answer blocks: the camera eases back to 1x so the blocks, their answers and the card all show
+    if (zk !== (this.missionZoom || null)) { this.missionZoom = zk; if (!(this.worldBoss && this.worldBoss.engaged && !this.worldBoss.defeated)) this.setZoomK(zk || ZOOM); }
+    const d = on ? { color: (ZZONES[this.zoneAt(x)] || [])[2], title: m.title, goal: m.goal, ask: m.ask, how: m.how, now: m.now(), pin: !!m.pin,
+      hint: m.hintNow ? m.hintNow() : m.hint && this.wrong[m.key] >= 2 ? 'Petunjuk: ' + m.hint : '' } : null;
     const k = d ? JSON.stringify(d) : ''; if (k !== this.missionKey) { this.missionKey = k; this.registry.set('mission', d); }
   }
   onLevel(L) {
