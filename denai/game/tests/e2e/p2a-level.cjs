@@ -13,6 +13,8 @@ fs.readdirSync(CONTENT).filter(f => f.endsWith('.json')).forEach(f => { const d 
 let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  (' + info + ')' : ''}`); if (!c) fails++; };
 
 (async () => {
+  // Fasa A: the generated items too (src/learn/gen.js), computed here from the module, never read from the page
+  { const gen = await import(require('url').pathToFileURL(path.join(__dirname, '../../src/learn/gen.js')).href); Object.keys(gen.TEMPLATES).forEach(s => gen.generate(s).forEach(it => ITEMS.set(it.id, it))); }
   const { srv, url } = await start(0, 'peta=grove'); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader'] });
   const page = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage(); const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push('pageerror: ' + e.message));

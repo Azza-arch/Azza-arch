@@ -1,0 +1,336 @@
+// Penjana soalan (Fasa A): parameterised questions for the five Tingkatan 1 skills, so a player stops meeting the same 10
+// questions per skill. Each template draws its numbers from a seeded generator, so variant k of a template is the same item
+// on every device and in every session (mastery evidence is keyed by item id). The wrong options are the usual mistakes
+// (GSTK for FSTB, adding instead of multiplying, a sign slip), never random numbers, so a wrong answer says something.
+// Pure: no DOM, no storage. The handwritten items in content/*.json stay and come first; these are added after them.
+//
+// Item ids: V<kk>-<template>. Sorting by id walks variant 0 of every template, then variant 1, ..., so the picker cycles
+// through the kinds of question instead of asking one kind ten times. Changing a template's numbers changes its items: give
+// it a new template id then, or old evidence points at different questions.
+
+export const VARIANTS = 10;
+
+// ── numbers and text ──
+function rngOf(str) {   // FNV-1a hash -> mulberry32
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  let a = h;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+const pickOf = (r, arr) => arr[Math.floor(r() * arr.length)];
+export const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+export const lcm = (a, b) => a / gcd(a, b) * b;
+export const num = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+const ratio = (...xs) => xs.join(' : ');
+// a·v as a term: 1x -> x, −1x -> −x, 0x -> ''
+const term = (a, v) => (a === 1 ? v : a === -1 ? '−' + v : num(a) + v);
+// a linear expression a·v + b in the usual written form
+export const lin = (a, v, b) => {
+  const head = a ? term(a, v) : '';
+  if (!b) return head || '0';
+  if (!head) return num(b);
+  return head + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b);
+};
+function shuffle(r, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// four options: the answer and the first three distinct wrong candidates; if the mistakes collide, nearby numbers fill in
+function options(r, answer, wrong, near) {
+  const ans = String(answer), out = [];
+  for (const w of wrong) { const s = String(w); if (s && s !== ans && !s.includes('NaN') && !s.includes('undefined') && !out.includes(s)) out.push(s); if (out.length === 3) break; }
+  for (let d = 1; out.length < 3 && d < 50; d++) for (const s of (near ? near(d) : [])) { const t = String(s); if (out.length < 3 && t !== ans && !out.includes(t)) out.push(t); }
+  return shuffle(r, [ans, ...out]);
+}
+const nearN = n => d => [num(n + d), num(n - d)];
+
+// ── templates: (r) => partial item { band, type, q, answer, options | -, hints, why } ──
+const T = {
+  'NUM.RAT.OP': {
+    agih(r) {
+      const a = int(r, 3, 9), b = pickOf(r, [10, 20, 30]), c = int(r, 2, 9), ans = a * (b + c);
+      return { band: 1, q: `Guna hukum kalis agihan: ${a} × (${b} + ${c}) = ?`, answer: num(ans),
+        options: options(r, num(ans), [a * b + c, a + b + c, a * b, a * c + b].map(num), nearN(ans)),
+        hints: ['Darab nombor di luar kurungan dengan setiap nombor di dalam kurungan.', `${a} × ${b} dan ${a} × ${c}, kemudian tambah.`],
+        why: `${a} × (${b} + ${c}) = ${a} × ${b} + ${a} × ${c} = ${a * b} + ${a * c} = ${ans}.` };
+    },
+    cekap(r) {
+      const [p, q] = pickOf(r, [[25, 4], [5, 2], [50, 2], [20, 5], [125, 8]]), k = int(r, 3, 9), ans = p * k * q;
+      return { band: 1, q: `Kira dengan cara cekap: ${p} × ${k} × ${q}`, answer: num(ans),
+        options: options(r, num(ans), [p * k + q, p + k * q, p * q + k, ans / 10, ans * 10].map(num), nearN(ans)),
+        hints: ['Hukum tukar tertib: susun semula supaya mudah didarab.', `Darab ${p} × ${q} dahulu.`],
+        why: `${p} × ${k} × ${q} = (${p} × ${q}) × ${k} = ${p * q} × ${k} = ${ans}.` };
+    },
+    hampir100(r) {
+      const n = int(r, 11, 19), up = r() < 0.5, b = up ? 101 : 99, ans = b * n;
+      return { band: 2, q: `Kira dengan cekap: ${b} × ${n}`, answer: num(ans),
+        options: options(r, num(ans), [100 * n, up ? 100 * n - n : 100 * n + n, b * n + 10, ans - 100].map(num), nearN(ans)),
+        hints: [`Tulis ${b} sebagai 100 ${up ? '+' : '−'} 1.`, `Kemudian guna hukum kalis agihan.`],
+        why: `${b} × ${n} = (100 ${up ? '+' : '−'} 1) × ${n} = ${100 * n} ${up ? '+' : '−'} ${n} = ${ans}.` };
+    },
+    suhu(r) {
+      const t0 = int(r, -9, 4), a = int(r, 3, 12), b = int(r, 4, 15), ans = t0 + a - b;
+      return { band: 2, q: `Suhu pagi ${num(t0)}°C. Tengah hari naik ${a}°C. Malam turun ${b}°C. Berapakah suhu malam (°C)?`, answer: num(ans),
+        options: options(r, num(ans), [t0 + a + b, -ans, t0 - a - b, -t0 + a - b].map(num), nearN(ans)),
+        hints: ['Naik bermaksud tambah, turun bermaksud tolak.', `Kira ${num(t0)} + ${a} dahulu.`],
+        why: `${num(t0)} + ${a} = ${num(t0 + a)}, kemudian ${num(t0 + a)} − ${b} = ${num(ans)}.` };
+    },
+    integer(r) {
+      const a = int(r, 2, 9), b = int(r, 2, 9), c = int(r, 3, 20), ans = -a * b + c;
+      return { band: 2, q: `Kira: (${num(-a)}) × ${b} + ${c}`, answer: num(ans),
+        options: options(r, num(ans), [a * b + c, -a * b - c, -a * (b + c), a * b - c].map(num), nearN(ans)),
+        hints: ['Darab dahulu, kemudian tambah.', 'Negatif darab positif memberi negatif.'],
+        why: `(${num(-a)}) × ${b} = ${num(-a * b)}. ${num(-a * b)} + ${c} = ${num(ans)}.` };
+    },
+    baki(r) {
+      const k = pickOf(r, [2, 3, 4, 5]), total = k * int(r, 4, 30) * 2, spent = total / k, ans = total - spent;
+      return { band: 2, q: `Aina ada RM${total}. Dia membelanjakan 1/${k} daripada wangnya. Berapakah baki wangnya (RM)?`, answer: num(ans),
+        options: options(r, num(ans), [spent, total - k, total + spent, total / (k + 1)].filter(Number.isInteger).map(num), nearN(ans)),
+        hints: [`Cari 1/${k} daripada RM${total} dahulu.`, 'Baki = jumlah − yang dibelanjakan.'],
+        why: `1/${k} × ${total} = ${spent}. Baki: ${total} − ${spent} = ${ans}.` };
+    },
+    diskaun(r) {
+      const d = pickOf(r, [10, 20, 25, 50]), p = pickOf(r, [20, 40, 60, 80, 100, 120, 160, 200]), off = p * d / 100, ans = p - off;
+      return { band: 1, q: `Harga sebuah beg ialah RM${p}. Diskaun ${d}%. Harga selepas diskaun (RM)?`, answer: num(ans),
+        options: options(r, num(ans), [off, p - d, p + off, p * (100 - d)].map(num), nearN(ans)),
+        hints: [`Cari ${d}% daripada RM${p}.`, 'Tolak diskaun daripada harga asal.'],
+        why: `${d}% × ${p} = ${off}. ${p} − ${off} = ${ans}.` };
+    },
+    hukum(r) {
+      const a = int(r, 2, 9); let b = int(r, 2, 9); if (b === a) b = a + 1;
+      const [s, ok, law] = pickOf(r, [
+        [`${a} + ${b} = ${b} + ${a}`, true, 'Hukum tukar tertib berlaku bagi penambahan.'],
+        [`${a} × ${b} = ${b} × ${a}`, true, 'Hukum tukar tertib berlaku bagi pendaraban.'],
+        [`${a} − ${b} = ${b} − ${a}`, false, `Penolakan tidak mematuhi hukum tukar tertib: ${a} − ${b} = ${num(a - b)} tetapi ${b} − ${a} = ${num(b - a)}.`],
+        [`${a * b} ÷ ${a} = ${a} ÷ ${a * b}`, false, `Pembahagian tidak mematuhi hukum tukar tertib: ${a * b} ÷ ${a} = ${b}, tetapi ${a} ÷ ${a * b} ialah pecahan.`],
+        [`(${a} + ${b}) + 5 = ${a} + (${b} + 5)`, true, 'Hukum sekutuan berlaku bagi penambahan.'],
+      ]);
+      return { band: 1, type: 'truefalse', q: s, answer: ok,
+        hints: ['Kira kedua-dua belah.', 'Sama atau tidak?'], why: law };
+    },
+  },
+  'NUM.HCF.LCM': {
+    fstb(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [2, 7], [3, 7]]), g = int(r, 2, 9), a = g * m, b = g * n;
+      const small = [1, 2, 3, 4].filter(x => x < g && g % x === 0).pop() || 1;
+      return { band: a > 40 || b > 40 ? 2 : 1, q: `Berapakah FSTB bagi ${a} dan ${b}?`, answer: num(g),
+        options: options(r, num(g), [lcm(a, b), small, a * b, b - a].map(num), nearN(g)),
+        hints: ['Senaraikan faktor kedua-dua nombor.', 'Pilih faktor sepunya yang paling besar.'],
+        why: `${a} = ${g} × ${m} dan ${b} = ${g} × ${n}. ${m} dan ${n} tiada faktor sepunya selain 1, jadi FSTB ialah ${g}.` };
+    },
+    gstk(r) {
+      const [a, b] = pickOf(r, [[4, 6], [6, 8], [6, 9], [8, 12], [9, 12], [10, 15], [12, 18], [4, 10], [6, 15], [8, 10], [12, 16], [15, 20]]), ans = lcm(a, b);
+      return { band: ans > 40 ? 2 : 1, q: `Berapakah GSTK bagi ${a} dan ${b}?`, answer: num(ans),
+        options: options(r, num(ans), [a * b, gcd(a, b), ans * 2, a + b].map(num), nearN(ans)),
+        hints: [`Senaraikan gandaan ${b}: ${b}, ${2 * b}, ${3 * b}, ...`, `Cari yang pertama juga gandaan ${a}.`],
+        why: `Gandaan ${b}: ${b}, ${2 * b}, ${3 * b}, ... Yang pertama boleh dibahagi tepat dengan ${a} ialah ${ans}.` };
+    },
+    bas(r) {
+      const [a, b] = pickOf(r, [[10, 15], [12, 18], [6, 8], [8, 12], [15, 20], [20, 30], [9, 12]]), ans = lcm(a, b);
+      return { band: 2, q: `Lampu A berkelip setiap ${a} saat dan lampu B setiap ${b} saat. Kedua-duanya berkelip serentak. Selepas berapa saat mereka berkelip serentak lagi?`, answer: num(ans),
+        options: options(r, num(ans), [a * b, gcd(a, b), a + b, ans * 2].map(num), nearN(ans)),
+        hints: ['Serentak lagi bermaksud gandaan sepunya.', 'Cari GSTK, bukan FSTB.'],
+        why: `Gandaan ${a}: ${a}, ${2 * a}, ... Gandaan ${b}: ${b}, ${2 * b}, ... Yang terkecil dalam kedua-duanya ialah ${ans}.` };
+    },
+    kayu(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5]]), g = int(r, 2, 8), a = g * m, b = g * n;
+      return { band: 2, q: `Dua batang kayu ${a} m dan ${b} m dipotong kepada kepingan yang sama panjang tanpa baki. Berapakah panjang kepingan yang paling panjang (m)?`, answer: num(g),
+        options: options(r, num(g), [lcm(a, b), b - a, m, a + b].map(num), nearN(g)),
+        hints: ['Panjang kepingan mesti faktor kedua-dua panjang.', 'Paling panjang: FSTB.'],
+        why: `FSTB bagi ${a} dan ${b} ialah ${g}. Kayu ${a} m jadi ${m} keping, kayu ${b} m jadi ${n} keping.` };
+    },
+    betul(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 7]]), g = int(r, 2, 7), a = g * m, b = g * n;
+      const lie = r() < 0.5, shown = lie ? pickOf(r, [lcm(a, b), g * 2 <= a ? g * 2 : 1, 1]) : g, ok = shown === g;
+      return { band: 2, type: 'truefalse', q: `FSTB bagi ${a} dan ${b} ialah ${shown}.`, answer: ok,
+        hints: ['Cari faktor sepunya terbesar.', `Adakah ${shown} membahagi kedua-dua nombor, dan adakah ia yang terbesar?`],
+        why: `FSTB bagi ${a} dan ${b} ialah ${g}, jadi pernyataan ini ${ok ? 'betul' : 'salah'}.` };
+    },
+    koperdana(r) {
+      const good = pickOf(r, [[8, 15], [9, 14], [4, 9], [10, 21], [6, 25], [14, 15], [8, 21]]);
+      const bad = shuffle(r, [[8, 12], [9, 15], [14, 21], [6, 10], [10, 25], [12, 18], [15, 21]]).slice(0, 3);
+      const s = ([a, b]) => `${a} dan ${b}`;
+      return { band: 3, q: 'Yang manakah pasangan nombor ko-perdana?', answer: s(good),
+        options: options(r, s(good), bad.map(s)),
+        hints: ['Ko-perdana: FSTB ialah 1.', 'Cari pasangan yang tiada faktor sepunya selain 1.'],
+        why: `FSTB bagi ${s(good)} ialah 1. Pasangan lain ada faktor sepunya: ${bad.map(([a, b]) => `${a} dan ${b} (${gcd(a, b)})`).join(', ')}.` };
+    },
+    tiga(r) {
+      const [m, n, p] = pickOf(r, [[2, 3, 5], [2, 3, 7], [3, 4, 5], [2, 5, 7], [3, 5, 7]]), g = pickOf(r, [4, 6, 8, 12]), a = g * m, b = g * n, c = g * p;
+      const half = g / 2;
+      return { band: 3, q: `Berapakah FSTB bagi ${a}, ${b} dan ${c}?`, answer: num(g),
+        options: options(r, num(g), [half, 2, g * m, gcd(a, b) === g ? g * 2 : gcd(a, b)].map(num), nearN(g)),
+        hints: ['Cari nombor terbesar yang membahagi ketiga-tiga nombor.', `Cuba bahagi semuanya dengan ${half}, kemudian lihat jika boleh dibahagi lagi.`],
+        why: `${a} = ${g} × ${m}, ${b} = ${g} × ${n}, ${c} = ${g} × ${p}. ${m}, ${n} dan ${p} tiada faktor sepunya selain 1, jadi FSTB ialah ${g}.` };
+    },
+  },
+  'RAT.RATIO': {
+    termudah(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 7], [4, 7]]), g = pickOf(r, [4, 6, 8, 9]), a = g * m, b = g * n;
+      const part = [2, 3].find(d => g % d === 0 && g !== d);
+      return { band: 1, q: `Ungkapkan ${a} : ${b} dalam bentuk termudah.`, answer: ratio(m, n),
+        options: options(r, ratio(m, n), [ratio(n, m), part ? ratio(a / part, b / part) : ratio(m * 2, n * 2), ratio(m, n + 1), ratio(m + 1, n)]),
+        hints: [`Cari FSTB bagi ${a} dan ${b}.`, 'Bahagi kedua-dua sebutan dengan FSTB itu.'],
+        why: `FSTB bagi ${a} dan ${b} ialah ${g}. ${a} ÷ ${g} = ${m}, ${b} ÷ ${g} = ${n}. Jawapan: ${ratio(m, n)}.` };
+    },
+    setara(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 7]]), k = int(r, 2, 5);
+      return { band: 1, q: `Yang manakah nisbah setara dengan ${ratio(m, n)}?`, answer: ratio(k * m, k * n),
+        options: options(r, ratio(k * m, k * n), [ratio(m + k, n + k), ratio(k * n, k * m), ratio(k * m, n), ratio(m, k * n)]),
+        hints: ['Nisbah setara: darab kedua-dua sebutan dengan nombor yang sama.', 'Menambah nombor yang sama tidak memberi nisbah setara.'],
+        why: `${m} × ${k} = ${k * m} dan ${n} × ${k} = ${k * n}, jadi ${ratio(m, n)} = ${ratio(k * m, k * n)}.` };
+    },
+    tiga(r) {
+      const [m, n, p] = pickOf(r, [[2, 3, 5], [1, 2, 3], [3, 2, 1], [2, 3, 4], [3, 4, 5], [1, 3, 5]]), g = pickOf(r, [3, 4, 6]);
+      return { band: 3, q: `Ungkapkan ${ratio(g * m, g * n, g * p)} dalam bentuk termudah.`, answer: ratio(m, n, p),
+        options: options(r, ratio(m, n, p), [ratio(p, n, m), ratio(2 * m, 2 * n, 2 * p), ratio(m, n), ratio(m + 1, n + 1, p + 1)]),
+        hints: ['Cari FSTB bagi ketiga-tiga sebutan.', 'Bahagi setiap sebutan dengan FSTB itu, urutan kekal.'],
+        why: `FSTB ialah ${g}. ${g * m} ÷ ${g} = ${m}, ${g * n} ÷ ${g} = ${n}, ${g * p} ÷ ${g} = ${p}.` };
+    },
+    bahagi(r) {
+      const [m, n] = pickOf(r, [[1, 2], [2, 3], [3, 5], [1, 3], [3, 4], [2, 5]]), u = int(r, 4, 20) * 2, total = (m + n) * u, ans = m * u;
+      return { band: 2, q: `RM${total} dibahagikan antara Mei dan Raju mengikut nisbah ${ratio(m, n)}. Berapakah bahagian Mei (RM)?`, answer: num(ans),
+        options: options(r, num(ans), [n * u, total / 2, u, total - u].map(num), nearN(ans)),
+        hints: [`Jumlah bahagian: ${m} + ${n} = ${m + n}.`, `Satu bahagian = ${total} ÷ ${m + n}.`],
+        why: `Satu bahagian = ${total} ÷ ${m + n} = ${u}. Mei dapat ${m} bahagian: ${m} × ${u} = ${ans}.` };
+    },
+    betul(r) {
+      const [m, n] = pickOf(r, [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5]]), k = int(r, 2, 5), j = k + int(r, 1, 3), ok = r() < 0.5;
+      const c = ok ? j * m : j * m + 1, d = j * n;
+      return { band: 2, type: 'truefalse', q: `${ratio(k * m, k * n)} dan ${ratio(c, d)} ialah nisbah setara.`, answer: ok,
+        hints: ['Ungkapkan kedua-dua nisbah dalam bentuk termudah.', 'Sama atau tidak?'],
+        why: ok ? `Kedua-duanya ialah ${ratio(m, n)} dalam bentuk termudah.` : `${ratio(k * m, k * n)} = ${ratio(m, n)}, tetapi ${ratio(c, d)} = ${ratio(c / gcd(c, d), d / gcd(c, d))}.` };
+    },
+    skala(r) {
+      const k = int(r, 2, 6), d = int(r, 3, 12), ans = k * d;
+      return { band: 2, q: `Skala peta 1 cm : ${k} m. Jarak di peta ${d} cm. Berapakah jarak sebenar (m)?`, answer: num(ans),
+        options: options(r, num(ans), [d + k, ans * 10, d, k].map(num), nearN(ans)),
+        hints: [`Setiap 1 cm di peta ialah ${k} m.`, `${d} cm: darab dengan ${k}.`],
+        why: `${d} cm × ${k} m = ${ans} m.` };
+    },
+    syiling(r) {
+      const p = int(r, 2, 5), e = int(r, 2, 6), ans = p * e;
+      return { band: 1, q: `${p} syiling perak = 1 syiling emas. Berapa syiling perak untuk ${e} syiling emas?`, answer: num(ans),
+        options: options(r, num(ans), [p + e, e, ans + p, ans - p].map(num), nearN(ans)),
+        hints: [`Satu emas = ${p} perak.`, `${e} emas: ${e} × ${p}.`],
+        why: `Nisbah perak : emas = ${p} : 1 = ${ans} : ${e}. Jadi ${ans} syiling perak.` };
+    },
+  },
+  'ALG.EXPR': {
+    serupa(r) {
+      const v = pickOf(r, ['x', 'y', 'a', 'm']), a = int(r, 2, 9), b = int(r, 2, 9);
+      return { band: 1, q: `Permudahkan ${term(a, v)} + ${term(b, v)}.`, answer: term(a + b, v),
+        options: options(r, term(a + b, v), [term(a + b, v + '²'), term(a * b, v), num(a + b), term(a * b, v + '²')]),
+        hints: ['Sebutan serupa: tambah pekalinya sahaja.', 'Huruf kekal sama.'],
+        why: `${a} + ${b} = ${a + b}, jadi ${term(a, v)} + ${term(b, v)} = ${term(a + b, v)}.` };
+    },
+    nilai(r) {
+      const p = int(r, 2, 7), q = int(r, 1, 9), v = int(r, 2, 6), ans = p * v - q;
+      return { band: 1, q: `Nilai ${lin(p, 'x', -q)} apabila x = ${v} ialah …`, answer: num(ans),
+        options: options(r, num(ans), [p * v + q, p + v - q, Number(String(p) + String(v)) - q, p * (v - q)].map(num), nearN(ans)),
+        hints: [`Gantikan x dengan ${v}.`, `${p}x bermaksud ${p} × x.`],
+        why: `${p} × ${v} − ${q} = ${p * v} − ${q} = ${num(ans)}.` };
+    },
+    kembang(r) {
+      const v = pickOf(r, ['x', 'y', 'p']), k = int(r, 2, 7), c = int(r, 1, 9) * (r() < 0.35 ? -1 : 1);
+      const show = c < 0 ? `${k}(${v} − ${-c})` : `${k}(${v} + ${c})`, ans = lin(k, v, k * c);
+      return { band: 2, q: `Kembangkan ${show}.`, answer: ans,
+        options: options(r, ans, [lin(k, v, c), lin(1, v, k * c), lin(k, v, -k * c), term(k + c, v)]),
+        hints: ['Darab nombor di luar dengan SETIAP sebutan dalam kurungan.', `${k} × ${v} dan ${k} × ${num(c)}.`],
+        why: `${k} × ${v} = ${term(k, v)} dan ${k} × ${num(c)} = ${num(k * c)}. Jawapan: ${ans}.` };
+    },
+    kumpul(r) {
+      const a = int(r, 3, 9), b = int(r, 1, a - 1), c = int(r, 1, 9), d = int(r, 1, 9), ans = lin(a - b, 'a', c + d);
+      return { band: 2, q: `Permudahkan ${term(a, 'a')} + ${c} − ${term(b, 'a')} + ${d}.`, answer: ans,
+        options: options(r, ans, [lin(a + b, 'a', c + d), lin(a - b, 'a', c - d), lin(a, 'a', c + d - b), lin(a - b, 'a', 0)]),
+        hints: ['Kumpulkan sebutan a dahulu, kemudian nombor.', `${term(a, 'a')} − ${term(b, 'a')} = ?`],
+        why: `${term(a, 'a')} − ${term(b, 'a')} = ${term(a - b, 'a')}. ${c} + ${d} = ${c + d}. Jawapan: ${ans}.` };
+    },
+    umur(r) {
+      const k = int(r, 2, 9), older = r() < 0.5, ans = older ? lin(1, 'x', k) : lin(1, 'x', -k);
+      return { band: 1, q: `Umur Hana ialah x tahun. ${older ? 'Abangnya' : 'Adiknya'} ${k} tahun lebih ${older ? 'tua' : 'muda'}. Ungkapan umur ${older ? 'abangnya' : 'adiknya'} ialah …`, answer: ans,
+        options: options(r, ans, [older ? lin(1, 'x', -k) : lin(1, 'x', k), term(k, 'x'), `${k} − x`, lin(k, 'x', k)]),
+        hints: [older ? 'Lebih tua: tambah.' : 'Lebih muda: tolak.', 'Mula dengan x.'],
+        why: `${older ? 'Lebih tua' : 'Lebih muda'} ${k} tahun: x ${older ? '+' : '−'} ${k}.` };
+    },
+    perimeter(r) {
+      const a = int(r, 1, 6), b = int(r, 2, 8), ans = lin(2, 'x', 2 * a + 2 * b);
+      return { band: 3, q: `Segi empat tepat berpanjang (x + ${a}) cm dan berlebar ${b} cm. Ungkapan perimeternya (cm) ialah …`, answer: ans,
+        options: options(r, ans, [lin(1, 'x', a + b), lin(2, 'x', a + b), lin(2, 'x', a + 2 * b), lin(b, 'x', a * b)]),
+        hints: ['Perimeter = 2 × panjang + 2 × lebar.', `2(x + ${a}) + 2 × ${b}.`],
+        why: `2(x + ${a}) + 2 × ${b} = 2x + ${2 * a} + ${2 * b} = ${ans}.` };
+    },
+  },
+  'ALG.LIN.EQ1': {
+    selesai(r) {
+      const a = int(r, 2, 6), x = int(r, 2, 9), b = int(r, 1, 9) * (r() < 0.5 ? -1 : 1), c = a * x + b;
+      const wrong = [(c + b) / a, c - b, (c - b) - a, x + a].filter(Number.isInteger);
+      return { band: 2, q: `Selesaikan ${lin(a, 'x', b)} = ${num(c)}.`, answer: num(x),
+        options: options(r, num(x), wrong.map(num), nearN(x)),
+        hints: [b > 0 ? `Tolak ${b} pada kedua-dua belah.` : `Tambah ${-b} pada kedua-dua belah.`, `Kemudian bahagi dengan ${a}.`],
+        why: `${lin(a, 'x', b)} = ${num(c)} → ${term(a, 'x')} = ${num(c - b)} → x = ${num(c - b)} ÷ ${a} = ${x}. Semak: ${a} × ${x} ${b < 0 ? '−' : '+'} ${Math.abs(b)} = ${num(c)}.` };
+    },
+    pecahan(r) {
+      const a = int(r, 2, 5), b = int(r, 1, 6), x = a * int(r, 2, 6), c = x / a + b;
+      return { band: 3, q: `Selesaikan x/${a} + ${b} = ${c}.`, answer: num(x),
+        options: options(r, num(x), [(c - b) / a, c * a - b, (c + b) * a, c - b].filter(Number.isInteger).map(num), nearN(x)),
+        hints: [`Tolak ${b} dahulu.`, `Kemudian darab dengan ${a}.`],
+        why: `x/${a} = ${c} − ${b} = ${c - b}. x = ${c - b} × ${a} = ${x}.` };
+    },
+    kurungan(r) {
+      const a = int(r, 2, 5), b = int(r, 1, 6), x = int(r, b + 1, b + 8), c = a * (x - b);
+      return { band: 3, q: `Selesaikan ${a}(x − ${b}) = ${c}.`, answer: num(x),
+        options: options(r, num(x), [c / a - b, (c + b) / a, c - b, c / a].filter(Number.isInteger).map(num), nearN(x)),
+        hints: [`Bahagi kedua-dua belah dengan ${a} dahulu.`, `Kemudian tambah ${b}.`],
+        why: `x − ${b} = ${c} ÷ ${a} = ${c / a}. x = ${c / a} + ${b} = ${x}.` };
+    },
+    umur(r) {
+      const k = pickOf(r, [2, 3]), b = int(r, 1, 8), x = int(r, 8, 15), c = k * x + b;
+      const kali = k === 2 ? 'Dua' : 'Tiga';
+      return { band: 2, q: `Umur Danial ialah x tahun. ${kali} kali umurnya ditambah ${b} ialah ${c}. Berapakah umur Danial?`, answer: num(x),
+        options: options(r, num(x), [c - b, (c + b) / k, c / k, x + b].filter(Number.isInteger).map(num), nearN(x)),
+        hints: [`Tulis persamaan: ${k}x + ${b} = ${c}.`, `Tolak ${b}, kemudian bahagi dengan ${k}.`],
+        why: `${k}x + ${b} = ${c} → ${k}x = ${c - b} → x = ${x}.` };
+    },
+    bentuk(r) {
+      const k = int(r, 3, 12), m = k + int(r, 5, 20), op = pickOf(r, ['tambah', 'tolak', 'darab']);
+      const right = op === 'tambah' ? `n + ${k} = ${m}` : op === 'tolak' ? `n − ${k} = ${m}` : `${k}n = ${m}`;
+      const all = [`n + ${k} = ${m}`, `n − ${k} = ${m}`, `${k}n = ${m}`, `n + ${m} = ${k}`];
+      const say = op === 'tambah' ? `ditambah ${k}` : op === 'tolak' ? `ditolak ${k}` : `didarab dengan ${k}`;
+      return { band: 1, q: `Satu nombor ${say} menjadi ${m}. Persamaan yang mewakili situasi ini ialah …`, answer: right,
+        options: options(r, right, all.filter(s => s !== right)),
+        hints: ['Gunakan n untuk nombor itu.', `"${say}" — tulis operasinya pada n.`],
+        why: `Nombor itu n; ${say} menjadi ${m}: ${right}.` };
+    },
+    panjang(r) {
+      const w = int(r, 3, 9), l = w + int(r, 2, 10), P = 2 * (l + w);
+      return { band: 3, q: `Segi empat tepat berlebar ${w} cm mempunyai perimeter ${P} cm. Berapakah panjangnya (cm)?`, answer: num(l),
+        options: options(r, num(l), [P - w, P / 2, P - 2 * w, (P - w) / 2].filter(Number.isInteger).map(num), nearN(l)),
+        hints: ['Perimeter = 2(panjang + lebar).', `2(p + ${w}) = ${P}, jadi p + ${w} = ${P / 2}.`],
+        why: `2(p + ${w}) = ${P} → p + ${w} = ${P / 2} → p = ${l}.` };
+    },
+    semak(r) {
+      const a = int(r, 2, 6), x = int(r, 2, 9), b = int(r, 1, 9), c = a * x + b, ok = r() < 0.5, shown = ok ? x : x + pickOf(r, [-1, 1, 2]);
+      return { band: 2, type: 'truefalse', q: `x = ${shown} ialah penyelesaian bagi ${lin(a, 'x', b)} = ${c}.`, answer: ok,
+        hints: [`Gantikan x = ${shown}.`, `Adakah ${a} × ${shown} + ${b} sama dengan ${c}?`],
+        why: `${a} × ${shown} + ${b} = ${a * shown + b}${ok ? ` = ${c}, jadi betul` : `, bukan ${c}, jadi salah (x = ${x})`}.` };
+    },
+  },
+};
+
+/** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
+ *  questions repeated by chance dropped. [] for a skill with no templates. */
+export function generate(skill, n = VARIANTS) {
+  const tpl = T[skill]; if (!tpl) return [];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN' }[skill];
+  const out = [], seen = new Set();
+  for (let k = 0; k < n; k++) {
+    for (const [name, f] of Object.entries(tpl)) {
+      const id = `V${String(k).padStart(2, '0')}-${short}-${name}`;
+      const it = f(rngOf(skill + '|' + name + '|' + k));
+      if (seen.has(it.q)) continue; seen.add(it.q);
+      out.push({ id, type: it.type || 'choose', ...it, skill, status: 'candidate', gen: true, standard_codes: [] });
+    }
+  }
+  return out;
+}
+
+export const TEMPLATES = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Object.keys(v)]));

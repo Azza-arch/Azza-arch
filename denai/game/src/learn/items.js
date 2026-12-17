@@ -3,10 +3,12 @@
 // The picker follows §3.3 and R7: never blocks the route; after 3 misses in a session it offers band 1; at faham it targets band 3.
 import { evaluate, support, firstTry } from './mastery.js';
 import { validItem } from './ask.js';
+import { generate } from './gen.js';
 
 export function adaptPack(pack) {
   const skill = pack && pack.skill && pack.skill.id;
-  const items = (pack && Array.isArray(pack.items) ? pack.items : [])
+  // Fasa A: the handwritten items first, then the generated variants of the same skill (learn/gen.js)
+  const items = (pack && Array.isArray(pack.items) ? pack.items : []).concat(skill ? generate(skill) : [])
     .filter(it => validItem(it) && it.skill === skill && [1, 2, 3].includes(it.band) && ['candidate', 'reviewed', 'verified'].includes(it.status));
   const sk = (pack && pack.skill) || {}, w = sk.worked;
   const worked = w && typeof w.example === 'string' && w.example ? { explanation: typeof w.explanation === 'string' ? w.explanation : '', example: w.example } : null;
@@ -19,7 +21,13 @@ export function pickItem(pack, stored, sessionId, today) {
   const sup = support(rec, sessionId);
   const solved = new Set(rec.evidence.filter(firstTry).map(a => a.item));
   const lastSeen = new Map(); rec.evidence.forEach(a => lastSeen.set(a.item, a.seq));
-  const order = (a, b) => (lastSeen.has(a.id) ? lastSeen.get(a.id) : -1) - (lastSeen.has(b.id) ? lastSeen.get(b.id) : -1) || a.band - b.band || a.id.localeCompare(b.id);
+  // Fasa A: generated variants of one template (id V<kk>-<template>) count as one kind of question, so the picker moves on to
+  // another kind instead of asking ten FSTB questions in a row; a handwritten item is its own kind.
+  const kind = it => (it.gen ? it.id.slice(4) : it.id), kindSeen = new Map();
+  const byId = pack.byId || new Map(pack.items.map(i => [i.id, i]));
+  rec.evidence.forEach(a => { const it = byId.get(a.item); if (it) kindSeen.set(kind(it), a.seq); });
+  const seenAt = it => (lastSeen.has(it.id) ? lastSeen.get(it.id) : kindSeen.has(kind(it)) ? kindSeen.get(kind(it)) : -1);
+  const order = (a, b) => seenAt(a) - seenAt(b) || a.band - b.band || a.id.localeCompare(b.id);
   let want;
   if (sup.offerLower) want = it => it.band === 1;
   else if (rec.levelAchieved === 'faham' || rec.levelAchieved === 'mahir') want = it => it.band === 3;
