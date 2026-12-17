@@ -8,6 +8,7 @@ import { R } from '../../config.js';
 import { Enemy } from './enemies.js';
 import { Gem } from './pickups.js';
 import { RM } from '../../runtime/motion.js';
+import { count as harian } from '../../learn/harian.js';
 
 export const CRITTERS = {
   snail: { walk: ['snail_walk_a', 'snail_walk_b'], flat: 'snail_shell', speed: 45, w: 54, h: 40 },
@@ -34,7 +35,7 @@ export class Walker extends Enemy {
   }
   think(now) {
     const P = this.s.player, last = this.lastFeet; this.lastFeet = P.b.bottom;
-    if (stomped(P, this.b, last)) { bounce(this.s, P); this.squash(); return; }
+    if (stomped(P, this.b, last)) { bounce(this.s, P); this.squash(); harian('pijak'); return; }
     this.clampPatrol(); if (this.b.blocked.left) this.face = 1; else if (this.b.blocked.right) this.face = -1;
     this.b.velocity.x = this.face * this.c.speed; this.frame = this.walkFrame(now, this.c.walk[0], this.c.walk[1], 200);
   }
@@ -60,7 +61,7 @@ export class Flyer extends Enemy {
   }
   think(now) {
     const P = this.s.player, b = this.b, last = this.lastFeet; this.lastFeet = P.b.bottom;
-    if (stomped(P, b, last)) { bounce(this.s, P); this.die(0); return; }
+    if (stomped(P, b, last)) { bounce(this.s, P); this.die(0); harian('pijak'); return; }
     this.clampPatrol(); b.velocity.x = this.face * this.c.speed; b.velocity.y = (this.hy + Math.sin(now * 0.003 + this.x0) * 26 - b.center.y) * 5;
     this.frame = this.c.frames[Math.floor(now / 90) % 2];
   }
