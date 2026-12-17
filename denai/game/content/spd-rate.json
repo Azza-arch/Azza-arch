@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "SPD.RATE",
+  "title": "Laju dan pecutan",
+  "form": 2,
+  "prerequisite": "RAT.RATIO",
+  "worked": {
+   "explanation": "Laju ialah kadar jarak berubah dengan masa: laju = jarak ÷ masa, jadi jarak = laju × masa dan masa = jarak ÷ laju. Laju purata = jumlah jarak ÷ jumlah masa (bukan purata dua laju). Untuk menukar km/j kepada m/s, darab 1000 dan bahagi 3600. Pecutan ialah kadar laju berubah: (laju akhir − laju awal) ÷ masa, dalam m/s². Jika laju berkurang, pecutan negatif (nyahpecutan).",
+   "example": "Bas bergerak 180 km dalam 3 jam: laju = 180 ÷ 3 = 60 km/j. 72 km/j = 72 × 1000 ÷ 3600 = 20 m/s. Kereta dari 10 m/s ke 30 m/s dalam 5 s: pecutan = (30 − 10) ÷ 5 = 4 m/s².",
+   "source": "DENAI Fasa B (KSSM Tingkatan 2 Bab 9 Laju dan Pecutan)"
+  }
+ },
+ "_note": "Tingkatan 2. Items come from the generator (src/learn/gen.js, SPD.RATE); no handwritten items yet.",
+ "items": []
+}
