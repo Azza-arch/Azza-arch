@@ -26,14 +26,14 @@ const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 
 /** Props of the level's own ground only, in small groups on plain ground (never at a thing the player must touch or reach). */
 export function dressLevel(s) {
-  const lay = s.lay, near = lay.things.map(t => t.x), f = PROPS[s.W.set];
+  const lay = s.lay, near = lay.things.map(t => t.x);
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
   const keep = lay.things.flatMap(t => (t.k === 'rumah' ? [[t.x - 40, t.x + 600]] : t.k === 'kilang' ? [[t.x - 40, t.x + 700]] : t.k === 'bos' ? [[t.part.x0, t.part.x1]] : ['saw', 'scale', 'kstk', 'stones', 'gauge', 'frac', 'rope', 'angle'].includes(t.k) ? [[t.part.prev.x0, t.part.x1]] : ['trade', 'lift', 'key', 'balance'].includes(t.k) ? [[t.part.x0, t.part.x1]] : []));
   let k = 0;
   lay.runs.forEach(r => {
     for (let x = r.x0 + 72; x < r.x1 - 64; x += 150) {
       if (x < 230 || near.some(t => Math.abs(t - x) < 120) || keep.some(([a, b]) => x > a - 40 && x < b + 40)) continue;
-      s.deco(x, r.y, f[k % f.length]).setFlipX(k % 2 === 1); k++;
+      const f = PROPS[r.set]; s.deco(x, r.y, f[k % f.length]).setFlipX(k % 2 === 1); k++;
     }
   });
   s.deco(48, Y(lay.parts[0].h), 'sign_right');
@@ -83,9 +83,9 @@ export function populateLevel(s) {
         const end = t.at === 'end' && t.dx === 96 && t.dy === 60, v = END_GEM[((s.level && s.level.n) || 0) % END_GEM.length];
         gems.push(new Gem(s, clearOfExitSign(lay, end ? t.part.x0 + v[0] : t.x), t.gy - (end ? v[1] : t.dy || 60), !!t.secret)); break;
       }
-      case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, s.W.set); break;
+      case 'ledge': s.ledge(t.x, Y(t.h), t.n || 1, p.set); break;
       case 'gblock': { const g = new GemBlock(s, t.x, t.gy, t.lift || 152); gems.push(g.gem); P.push(g); break; }   // its gem joins the level's gems
-      case 'mover': P.push(new MovingPlatform(s, p.x0 + 64 + 8, p.x1 - 64 - 8, p.bank, 128, s.W.set)); break;   // over a wide gap, bank to bank
+      case 'mover': P.push(new MovingPlatform(s, p.x0 + 64 + 8, p.x1 - 64 - 8, p.bank, 128, p.set)); break;   // over a wide gap, bank to bank
       case 'weight': s.hazards.push(new FallingWeight(s, t.x, t.gy)); break;
       case 'rumah': rumahKampung(s, t.x, t.gy); break;
       case 'kilang': kilangPapan(s, t.x, t.gy); break;
@@ -104,7 +104,7 @@ export function populateLevel(s) {
       case 'trade': trade(s, t); break;
       case 'key': key(s, t); break;
       case 'balance': balance(s, t); break;
-      case 'ladder': s.ledge(t.x + 32, Y(t.h), 3, s.W.set); P.push(new Ladder(s, t.x, Y(t.h) - 64, t.gy)); break;
+      case 'ladder': s.ledge(t.x + 32, Y(t.h), 3, p.set); P.push(new Ladder(s, t.x, Y(t.h) - 64, t.gy)); break;
       case 'crate': s.tile(t.x, t.gy - 64, 'block_planks', 1.2); s.block(t.x, t.gy - 64, 64, 64); break;
       default: break;
     }
@@ -316,7 +316,7 @@ function angle(s, t) {
 // long map, with this level's own periods; the first common multiple is their GSTK.
 function kstk(s, t) {
   const ch = t.part, bk = ch.prev, top = bk.y, key = 'kstk', K = { a: t.a, b: t.b }, best = lcm(t.a, t.b);
-  const hang = [new HangPlatform(s, ch.x0 + 104, top, top - 228, t.a * 1000, `A · ${t.a} s`, { set: s.W.set }), new HangPlatform(s, ch.x0 + 272, top, top - 228, t.b * 1000, `B · ${t.b} s`, { set: s.W.set })];
+  const hang = [new HangPlatform(s, ch.x0 + 104, top, top - 228, t.a * 1000, `A · ${t.a} s`, { set: ch.set }), new HangPlatform(s, ch.x0 + 272, top, top - 228, t.b * 1000, `B · ${t.b} s`, { set: ch.set })];
   s.pickups.push(...hang); s.canopyBeam(ch, top - 228); s.hang = hang; s.kstkT = 1;
   let sw = null;
   const clock = s.board3 = new ChasmClock(s, hang, (ch.x0 + ch.x1) / 2, top - 228 - 64 - 26, (ok, T) => {   // the clock sits on top of the beam: below it the raised platforms hid it
@@ -343,7 +343,7 @@ class NumberStones {
     Object.assign(this, { s, rule: t.rule, y0: y });
     const len = Math.max(...t.nums.map(n => String(n).length)), fs = len > 5 ? 13 : len > 3 ? 15 : 22;   // one size for the whole row
     this.st = t.nums.map((n, i) => {
-      const cx = p.x0 + i * 64 + 32, pl = new LiftPlatform(s, cx, y, 1, () => 'terrain_' + s.W.set + '_horizontal_middle', { depth: 3, lip: 0 });
+      const cx = p.x0 + i * 64 + 32, pl = new LiftPlatform(s, cx, y, 1, () => 'terrain_' + p.set + '_horizontal_middle', { depth: 3, lip: 0 });
       return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: label(s, cx, y + 40, t.rule.kind === 'sol' ? String(n).replace(/-/g, '−') : String(n).replace(':', ' : '), fs, 3.6) };
     });
   }

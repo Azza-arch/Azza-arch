@@ -9,7 +9,7 @@
 import { levelLayout as layoutIn } from './common.js';
 export { levelStars, reachable, JUMP, TILE } from './common.js';
 
-export const WORLD = { index: 1, name: 'Gaung Kayu', set: 'dirt', skill: 'NUM.HCF.LCM', color: '#e07a45' };
+export const WORLD = { index: 1, name: 'Gaung Kayu', set: 'dirt', skill: 'NUM.HCF.LCM', acts: ['dirt', 'sand', 'stone', 'dirt'], color: '#e07a45' };
 
 // Things, as Dunia 1, and:
 //  saw: on a 'river' gap; logs [a, b] in metres, the lever goes 1..max; the logs, the lever and the Potong switch stand on the part
@@ -24,7 +24,7 @@ export const WORLD = { index: 1, name: 'Gaung Kayu', set: 'dirt', skill: 'NUM.HC
 // Long levels (owner, Dec 2026), as Dunia 1: four acts each (kenal, kembang, twist, penutup), worms and mice to stomp, flies,
 // gem blocks, moving platforms over wide gaps, falling weights and a red secret gem on a high ledge (springs early, lonjak later).
 export const LEVELS = [
-  { n: 1, name: 'Masuk gaung', hint: 'Pijak cacing, panjat peti, buka pintu soalan.',
+  { n: 1, name: 'Masuk gaung', hint: 'Pijak cacing, panjat peti, buka pintu soalan.', acts: ['a1', 'q', 'b2'],
     row: [['s', 1, 17, 'start'], ['dry', 2, 'd1'], ['s', 1, 10, 'a1'], ['s', 1, 5, 'cr'], ['s', 3, 6, 'a2'], ['dry', 2, 'd2'], ['s', 3, 11, 'q'],
       ['s', 2, 9, 'b1'], ['dry', 5, 'mv'], ['s', 2, 8, 'b2'], ['s', 3, 5, 'b3'], ['dry', 2, 'd3'], ['s', 3, 7, 'end']],
     things: [{ k: 'kilang', at: 'start', dx: 192 }, { k: 'gem', at: 'start', dx: 282, dy: 130 }, { k: 'gblock', at: 'start', dx: 928 },
@@ -34,7 +34,7 @@ export const LEVELS = [
       { k: 'spring', at: 'b2', dx: 192 }, { k: 'ledge', at: 'b2', dx: 288, h: 5, n: 3 }, { k: 'gem', at: 'b2', dx: 384, dy: 260, secret: true },
       { k: 'walker', at: 'b2', dx: 260, dx2: 480, kind: 'mouse' }, { k: 'gblock', at: 'b3', dx: 160 }, { k: 'arc', at: 'd3' },
       { k: 'walker', at: 'end', dx: 60, dx2: 260, kind: 'worm' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 320 }] },
-  { n: 2, name: 'Jambatan papan', hint: 'Potong kayu 12 m dan 18 m sama panjang.',
+  { n: 2, name: 'Jambatan papan', hint: 'Potong kayu 12 m dan 18 m sama panjang.', acts: ['f', 'g2', 'h1'],
     row: [['s', 1, 6, 'start'], ['dry', 2, 'd0'], ['s', 1, 7, 'a1'], ['s', 2, 7, 'logs'], ['river', 5, 'rv'], ['s', 2, 6, 'f'], ['dry', 2, 'd1'],
       ['s', 2, 8, 'g1'], ['s', 3, 6, 'g2'], ['dry', 3, 'd2'], ['s', 3, 7, 'g3'], ['s', 3, 6, 'g4'], ['dry', 5, 'mv'], ['s', 3, 7, 'h1'], ['s', 2, 10, 'end']],
     things: [{ k: 'arc', at: 'd0' }, { k: 'walker', at: 'a1', dx: 60, dx2: 380, kind: 'worm' },
@@ -44,7 +44,7 @@ export const LEVELS = [
       { k: 'spring', at: 'g4', dx: 128 }, { k: 'ledge', at: 'g4', dx: 224, h: 6, n: 2 }, { k: 'gem', at: 'g4', dx: 288, dy: 250, secret: true },
       { k: 'mover', at: 'mv' }, { k: 'arc', at: 'mv' }, { k: 'walker', at: 'h1', dx: 60, dx2: 380, kind: 'worm' }, { k: 'gblock', at: 'h1', dx: 256 },
       { k: 'fly', at: 'end', dx: 40, dx2: 300, dy: 150 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 448 }] },
-  { n: 3, name: 'Kumbang kayu', hint: 'Pelantar atas sungai, kumbang dan duri.',
+  { n: 3, name: 'Kumbang kayu', hint: 'Pelantar atas sungai, kumbang dan duri.', acts: ['q', 'g1', 'g3'],
     row: [['s', 1, 6, 'start'], ['river', 3, 'r1'], ['s', 1, 6, 'f1'], ['s', 2, 6, 'f2'], ['river', 4, 'r2'], ['s', 2, 11, 'q'], ['s', 2, 6, 't'],
       ['dry', 2, 'd1'], ['s', 2, 10, 'g1'], ['s', 3, 6, 'g2'], ['river', 5, 'mv'], ['s', 3, 7, 'g3'], ['s', 3, 7, 'g4'], ['s', 2, 8, 'end']],
     things: [{ k: 'gblock', at: 'start', dx: 224 }, { k: 'ledge', at: 'r1', dx: 32, h: 2, n: 2 }, { k: 'gem', at: 'r1', dx: 96, dy: 110 },
@@ -55,7 +55,7 @@ export const LEVELS = [
       { k: 'mover', at: 'mv' }, { k: 'arc', at: 'mv' }, { k: 'walker', at: 'g3', dx: 60, dx2: 400, kind: 'mouse' },
       { k: 'ledge', at: 'g4', dx: 64, h: 7, n: 2 }, { k: 'ledge', at: 'g4', dx: 256, h: 9, n: 2 }, { k: 'gem', at: 'g4', dx: 320, dy: 440, secret: true },
       { k: 'tspike', at: 'end', dx: 192 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 384 }] },
-  { n: 4, name: 'Papan sama panjang', hint: 'Kayu 8 m dan 20 m. Papan paling panjang?',
+  { n: 4, name: 'Papan sama panjang', hint: 'Kayu 8 m dan 20 m. Papan paling panjang?', acts: ['f', 'g3', 'g5'],
     row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 7, 'logs'], ['river', 4, 'rv'], ['s', 1, 4, 'bank'], ['s', 2, 7, 'f'], ['dry', 2, 'd2'],
       ['s', 2, 7, 'g1'], ['s', 2, 5, 'g2'], ['dry', 6, 'mv'], ['s', 2, 9, 'g3'], ['s', 3, 6, 'g4'], ['dry', 3, 'd3'], ['s', 3, 8, 'g5'], ['s', 2, 10, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'saw', at: 'rv', logs: [8, 20], max: 10 }, { k: 'gem', at: 'rv', dx: 128, dy: 110 },
@@ -65,7 +65,7 @@ export const LEVELS = [
       { k: 'ledge', at: 'd3', dx: 64, h: 3, n: 1 }, { k: 'spring', at: 'g5', dx: 160 }, { k: 'ledge', at: 'g5', dx: 256, h: 6, n: 3 },
       { k: 'gem', at: 'g5', dx: 352, dy: 250, secret: true }, { k: 'walker', at: 'g5', dx: 300, dx2: 480, kind: 'worm' },
       { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 448 }] },
-  { n: 5, name: 'Platform berayun', hint: 'A turun setiap 4 s, B setiap 6 s. Bila serentak?',
+  { n: 5, name: 'Platform berayun', hint: 'A turun setiap 4 s, B setiap 6 s. Bila serentak?', acts: ['cpp', 'g1', 'g3'],
     row: [['s', 1, 6, 'start'], ['dry', 2, 'd0'], ['s', 1, 7, 'a1'], ['s', 2, 6, 'clk'], ['chasm', 6, 'ch'], ['s', 2, 5, 'cpp'], ['s', 3, 11, 'q'],
       ['dry', 2, 'd1'], ['s', 3, 7, 'g1'], ['s', 3, 6, 'g2'], ['dry', 5, 'mv'], ['s', 3, 7, 'g3'], ['s', 4, 6, 'g4'], ['dry', 2, 'd2'], ['s', 4, 8, 'end']],
     things: [{ k: 'gblock', at: 'start', dx: 224 }, { k: 'arc', at: 'd0' }, { k: 'walker', at: 'a1', dx: 60, dx2: 380, kind: 'worm' },
@@ -75,7 +75,7 @@ export const LEVELS = [
       { k: 'gblock', at: 'g3', dx: 288 }, { k: 'ledge', at: 'g4', dx: 64, h: 8, n: 2 }, { k: 'ledge', at: 'g4', dx: 256, h: 10, n: 2 },
       { k: 'gem', at: 'g4', dx: 320, dy: 440, secret: true }, { k: 'arc', at: 'd2' }, { k: 'walker', at: 'end', dx: 60, dx2: 300, kind: 'mouse' },
       { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 384 }] },
-  { n: 6, name: 'Dua jambatan', hint: 'Kayu 16 m dan 24 m, kemudian penembak.',
+  { n: 6, name: 'Dua jambatan', hint: 'Kayu 16 m dan 24 m, kemudian penembak.', acts: ['c', 'g2', 'g4'],
     row: [['s', 1, 6, 'start'], ['s', 1, 7, 'logs'], ['river', 5, 'rv'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 6, 'f'],
       ['s', 2, 7, 'g1'], ['dry', 4, 'd2'], ['s', 2, 7, 'g2'], ['s', 3, 6, 'g3'], ['dry', 6, 'mv'], ['s', 3, 8, 'g4'], ['s', 4, 7, 'g5'], ['dry', 2, 'd3'],
       ['s', 3, 8, 'end']],
@@ -86,7 +86,7 @@ export const LEVELS = [
       { k: 'mover', at: 'mv' }, { k: 'arc', at: 'mv' }, { k: 'caster', at: 'g4', dx: 420 }, { k: 'walker', at: 'g4', dx: 60, dx2: 340, kind: 'worm' },
       { k: 'spring', at: 'g5', dx: 192 }, { k: 'ledge', at: 'g5', dx: 288, h: 7, n: 2 }, { k: 'gem', at: 'g5', dx: 352, dy: 250, secret: true },
       { k: 'arc', at: 'd3' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 384 }] },
-  { n: 7, name: 'Gaung dalam', hint: 'Pegas, kumbang dan platform 6 s dan 9 s.',
+  { n: 7, name: 'Gaung dalam', hint: 'Pegas, kumbang dan platform 6 s dan 9 s.', acts: ['cpp', 'g2', 'g5'],
     row: [['s', 1, 7, 'start'], ['s', 3, 4, 'hi'], ['dry', 2, 'd1'], ['s', 3, 6, 'clk'], ['chasm', 6, 'ch'], ['s', 3, 4, 'cpp'], ['s', 3, 6, 'f'],
       ['dry', 2, 'd2'], ['s', 3, 11, 'q'], ['s', 3, 7, 'g1'], ['dry', 5, 'mv'], ['s', 3, 6, 'g2'], ['s', 4, 7, 'g3'], ['s', 4, 6, 'g4'], ['dry', 3, 'd3'],
       ['s', 4, 6, 'g5'], ['s', 3, 7, 'cp2'], ['s', 3, 8, 'g6'], ['dry', 2, 'd4'], ['s', 3, 8, 'end']],
@@ -99,7 +99,7 @@ export const LEVELS = [
       { k: 'ledge', at: 'd3', dx: 64, h: 4, n: 1 }, { k: 'caster', at: 'g5', dx: 300 }, { k: 'cp', at: 'cp2', dx: 64 },
       { k: 'walker', at: 'g6', dx: 60, dx2: 440, kind: 'mouse' }, { k: 'gblock', at: 'g6', dx: 320 }, { k: 'arc', at: 'd4' },
       { k: 'walker', at: 'end', dx: 60, dx2: 300, kind: 'worm' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 384 }] },
-  { n: 8, name: 'Cabaran Gaung Kayu', hint: 'Kayu, platform dan soalan. Semua sekali!',
+  { n: 8, name: 'Cabaran Gaung Kayu', hint: 'Kayu, platform dan soalan. Semua sekali!', acts: ['clk', 'b2', 'c1'],
     row: [['s', 1, 6, 'start'], ['s', 2, 7, 'logs'], ['river', 5, 'rv'], ['s', 2, 4, 'cp1'], ['s', 2, 7, 'a1'], ['dry', 5, 'mv'], ['s', 2, 6, 'clk'],
       ['chasm', 6, 'ch'], ['s', 2, 4, 'cp2'], ['s', 3, 7, 'b1'], ['dry', 2, 'd0'], ['s', 3, 7, 'b2'], ['s', 3, 11, 'q'], ['dry', 2, 'd1'],
       ['s', 3, 8, 'c1'], ['s', 3, 6, 'c2'], ['s', 3, 6, 'end'], ['s', 3, 17, 'bos']],

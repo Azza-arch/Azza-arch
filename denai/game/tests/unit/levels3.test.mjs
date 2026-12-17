@@ -1,4 +1,4 @@
-// Dunia 3 "Kanopi": eight levels on grass. Every level can be played through with the player's own jump (or the spring, ledge,
+// Dunia 3 "Kanopi": eight levels on stone (ground by act). Every level can be played through with the player's own jump (or the spring, ledge,
 // number stones or swinging platforms the level puts there); every stone row can be crossed on its right stones alone and its sign's
 // rule is the only one that works; the clocks have their GSTK in range; world 3 opens after world 2 and its levels open one by one.
 import test from 'node:test';
@@ -23,7 +23,7 @@ test('eight levels, each with a name, a short hint, gems and one exit on its las
     assert.equal(ex.length, 1); assert.ok(ex[0].part === lay.parts[lay.parts.length - 1] && ex[0].x < lay.w - 32, `L${l.n}: exit on the last ground`);
     assert.ok(lay.gems >= 3, `L${l.n}: gems`);
     lay.things.forEach(t => { assert.ok(t.part, `L${l.n}: ${t.k} on ${t.at}`); if (t.part.kind === 's') assert.ok(t.x >= t.part.x0 && t.x <= t.part.x1, `L${l.n}: ${t.k} inside its part`); });
-    lay.parts.forEach(p => assert.equal(p.set, WORLD.set));
+    lay.parts.forEach(p => assert.ok(WORLD.acts.includes(p.set)));
   });
   assert.ok(PROPS[WORLD.set].length);
 });

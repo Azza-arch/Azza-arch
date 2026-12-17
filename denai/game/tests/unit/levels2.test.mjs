@@ -23,7 +23,7 @@ test('eight levels, each with a name, a hint, gems and one exit on its last grou
     assert.equal(ex.length, 1); assert.ok(ex[0].part === lay.parts[lay.parts.length - 1] && ex[0].x < lay.w - 32, `L${l.n}: exit on the last ground`);
     assert.ok(lay.gems >= 3, `L${l.n}: gems`);
     lay.things.forEach(t => assert.ok(t.part, `L${l.n}: ${t.k} stands on a part (${t.at})`));
-    lay.parts.forEach(p => assert.equal(p.set, 'dirt'));
+    lay.parts.forEach(p => assert.ok(WORLD.acts.includes(p.set)));
   });
   assert.ok(PROPS.dirt.length);
 });
