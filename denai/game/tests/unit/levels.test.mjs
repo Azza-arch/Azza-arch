@@ -17,8 +17,9 @@ test('eight levels, numbered 1-8, each with a name, a hint and one exit at the e
   });
 });
 
-test('one ground type per world: every part of every level is grass', () => {
-  LEVELS.forEach(l => levelLayout(l).parts.forEach(p => assert.equal(p.set, WORLD.set)));
+test('ground by act: every part of every level is on one of the world\'s act grounds, grass first (tests/unit/acts.test.mjs)', () => {
+  LEVELS.forEach(l => levelLayout(l).parts.forEach(p => assert.ok(WORLD.acts.includes(p.set))));
+  assert.equal(WORLD.set, 'grass');
   assert.ok(PROPS[WORLD.set].length);
 });
 

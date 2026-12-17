@@ -34,7 +34,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   // level 1, finished through its results card
   await p.click('[data-act=masuk]'); await level(1); await p.waitForTimeout(900);
   ok(/Dunia 2 · Tahap 1/.test(await ev(() => document.body.textContent)), 'level 1 names world 2');
-  ok(await ev(() => window.__arena.lay.parts.every(p => p.set === 'dirt')), 'level 1 is on dirt');
+  ok(await ev(() => (a => a.lay.parts[0].set === 'dirt' && a.lay.parts.some(p => p.set === 'sand'))(window.__arena)), 'level 1 starts on dirt and changes ground by act');
   if (shotDir) await p.screenshot({ path: `${shotDir}/w2l1.png` });
   await finish(); await p.waitForSelector('[data-results]', { timeout: 10000 }); await p.waitForTimeout(500);
   const res = await ev(() => document.querySelector('[data-results]').textContent.replace(/\s+/g, ' '));

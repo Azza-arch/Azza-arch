@@ -37,11 +37,11 @@ export class Checkpoint {
 
 // P2a: MovingPlatform and ExitDoor, ported from zip src/world/Pickups.js unchanged.
 export class MovingPlatform {   // horizontal mover; carries the player standing on it
-  constructor(s, cx0, cx1, y, w = 128) {
+  constructor(s, cx0, cx1, y, w = 128, set = 'grass') {   // set: the world's ground type, so its tiles match the level
     this.s = s; this.mid = (cx0 + cx1) / 2; this.amp = (cx1 - cx0) / 2; this.y = y; this.w = w; this.cx = this.mid;
     this.ph = 0; this.r = s.add.rectangle(this.cx, y + 28, w + 12, 40, 0x000000, 0).setDepth(3); s.physics.add.existing(this.r); this.body = this.r.body; this.body.setImmovable(true).setAllowGravity(false);
     s.physics.add.collider(s.player.zone, this.r); const n = w / 64; this.tiles = [];
-    for (let i = 0; i < n; i++) this.tiles.push(s.add.image(0, y, 'tiles', i === 0 ? 'terrain_grass_horizontal_left' : i === n - 1 ? 'terrain_grass_horizontal_right' : 'terrain_grass_horizontal_middle').setOrigin(0).setScale(R * 1.02).setDepth(3));
+    for (let i = 0; i < n; i++) this.tiles.push(s.add.image(0, y, 'tiles', `terrain_${set}_horizontal_` + (i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle')).setOrigin(0).setScale(R * 1.02).setDepth(3));
     this.update(0);
   }
   update(now, dt) {

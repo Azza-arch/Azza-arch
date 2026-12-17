@@ -14,12 +14,12 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const ev = (f, a) => p.evaluate(f, a), wait = ms => p.waitForTimeout(ms);
   await p.goto(url); const all = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3 };
-  await ev(all => localStorage.setItem('denai.dunia.v1', JSON.stringify({ v: 1, reached: 1, done: [], last: null, lv: { 0: all }, lastLevel: null })), all);
+  await ev(all => localStorage.setItem('denai.dunia.v1', JSON.stringify({ v: 1, reached: 2, done: [0], last: null, lv: { 0: all, 1: all }, lastLevel: null })), all);
   await p.reload(); await p.waitForSelector('[data-act=play]', { timeout: 30000 }); await p.click('[data-act=play]');
   await p.waitForFunction(() => window.__dunia && window.__dunia.player, null, { timeout: 30000 });
-  const open = async n => {
-    await ev(n => window.__dunia.scene.start('Arena', { world: 0, level: n, fresh: true }), n);
-    await p.waitForFunction(n => window.__arena && window.__arena.level && window.__arena.level.n === n && window.__arena.world === 0 && window.__arena.scene.isActive() && window.__arena.player, n, { timeout: 30000 });
+  const open = async (n, w = 0) => {
+    await ev(([n, w]) => window.__dunia.scene.start('Arena', { world: w, level: n, fresh: true }), [n, w]);
+    await p.waitForFunction(([n, w]) => window.__arena && window.__arena.level && window.__arena.level.n === n && window.__arena.world === w && window.__arena.scene.isActive() && window.__arena.player, [n, w], { timeout: 30000 });
     await wait(700);
   };
 
@@ -72,11 +72,35 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   });
   ok(fl.dead, 'L2: a fly can be stomped', JSON.stringify(fl));
 
-  // every level: long, loads clean, has foes, gem blocks and its secret
-  for (let n = 1; n <= 8; n++) {
-    await open(n);
+  // Dunia 2: a worm is stomped like a snail
+  await open(1, 1);
+  const wm = await ev(async () => {
+    const a = window.__arena, e = a.enemies.find(q => q.kind === 'worm' && !q.dead), P = a.player, wait = ms => new Promise(r => setTimeout(r, ms));
+    P.hp = 8; P.b.reset(e.b.center.x, e.b.top - 120); P.b.setVelocity(0, 300); for (let i = 0; i < 40 && !e.dead; i++) await wait(25); return { dead: e.dead, hp: P.hp };
+  });
+  ok(wm.dead && wm.hp === 8, 'D2 L1: a worm is stomped', JSON.stringify(wm));
+
+  // Dunia 3: a canopy bee is stomped like a fly
+  await open(1, 2);
+  const be = await ev(async () => {
+    const a = window.__arena, e = a.enemies.find(q => q.kind === 'bee' && !q.dead), P = a.player, wait = ms => new Promise(r => setTimeout(r, ms));
+    P.hp = 8; for (let i = 0; i < 30 && !e.dead; i++) { P.b.reset(e.b.center.x, e.b.top - 60); P.b.setVelocity(0, 280); await wait(60); }
+    return { dead: e.dead, frame: e.spr.frame.name };
+  });
+  ok(be.dead, 'D3 L1: a bee can be stomped', JSON.stringify(be));
+
+  // every level of Dunia 1, 2 and 3: long, loads clean, has foes, gem blocks and its secret
+  for (const [w, n] of [0, 1, 2].flatMap(w => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [w, n]))) {
+    await open(n, w);
+    if (shotDir && w === 2) {
+      const W = await ev(() => { const a = window.__arena; a.zoomTw && a.zoomTw.stop(); a.missions = []; return a.lay.w; });
+      for (let i = 0; i * 1800 + 900 < W; i++) {
+        await ev(x => { const a = window.__arena, P = a.player, part = a.lay.parts.find(q => q.kind === 's' && q.x1 > x) || a.lay.parts[0]; P.hp = 99; P.b.reset(Math.max(x, part.x0 + 40), part.y - 60); a.zoomK = 0.5; a.fit(); }, i * 1800 + 900);
+        await wait(700); await p.screenshot({ path: `${shotDir}/d${w + 1}-l${n}-${i}.png` });
+      }
+    }
     const info = await ev(() => { const a = window.__arena; return { tiles: a.lay.w / 64, foes: a.enemies.length, blocks: a.pickups.filter(q => q.gem).length, secret: a.gems.filter(g => g.secret).length, gems: a.gems.length }; });
-    ok(info.tiles >= 85 && info.foes >= 3 && info.blocks >= 1 && info.secret === 1, `L${n}: a long level with foes, gem blocks and a secret`, JSON.stringify(info));
+    ok(info.tiles >= 85 && info.foes >= 3 && info.blocks >= 1 && info.secret === 1, `D${w + 1} L${n}: a long level with foes, gem blocks and a secret`, JSON.stringify(info));
   }
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} failed` : 'all passed');

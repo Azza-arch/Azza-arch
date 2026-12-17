@@ -28,13 +28,13 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
 
   ok(await ev(() => window.__dunia.lvStates.join()) === 'open,' + Array(7).fill('locked').join(), 'world 3: level 1 open, 2-8 locked');
   ok(/Dunia 3 · Kanopi/.test(await ev(() => document.querySelector('.dunia-room')?.textContent || '')), 'the bar names world 3');
-  ok(await ev(() => window.__dunia.map.SEGMENTS.every(g => g.set === 'grass')), 'the room is on grass');
+  ok(await ev(() => window.__dunia.map.SEGMENTS.every(g => g.set === 'stone')), 'the room is on stone');
   if (shotDir) await p.screenshot({ path: `${shotDir}/room3.png` });
 
   // level 1, finished through its results card
   await p.click('[data-act=masuk]'); await level(1); await p.waitForTimeout(900);
   ok(/Dunia 3 · Tahap 1/.test(await ev(() => document.body.textContent)), 'level 1 names world 3');
-  ok(await ev(() => window.__arena.lay.parts.every(p => p.set === 'grass')), 'level 1 is on grass');
+  ok(await ev(() => (a => a.lay.parts[0].set === 'stone' && a.lay.parts.some(p => p.set === 'grass'))(window.__arena)), 'level 1 starts on stone and changes ground by act');
   if (shotDir) await p.screenshot({ path: `${shotDir}/w3l1.png` });
   await finish(); await p.waitForSelector('[data-results]', { timeout: 10000 }); await p.waitForTimeout(500);
   const res = await ev(() => document.querySelector('[data-results]').textContent.replace(/\s+/g, ' '));

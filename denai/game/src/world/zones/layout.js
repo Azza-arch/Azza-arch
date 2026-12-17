@@ -11,7 +11,7 @@ export const ZONE_SPEC = [
     row: [['s', 1, 5, 'start'], ['dry', 2, 'dry1'], ['s', 1, 6, 'gate'], ['s', 2, 8, 'levers'], ['pool', 4, 'pool'], ['s', 2, 2, 'pond2'], ['s', 1, 5, 'spring'], ['s', 3, 6, 'tree']] },
   { name: 'Gaung Kayu', color: '#e07a45', set: 'dirt', skill: 'NUM.HCF.LCM',
     row: [['s', 4, 4, 'z2'], ['s', 3, 6, 'logs'], ['river', 5, 'river'], ['s', 3, 4, 'crate'], ['s', 5, 3, 'z2end']] },
-  { name: 'Kanopi', color: '#2f9e6f', set: 'grass', skill: 'NUM.HCF.LCM',
+  { name: 'Kanopi', color: '#2f9e6f', set: 'stone', skill: 'NUM.HCF.LCM',
     row: [['s', 4, 3, 'z3'], ['s', 5, 3, 'step5'], ['s', 6, 5, 'kstk'], ['chasm', 6, 'chasm'], ['s', 5, 4, 'house'], ['s', 4, 3, 'z3end']] },
   { name: 'Pasar Lama', color: '#d9a441', set: 'sand', skill: 'RAT.RATIO',
     row: [['s', 3, 4, 'z4'], ['dry', 2, 'dry2'], ['s', 3, 7, 'market'], ['dry', 4, 'scale'], ['s', 3, 9, 'fountain'], ['s', 4, 3, 'z4end']] },
@@ -47,11 +47,12 @@ export const ZZONES = LAY.zones;
 export const PUZZLES = ['gate1', 'pool', 'bridge', 'kstk', 'scale', 'fountain', 'key', 'balance'];
 
 
-// Owner rule (Dec 2026): one ground type per world, and only that ground's own props on it (never a bush on purple ground).
+// Owner rule (Dec 2026): props only of the ground they stand on (never a bush on purple ground). A world has its own ground; its
+// long levels change ground by act (world/levels/common.js actZones), always at a gap or a step.
 export const PROPS = {
   grass: ['bush', 'grass', 'mushroom_red'],
   dirt: ['rock', 'fence_broken', 'mushroom_brown'],
   sand: ['cactus', 'rock', 'cactus'],
   purple: ['grass_purple', 'rock', 'grass_purple'],
-  stone: ['rock', 'rock', 'rock'],
+  stone: ['rock', 'mushroom_brown', 'rock'],
 };
