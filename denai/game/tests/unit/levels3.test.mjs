@@ -40,6 +40,7 @@ test('every gap and step can be cleared', () => {
       }
       const tiles = (p.x1 - p.x0) / 64;
       if (on('stones', p) || on('kstk', p)) { assert.equal(p.next.h, p.prev.h, `L${l.n}: banks of one height at ${p.id}`); return; }
+      if (on('mover', p)) { assert.ok(tiles <= JUMP.moverGap && tiles > JUMP.gap, `L${l.n}: mover gap ${p.id} (${tiles})`); assert.equal(p.prev.h, p.next.h, `L${l.n}: ${p.id} banks level for the mover`); return; }
       if (tiles > JUMP.gap) assert.ok(on('ledge', p) && tiles <= JUMP.ledgeGap, `L${l.n}: gap ${p.id} (${tiles}) needs a ledge`);
       assert.ok(p.next.h - p.prev.h <= JUMP.step, `L${l.n}: no climb across gap ${p.id}`);
     });
@@ -108,4 +109,18 @@ test('the room of world 3: its ground, its eight doors, and Peta penuh starts th
   assert.ok(st.filter(s => s.kind === 'level').every((s, i) => s.name.includes(LEVELS[i].name)));
   assert.equal(st.find(s => s.id === 'penuh').zone, 2);
   R.SEGMENTS.forEach(g => assert.equal(g.set, WORLD.set)); R.PROPS_AT.forEach(p => assert.ok(PROPS[WORLD.set].includes(p.frame)));
+});
+
+test('long levels (Dec 2026): 85+ tiles, foes to stomp, gem blocks, and one red secret gem standing on a high ledge', () => {
+  LEVELS.forEach(l => {
+    const lay = levelLayout(l), th = lay.things, tiles = lay.w / 64;
+    assert.ok(tiles >= 85, `L${l.n}: ${tiles} tiles`);
+    assert.ok(th.filter(t => ['walker', 'fly', 'stalker', 'caster'].includes(t.k)).length >= 3, `L${l.n}: foes`);
+    assert.ok(th.some(t => t.k === 'gblock'), `L${l.n}: a gem block`);
+    assert.ok(th.some(t => t.k === 'fly' && t.kind === 'bee'), `L${l.n}: a canopy bee`);
+    th.filter(t => t.k === 'walker' || t.k === 'fly').forEach(t => assert.ok(t.dx >= 0 && t.dx2 > t.dx && t.dx2 <= t.part.x1 - t.part.x0 + (t.k === 'fly' ? 64 : 0), `L${l.n}: ${t.k} at ${t.at} stays on its part`));
+    const sec = th.filter(t => t.secret); assert.equal(sec.length, 1, `L${l.n}: one secret`);
+    const g = sec[0], gx = g.x, gy = g.gy - g.dy;
+    assert.ok(th.find(t => t.k === 'ledge' && gx >= t.x && gx <= t.x + 64 * (t.n || 1) && gy < Y(t.h) - 30 && gy > Y(t.h) - 90), `L${l.n}: the secret gem stands on a ledge`);
+  });
 });

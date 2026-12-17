@@ -61,7 +61,7 @@ export function populateLevel(s) {
     }
     if (t.k === 'caster') E.push(new SporeCaster(s, t.x, t.gy, t.x - 30, t.x + 30));
     if (t.k === 'walker') E.push(new Walker(s, p.x0 + (t.dx + t.dx2) / 2, t.gy, p.x0 + t.dx, p.x0 + t.dx2, t.kind));
-    if (t.k === 'fly') E.push(new Flyer(s, p.x0 + (t.dx + t.dx2) / 2, t.gy - (t.dy || 170), p.x0 + t.dx, p.x0 + t.dx2));
+    if (t.k === 'fly') E.push(new Flyer(s, p.x0 + (t.dx + t.dx2) / 2, t.gy - (t.dy || 170), p.x0 + t.dx, p.x0 + t.dx2, t.kind));
   });
   s.targets = [...E];
   s.hazards = lay.parts.filter(p => p.spikes).map(p => new Spikes(s, p.spikes.x, p.spikes.y, p.spikes.n));

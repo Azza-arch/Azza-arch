@@ -46,8 +46,13 @@ export class Walker extends Enemy {
   }
 }
 
+// flying foes: the fly (Dunia 1, 2) and the canopy bee (Dunia 3, a little quicker)
+export const FLYERS = { fly: { frames: ['fly_a', 'fly_b'], rest: 'fly_rest', speed: 80 }, bee: { frames: ['bee_a', 'bee_b'], rest: 'bee_rest', speed: 100 } };
 export class Flyer extends Enemy {
-  constructor(s, x, y, x0, x1) { super(s, x, y, { kind: 'fly', hp: 1, w: 50, h: 36, frame: 'fly_a', x0, x1 }); this.hy = y - 18; this.stunFrame = 'fly_rest'; this.go('fly', 0); }
+  constructor(s, x, y, x0, x1, kind = 'fly') {
+    const c = FLYERS[kind] || FLYERS.fly;
+    super(s, x, y, { kind, hp: 1, w: 50, h: 36, frame: c.frames[0], x0, x1 }); this.c = c; this.hy = y - 18; this.stunFrame = c.rest; this.go('fly', 0);
+  }
   update(now, dtMs) {   // no gravity: it holds its height and bobs
     if (this.dead) return; const b = this.b;
     if (now < this.stunUntil) { b.velocity.x *= 0.9; b.velocity.y = 0; this.frame = this.stunFrame; } else this.think(now);
@@ -56,8 +61,8 @@ export class Flyer extends Enemy {
   think(now) {
     const P = this.s.player, b = this.b, last = this.lastFeet; this.lastFeet = P.b.bottom;
     if (stomped(P, b, last)) { bounce(this.s, P); this.die(0); return; }
-    this.clampPatrol(); b.velocity.x = this.face * 80; b.velocity.y = (this.hy + Math.sin(now * 0.003 + this.x0) * 26 - b.center.y) * 5;
-    this.frame = Math.floor(now / 90) % 2 ? 'fly_a' : 'fly_b';
+    this.clampPatrol(); b.velocity.x = this.face * this.c.speed; b.velocity.y = (this.hy + Math.sin(now * 0.003 + this.x0) * 26 - b.center.y) * 5;
+    this.frame = this.c.frames[Math.floor(now / 90) % 2];
   }
   attackRect() { return this.b; }
 }

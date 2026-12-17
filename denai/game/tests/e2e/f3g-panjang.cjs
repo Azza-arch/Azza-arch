@@ -80,10 +80,19 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   });
   ok(wm.dead && wm.hp === 8, 'D2 L1: a worm is stomped', JSON.stringify(wm));
 
-  // every level of Dunia 1 and 2: long, loads clean, has foes, gem blocks and its secret
-  for (const [w, n] of [0, 1].flatMap(w => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [w, n]))) {
+  // Dunia 3: a canopy bee is stomped like a fly
+  await open(1, 2);
+  const be = await ev(async () => {
+    const a = window.__arena, e = a.enemies.find(q => q.kind === 'bee' && !q.dead), P = a.player, wait = ms => new Promise(r => setTimeout(r, ms));
+    P.hp = 8; for (let i = 0; i < 30 && !e.dead; i++) { P.b.reset(e.b.center.x, e.b.top - 60); P.b.setVelocity(0, 280); await wait(60); }
+    return { dead: e.dead, frame: e.spr.frame.name };
+  });
+  ok(be.dead, 'D3 L1: a bee can be stomped', JSON.stringify(be));
+
+  // every level of Dunia 1, 2 and 3: long, loads clean, has foes, gem blocks and its secret
+  for (const [w, n] of [0, 1, 2].flatMap(w => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [w, n]))) {
     await open(n, w);
-    if (shotDir && w === 1) {
+    if (shotDir && w === 2) {
       const W = await ev(() => { const a = window.__arena; a.zoomTw && a.zoomTw.stop(); a.missions = []; return a.lay.w; });
       for (let i = 0; i * 1800 + 900 < W; i++) {
         await ev(x => { const a = window.__arena, P = a.player, part = a.lay.parts.find(q => q.kind === 's' && q.x1 > x) || a.lay.parts[0]; P.hp = 99; P.b.reset(Math.max(x, part.x0 + 40), part.y - 60); a.zoomK = 0.5; a.fit(); }, i * 1800 + 900);
