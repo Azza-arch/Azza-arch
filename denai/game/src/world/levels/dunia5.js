@@ -6,7 +6,9 @@
 //    coins, Bayar pays: only the exact price opens the gate (substitution). As Zone 5 of the long map, with each level's own numbers.
 //  balance (L4, L7, L8): the seesaw x + l = r; take weights off one at a time, the beam tilts with the real masses, so only taking the
 //    same from both sides keeps it level; when x stands alone the drawbridge over the moat comes down. As Zone 5 of the long map.
-//  stones (L3, L6, L8): number stones (Dunia 3) carrying equations; only the ones that are true for the sign's x hold.
+//  stones (L3, L8): number stones (Dunia 3) carrying equations; only the ones that are true for the sign's x hold.
+//  stones (L6, KP2027 Segi tiga): triangle stones 'a,b,c'; only three angles adding to 180° hold. Level 1's question gate, by
+//    the angle bridge, asks a lines-and-angles question (level skill GEO.ANGLE).
 //  angle (L1, L5, L8): angles on a straight line. A drawbridge stands raised a° from the bank; the river side angle is m·x, so the
 //    bridge lies flat only when m·x + a = 180. The lever sets x (steps of 5°), Turun lowers it.
 import { levelLayout as layoutIn } from './common.js';
@@ -24,7 +26,7 @@ export const WORLD = { index: 4, name: 'Takhta Penjaga', set: 'purple', skill: '
 // Level 8 ends in the world boss's arena (runtime/scenes/boss.js): 'bos' on the last ground (17 tiles), its exit locked until
 // the boss is beaten.
 export const LEVELS = [
-  { n: 1, name: 'Gerbang takhta', hint: 'Lompat dan pegas. Jambatan: x + 120° = 180°.',
+  { n: 1, name: 'Gerbang takhta', hint: 'Lompat dan pegas. Jambatan: x + 120° = 180°.', skill: 'GEO.ANGLE',
     row: [['s', 1, 6, 'start'], ['dry', 2, 'd1'], ['s', 1, 7, 'sp'], ['s', 3, 11, 'q'], ['s', 3, 6, 'ab'], ['river', 5, 'arv'], ['s', 3, 6, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'stalker', at: 'sp', dx: 64, dx2: 260 }, { k: 'spring', at: 'sp', dx: 352 }, { k: 'qgate', at: 'q', dx: 160 },
       { k: 'angle', at: 'arv', a: 120, m: 1 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
@@ -44,9 +46,9 @@ export const LEVELS = [
     row: [['s', 1, 5, 'start'], ['s', 1, 10, 'shop'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['s', 2, 6, 'ab'], ['river', 5, 'arv'], ['s', 2, 6, 'end']],
     things: [{ k: 'key', at: 'shop', perTooth: 4, fee: 3, teeth: 5, max: 30 }, { k: 'cp', at: 'cpp', dx: 64 }, { k: 'caster', at: 'c', dx: 300 },
       { k: 'gem', at: 'c', dx: 96, dy: 60 }, { k: 'angle', at: 'arv', a: 100, m: 2 }, { k: 'gem', at: 'arv', dx: 160, dy: 80 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
-  { n: 6, name: 'Batu x = 4', hint: 'Persamaan yang benar bila x = 4. Awas!',
+  { n: 6, name: 'Batu segi tiga', hint: 'Pijak sudut segi tiga: jumlah 180°.',
     row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 5, 'f'], ['s', 2, 6, 'end']],
-    things: [{ k: 'stones', at: 'rv', rule: { kind: 'sol', x: 4 }, nums: ['2x=6', 'x+1=5', '3x=10', 'x-2=2', '2x+1=9'] }, { k: 'gem', at: 'rv', dx: 96, dy: 110 },
+    things: [{ k: 'stones', at: 'rv', rule: { kind: 'tri' }, nums: ['50,60,70', '40,60,90', '30,60,90', '45,45,90', '20,70,80'] }, { k: 'gem', at: 'rv', dx: 96, dy: 110 },
       { k: 'cp', at: 'cpp', dx: 64 }, { k: 'caster', at: 'c', dx: 300 }, { k: 'arc', at: 'd1' }, { k: 'stalker', at: 'f', dx: 80, dx2: 280 },
       { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 7, name: 'Neraca berat', hint: 'x + 3 = 7. Pegas, kumbang dan neraca.',

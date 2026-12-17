@@ -7,7 +7,9 @@
 //  trade (L4, L7, L8): a toll gate wants some gold coins; the coin stall changes silver for gold at a rate (p silver = q gold); the
 //    lever counts the silver to pay and Tukar pays it. Only the exact amount (an equivalent ratio) pays the toll and opens the gate.
 //    (It replaced a dye-and-water fountain, Dec 2026: the owner found the fountain did not read as one.)
-//  stones (L3, L5, L8): number stones (Dunia 3) carrying ratios; only the ones equivalent to the sign's ratio hold.
+//  stones (L3, L8): number stones (Dunia 3) carrying ratios; only the ones equivalent to the sign's ratio hold.
+//  stones (L5, KP2027 Pengendalian data): pie-chart stones 'k>ang'; only k pupils of n drawn as k/n × 360° hold. Level 7's
+//    question gate asks a data-handling question (level skill DAT.HANDLE).
 import { levelLayout as layoutIn } from './common.js';
 export { levelStars, reachable, JUMP, TILE } from './common.js';
 
@@ -37,15 +39,15 @@ export const LEVELS = [
     row: [['s', 1, 5, 'start'], ['dry', 2, 'd1'], ['s', 1, 10, 'ft'], ['s', 1, 4, 'out'], ['dry', 2, 'd2'], ['s', 1, 6, 'end']],
     things: [{ k: 'arc', at: 'd1' }, { k: 'trade', at: 'ft', rate: [3, 1], want: 4, max: 20 }, { k: 'gem', at: 'out', dx: 128, dy: 60 },
       { k: 'arc', at: 'd2' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
-  { n: 5, name: 'Batu nisbah', hint: 'Nisbah setara 3 : 5. Awas penembak!',
+  { n: 5, name: 'Batu carta pai', hint: 'Carta pai 40 murid. Awas penembak!',
     row: [['s', 1, 5, 'start'], ['s', 1, 4, 'bank'], ['river', 5, 'rv'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 6, 'end']],
-    things: [{ k: 'stones', at: 'rv', rule: { kind: 'eq', a: 3, b: 5 }, nums: ['6:10', '5:3', '9:15', '6:8', '12:20'] }, { k: 'gem', at: 'rv', dx: 160, dy: 110 },
+    things: [{ k: 'stones', at: 'rv', rule: { kind: 'pai', n: 40 }, nums: ['10>90', '8>70', '20>180', '4>36', '15>120'] }, { k: 'gem', at: 'rv', dx: 160, dy: 110 },
       { k: 'cp', at: 'cpp', dx: 64 }, { k: 'caster', at: 'c', dx: 300 }, { k: 'arc', at: 'd1' }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
   { n: 6, name: 'Jambatan skala', hint: 'Skala 1 cm : 4 m. Papan 2 m.',
     row: [['s', 1, 5, 'start'], ['s', 1, 8, 'map'], ['dry', 4, 'gap'], ['s', 1, 4, 'cpp'], ['s', 2, 7, 'c'], ['dry', 2, 'd1'], ['s', 2, 5, 'f'], ['s', 2, 6, 'end']],
     things: [{ k: 'scale', at: 'gap', mapCm: 2, mPerCm: 4, plankM: 2, max: 9 }, { k: 'gem', at: 'gap', dx: 128, dy: 110 }, { k: 'cp', at: 'cpp', dx: 64 },
       { k: 'caster', at: 'c', dx: 300 }, { k: 'arc', at: 'd1' }, { k: 'stalker', at: 'f', dx: 80, dx2: 280 }, { k: 'gem', at: 'end', dx: 96, dy: 60 }, { k: 'exit', at: 'end', dx: 256 }] },
-  { n: 7, name: 'Tol pasar', hint: '5 perak = 2 emas. Tol perlu 6 emas.',
+  { n: 7, name: 'Tol pasar', hint: '5 perak = 2 emas. Tol perlu 6 emas.', skill: 'DAT.HANDLE',
     row: [['s', 1, 7, 'start'], ['s', 3, 4, 'hi'], ['dry', 2, 'd1'], ['s', 3, 4, 'cpp'], ['s', 3, 10, 'ft'], ['s', 3, 4, 'out'], ['dry', 2, 'd2'], ['s', 3, 11, 'q'], ['s', 3, 5, 'end']],
     things: [{ k: 'spring', at: 'start', dx: 384 }, { k: 'gem', at: 'hi', dx: 128, dy: 60 }, { k: 'arc', at: 'd1' }, { k: 'cp', at: 'cpp', dx: 64 },
       { k: 'trade', at: 'ft', rate: [5, 2], want: 6, max: 20 }, { k: 'stalker', at: 'out', dx: 40, dx2: 220 }, { k: 'arc', at: 'd2' },

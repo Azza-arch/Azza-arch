@@ -75,7 +75,7 @@ test('balances: they fit the beam, a 5-tile moat follows, and taking one from ea
 });
 
 test('equation stones: one per tile, true equations a jump apart, every wrong one is a common slip, short labels', () => {
-  const rows = all('stones'); assert.deepEqual(rows.map(r => r.l.n), [3, 6, 8]);
+  const rows = all('stones').filter(r => r.t.rule.kind === 'sol'); assert.deepEqual(rows.map(r => r.l.n), [3, 8]);
   rows.forEach(({ l, t }) => {
     assert.equal(t.rule.kind, 'sol'); assert.equal(t.part.kind, 'river'); assert.equal((t.part.x1 - t.part.x0) / 64, t.nums.length);
     assert.equal(new Set(t.nums).size, t.nums.length); t.nums.forEach(n => assert.ok(eqParse(n) && n.length <= 6, `L${l.n}: ${n}`));
@@ -88,7 +88,7 @@ test('equation stones: one per tile, true equations a jump apart, every wrong on
     });
     assert.ok(stoneRule(t.rule).length <= 30);
   });
-  assert.deepEqual(rows.map(r => r.t.rule.x), [2, 4, 5]);
+  assert.deepEqual(rows.map(r => r.t.rule.x), [2, 5]);
 });
 
 test('angle bridges: a 5-tile river after room for the lever, x a whole multiple of 5°, only the right x lays it flat', () => {
@@ -127,4 +127,21 @@ test('the room of world 5: its ground, its eight doors, and Peta penuh starts th
   assert.ok(st.filter(s => s.kind === 'level').every((s, i) => s.name.includes(LEVELS[i].name)));
   assert.equal(st.find(s => s.id === 'penuh').zone, 4);
   R.SEGMENTS.forEach(g => assert.equal(g.set, WORLD.set)); R.PROPS_AT.forEach(p => assert.ok(PROPS[WORLD.set].includes(p.frame)));
+});
+
+// KP2027 (Tingkatan 1 Segi tiga dan sisi empat): level 6 has triangle stones, and level 1's gate (by the angle bridge) asks geometry.
+test('triangle stones (L6): three angles hold only if they add to 180°; right ones a jump apart, wrong ones 10° off', () => {
+  const rows = all('stones').filter(r => r.t.rule.kind === 'tri'); assert.deepEqual(rows.map(r => r.l.n), [6]);
+  rows.forEach(({ l, t }) => {
+    assert.equal(t.part.kind, 'river'); assert.equal((t.part.x1 - t.part.x0) / 64, t.nums.length);
+    const ok = t.nums.map(n => stoneOk(n, t.rule));
+    t.nums.forEach((n, i) => {
+      const xs = n.split(',').map(Number), sum = xs.reduce((a, b) => a + b, 0);
+      assert.equal(xs.length, 3); assert.equal(ok[i], sum === 180, `L${l.n}: ${n}`); if (!ok[i]) assert.equal(Math.abs(sum - 180), 10, `L${l.n}: ${n} is a near miss`);
+      const v = stoneCheck(n, t.rule); assert.equal(v.ok, ok[i]); assert.ok(v.text.length <= 56, v.text);
+    });
+    assert.ok(t.nums.some((n, i) => ok[i] && n.split(',').includes('90')), 'one right-angled triangle');
+    const path = [true, ...ok, true]; let run = 0; path.forEach(x => { run = x ? 0 : run + 1; assert.ok(run <= 1, `L${l.n}: a jump apart`); });
+  });
+  assert.equal(LEVELS[0].skill, 'GEO.ANGLE', 'level 1 gate asks Garis dan sudut'); assert.ok(levelLayout(LEVELS[0]).things.some(t => t.k === 'angle'));
 });

@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "DAT.HANDLE",
+  "title": "Pengendalian data",
+  "form": 1,
+  "prerequisite": "RAT.RATIO",
+  "worked": {
+   "explanation": "Data kategori ialah label atau kumpulan (warna, jenama); data numerik diskret dibilang (bilangan adik-beradik); data numerik selanjar diukur (tinggi, masa). Jadual kekerapan mengira berapa kali setiap nilai muncul; jumlah kekerapan ialah bilangan data. Dalam carta pai, sudut sektor = kekerapan ÷ jumlah × 360°, dan peratus = sudut ÷ 360° × 100%.",
+   "example": "Daripada 40 murid, 10 suka sains: sudut sektor = 10/40 × 360° = 90°, iaitu 25%. Carta palang Isnin 30, Selasa 45: beza = 15.",
+   "source": "DENAI (KSSM Tingkatan 1, KP2027: Pengendalian Data)"
+  }
+ },
+ "_note": "Tingkatan 1 (KP2027). Items come from the generator (src/learn/gen.js, DAT.HANDLE); no handwritten items yet.",
+ "items": []
+}
