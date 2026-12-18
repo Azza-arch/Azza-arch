@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   const ev = (fn, arg) => page.evaluate(fn, arg);
   await page.goto(url); await ev(() => localStorage.clear()); await page.reload();
   await enterGame(page); await page.waitForFunction(() => window.__arena && window.__arena.player, null, { timeout: 30000 }); await page.waitForTimeout(600);
-  ok(await ev(() => window.DENAI.skills().length === 14 && window.DENAI.skills().every(s => s.items > 40)), '14 skills loaded (7 T1 + 5 T2 + 2 T3), handwritten and generated items', JSON.stringify(await ev(() => window.DENAI.skills().map(s => s.skill))));
+  ok(await ev(() => window.DENAI.skills().length === 15 && window.DENAI.skills().every(s => s.items > 40)), '15 skills loaded (7 T1 + 5 T2 + 3 T3), handwritten and generated items', JSON.stringify(await ev(() => window.DENAI.skills().map(s => s.skill))));
 
   // ask(decide): decide(item) -> true to answer right, false to answer wrong (all tries) -> { skill, band, worked, label, id }
   const ask = async decide => {

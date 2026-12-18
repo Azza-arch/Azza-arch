@@ -94,14 +94,19 @@ export const paiOf = n => String(n).split('>').map(Number);
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 export const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
 // Dunia 12 (Fasa D): 'faedah' stones are 'P>t' (RM P saved for t years); they hold if the simple interest P × r% × t is the sign's I.
+// Dunia 13 (Fasa D): 'trig' stones are right triangles 'o,a,h' (opposite θ, adjacent θ, hypotenuse); they hold if the sign's ratio
+// (sin o/h, kos a/h, tan o/a) of the triangle is p/q.
+export const TRIG = { sin: ([o, , h]) => [o, h], kos: ([, a, h]) => [a, h], tan: ([o, a]) => [o, a] };
+const redFr = (p, q) => { const g = gcd(p, q); return `${p / g}/${q / g}`; };
 export const faedahOf = n => String(n).split('>').map(Number);
 export const rm = n => 'RM' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 export const idxOf = n => { const m = /^(\d+)([*/^])(\d+)$/.exec(String(n)); return m ? { m: +m[1], op: m[2], n: +m[3] } : null; };
 export const idxVal = I => (I.op === '*' ? I.m + I.n : I.op === '/' ? I.m - I.n : I.m * I.n);
 const idxShow = (b, I) => (I.op === '^' ? `(${b}${sup(I.m)})${sup(I.n)}` : `${b}${sup(I.m)} ${I.op === '*' ? '×' : '÷'} ${b}${sup(I.n)}`);
 const idxHow = (b, I) => `${b}${sup(I.m)}${I.op === '*' ? '⁺' : I.op === '/' ? '⁻' : 'ˣ'}${sup(I.n)}`;
-export const stoneTag = (n, r) => { if (r.kind === 'faedah') { const [P, t] = faedahOf(n); return `RM${P}\n${t} th`; } if (r.kind === 'idx') { const I = idxOf(n); return I.op === '^' ? `(${r.b}${sup(I.m)})${sup(I.n)}` : `${r.b}${sup(I.m)}\n${I.op === '*' ? '×' : '÷'} ${r.b}${sup(I.n)}`; } if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
+export const stoneTag = (n, r) => { if (r.kind === 'trig') { const [o, a, h] = setOf(n); return `${o}, ${a}\nh ${h}`; } if (r.kind === 'faedah') { const [P, t] = faedahOf(n); return `RM${P}\n${t} th`; } if (r.kind === 'idx') { const I = idxOf(n); return I.op === '^' ? `(${r.b}${sup(I.m)})${sup(I.n)}` : `${r.b}${sup(I.m)}\n${I.op === '*' ? '×' : '÷'} ${r.b}${sup(I.n)}`; } if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'trig') { const [x, y] = TRIG[r.fn](setOf(n)); return x * r.q === y * r.p; }
   if (r.kind === 'faedah') { const [P, t] = faedahOf(n); return P * r.r * t === r.I * 100; }
   if (r.kind === 'idx') { const I = idxOf(n); return !!I && idxVal(I) === r.p; }
   if (r.kind === 'pai') { const [k, a] = paiOf(n); return k * 360 === a * r.n; }
@@ -120,8 +125,12 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'faedah' ? `dengan faedah ${rm(r.I)}` : r.kind === 'idx' ? `bernilai ${r.b}${sup(r.p)}` : r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'trig' ? `dengan ${r.fn} θ = ${r.p}/${r.q}` : r.kind === 'faedah' ? `dengan faedah ${rm(r.I)}` : r.kind === 'idx' ? `bernilai ${r.b}${sup(r.p)}` : r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'trig') {   // "tan θ = 6/8 = 3/4 ✓"
+    const [x, y] = TRIG[r.fn](setOf(n)), v = redFr(x, y), how = `${r.fn} θ = ${x}/${y}${v === `${x}/${y}` ? '' : ` = ${v}`}`;
+    return stoneOk(n, r) ? { ok: true, text: `${how} ✓` } : { ok: false, text: `${how}, bukan ${r.p}/${r.q}. Batu tenggelam!` };
+  }
   if (r.kind === 'faedah') {   // "RM600 × 5% × 2 = RM60 ✓"
     const [P, t] = faedahOf(n), I = P * r.r * t / 100, how = `${rm(P)} × ${r.r}% × ${t} = ${rm(I)}`;
     return I === r.I ? { ok: true, text: `${how} ✓` } : { ok: false, text: `${how}, bukan ${rm(r.I)}. Batu tenggelam!` };
@@ -339,6 +348,14 @@ export const DATA = {
     how: D => `${rm(D.T)} ÷ ${rm(D.m)}`, eq: D => `${rm(D.T)} ÷ ${rm(D.m)} = ${D.T / D.m} bulan`, ask: 'bilangan bulan', tip: () => 'Bulan = jumlah hutang ÷ ansuran' },
   dividen: { title: 'Jambatan dividen', lead: 'Petunjuk', need: D => D.D * 100 / D.M, rule: 'jurang\n= kadar %', data: D => `M = RM${D.M}\nD = RM${D.D}`, goal: D => `Modal ${rm(D.M)} memberi dividen ${rm(D.D)} setahun.`,
     how: D => `${D.D} ÷ ${D.M} × 100%`, eq: D => `${D.D} ÷ ${D.M} × 100% = ${D.D * 100 / D.M}%`, ask: 'kadar dividen (%)', tip: () => 'Kadar = dividen ÷ modal × 100%' },
+  // Dunia 13 (Fasa D): the trigonometry bridges. The gap is a hypotenuse from sin θ (hip), a height from tan θ (tinggi), or a real
+  // length in metres from a scale drawing (skala)
+  hip: { title: 'Jambatan trigo', lead: 'Petunjuk', need: D => D.o * D.q / D.p, rule: 'jurang\n= h', data: D => `sin θ=${D.p}/${D.q}\nt = ${D.o}`, goal: D => `sin θ = ${D.p}/${D.q} dan sisi bertentangan θ ialah ${D.o}. Jurang ialah hipotenus h.`,
+    how: D => `${D.o} ÷ ${D.p}/${D.q}`, ask: 'hipotenus h', tip: () => 'sin θ = bertentangan ÷ hipotenus' },
+  tinggi: { title: 'Jambatan trigo', lead: 'Petunjuk', need: D => D.a * D.p / D.q, rule: 'jurang\n= t', data: D => `tan θ=${D.p}/${D.q}\nb = ${D.a}`, goal: D => `tan θ = ${D.p}/${D.q} dan sisi bersebelahan θ ialah ${D.a}. Jurang ialah sisi bertentangan t.`,
+    how: D => `${D.a} × ${D.p}/${D.q}`, ask: 'sisi bertentangan t', tip: () => 'tan θ = bertentangan ÷ bersebelahan' },
+  skala: { title: 'Jambatan skala', lead: 'Petunjuk', need: D => D.cm * D.n / 100, rule: 'jurang\n= meter', data: D => `1 : ${D.n}\n${D.cm} cm`, goal: D => `Pelan berskala 1 : ${D.n}. Jurang ini ${D.cm} cm dalam pelan. Satu papan = 1 m.`,
+    how: D => `${D.cm} cm × ${D.n} = ${D.cm * D.n} cm`, eq: D => `${D.cm} × ${D.n} = ${D.cm * D.n} cm = ${D.cm * D.n / 100} m`, ask: 'panjang sebenar (m)', tip: () => 'Sebenar = lukisan × n, kemudian ÷ 100' },
   peluang: { need: D => D.n * D.a / D.b, rule: D => `P(merah)\n= ${fr(D.a, D.b)}`, data: D => `${D.n} guli\nmerah = ?`, how: D => `${fr(D.a, D.b)} × ${D.n}`, ask: 'bilangan guli merah', tip: 'Merah = P(merah) × jumlah guli' },
 };
 export const dataNeed = D => DATA[D.f].need(D);

@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'FIN.CONS', 'GEO.ANGLE', 'GRA.LINE', 'IDX.LAW', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'FIN.CONS', 'GEO.ANGLE', 'GRA.LINE', 'IDX.LAW', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA', 'TRIG.RATIO']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -84,7 +84,7 @@ test('the generator gives many valid, unique, stable items for every T1 skill', 
     if (it.type === 'choose') {
       assert.equal(it.options.length, 4, it.id);
       assert.equal(new Set(it.options).size, 4, `${it.id} options distinct`);
-      for (const o of it.options) assert.ok(it.skill === 'IDX.LAW' ? !/\d\.\d\d/.test(o) : !/\d\.\d/.test(o), `${it.id}: whole numbers only, or one decimal place in standard form (${o})`);
+      for (const o of it.options) assert.ok(['IDX.LAW', 'TRIG.RATIO'].includes(it.skill) ? !/\d\.\d\d/.test(o) : !/\d\.\d/.test(o), `${it.id}: whole numbers only, or one decimal place in standard form (${o})`);
     }
   }
 });
@@ -327,6 +327,25 @@ test('Tingkatan 3 money items: every answer is right by the consumer maths formu
   assert.ok(n >= 50, `checked ${n}`);
 });
 
+// Tingkatan 3 (TRIG.RATIO): ratios of a right triangle, special angles and scale drawings, each recomputed from the question
+const SPECIAL = { 'sin 30': '1/2', 'kos 60': '1/2', 'tan 45': '1', 'sin 90': '1', 'kos 0': '1', 'kos 30': '√3/2', 'sin 60': '√3/2', 'tan 60': '√3', 'tan 30': '1/√3', 'sin 45': '1/√2' };
+const frEq = (s, p, q) => { const [a, b] = s.split('/').map(Number); return a * q === b * p; };
+test('Tingkatan 3 trigonometry items: every answer is right', () => {
+  let n = 0;
+  for (const it of ALL.filter(i => i.skill === 'TRIG.RATIO' && i.type === 'choose')) {
+    const t = tpl(it), v = rmNums(it.q), got = rmNums(it.answer)[0]; n++;
+    if (['TRG-sinNilai', 'TRG-kosNilai', 'TRG-tanNilai'].includes(t)) { const [o, a, h] = v, f = t.slice(4, 7); assert.equal(o * o + a * a, h * h, it.q); const [x, y] = { sin: [o, h], kos: [a, h], tan: [o, a] }[f]; assert.ok(frEq(it.answer, x, y), it.q); }
+    else if (t === 'TRG-cariSisi') { const [p, q, A] = v; assert.equal(got, A * p / q, it.q); }
+    else if (t === 'TRG-cariHip') { const [p, q, O] = v; assert.equal(got, O * q / p, it.q); }
+    else if (t === 'TRG-sudutKhas') { const [, f, d] = /(sin|kos|tan) (\d+)°/.exec(it.q); assert.equal(it.answer, SPECIAL[`${f} ${d}`], it.q); }
+    else if (t === 'TRG-skala') { const [, nn, x] = v; const cm = x * nn; assert.ok(/meter/.test(it.q) ? got === cm / 100 : got === cm, it.q); }
+    else if (t === 'TRG-skalaLukisan') { const [m, , nn] = v; assert.equal(got, m * 100 / nn, it.q); }
+    else assert.fail(`unchecked ${t}`);
+    assert.equal(it.options.filter(o => o === it.answer).length, 1);
+  }
+  assert.ok(n >= 60, `checked ${n}`);
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -338,6 +357,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'TRG-sahkan') { const [o, a, h] = rmNums(it.q), f = it.q.match(/Maka (sin|kos|tan)/)[1], [p, q] = it.q.split('θ = ').pop().replace('.', '').split('/').map(Number), [x, y] = { sin: [o, h], kos: [a, h], tan: [o, a] }[f]; truth = x * q === y * p; }
     else if (t === 'FIN-sahkan') { const [P, k, t2, I] = rmNums(it.q); truth = P * k * t2 / 100 === I; }
     else if (t === 'IDX-sahkan') { const [m, n, shown] = supNums(it.q); truth = m * n === shown; }
     else if (t === 'GEO-sahkan') { const [a, b, c] = nums(it.q); truth = a * a + b * b === c * c; }
