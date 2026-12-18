@@ -25,6 +25,8 @@ const TOPIC = { 'NUM.RAT.OP': 'nombor nisbah', 'NUM.HCF.LCM': 'faktor dan gandaa
 const metres = L => (L > 0 ? '+' : L < 0 ? '−' : '') + Math.abs(L) + ' m';
 
 /** Props of the level's own ground only, in small groups on plain ground (never at a thing the player must touch or reach). */
+const fitTag = t => { if (t.width > 60) t.setScale(60 / t.width); return t; };   // a stone is 64 wide: a long tag shrinks so neighbours never touch
+
 export function dressLevel(s) {
   const lay = s.lay, near = lay.things.map(t => t.x);
   // a puzzle's whole workplace stays clear (its signs, levers and switches): the bank before a gap puzzle, or the fountain's ground
@@ -358,7 +360,7 @@ class NumberStones {
     const len = Math.max(...t.nums.map(n => String(n).length)), fs = len > 5 ? 13 : len > 3 ? 15 : 22;   // one size for the whole row
     this.st = t.nums.map((n, i) => {
       const cx = p.x0 + i * 64 + 32, pl = new LiftPlatform(s, cx, y, 1, () => 'terrain_' + p.set + '_horizontal_middle', { depth: 3, lip: 0 });
-      return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: label(s, cx, y + 40, stoneTag(n, t.rule) || (['line', 'grad'].includes(t.rule.kind) ? String(n).replace(/-/g, '−') : ['sol', 'val', 'same', 'fac'].includes(t.rule.kind) ? String(n).replace(/-/g, '−') : String(n).replace(':', ' : ')), stoneTag(n, t.rule) ? 15 : fs, 3.6) };
+      return { n, cx, pl, v: stoneCheck(n, t.rule), state: 'idle', at: 0, tag: fitTag(label(s, cx, y + 40, stoneTag(n, t.rule) || (['line', 'grad'].includes(t.rule.kind) ? String(n).replace(/-/g, '−') : ['sol', 'val', 'same', 'fac'].includes(t.rule.kind) ? String(n).replace(/-/g, '−') : String(n).replace(':', ' : ')), stoneTag(n, t.rule) ? 15 : fs, 3.6)) };
     });
   }
   solid(o, on) { const w = this.s.physics.world, b = o.pl.body, inTree = w.staticTree.search(b).includes(b); if (on) { b.enable = true; if (!inTree) w.staticTree.insert(b); } else { if (inTree) w.staticTree.remove(b); b.enable = false; } }
@@ -458,7 +460,7 @@ function pola(s, t) {
 function rumus(s, t) {
   const g = t.part, m = g.prev, gy = m.y, key = 'rumus', F = RUMUS[t.f], R0 = { ...t }, need = rumusNeed(R0);
   const [l1, l2] = F.f.split(' = ');
-  new Sign(s, m.x0 + 248, gy, `${l1} =\n${l2}`); const known = new Sign(s, m.x0 + 320, gy, F.give(R0));
+  new Sign(s, m.x0 + 236, gy, `${l1} =\n${l2}`); const known = new Sign(s, m.x0 + 330, gy, F.give(R0), { maxK: 1.6 });
   const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
   s.waterPits.push({ x0: g.x0, x1: g.x1, wy: () => g.floor - 64 });
   const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max || 12, value: 1, fmt: n => `${F.unk} = ${n}` });
@@ -500,7 +502,7 @@ function jarak(s, t) {
 // the formula, the other the cart's numbers; the gap is the distance it runs (v × t) or its final speed (u + at), one plank a metre.
 function laju(s, t) {
   const g = t.part, m = g.prev, gy = m.y, key = 'laju', F = LAJU[t.f], L = { ...t }, need = lajuNeed(L);
-  new Sign(s, m.x0 + 248, gy, F.sign); const known = new Sign(s, m.x0 + 320, gy, F.give(L));
+  new Sign(s, m.x0 + 236, gy, F.sign); const known = new Sign(s, m.x0 + 330, gy, F.give(L), { maxK: 1.6 });
   const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
   s.waterPits.push({ x0: g.x0, x1: g.x1, wy: () => g.floor - 64 });
   const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max || 12, value: 1, fmt: n => `${n} papan` });
@@ -521,7 +523,7 @@ function laju(s, t) {
 // One sign says what the gap is (the range, the missing number of a mean, or the red marbles of a probability), the other the data.
 function data(s, t) {
   const g = t.part, m = g.prev, gy = m.y, key = 'data', F = DATA[t.f], D = { ...t }, need = dataNeed(D);
-  new Sign(s, m.x0 + 248, gy, dataSign(D, 'rule')); const known = new Sign(s, m.x0 + 320, gy, dataSign(D, 'data'));
+  new Sign(s, m.x0 + 236, gy, dataSign(D, 'rule')); const known = new Sign(s, m.x0 + 330, gy, dataSign(D, 'data'), { maxK: 1.6 });   // the data board grows rather than leave its words floating
   const bridge = new PlankBridge(s, g.x0, g.x1, gy); s.pickups.push(bridge);
   s.waterPits.push({ x0: g.x0, x1: g.x1, wy: () => g.floor - 64 });
   const dial = new Dial(s, m.x0 + 120, gy, { min: 1, max: t.max || 12, value: 1, fmt: n => `${n} papan` });

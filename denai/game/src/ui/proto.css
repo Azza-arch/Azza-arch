@@ -76,7 +76,7 @@ html.rm #ui h1.wordmark, html.rm #ui .splash__cta > *, html.rm #ui .screen--spla
 .zone-card.is-in { transform: translate(-50%, 0); }
 .zone-card[data-map=denai] { border-color: var(--zc, #233B2C); box-shadow: 0 4px 0 var(--zc, #233B2C); }
 .zone-card[data-map=denai] small { color: #233B2C; }
-.zone-card small { display: block; font: 800 12px "Nunito Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2A8417; }
-.zone-card b { display: block; font: 800 22px/1.1 "Baloo 2", "Nunito Sans", system-ui, sans-serif; color: #233B2C; }
+.zone-card small { display: block; font: 800 14px "Nunito Sans", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2A8417; }
+.zone-card b { display: block; font: 800 24px/1.1 "Baloo 2", "Nunito Sans", system-ui, sans-serif; color: #233B2C; }
 html.rm .zone-card { transition: opacity .2s; transform: translate(-50%, 0); opacity: 0; }
 html.rm .zone-card.is-in { opacity: 1; }
