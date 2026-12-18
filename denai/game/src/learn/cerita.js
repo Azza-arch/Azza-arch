@@ -51,4 +51,5 @@ export function path(from, to) {
 }
 /** Is world w's denai piece whole? Its boss is beaten = its last level has stars (denai.dunia.v1 lv, read only). */
 export const joined = (prog, w, last = 8) => !!(prog && prog.lv && prog.lv[w] && prog.lv[w][last]);
+export const addCantum = (s, ws) => ({ ...clean(s), cantum: [...new Set([...clean(s).cantum, ...ws])].filter(n => Number.isInteger(n) && n >= 0 && n < WORLDS).sort((a, b) => a - b) });
 export const setPos = (s, w) => ({ ...clean(s), pos: Math.max(0, Math.min(WORLDS - 1, w | 0)) });

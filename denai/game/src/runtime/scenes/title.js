@@ -18,7 +18,7 @@ import { accountScreen } from '../../ui/account-screen.js';
 import { boardScreen } from '../../ui/board-screen.js';
 import * as API from '../../net/api.js';
 import { load as ceritaLoad, auto as ceritaAuto, asked as ceritaAsked } from '../../learn/cerita.js';
-import { petaScene, fromAddress } from '../cerita/debug.js';
+import { petaScene, cantumScene, fromAddress } from '../cerita/debug.js';
 export const SHOW_COOP = false;   // Main berdua button on the title (hidden for now, owner Dec 2026: solo first)
 
 let lastCloud = 0;
@@ -141,6 +141,6 @@ export class TitleScene extends Phaser.Scene {
     this.cloud();
     this.introNow = toIntro;   // trailer recording and tests: window.DENAI_CERITA.play('intro')
     if (dunia && ceritaAsked() === 'intro' && !lastAsked) { lastAsked = true; toIntro(false); }
-    else if (dunia && ceritaAsked() === 'peta' && !lastAsked) { lastAsked = true; const a = fromAddress(), [k, d] = petaScene(a.dari, a.ke); this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start(k, d); }   // ?cerita=peta&dari=0&ke=4   // ?cerita=intro: straight into the intro, once per page load
+    else if (dunia && /^(peta|cantum)$/.test(ceritaAsked() || '') && !lastAsked) { lastAsked = true; const a = fromAddress(), [k, d] = ceritaAsked() === 'cantum' ? cantumScene(a.w) : petaScene(a.dari, a.ke); this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start(k, d); }   // ?cerita=peta&dari=0&ke=4   // ?cerita=intro: straight into the intro, once per page load
   }
 }

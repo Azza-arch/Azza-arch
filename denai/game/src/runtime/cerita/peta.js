@@ -1,5 +1,6 @@
 // DENAI lore, scene 3 "Peta denai" (about 2 s, every time a world is entered from a meadow; a tap, Enter, Space or Langkau skips
-// it) and the stage for scene 4 "Denai bercantum". One denai through the 13 worlds, in three rows (learn/cerita.js NODES): each world
+// it). It also carries "Denai bercantum" (owner, Dec 2026: three scenes, not five): the first map after a boss is beaten shows that
+// world's piece broken, then joining back with a burst of light, before the traveller walks (denai.cerita.v1 cantum: once a world). One denai through the 13 worlds, in three rows (learn/cerita.js NODES): each world
 // an island of its own ground (Kenney terrain_<set>_horizontal tiles) with a door; the denai between them a plank bridge (Kenney
 // 'bridge') along a row and a ladder (Kenney 'ladder_*') up to the next row; Menara Trigo at the end (buildTower, Kenney tiles).
 // A world whose boss is beaten has its piece of denai whole; the others are broken (planks missing, the ends hanging).
@@ -12,7 +13,7 @@ import { RM } from '../motion.js';
 import { looks } from '../../learn/shop.js';
 import { worldOf, levelCount } from '../../world/levels/index.js';
 import { load as duniaLoad, doors, regionStates, REGIONS } from '../../learn/dunia.js';
-import { NODES, piece, path, joined, WORLDS, load as ceritaLoad, update as ceritaUpdate, setPos } from '../../learn/cerita.js';
+import { NODES, piece, path, joined, WORLDS, load as ceritaLoad, update as ceritaUpdate, setPos, addCantum } from '../../learn/cerita.js';
 import { skipControl } from './skip.js';
 import { buildTower } from './intro.js';
 
@@ -36,18 +37,21 @@ export class PetaScene extends Phaser.Scene {
   preload() { GameAssets.load(this); }
   create(data = {}) {
     const rm = RM(), prog = duniaLoad();
-    this.mode = data.mode || 'peta'; this.next = data.next || null;
+    this.next = data.next || null;
     const from = Number.isInteger(data.from) ? data.from : ceritaLoad().pos, to = Number.isInteger(data.to) ? data.to : from;
     this.from = from; this.to = to; this.over = false;
-    window.__peta = { mode: this.mode, from, to, phase: 'in', done: false };
+    window.__peta = { from, to, phase: 'in', done: false, cantum: [] };
     ceritaUpdate(c => setPos(c, to));   // the traveller now stands at the chosen world
     window.TOUCH_SHOW && window.TOUCH_SHOW(false);
     this.cameras.main.setBackgroundColor('#c3e3ff'); this.fx = GameAssets.emitters(this);
     this.sky();
     this.states = worldStates(prog);
     this.joined = Array.from({ length: WORLDS }, (_, w) => joined(prog, w, levelCount(w) || 8));
-    if (data.unjoin != null) this.joined[data.unjoin] = false;   // scene 4: that piece starts broken and joins on screen
-    this.pieces = []; for (let w = 0; w < WORLDS; w++) this.pieces.push(this.drawPiece(w, this.joined[w]));
+    // Denai bercantum: a beaten world whose piece has not yet joined on screen (data.cantum: one forced, for a trailer recording)
+    const had = ceritaLoad().cantum;
+    this.fresh = this.joined.map((j, w) => (j && !had.includes(w)) || data.cantum === w ? w : -1).filter(w => w >= 0);
+    if (this.fresh.length) { ceritaUpdate(c => addCantum(c, this.fresh)); window.__peta.cantum = [...this.fresh]; }   // saved now: a skip still counts
+    this.pieces = []; for (let w = 0; w < WORLDS; w++) this.pieces.push(this.drawPiece(w, this.joined[w] && !this.fresh.includes(w)));
     this.isles = NODES.map((n, w) => this.drawIsle(w, n));
     this.add.image(26, NODES[0].y, 'tiles', 'sign_right').setOrigin(0.5, 1).setScale(K).setDepth(3);   // the kampung end
     const fit = () => this.cameras.main.setZoom(Math.min(this.scale.width / W, this.scale.height / H)).centerOn(W / 2, H / 2);
@@ -59,8 +63,7 @@ export class PetaScene extends Phaser.Scene {
     this.offSkip = skipControl(this, () => this.finish(true));
     this.input.once('pointerdown', () => this.finish(true));
     if (!rm) this.cameras.main.fadeIn(180, 0, 0, 0);
-    if (this.mode === 'peta') this.walk(rm);
-    else if (data.onReady) data.onReady(this);
+    if (this.fresh.length) this.join(rm, () => this.walk(rm)); else this.walk(rm);
   }
   sky() {   // the title's sky: Kenney clouds and pale hills (opaque, as everywhere in the game)
     this.add.rectangle(-600, -400, W + 1200, H + 800, 0xc3e3ff).setOrigin(0).setDepth(-12);
@@ -108,6 +111,25 @@ export class PetaScene extends Phaser.Scene {
     }
     const num = this.add.text(n.x + (w === WORLDS - 1 ? 40 : 0), n.y + U * 0.95, String(w + 1), { fontFamily: '"Baloo 2", system-ui, sans-serif', fontSize: '18px', fontStyle: '800', color: '#ffffff', stroke: '#233B2C', strokeThickness: 5 }).setOrigin(0.5, 0).setDepth(4);
     c.num = num; return c;
+  }
+  /** The fresh pieces join back: lost planks drop into place, hanging ends swing level, light along the denai. */
+  join(rm, then) {
+    window.__peta.phase = 'cantum';
+    const gap = rm ? 0 : 160;
+    this.fresh.forEach((w, k) => this.time.delayedCall(250 + k * gap, () => {
+      if (this.over) return;
+      const tiles = this.pieces[w], mid = tiles[Math.floor(tiles.length / 2)];
+      tiles.forEach((im, i) => {
+        const back = () => im.setVisible(true).setAlpha(1).setAngle(0).setPosition(im.home.x, im.home.y).setData('gone', false);
+        if (rm) { back(); return; }
+        if (im.getData('gone')) { im.setVisible(true).setAlpha(0).setPosition(im.home.x, im.home.y - 34).setData('gone', false); this.tweens.add({ targets: im, y: im.home.y, alpha: 1, duration: 420, delay: 80 + i * 40, ease: 'Back.easeOut' }); }
+        else if (im.angle) this.tweens.add({ targets: im, angle: 0, x: im.home.x, y: im.home.y, duration: 360, delay: 60, ease: 'Back.easeOut' });
+        this.time.delayedCall(120 + i * 40, () => this.fx.sparks.explode(3, im.home.x, im.home.y + 4));
+      });
+      if (!rm) { this.time.delayedCall(480, () => { this.fx.ring.emitParticleAt(mid.home.x, mid.home.y + 4); this.fx.stars.explode(12, mid.home.x, mid.home.y); }); }
+      this.sfx('magic', 0.55); this.time.delayedCall(rm ? 0 : 460, () => this.sfx('coin', 0.45));
+    }));
+    this.time.delayedCall(rm ? 400 : 250 + (this.fresh.length - 1) * gap + 950, () => { if (!this.over) then(); });
   }
   walk(rm) {
     const steps = path(this.from, this.to), pts = [];
