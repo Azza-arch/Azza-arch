@@ -20,6 +20,7 @@ import { hasPass } from '../../learn/shop.js';
 import { mount, S } from '../../ui/dom.js';
 import { cleanStore, applyShields, streak, localDate } from '/denai/teka/teka-logic.js';
 import { load as harianLoad, view as harianView } from '../../learn/harian.js';
+import { load as ceritaLoad, update as ceritaUpdate, setPos, auto as ceritaAuto, asked as ceritaAsked } from '../../learn/cerita.js';
 
 const ZOOM = 1.25;
 const tekaStreak = () => { try { const d = localDate(); return streak(applyShields(cleanStore(JSON.parse(localStorage.getItem('denai.teka.v1') || 'null'), d), d), d); } catch (e) { return 0; } };
@@ -239,15 +240,17 @@ export class DuniaScene extends Phaser.Scene {
     if (s.kind === 'link') { this.leaving = true; location.href = s.href; return; }
     if (s.kind === 'misi') return;   // the prompt already lists the missions
     if (s.kind === 'soon') { this.cheer(`${s.name}: akan datang!`, s); return; }
+    // DENAI lore, scene 3: a world's door goes through the denai map (about 2 s) into its room; automated tests skip it unless ?cerita=…
+    const toRoom = room => { if (ceritaAuto() || ceritaAsked()) this.scene.start('Peta', { from: ceritaLoad().pos, to: room, next: { scene: 'Dunia', data: { room } } }); else { ceritaUpdate(c => setPos(c, room)); this.scene.restart({ room }); } };
     const fade = go => { if (RM()) go(); else { this.cameras.main.fadeOut(260, 0, 0, 0); this.time.delayedCall(280, go); } };
     if (s.kind === 'back') {   // a room goes back to its meadow (by its door); the T2 meadow goes back to the first meadow (by the T2 door)
       const to = this.room != null ? (this.R ? { region: this.region, from: this.room } : {}) : this.region === 3 ? { region: 2, from: 't3' } : { from: 't2' };
       this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart(to)); return;
     }
     if (s.kind === 'region') { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({ region: s.region })); return; }
-    if (s.kind === 'world' && !this.objs[s.id].locked) { this.leaving = true; this.sfx('select', 0.5); fade(() => this.scene.restart({ room: s.world })); return; }
+    if (s.kind === 'world' && !this.objs[s.id].locked) { this.leaving = true; this.sfx('select', 0.5); fade(() => toRoom(s.world)); return; }
     if (s.kind === 'zone' && hasLevels(s.zone) && this.room == null && !this.objs[s.id].locked) {   // a world with levels: its door opens its room
-      this.leaving = true; duniaUpdate(p => ({ ...p, last: s.zone })); this.sfx('select', 0.5); fade(() => this.scene.restart({ room: s.zone })); return;
+      this.leaving = true; duniaUpdate(p => ({ ...p, last: s.zone })); this.sfx('select', 0.5); fade(() => toRoom(s.zone)); return;
     }
     if (this.objs[s.id].locked) { this.cheer(this.lockedText(s), s); return; }
     if (!hasPass() && energyLevel(energyLoad(), Date.now()) < 1) { mount(this); energyOut({ play: () => this.enter(s), menu: () => { if (S.root) S.root.hidden = true; }, menuLabel: 'Kembali' }); return; }

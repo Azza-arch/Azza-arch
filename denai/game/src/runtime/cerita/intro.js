@@ -17,19 +17,26 @@ const GY = 412, CRASH_X = 168, HERO_X = 214;
 const TOWER = { x: 1100, dy: 150, sf: 0.15, k: 0.2 };   // x: game units from the view's left edge when the camera is at 0
 export const T = { fly: 2600, crack: 3000, dive: 3700, hit: 5000, out: 5500, shake: 6300, helmet: 7300, pan: 8300, look: 10400, back: 11900, end: 13300 };
 
-/** Menara Trigo far away on the horizon (kept for the whole level: the goal is always there, small, to the right). */
-export function farTower(s) {
-  // a solid stone column (Kenney terrain_stone tiles, the game's own stone ground), a snowy top, two windows, a blue flag
-  const c = s.add.container(TOWER.x, 300).setDepth(-7.95).setScrollFactor(0), u = 128 * TOWER.k, tint = 0xd2deeb;
-  const tile = (x, y, f) => c.add(s.add.image(x * u, y * u, 'tiles', f).setOrigin(0.5, 1).setScale(TOWER.k * 1.05).setTint(tint));
+/** Menara Trigo from Kenney tiles: a solid stone column (terrain_stone, the game's own stone ground), a snowy top, two windows, a
+ *  blue flag, on a snowy hill (Dunia 13's ground). k: tile scale; the container's origin is the tower's foot (hill top). */
+export function buildTower(s, x, y, k, tint, hillRows = 6) {
+  const c = s.add.container(x, y), u = 128 * k;
+  const tile = (tx, ty, f) => { const im = s.add.image(tx * u, ty * u, 'tiles', f).setOrigin(0.5, 1).setScale(k * 1.05); if (tint) im.setTint(tint); c.add(im); return im; };
   for (let r = 0; r < 5; r++) { tile(-0.5, -r, 'terrain_stone_block_left'); tile(0.5, -r, 'terrain_stone_block_right'); }
   tile(-0.5, -5, 'terrain_snow_block_top_left'); tile(0.5, -5, 'terrain_snow_block_top_right');
   tile(0, -1.3, 'window'); tile(0, -3.3, 'window');
-  tile(0, -6, 'flag_blue_a');
-  // the snowy hill it stands on (Dunia 13's ground), running on down under the near ground
-  [[-2, 'top_left'], [-1, 'top'], [0, 'top'], [1, 'top'], [2, 'top_right']].forEach(([x, f]) => tile(x, 1, 'terrain_snow_block_' + f));
-  for (let r = 2; r < 8; r++) for (let x = -3; x <= 3; x++) tile(x, r, 'terrain_snow_block_' + (x === -3 ? 'left' : x === 3 ? 'right' : 'center'));
-  [[-3, 'top_left'], [3, 'top_right']].forEach(([x, f]) => tile(x, 2, 'terrain_snow_block_' + f));
+  c.flag = tile(0, -6, 'flag_blue_a');
+  if (hillRows) {
+    [[-2, 'top_left'], [-1, 'top'], [0, 'top'], [1, 'top'], [2, 'top_right']].forEach(([tx, f]) => tile(tx, 1, 'terrain_snow_block_' + f));
+    for (let r = 2; r < 2 + hillRows; r++) for (let tx = -3; tx <= 3; tx++) tile(tx, r, 'terrain_snow_block_' + (tx === -3 ? 'left' : tx === 3 ? 'right' : 'center'));
+    [[-3, 'top_left'], [3, 'top_right']].forEach(([tx, f]) => tile(tx, 2, 'terrain_snow_block_' + f));
+  }
+  c.top = -6 * u; return c;
+}
+
+/** Menara Trigo far away on the horizon (kept for the whole level: the goal is always there, small, to the right). */
+export function farTower(s) {
+  const c = buildTower(s, TOWER.x, 300, TOWER.k, 0xd2deeb).setDepth(-7.95).setScrollFactor(0);
   s.farTowerObj = c;
   // a scroll-factor-0 object is placed in canvas pixels around the camera centre (as the bands): convert from view units
   s.farTowerAt = cam => { const band = s.bands[1].imgs[0], hx = TOWER.x - cam.scrollX * TOWER.sf; c.setPosition(cam.width / 2 - cam.width / cam.zoom / 2 + hx, band.y + TOWER.dy); };

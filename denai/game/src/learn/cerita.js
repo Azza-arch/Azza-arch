@@ -27,3 +27,28 @@ export const update = fn => { const s = fn(load()); save(s); return s; };
 /** ?cerita=<scene> asks for a scene now (trailer recording, owners). Automated browsers never get a scene on their own. */
 export const asked = () => { try { const m = /[?&]cerita=([a-z]+)/.exec(location.search); return m ? m[1] : null; } catch (e) { return null; } };
 export const auto = () => { try { return !navigator.webdriver; } catch (e) { return true; } };
+
+// ---------- the denai map (scene 3 "Peta denai", scene 4 "Denai bercantum") ----------
+// 13 worlds on one denai, in three rows on a 960 x 540 frame: Tingkatan 1 (worlds 1-5) along the bottom left to right, a ladder
+// up, Tingkatan 2 (6-10) right to left, a ladder up, Tingkatan 3 (11-13) left to right to Menara Trigo. piece w = the stretch of
+// denai that leads INTO world w (world 1's comes in from the kampung on the left edge); it is whole once world w's boss is beaten.
+export const ROWS = [450, 310, 170];
+export const NODES = [
+  ...[120, 300, 480, 660, 840].map(x => ({ x, y: ROWS[0] })),
+  ...[840, 660, 480, 300, 120].map(x => ({ x, y: ROWS[1] })),
+  ...[120, 340, 600].map(x => ({ x, y: ROWS[2] })),
+];
+/** The stretch of denai into world w: from (x0, y0) to (x1, y1); 'h' a bridge along a row, 'v' a ladder up between rows. */
+export function piece(w) {
+  const b = NODES[w], a = w ? NODES[w - 1] : { x: -20, y: b.y };
+  return a.y === b.y ? { kind: 'h', x0: a.x, y0: a.y, x1: b.x, y1: b.y } : { kind: 'v', x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+}
+/** The worlds the traveller passes, from world `from` to world `to` (both ends included). */
+export function path(from, to) {
+  const f = Math.max(0, Math.min(WORLDS - 1, from | 0)), t = Math.max(0, Math.min(WORLDS - 1, to | 0)), d = t >= f ? 1 : -1, out = [];
+  for (let w = f; ; w += d) { out.push(w); if (w === t) break; }
+  return out;
+}
+/** Is world w's denai piece whole? Its boss is beaten = its last level has stars (denai.dunia.v1 lv, read only). */
+export const joined = (prog, w, last = 8) => !!(prog && prog.lv && prog.lv[w] && prog.lv[w][last]);
+export const setPos = (s, w) => ({ ...clean(s), pos: Math.max(0, Math.min(WORLDS - 1, w | 0)) });
