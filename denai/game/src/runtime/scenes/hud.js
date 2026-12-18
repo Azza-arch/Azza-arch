@@ -8,6 +8,10 @@ import { results } from '../../ui/results-dialog.js';
 import { RM } from '../motion.js';
 import { keyLine } from '../../learn/controls.js';
 
+/** The mission card's short text: the whole goal when it is short, else its first sentence (a question block's card keeps its
+ *  whole question). The ask and how lines are gone: the signs, blocks and toasts in the level carry them. */
+export const oneLine = m => { const g = (m.goal || '').replace(/ Batu lain tenggelam\./, ''); return m.pin || m.title === 'Soalan' || g.length <= 75 ? g : (g.match(/^.*?[.!?](?=\s|$)/) || [g])[0]; };
+
 export class HUDScene extends Phaser.Scene {
   constructor() { super('HUD'); }
   create() {
@@ -112,7 +116,7 @@ export class HUDScene extends Phaser.Scene {
     if (!prev || prev.title !== m.title || (m.hint && !prev.hint)) this.openMission();
     else this.layMission();
   }
-  openMission() { this.misOpenUntil = this.time.now + 9000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(9050, () => this.layMission()); }   // long enough to read the question and how
+  openMission() { this.misOpenUntil = this.time.now + 6000; this.layMission(); if (this.misT) this.misT.remove(false); this.misT = this.time.delayedCall(6050, () => this.layMission()); }   // long enough to read one line
   layMission() {
     const m = this.misShown; this.mis.setVisible(!!m); if (!m) { this.toast.setY(96); return; }
     const open = m.pin || this.time.now < this.misOpenUntil, top = this.bossBar.visible ? (this.bbHint.text ? 80 : 50) : 6;   // a pinned card (answer blocks) stays open; under the boss bar in a boss fight
@@ -121,10 +125,8 @@ export class HUDScene extends Phaser.Scene {
     let y = this.misTitle.y + this.misTitle.height + 2;
     [this.misGoal, this.misAsk, this.misHow, this.misNow, this.misHint].forEach(t => t.setVisible(open));
     if (open) {
-      this.misGoal.setY(y).setText(m.goal); y += this.misGoal.height + 2;
-      if (m.ask) { this.misAsk.setY(y).setText('Soalan: ' + m.ask); y += this.misAsk.height + 2; } else this.misAsk.setVisible(false);   // the question to answer, in bold
-      if (m.how) { this.misHow.setY(y).setText('Cara: ' + m.how); y += this.misHow.height + 2; } else this.misHow.setVisible(false);
-      if (m.now || !m.pin) { this.misNow.setY(y).setText(m.now); y += this.misNow.height + 2; } else this.misNow.setVisible(false);
+      this.misGoal.setY(y).setText(oneLine(m)); y += this.misGoal.height + 2;   // one short line: the signs, blocks and toasts in the level carry the rest
+      [this.misAsk, this.misHow, this.misNow].forEach(t => t.setVisible(false));
       if (m.hint) { this.misHint.setY(y).setText(m.hint).setVisible(true); y += this.misHint.height + 2; } else this.misHint.setVisible(false);
     }
     const h = y + 6, w = this.misBg.width, zc = Phaser.Display.Color.HexStringToColor(m.color || '#233B2C').color, g = this.misG.clear();

@@ -31,8 +31,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(!(await ls(p, 'denai.lbq.v1')), 'not registered: nothing queued for the weekly board');
 
   // board before an account
-  await p.click('[data-act=board]'); await p.waitForSelector('[data-act=lb-join]');
-  ok(!!(await p.$('[data-act=lb-empty]')), 'board: empty this week, asks a parent to register');
+  await p.click('[data-act=board]'); await p.waitForSelector('[data-act=lb-guest]');
+  const guest = await p.textContent('[data-act=lb-guest]'), rows = await p.$$eval('.lb-row', r => r.map(x => [x.className, x.textContent]));
+  ok(/#1 · 2 mata/.test(guest) && rows.length === 1 && /is-me/.test(rows[0][0]) && /2 mata/.test(rows[0][1]), 'board without an account: listed under a generated nickname, first with 2 correct', guest + ' ' + JSON.stringify(rows));
   await p.click('[data-act=lb-register]'); await p.waitForSelector('[data-screen=account]');
 
   // register

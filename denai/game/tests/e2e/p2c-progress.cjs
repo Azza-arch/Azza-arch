@@ -37,7 +37,7 @@ const PROFILE = {
       const lv = k => card(k) && card(k).dataset.level;
       return { n: document.querySelectorAll('[data-skill]').length, rat: lv('NUM.RAT.OP'), lin: lv('ALG.LIN.EQ1'), ratio: lv('RAT.RATIO'), hcf: lv('NUM.HCF.LCM'),
         linReview: !!card('ALG.LIN.EQ1').querySelector('[data-needs-review]'), ratReview: !!card('NUM.RAT.OP').querySelector('[data-needs-review]'),
-        carried: !!card('RAT.RATIO').querySelector('[data-carried]'), drafts: document.querySelectorAll('[data-draft]').length,
+        carried: !!card('RAT.RATIO').querySelector('[data-carried]'), worlds: document.querySelectorAll('[data-world]').length, sum: !!document.querySelector('[data-summary]'),
         meter: card('NUM.RAT.OP').querySelector('[role=progressbar]').getAttribute('aria-valuenow'),
         due: (card('NUM.RAT.OP').querySelector('[data-review-due]') || {}).textContent || '',
         best: (document.querySelector('[data-best-time] b') || {}).textContent, runs: (document.querySelector('[data-runs] b') || {}).textContent,
@@ -46,7 +46,7 @@ const PROFILE = {
     ok(s.n === 15 && s.rat === 'mahir' && s.lin === 'faham' && s.ratio === 'mencuba' && s.hcf === 'belum', `${name}: levels shown as evaluated`, JSON.stringify([s.rat, s.lin, s.ratio, s.hcf]));
     ok(s.linReview && !s.ratReview, `${name}: review badge only where needsReview`);
     ok(s.carried, `${name}: imported evidence labelled as carried over (not counted)`);
-    ok(s.drafts === 15, `${name}: every skill marked as draft items (candidate)`);
+    ok(s.worlds === 13 && s.sum, `${name}: a summary, then the 13 worlds by Tingkatan`);
     ok(s.meter === '3' && /Ulang kaji/.test(s.due), `${name}: meter and next review date`, s.due);
     ok(s.best === '6:52' && s.runs === '3', `${name}: adventure best time and runs`, `${s.best} ${s.runs}`);
     ok(s.focus === 'scr-title' && !s.hscroll, `${name}: focus on the heading, no horizontal scroll`);

@@ -8,6 +8,8 @@ import { migrateOnce } from './learn/migrate.js';
 import { evaluate, recordLive, localDate } from './learn/mastery.js';
 import { adaptPack } from './learn/items.js';
 import { createScheduler } from './learn/scheduler.js';
+import { WORLDS } from './world/levels/index.js';
+import { load as duniaLoad } from './learn/dunia.js';
 
 const P1A_KEY = 'denai-proto-p1a';   // temporary P1a key: removed (it only ever held a checkpoint position)
 const LABEL = { belum: 'Belum', mencuba: 'Mencuba', faham: 'Faham', mahir: 'Mahir' };
@@ -81,10 +83,10 @@ export async function boot() {
 
   Hooks.learning.summary = () => ({   // P2c: what the Kemajuan saya screen shows, straight from the evaluated records
     skills: packs.map(p => { const r = evaluate(profile.mastery[p.skill] || { skill: p.skill, evidence: [] }, { today }); const pre = p.prerequisite && bySkill.get(p.prerequisite);
-      return { skill: p.skill, title: p.title, prerequisiteTitle: pre ? pre.title : null, level: r.levelAchieved, needsReview: r.needsReview, reviewDue: r.reviewDue, overdue: r.overdue,
+      return { skill: p.skill, title: p.title, form: p.form || 1, prerequisiteTitle: pre ? pre.title : null, level: r.levelAchieved, needsReview: r.needsReview, reviewDue: r.reviewDue, overdue: r.overdue,
         confidence: r.confidence, distinctTried: r.distinctTried, carriedOver: r.carriedOver, candidate: p.items.every(i => i.status === 'candidate') }; }),
     grove: { best: profile.adventure.grove.best, runs: profile.adventure.grove.runs || 0, checkpoint: profile.adventure.grove.checkpoint },
-    denai: { best: profile.adventure.denai.best, runs: profile.adventure.denai.runs || 0, checkpoint: profile.adventure.denai.checkpoint },
+    worlds: WORLDS.map(w => ({ name: w.WORLD.name, form: w.WORLD.form || 1, skill: w.WORLD.skill, color: w.WORLD.color })), lv: duniaLoad().lv || {},
     kids: (() => { try { const p = createStore(storage, today).load(); return p.areas.kids; } catch (e) { return profile.areas.kids; } })(),   // D4: read fresh (Taman Nombor may have saved since boot)
   });
 

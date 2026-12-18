@@ -199,12 +199,8 @@ export class DuniaScene extends Phaser.Scene {
   // ---- the DOM overlay: a small top bar and the "Masuk" prompt at the bottom ----
   overlay() {
     this.bar = document.createElement('header'); this.bar.className = 'dunia-bar'; this.bar.dataset.screen = 'dunia';
-    this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>
-      ${this.room != null
-        ? `<span class="dunia-gems" aria-label="${worldOf(this.room).name}: tahap siap ${this.lvStates.filter(x => x === 'done').length} daripada ${this.lvStates.length}">${this.lvStates.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
-        : this.R ? `<span class="dunia-gems" aria-label="${this.R.name}: dunia siap ${this.rs.filter(x => x === 'done').length} daripada ${this.rs.length}">${this.rs.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`
-        : `<span class="dunia-gems" aria-label="Dunia siap: ${this.prog.done.length} daripada ${this.states.length}">${this.states.map(x => `<i class="${x === 'done' ? 'is-done' : ''}"></i>`).join('')}</span>`}`;
-    if (this.room != null || this.R) { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = this.room != null ? `Dunia ${this.room + 1} · ${worldOf(this.room).name}` : this.R.name; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
+    this.bar.innerHTML = `<button type="button" class="dunia-btn" data-act="menu" aria-label="Menu utama">☰</button>`;   // owner: no diamond progress strip (the doors and level signs already show what is done)
+    { const t = document.createElement('span'); t.className = 'dunia-room'; t.textContent = this.room != null ? `Dunia ${this.room + 1} · ${worldOf(this.room).name}` : this.R ? this.R.name : 'Tingkatan 1'; this.bar.append(t); }   // owner: no streak/permata/tenaga chips here (no use on this screen)
     this.bar.querySelector('[data-act=menu]').addEventListener('click', () => this.scene.start('Title'));
     this.prompt = document.createElement('div'); this.prompt.className = 'dunia-prompt'; this.prompt.hidden = true; this.prompt.setAttribute('role', 'status');
     document.body.append(this.bar, this.prompt);

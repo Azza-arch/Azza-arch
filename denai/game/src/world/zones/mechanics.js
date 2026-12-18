@@ -14,7 +14,8 @@ export const tap = (o, fn) => o.setInteractive({ useHandCursor: true }).on('poin
 
 // A Kenney wooden sign with a short text on its board.
 export class Sign {
-  constructor(s, x, gy, text, { size = 17, frame = 'sign', icon = null } = {}) {
+  constructor(s, x, gy, text, { size = 17, frame = 'sign', icon = null, maxK = 1.4 } = {}) {
+    this.maxK = maxK;   // how far the board may grow to hold its text
     this.s = s; this.gy = gy; this.spr = s.add.image(x, gy, 'tiles', frame).setOrigin(0.5, 1).setScale(R).setDepth(2);
     // icon: a Kenney tile shown on the board when the text is too long for it (the text then stands above as its caption), so a
     // sign is never an empty board under floating words
@@ -28,7 +29,7 @@ export class Sign {
     const t = this.txt; t.setText(text).setLineSpacing(-6).setColor('#4a2c14').setStroke('#4a2c14', 0).setDepth(2.1);
     let f = this.size, k = 1; const fit = () => t.width <= 50 * k && t.height <= 32 * k;
     t.setFontSize(f); while (!fit() && f > 15) t.setFontSize(--f);
-    while (!fit() && k < 1.4) k = Math.round((k + 0.05) * 100) / 100;
+    while (!fit() && k < this.maxK) k = Math.round((k + 0.05) * 100) / 100;
     const fits = fit(); this.spr.setScale(R * (fits ? k : 1));
     if (this.icon) this.icon.setVisible(!fits);
     if (fits) { t.setY(this.gy - 34 * k); return; }

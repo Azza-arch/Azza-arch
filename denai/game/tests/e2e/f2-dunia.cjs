@@ -17,7 +17,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   await p.goto(url); await ev(() => localStorage.clear()); await p.reload(); await p.waitForSelector('[data-act=play]', { timeout: 30000 });
   await p.click('[data-act=play]'); await dunia(); await p.waitForTimeout(700);
   ok(await ev(() => window.__dunia.states.join()) === 'open,locked,locked,locked,locked', 'fresh save: door 1 open, the rest locked');
-  ok(await ev(() => document.querySelectorAll('.dunia-gems i').length) === 5 && await ev(() => document.querySelectorAll('.dunia-gems i.is-done').length) === 0, 'five empty diamonds in the top bar');
+  ok(await ev(() => !document.querySelector('.dunia-gems') && /Tingkatan 1/.test(document.querySelector('.dunia-room')?.textContent || '')), 'no diamond strip in the top bar; it names Tingkatan 1');
   ok(/Dunia 1/.test(await ev(() => document.querySelector('.dunia-prompt')?.textContent || '')), 'the player starts at door 1 with its prompt', await ev(() => document.querySelector('.dunia-prompt')?.textContent));
   if (shotDir) await p.screenshot({ path: `${shotDir}/dunia-1.png` });
 
@@ -56,7 +56,7 @@ const shotDir = (i => (i > 0 ? process.argv[i + 1] : null))(process.argv.indexOf
   await ev(() => { localStorage.setItem('denai.dunia.v1', JSON.stringify({ v: 1, reached: 2, done: [0, 1], last: 1 })); window.__dunia.scene.restart({}); });
   await dunia(); await p.waitForTimeout(700);
   ok(await ev(() => window.__dunia.states.join()) === 'done,done,open,locked,locked', 'two worlds done: door 3 opens', await ev(() => window.__dunia.states.join()));
-  ok(await ev(() => document.querySelectorAll('.dunia-gems i.is-done').length) === 2, 'two diamonds filled');
+  ok(await ev(() => window.__dunia.states.filter(x => x === 'done').length) === 2, 'two worlds done');
   if (shotDir) await p.screenshot({ path: `${shotDir}/dunia-2.png` });
   await ev(() => window.__dunia.enter(window.__dunia.objs.z2.s));
   await p.waitForFunction(() => window.__dunia && window.__dunia.room === 2 && window.__dunia.scene.isActive() && window.__dunia.player, null, { timeout: 30000 }); await p.waitForTimeout(500);

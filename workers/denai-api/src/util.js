@@ -16,6 +16,8 @@ export function weekKey(ms) {
   const w = 1 + Math.round(((d - jan4) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
   return `${y}-W${String(w).padStart(2, '0')}`;
 }
+/** 00:00 MYT on the Monday that starts this board week, as UTC ms. */
+export const weekStart = ms => dayStart(ms) - ((new Date(ms + MYT).getUTCDay() + 6) % 7) * 864e5;
 export const dayStart = ms => Math.floor((ms + MYT) / 864e5) * 864e5 - MYT;   // 00:00 MYT of that day, as UTC ms
 export const fmtDate = ms => new Date(ms + MYT).toISOString().replace('T', ' ').slice(0, 16);
 export const rm = sen => 'RM' + (sen / 100).toFixed(2);
@@ -32,7 +34,10 @@ export function cleanName(s) { const t = String(s || '').replace(/[\u0000-\u001f
 
 const ANIMALS = ['Arnab', 'Kucing', 'Rusa', 'Gajah', 'Penyu', 'Burung', 'Katak', 'Tupai', 'Harimau', 'Panda', 'Kancil', 'Ikan', 'Lebah', 'Rama-rama', 'Kura-kura', 'Helang'];
 const COLOURS = ['Biru', 'Merah', 'Hijau', 'Kuning', 'Ungu', 'Jingga', 'Emas', 'Perak', 'Pelangi', 'Ceria'];
-export function nickname() { const b = crypto.getRandomValues(new Uint8Array(3)); return `${ANIMALS[b[0] % ANIMALS.length]} ${COLOURS[b[1] % COLOURS.length]} ${10 + (b[2] % 90)}`; }
+export function nickname(b = crypto.getRandomValues(new Uint8Array(3))) { return `${ANIMALS[b[0] % ANIMALS.length]} ${COLOURS[b[1] % COLOURS.length]} ${10 + (b[2] % 90)}`; }
 
 /** Escape for Telegram HTML messages. */
 export const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** A player without an account: the same generated nickname every time, from a hash of the device id (the id itself never leaves the server). */
+export async function deviceNick(device) { const h = await sha256('nick:' + device); return nickname([0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))); }
