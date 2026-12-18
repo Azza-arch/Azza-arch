@@ -45,6 +45,16 @@ const nearN = n => d => [num(n + d), num(n - d)];
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 export const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+// TRIG.RATIO: right triangles with whole sides (opposite, adjacent, hypotenuse) and one ratio of θ, reduced
+const TRIPLES = [[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17], [7, 24, 25]];
+function trigRatio(r, f) {
+  const [o, a, h] = pickOf(r, TRIPLES), k = int(r, 1, 4), [O, A, H] = [o * k, a * k, h * k];
+  const red = (p, q) => { const g = gcd(p, q); return `${p / g}/${q / g}`; }, all = { sin: red(O, H), kos: red(A, H), tan: red(O, A) }, ans = all[f];
+  return { band: 1, q: `Segi tiga bersudut tegak: sisi bertentangan θ = ${O} cm, sisi bersebelahan θ = ${A} cm, hipotenus = ${H} cm. Apakah nilai ${f} θ?`, answer: ans,
+    options: options(r, ans, [...Object.values(all), red(A, O), red(H, O), red(H, A)].filter(w => w !== ans), () => [red(O + 1, H), red(A + 1, H)]),
+    hints: ['sin = bertentangan/hipotenus, kos = bersebelahan/hipotenus, tan = bertentangan/bersebelahan', `${f} θ = ${f === 'sin' ? `${O}/${H}` : f === 'kos' ? `${A}/${H}` : `${O}/${A}`}`],
+    why: `${f} θ = ${f === 'sin' ? `${O}/${H}` : f === 'kos' ? `${A}/${H}` : `${O}/${A}`} = ${ans}.` };
+}
 const dec1 = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
 // ── templates: (r) => partial item { band, type, q, answer, options | -, hints, why } ──
@@ -952,13 +962,57 @@ const T = {
         hints: ['I = Prt: jangan lupa darab dengan bilangan tahun', `${fmt(P)} × ${k}% × ${t}`], why: `${fmt(P)} × ${k}% × ${t} = RM${fmt(I)}${ok ? ', jadi betul' : `, bukan RM${fmt(shown)}`}.` };
     },
   },
+  'TRIG.RATIO': {   // T3 Bab 4 Lukisan berskala, Bab 5 Nisbah trigonometri
+    sinNilai(r) { return trigRatio(r, 'sin'); },
+    kosNilai(r) { return trigRatio(r, 'kos'); },
+    tanNilai(r) { return trigRatio(r, 'tan'); },
+    cariSisi(r) {
+      const [o, a] = pickOf(r, TRIPLES), k = int(r, 2, 5), A = a * k, O = o * k, g = gcd(o, a);
+      return { band: 2, q: `Dalam segi tiga bersudut tegak, tan θ = ${o / g}/${a / g}. Sisi bersebelahan θ ialah ${A} cm. Berapakah panjang sisi bertentangan θ?`, answer: `${O} cm`,
+        options: options(r, `${O} cm`, [A * a / o, A + o, O + a].filter(w => w !== O && Number.isInteger(w)).map(w => `${w} cm`), d => [`${O + d}`.concat(' cm'), `${O - d} cm`]),
+        hints: ['tan θ = bertentangan ÷ bersebelahan', `bertentangan = ${A} × ${o / g}/${a / g}`], why: `${A} × ${o / g}/${a / g} = ${O} cm.` };
+    },
+    cariHip(r) {
+      const [o, a, h] = pickOf(r, TRIPLES), k = int(r, 2, 4), O = o * k, H = h * k, g = gcd(o, h);
+      return { band: 3, q: `Dalam segi tiga bersudut tegak, sin θ = ${o / g}/${h / g}. Sisi bertentangan θ ialah ${O} cm. Berapakah panjang hipotenus?`, answer: `${H} cm`,
+        options: options(r, `${H} cm`, [O * o / h, a * k, O + h].filter(w => w !== H && Number.isInteger(w)).map(w => `${w} cm`), d => [`${H + d} cm`, `${H - d} cm`]),
+        hints: ['sin θ = bertentangan ÷ hipotenus', `hipotenus = ${O} ÷ ${o / g}/${h / g}`], why: `${O} × ${h / g}/${o / g} = ${H} cm.` };
+    },
+    sudutKhas(r) {
+      const [f, d, v] = pickOf(r, [['sin', 30, '1/2'], ['kos', 60, '1/2'], ['tan', 45, '1'], ['sin', 90, '1'], ['kos', 0, '1'], ['kos', 30, '√3/2'], ['sin', 60, '√3/2'], ['tan', 60, '√3'], ['tan', 30, '1/√3'], ['sin', 45, '1/√2']]);
+      return { band: 2, q: `Apakah nilai ${f} ${d}°?`, answer: v,
+        options: options(r, v, ['1/2', '√3/2', '1', '√3', '1/√2', '0', '2'].filter(w => w !== v), () => ['0', '2']),
+        hints: ['Ingat segi tiga 30°–60°–90° (sisi 1, √3, 2) dan 45°–45°–90° (sisi 1, 1, √2).', `${f} = ${f === 'sin' ? 'bertentangan ÷ hipotenus' : f === 'kos' ? 'bersebelahan ÷ hipotenus' : 'bertentangan ÷ bersebelahan'}`], why: `${f} ${d}° = ${v}.` };
+    },
+    skala(r) {
+      const n = pickOf(r, [50, 100, 200, 250, 500, 1000]), x = pickOf(r, [2, 3, 4, 5, 6, 8, 2.5, 1.5]), cm = x * n, m = cm / 100;
+      if (!Number.isInteger(m)) return { band: 1, q: `Sebuah pelan dilukis dengan skala 1 : ${n}. Panjang bilik dalam pelan ialah ${x} cm. Berapakah panjang sebenar bilik itu dalam cm?`, answer: `${fmt(cm)} cm`,
+        options: options(r, `${fmt(cm)} cm`, [x * n * 10, x + n, n / x].filter(w => w !== cm && Number.isInteger(w)).map(w => `${fmt(w)} cm`), d => [`${fmt(cm + d * n)} cm`]),
+        hints: ['Panjang sebenar = panjang lukisan × n', `${x} × ${n}`], why: `${x} × ${n} = ${fmt(cm)} cm.` };
+      return { band: 1, q: `Sebuah pelan dilukis dengan skala 1 : ${n}. Panjang bilik dalam pelan ialah ${x} cm. Berapakah panjang sebenar bilik itu dalam meter?`, answer: `${m} m`,
+        options: options(r, `${m} m`, [cm, m * 10, Math.max(1, m / 10)].filter(w => w !== m && Number.isInteger(w)).map(w => `${fmt(w)} m`), d => [`${m + d} m`, ...(m - d > 0 ? [`${m - d} m`] : [])]),
+        hints: ['Panjang sebenar = panjang lukisan × n, kemudian tukar cm kepada m (÷ 100)', `${x} × ${n} = ${fmt(cm)} cm`], why: `${x} × ${n} = ${fmt(cm)} cm = ${m} m.` };
+    },
+    skalaLukisan(r) {
+      const n = pickOf(r, [100, 200, 500]), m = pickOf(r, [4, 6, 8, 10, 12, 15, 20]), cm = m * 100 / n;
+      return { band: 2, q: `Sebuah dewan sepanjang ${m} m dilukis dengan skala 1 : ${n}. Berapakah panjang dewan itu dalam lukisan?`, answer: `${num(cm)} cm`,
+        options: options(r, `${num(cm)} cm`, [m * n, m * 100, cm * 10].filter(w => w !== cm).map(w => `${fmt(w)} cm`), d => [`${cm + d} cm`]),
+        hints: ['Tukar kepada cm dahulu, kemudian bahagi dengan n', `${m * 100} ÷ ${n}`], why: `${m} m = ${m * 100} cm. ${m * 100} ÷ ${n} = ${num(cm)} cm.` };
+    },
+    sahkan(r) {
+      const [o, a, h] = pickOf(r, TRIPLES), k = int(r, 1, 3), f = pickOf(r, ['sin', 'kos', 'tan']), ok = r() < 0.5;
+      const right = { sin: [o, h], kos: [a, h], tan: [o, a] }[f], wrong = { sin: [a, h], kos: [o, h], tan: [a, o] }[f], [p, q] = ok ? right : wrong;
+      return { band: 2, type: 'truefalse', q: `Segi tiga bersudut tegak: sisi bertentangan θ = ${o * k} cm, bersebelahan θ = ${a * k} cm, hipotenus = ${h * k} cm. Maka ${f} θ = ${p}/${q}.`, answer: ok,
+        hints: ['sin = t/h, kos = b/h, tan = t/b (t bertentangan, b bersebelahan, h hipotenus)', `${f} θ = ?`], why: `${f} θ = ${right[0]}/${right[1]}${ok ? ', jadi betul' : `, bukan ${p}/${q}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT', 'IDX.LAW': 'IDX', 'FIN.CONS': 'FIN' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT', 'IDX.LAW': 'IDX', 'FIN.CONS': 'FIN', 'TRIG.RATIO': 'TRG' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

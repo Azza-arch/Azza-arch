@@ -13,7 +13,8 @@
   "spd-rate.json",
   "sta-data.json",
   "idx-law.json",
-  "fin-cons.json"
+  "fin-cons.json",
+  "trig-ratio.json"
  ],
  "adventure": {
   "gate": "ALG.LIN.EQ1"
