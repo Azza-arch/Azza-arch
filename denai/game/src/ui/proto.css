@@ -157,3 +157,4 @@ html.rm .zone-card.is-in { opacity: 1; }
 #ui .shop-shield__ic svg { width: 28px; height: 28px; }
 #ui .shop-shield .btn { min-width: 96px; }
 @media (max-width: 480px) { #ui .shop-shield { grid-template-columns: auto 1fr; } #ui .shop-shield > :last-child { grid-column: 1 / -1; } }
+#ui .splash__link { background: none; border: 0; padding: 0; font: inherit; color: #2A8417; font-weight: 800; text-decoration: underline; cursor: pointer; }

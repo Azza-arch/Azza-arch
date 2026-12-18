@@ -12,6 +12,7 @@ Hooks.map = MAP === ZonesScene ? 'denai' : 'grove';
 import { HUDScene } from './runtime/scenes/hud.js';
 import { boot } from './boot.js';
 import { RM } from './runtime/motion.js';
+import { installCerita } from './runtime/cerita/debug.js';
 if (RM()) document.documentElement.classList.add('rm');   // M5: CSS animations follow ?rm=1 as well as the OS setting
 
 const PERF = /[?&]perf=1(&|$)/.test(location.search);
@@ -44,5 +45,5 @@ boot().then(async () => {
   const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const onTurn = () => { if (!upright.matches) return; const a = window.__arena; if (a && a.scene && a.scene.isActive() && !a.paused && !a.done && a.requestPause) a.requestPause(); };
   upright.addEventListener ? upright.addEventListener('change', onTurn) : upright.addListener(onTurn); onTurn();
-  window.__game = game;
+  window.__game = game; installCerita(game);
 });

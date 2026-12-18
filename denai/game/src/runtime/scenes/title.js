@@ -17,9 +17,11 @@ import { pickScreen } from '../../ui/pick-screen.js';
 import { accountScreen } from '../../ui/account-screen.js';
 import { boardScreen } from '../../ui/board-screen.js';
 import * as API from '../../net/api.js';
+import { load as ceritaLoad, auto as ceritaAuto, asked as ceritaAsked } from '../../learn/cerita.js';
 export const SHOW_COOP = false;   // Main berdua button on the title (hidden for now, owner Dec 2026: solo first)
 
-let lastCloud = 0;   // the title card syncs with the cloud at most every 30 s
+let lastCloud = 0;
+let lastAsked = false;   // ?cerita=intro starts the intro once per page load   // the title card syncs with the cloud at most every 30 s
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -105,7 +107,10 @@ export class TitleScene extends Phaser.Scene {
     const go = fresh => { if (!pass && energyLevel(energyLoad(), Date.now()) < 1) { energyOut({ play: () => go(fresh), menu: () => {}, menuLabel: 'Kembali' }); return; } start(fresh); };
     const dunia = Hooks.map === 'denai';   // Fasa 2: Main opens the Dunia meadow (its doors start each world); SAMBUNG still resumes directly
     const mustPick = () => !shopLoad().picked && (!navigator.webdriver || /[?&]pilih=1/.test(location.search));   // automated tests skip it unless ?pilih=1
-    const toDunia = () => { if (mustPick()) { this.showPick(true, () => toDunia()); return; } this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Dunia'); };
+    // DENAI lore: the first Main plays the intro (it ends in Dunia 1 Tahap 1, by the kampung house); automated tests skip it unless ?cerita=intro
+    const toIntro = replay => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { world: 0, level: 1, fresh: true, cerita: replay ? 'intro-replay' : 'intro' }); };
+    const introDue = () => dunia && !ceritaLoad().seen.intro && (ceritaAuto() || ceritaAsked() === 'intro');
+    const toDunia = () => { if (mustPick()) { this.showPick(true, () => toDunia()); return; } if (introDue()) { toIntro(false); return; } this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Dunia'); };
     const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
       h('div', { class: 'splash' },
@@ -127,10 +132,13 @@ export class TitleScene extends Phaser.Scene {
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'board', onclick: () => this.showBoard() }, DenaiIcons.make('flag'), 'Papan mata'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'account', onclick: () => this.showAccount() }, DenaiIcons.make('user'), API.account() ? API.account().nick : 'Akaun')),
-          h('p', { class: 'splash__kids' }, 'Adik kecil? ', h('a', { href: 'tadika.html', 'data-act': 'tadika' }, 'Taman Nombor →')))));
+          h('p', { class: 'splash__kids' }, 'Adik kecil? ', h('a', { href: 'tadika.html', 'data-act': 'tadika' }, 'Taman Nombor →'),
+            dunia ? [' · ', h('button', { class: 'splash__link', type: 'button', 'data-act': 'cerita', onclick: () => toIntro(true) }, 'Tonton cerita')] : null))));
     this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // M5: buttons rise one after another (the card covers the canvas, so the title animations are CSS: tadika-style drop, jump-in, drifting clouds)
     S.root.replaceChildren(this.card); S.current = 'title'; S.root.hidden = false;
     const f = this.card.querySelector('[data-act=continue], [data-act=play]') || this.card.querySelector('button'); f && f.focus({ preventScroll: true });   // Main first (not the mascot)
     this.cloud();
+    this.introNow = toIntro;   // trailer recording and tests: window.DENAI_CERITA.play('intro')
+    if (dunia && ceritaAsked() === 'intro' && !lastAsked) { lastAsked = true; toIntro(false); }   // ?cerita=intro: straight into the intro, once per page load
   }
 }
