@@ -1,5 +1,7 @@
 # Skrip klip DENAI: minggu 21–27 Dis 2026 + teaser ekspedisi
 
+> **Tidak dipakai (18 Dis):** video DENAI kini mod solo sahaja. Guna `SKRIP-KLIP-SOLO-21-27-DIS.md`.
+
 **Status (18 Dis):** 4 klip sudah dirakam dan dirender (`denai/game/trailer/reels.cjs` + `reels.py`): skrin P1 di atas,
 skrin P2 di bawah, 1080×1920, 60 fps, 10–13 s. Beza dengan skrip di bawah:
 - Klip 3: game hanya tunjuk tajuk dari Babak 2, jadi klip mula dengan aksi naik bahu (Babak 1) tanpa tajuk, kemudian

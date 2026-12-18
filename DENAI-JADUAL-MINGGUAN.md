@@ -1,5 +1,10 @@
 # Jadual post mingguan DENAI (ulang setiap minggu)
 
+**Kemas kini 18 Dis: video DENAI guna mod SOLO sahaja** (`/denai/game/`: 5 dunia × 8 level, soalan matematik,
+Penjaga, kedai jejak). Mod Berdua tak perlu video lagi. Klip co-op yang dah dirender (`reels.cjs`) tak dipakai.
+Nota: report Telegram cuma kira bilik Berdua. Pemain solo belum dikira (progress solo simpan dalam peranti sahaja),
+jadi jangan guna nombor report sebagai "orang main DENAI" sampai ada kiraan solo.
+
 Tujuan: setiap minggu lebih ramai pemain daripada minggu lepas. Nombor datang dari report Telegram setiap Isnin
 (`workers/denai-coop/src/stats.js`), bukan teka.
 
@@ -37,33 +42,36 @@ bukan budak bawah 13.
 
 | Hari | Masa | Apa | Tempat |
 |---|---|---|---|
-| **Isnin** | 9:07 pagi | Report Telegram sampai. 15 minit semak: klip mana paling banyak view, pulau mana orang paling banyak tersekat | Telegram, TikTok Studio |
+| **Isnin** | 9:07 pagi | Report Telegram sampai. 15 minit semak: klip mana paling banyak view, komen apa paling banyak | Telegram, TikTok Studio |
 | | 9:00 malam | Post nombor minggu lepas, jujur (ikut templat dalam `THREADS-PLAN.md`) | Threads |
-| **Selasa** | 8:30 malam | **Klip 1: "Gagal → berjaya"**. Satu mekanik, 10–15 s. Mula dengan jatuh/silap, habis dengan berjaya | TikTok + FB |
-| **Rabu** | 8:30 malam | **Perkongsian ibu bapa/cikgu**: contoh "aktiviti main berdua cuti sekolah, 15 minit, guna 2 telefon". Pautan di komen jika group benarkan | Group FB + FB Page |
-| **Khamis** | 8:30 malam | **Klip 2: "Kawan kacau"**. Lawak: lantai runtuh bawah kaki kawan, kunci jatuh, tolak kawan dari butang | TikTok + FB |
-| **Jumaat** | 8:30 malam | **Klip 3: "Update minggu ni"**. Apa yang diubah minggu ni (feature baru atau fix dari feedback) | TikTok + FB + Threads |
-| **Sabtu** | 10:00 pagi | **Klip 4: "Cabaran hujung minggu"**. Satu babak susah: "boleh habis dengan kawan dalam 2 minit?" | TikTok + FB |
-| **Ahad** | 2 jam | **Batch:** rakam 4 klip minggu depan, tulis post Threads, balas komen. Lepas tu rehat | – |
+| **Selasa** | 8:30 malam | **Klip 1: "Gagal → berjaya"**. Satu mekanik solo, 10–15 s. Mula dengan silap (batu tenggelam, jatuh duri, papan tak cukup), habis dengan berjaya | TikTok + FB |
+| **Rabu** | 8:30 malam | **Perkongsian ibu bapa/cikgu**: satu topik matematik dalam game, contoh "integer guna tolok air, 10 minit, percuma tanpa daftar". Anak kecil: Taman Nombor. Pautan di komen jika group benarkan | Group FB + FB Page |
+| **Khamis** | 8:30 malam | **Klip 2: "Kau pilih mana?"**. Game tunjuk soalan (papan tanda, batu bernombor, tuil). Freeze sekejap masa nak pilih, lepas tu jawapan betul berlaku. Caption tanya penonton | TikTok + FB |
+| **Jumaat** | 8:30 malam | **Klip 3: "Update minggu ni"**. Benda yang betul-betul berubah minggu ni dalam mod solo. Tiada update? Tukar ke "Satu dunia dalam 15 saat" | TikTok + FB + Threads |
+| **Sabtu** | 10:00 pagi | **Klip 4: "Cabaran hujung minggu"**. Level "Cabaran" (level 8 setiap dunia) atau Penjaga: "boleh habis tanpa hilang nyawa?" | TikTok + FB |
+| **Ahad** | 2 jam | **Batch:** rakam 4 klip minggu depan (mod solo), tulis post Threads, balas komen. Lepas tu rehat | – |
 | Setiap hari | 15 minit | Balas semua komen. Komen di video orang lain dalam niche (ibu bapa, cikgu, indie dev Malaysia) | Semua |
 
-Setiap video berakhir dengan satu ayat sahaja: **"Main percuma di pelayar. Ajak kawan dengan kod bilik."**
-Butang "Kongsi" kod bilik sudah ada dalam game, jadi setiap pemain baru membawa seorang kawan.
+Dalam video: logo DENAI di hujung sahaja. Ayat ajakan masuk dalam **caption**, satu ayat:
+**"Main percuma terus dalam pelayar, tanpa daftar. Link di bio."**
 
 ## 4. Pusingan bulanan (tema minggu)
 
 | Minggu | Tema | Klip 3 (update) |
 |---|---|---|
-| 1 | Pulau baru / mekanik baru | Tunjuk benda baru |
-| 2 | Cabaran | Masa terpantas pemain (bila rekod masa ada) |
+| 1 | Dunia / level baru | Tunjuk benda baru |
+| 2 | Cabaran | Level Cabaran paling susah minggu ni |
 | 3 | Belakang tabir | Macam mana satu bug dibetulkan |
-| 4 | Recap bulan | Nombor bulan ini vs bulan lepas, dari report |
+| 4 | Recap bulan | Apa yang berubah bulan ni + nombor jujur (bila ada kiraan solo) |
+
+Putaran dunia untuk klip: minggu 1 Pinggir Hutan (integer), 2 Gaung Kayu (faktor), 3 Kanopi (gandaan),
+4 Pasar Lama (nisbah), 5 Takhta Penjaga (persamaan), kemudian ulang.
 
 ## 5. Ukur setiap Isnin (5 minit)
 
 Tulis dalam satu jadual ringkas:
 
-| Minggu | Pemain (report) | Bilik | Level habis | Video terbaik (view) | Satu ujian minggu ni |
+| Minggu | Pemain solo (bila ada) | Bilik Berdua | Level habis | Video terbaik (view) | Satu ujian minggu ni |
 |---|---|---|---|---|---|
 | 14 Dis | | | | | |
 
