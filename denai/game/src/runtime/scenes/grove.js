@@ -60,7 +60,7 @@ export class GroveScene extends Phaser.Scene {
     // one new control per level (learn/controls.js): ZonesScene levels set world/level; the free maps allow everything
     this.allow = this.level ? allowedFor(this.world, this.level.n) : null; this.registry.set('allow', this.allow ? [...this.allow] : null);
     window.TOUCH_ALLOW && window.TOUCH_ALLOW(this.allow);
-    window.TOUCH_SHOW && window.TOUCH_SHOW(true);
+    window.TOUCH_SHOW && window.TOUCH_SHOW(!this.cut);   // a story scene (cerita) plays first: no touch buttons, HUD or energy drain until it ends
     this.buildWorld();
     this.projectiles = new Projectiles(this);
     this.player = new Player(this, start.x, start.y);
@@ -76,17 +76,29 @@ export class GroveScene extends Phaser.Scene {
     this.paused = false; this.leaving = false; this.pauseMs = this.pauseMs || 0;
     if (!this.sys.__u1Step) { const step = this.sys.step.bind(this.sys); this.sys.step = (t, d) => step(t - this.pauseMs, d); this.sys.__u1Step = true; }
     this.input.keyboard.on('keydown-ESC', () => this.requestPause());
-    this.scene.launch('HUD');
-    const nc = this.level ? newControl(this.world, this.level.n) : null;   // a level that adds a control says so first, once, on a card
-    if (nc) this.time.delayedCall(600, () => { if (!this.done) this.registry.set('learn', { ...INFO[nc], at: Date.now() }); });
+    if (!this.cut) this.scene.launch('HUD');
     window.__arena = this;
     this.pass = hasPass();   // DENAI Penuh: unlimited energy
     this.energy = energyLoad(); this.energyOut = false; this.energyWarned = false; this.registry.set('energy', this.pass ? Infinity : energyLevel(this.energy, Date.now()));   // play-time energy (learn/energy.js)
     this.events.once('shutdown', () => { if (!this.pass) this.flushEnergy(); });
     if (resume) this.registry.set('toast', 'Sambung dari titik semak');
-    this.zoneShown = -1; this.time.delayedCall(400, () => this.showZone(this.zoneAt(this.player.b.center.x)));
+    this.zoneShown = -1; if (!this.cut) this.beginPlay();
     this.events.once('shutdown', () => { clearTimeout(this.zoneT); const c = document.getElementById('zone-card'); if (c) c.remove(); });
   }
+  beginPlay() {   // the level's own start: the new-control card and the zone card (after a story scene, when it ends)
+    const nc = this.level ? newControl(this.world, this.level.n) : null;   // a level that adds a control says so first, once, on a card
+    if (nc) this.time.delayedCall(600, () => { if (!this.done) this.registry.set('learn', { ...INFO[nc], at: Date.now() }); });
+    this.time.delayedCall(400, () => this.showZone(this.zoneAt(this.player.b.center.x)));
+  }
+  // DENAI lore: a story scene ends in play, where the traveller stands (no black screen): camera follows again, HUD and touch on.
+  endCut({ x, y }) {
+    this.cut = null; const P = this.player, cam = this.cameras.main;
+    P.b.reset(x, y); P.face = 1; P.spr.setVisible(true).setAlpha(1).setPosition(x, y + 40);
+    cam.startFollow(P.zone, true, 0.14, 0.1); if (this.zoomK !== ZOOM) this.setZoomK(ZOOM, RM() ? 0 : 500);
+    this.scene.launch('HUD'); window.TOUCH_SHOW && window.TOUCH_SHOW(true); this.startAt = this.time.now;
+    this.beginPlay();
+  }
+  leaveToTitle() { this.leaving = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.scene.stop('HUD'); this.scene.start('Title'); }
 
   jumpFish() {   // a Kenney fish arcs out of the nearest pit on screen
     const v = this.cameras.main.worldView, pit = this.pits.find(([a, b]) => b > v.x && a < v.right);
@@ -299,7 +311,7 @@ export class GroveScene extends Phaser.Scene {
 
   // ---- pause / resume / restart / exit (zip ArenaScene U1, co-op parts removed)
   canPause() {
-    return !this.done && !this.paused && !this.leaving && !this.registry.get('complete') && this.sys.settings.status === Phaser.Scenes.RUNNING && !Ask.busy && !document.querySelector('#ui .scrim');
+    return !this.cut && !this.done && !this.paused && !this.leaving && !this.registry.get('complete') && this.sys.settings.status === Phaser.Scenes.RUNNING && !Ask.busy && !document.querySelector('#ui .scrim');
   }
   requestPause() {
     if (!this.canPause() || this.game.loop.time - (this.resumedAt || -1e9) < 250) return false;
@@ -359,6 +371,7 @@ export class GroveScene extends Phaser.Scene {
 
   update(_, dt) {
     if (this.frozen) return;
+    if (this.cut) { const p = this.player; p.pet && p.pet.update(this.time.now, dt, p.b.center.x, p.b.bottom, 1, false); this.enemies.forEach(e => e.update(this.time.now, dt)); this.parallax(); return; }   // a story scene: no control, no energy used
     this.drainEnergy(dt);
     const now = this.time.now, p = this.player, cam = this.cameras.main;
     p.update(now, dt); this.projectiles.update(now); this.pickups.forEach(o => o.update(now, dt));
@@ -379,6 +392,11 @@ export class GroveScene extends Phaser.Scene {
     const aim = this.camAimX;   // at a puzzle (zones): frame the whole puzzle so its levers and switches sit mid-screen, not under the touch buttons
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, aim != null ? Phaser.Math.Clamp(p.b.center.x - aim, -260, 260) : -p.face * 70, 0.04);
     if (this.camAimDY !== undefined) cam.followOffset.y = Phaser.Math.Linear(cam.followOffset.y, this.camAimDY != null ? this.camAimDY : 64, 0.04);   // zones: a puzzle can ask to look lower
+    this.parallax();
+  }
+  parallax() {
+    const cam = this.cameras.main;
+    if (this.farTowerAt) this.farTowerAt(cam);   // DENAI lore: Menara Trigo on the horizon (Dunia 1 Tahap 1)
     this.bands.forEach(b => { const o = (((cam.scrollX * b.f) % 256) + 256) % 256; b.imgs.forEach((im, i) => im.x = -480 - o + i * 256); });
     const sy = cam.scrollY, dy = Math.min(0, sy);
     this.bands.forEach((b, k) => b.imgs.forEach(im => im.y = (k ? 210 : 0) - dy * b.f * 0.9));

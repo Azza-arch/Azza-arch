@@ -26,6 +26,7 @@ import { RM } from '../motion.js';
 import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll, load as duniaLoad, finishLevel, levelStarsOf } from '../../learn/dunia.js';
 import { levelOf, levelLayout, levelStars, worldOf, levelCount } from '../../world/levels/index.js';
 import { populateLevel, dressLevel } from './level-build.js';
+import { playIntro, farTower } from '../cerita/intro.js';
 import { count as harian, onFinish as harianToast } from '../../learn/harian.js';
 
 const W0 = 960;
@@ -68,6 +69,7 @@ export class ZonesScene extends GroveScene {
   create(data) {
     this.world = data && Number.isInteger(data.world) && worldOf(data.world) ? data.world : 0; this.W = worldOf(this.world);
     this.level = data && data.level ? levelOf(this.world, data.level) : null; this.fromRoom = data ? data.fromRoom : null;
+    this.cut = this.level && this.world === 0 && this.level.n === 1 && data && /^intro/.test(data.cerita || '') ? 'intro' : null;   // DENAI lore: scene 1 plays in Dunia 1 Tahap 1
     if (this.level) { this.lay = levelLayout(this.world, this.level); this.LV = { w: this.lay.w, G: 412, gemTotal: this.lay.gems, checkpoints: this.lay.cps.map(c => c[0]), spawn: this.lay.spawn }; }
     else this.lay = LAY;
     this.kstkClock = false; this.board3 = null;   // the scene object is reused between runs
@@ -75,6 +77,8 @@ export class ZonesScene extends GroveScene {
     // Misi harian: a puzzle solved in play counts once (not a question gate, not one restored from a checkpoint as the scene starts)
     { const add = this.solved.add.bind(this.solved); this.solved.add = k => { if (!this.solved.has(k) && !/^soalan/.test(String(k)) && this.t0 && this.time.now - this.t0 > 1500) harian('puzzle'); return add(k); }; }
     harianToast(t => this.time.delayedCall(1600, () => this.registry.set('toast', t))); /* after the puzzle's own feedback toast */ this.events.once('shutdown', () => harianToast(null)); this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
+    this.farTowerAt = null; this.farTowerObj = null; if (this.level && this.world === 0 && this.level.n === 1) farTower(this);   // DENAI lore: Menara Trigo, small on the horizon
+    if (this.cut) playIntro(this, { replay: data.cerita === 'intro-replay' });
   }
 
   buildWorld() {
