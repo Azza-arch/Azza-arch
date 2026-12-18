@@ -89,8 +89,17 @@ const medianOf = xs => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 // Tingkatan 1 KP2027: 'pai' stones are 'k>ang' (k pupils of n drawn as a sector of ang degrees): they hold if k/n × 360° = ang.
 // 'tri' stones are three angles 'a,b,c': they hold if they can be a triangle's (a + b + c = 180°).
 export const paiOf = n => String(n).split('>').map(Number);
-export const stoneTag = (n, r) => { if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
+// Dunia 11 (Fasa D, Tingkatan 3): 'idx' stones are two indices of the sign's base: 'm*n' (aᵐ × aⁿ), 'm/n' (aᵐ ÷ aⁿ) or 'm^n'
+// ((aᵐ)ⁿ). A stone holds if the laws of indices give the sign's index p.
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+export const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
+export const idxOf = n => { const m = /^(\d+)([*/^])(\d+)$/.exec(String(n)); return m ? { m: +m[1], op: m[2], n: +m[3] } : null; };
+export const idxVal = I => (I.op === '*' ? I.m + I.n : I.op === '/' ? I.m - I.n : I.m * I.n);
+const idxShow = (b, I) => (I.op === '^' ? `(${b}${sup(I.m)})${sup(I.n)}` : `${b}${sup(I.m)} ${I.op === '*' ? '×' : '÷'} ${b}${sup(I.n)}`);
+const idxHow = (b, I) => `${b}${sup(I.m)}${I.op === '*' ? '⁺' : I.op === '/' ? '⁻' : 'ˣ'}${sup(I.n)}`;
+export const stoneTag = (n, r) => { if (r.kind === 'idx') { const I = idxOf(n); return I.op === '^' ? `(${r.b}${sup(I.m)})${sup(I.n)}` : `${r.b}${sup(I.m)}\n${I.op === '*' ? '×' : '÷'} ${r.b}${sup(I.n)}`; } if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'idx') { const I = idxOf(n); return !!I && idxVal(I) === r.p; }
   if (r.kind === 'pai') { const [k, a] = paiOf(n); return k * 360 === a * r.n; }
   if (r.kind === 'tri') { const xs = setOf(n); return xs.length === 3 && xs.every(v => v > 0) && xs[0] + xs[1] + xs[2] === 180; }
   if (r.kind === 'min') { const xs = setOf(n); return xs.reduce((a, b) => a + b, 0) === r.m * xs.length; }
@@ -107,8 +116,12 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'idx' ? `bernilai ${r.b}${sup(r.p)}` : r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'idx') {   // "2³ × 2⁴ = 2³⁺⁴ = 2⁷ ✓"
+    const I = idxOf(n), v = idxVal(I), how = `${idxShow(r.b, I)} = ${idxHow(r.b, I)} = ${r.b}${sup(v)}`;
+    return v === r.p ? { ok: true, text: `${how} ✓` } : { ok: false, text: `${how}, bukan ${r.b}${sup(r.p)}. Batu tenggelam!` };
+  }
   if (r.kind === 'pai') {   // "10/40 × 360° = 90° ✓"
     const [k, a] = paiOf(n), how = `${k}/${r.n} × 360°`, v = k * 360 / r.n, show = Number.isInteger(v) ? v : v.toFixed(1);
     return stoneOk(n, r) ? { ok: true, text: `${how} = ${a}° ✓` } : { ok: false, text: `${how} = ${show}°, bukan ${a}°. Batu tenggelam!` };
@@ -307,13 +320,17 @@ const lines = xs => (xs.length > 3 ? `${xs.slice(0, 3).join(', ')}\n${xs.slice(3
 export const DATA = {
   julat: { need: D => Math.max(...D.xs) - Math.min(...D.xs), rule: 'jurang\n= julat', data: D => lines(D.xs), how: D => `${Math.max(...D.xs)} − ${Math.min(...D.xs)}`, ask: 'julat', tip: 'Julat = terbesar − terkecil' },
   hilang: { need: D => D.m * (D.xs.length + 1) - D.xs.reduce((a, b) => a + b, 0), rule: D => `min = ${D.m}\n${D.xs.length + 1} nombor`, data: D => lines([...D.xs, '?']), how: D => `${D.m} × ${D.xs.length + 1} − ${D.xs.reduce((a, b) => a + b, 0)}`, ask: 'nombor yang hilang', tip: 'Jumlah = min × bilangan' },
+  // Dunia 11 (Fasa D): the index bridge. The gap is the index n in bⁿ = v (kuasa), in a law of indices (hukum), or in standard form (piawai)
+  kuasa: { title: 'Jambatan indeks', lead: 'Petunjuk', need: D => Math.round(Math.log(D.v) / Math.log(D.b)), rule: 'jurang\n= n', data: D => `${D.b}ⁿ = ${D.v}`, how: D => `${D.b}${sup(Math.round(Math.log(D.v) / Math.log(D.b)))} = ${D.v}`, eq: D => `${D.b}${sup(Math.round(Math.log(D.v) / Math.log(D.b)))} = ${D.v}, n = ${Math.round(Math.log(D.v) / Math.log(D.b))}`, ask: 'indeks n', tip: D => `Darab ${D.b} berulang kali sehingga dapat ${D.v}` },
+  hukum: { title: 'Jambatan indeks', lead: 'Petunjuk', need: D => D.m + D.n - D.q, rule: 'jurang\n= n', data: D => `${D.b}${sup(D.m)} × ${D.b}${sup(D.n)}\n÷ ${D.b}${sup(D.q)} = ${D.b}ⁿ`, how: D => `${D.m} + ${D.n} − ${D.q}`, ask: 'indeks n', tip: () => 'Darab tambah indeks, bahagi tolak' },
+  piawai: { title: 'Jambatan piawai', lead: 'Petunjuk', need: D => String(D.v).length - 1, rule: 'jurang\n= n', data: D => `${D.v % 1e6 ? String(D.v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : `${D.v / 1e6} juta`}\n= ${String(D.v)[0]}.${String(D.v)[1]}×10ⁿ`, how: D => `titik perpuluhan bergerak ${String(D.v).length - 1} tempat`, eq: D => `${String(D.v)[0]}.${String(D.v)[1]} × 10${sup(String(D.v).length - 1)}, n = ${String(D.v).length - 1}`, ask: 'indeks n', tip: () => 'Kira tempat titik perpuluhan bergerak' },
   peluang: { need: D => D.n * D.a / D.b, rule: D => `P(merah)\n= ${fr(D.a, D.b)}`, data: D => `${D.n} guli\nmerah = ?`, how: D => `${fr(D.a, D.b)} × ${D.n}`, ask: 'bilangan guli merah', tip: 'Merah = P(merah) × jumlah guli' },
 };
 export const dataNeed = D => DATA[D.f].need(D);
 export const dataSign = (D, k) => { const v = DATA[D.f][k]; return typeof v === 'function' ? v(D) : v; };
 export function dataCheck(planks, D) {
-  const F = DATA[D.f], need = dataNeed(D);
-  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. ${F.tip}.` };
-  if (planks === need) return { ok: true, need, text: `${F.how(D)} = ${need}. Tepat ${need} papan!` };
-  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${F.how(D)} = ${need}.` };
+  const F = DATA[D.f], need = dataNeed(D), tip = typeof F.tip === 'function' ? F.tip(D) : F.tip, eq = F.eq ? F.eq(D) : `${F.how(D)} = ${need}`;
+  if (planks < need) return { ok: false, need, text: `${planks} papan tak cukup. ${tip}.` };
+  if (planks === need) return { ok: true, need, text: `${eq}. Tepat ${need} papan!` };
+  return { ok: true, need, waste: planks - need, text: `Siap, tetapi ${planks - need} papan terbazir. ${eq}.` };
 }

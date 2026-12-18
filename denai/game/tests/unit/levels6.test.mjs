@@ -98,8 +98,8 @@ test('the Tingkatan 2 meadow: a door on the first meadow, five T2 worlds, all bu
   const door = STATIONS.find(s => s.kind === 'region'); assert.equal(door.region, 2);
   const xs = STATIONS.map(s => s.x); xs.slice(1).forEach((x, i) => assert.ok(x - xs[i] >= 200, 'stations spaced'));
   assert.equal(T2_STATIONS[0].kind, 'back');
-  assert.deepEqual(T2_STATIONS.slice(1).map(s => s.world), [5, 6, 7, 8, 9]);
-  assert.deepEqual(T2_STATIONS.slice(1).map(s => s.kind), ['world', 'world', 'world', 'world', 'world']);
+  assert.deepEqual(T2_STATIONS.slice(1, 6).map(s => s.world), [5, 6, 7, 8, 9]);
+  assert.deepEqual(T2_STATIONS.slice(1).map(s => s.kind), ['world', 'world', 'world', 'world', 'world', 'region']);
   assert.equal(T2_STATIONS[1].name, WORLD.name);
   assert.equal(T2_MEADOW.stationAt(T2_STATIONS[1].x).id, 'w5');
 });
@@ -112,7 +112,7 @@ test('progress: world 6 is open from the start (a Tingkatan 2 pupil need not fin
   assert.deepEqual(t2States(s).slice(0, 2), ['done', 'open'], 'world 6 done opens world 7');
   assert.deepEqual(s.done, [], 'the Tingkatan 1 doors are not touched'); assert.deepEqual(doors(s), doors(blank()));
   assert.deepEqual(clean(JSON.parse(JSON.stringify(s))).lv, s.lv, 'the save keeps world 6');
-  assert.deepEqual(clean({ v: 1, lv: { 10: { 1: 3 } } }).lv, {}, 'a world without levels is dropped');
+  assert.deepEqual(clean({ v: 1, lv: { 15: { 1: 3 } } }).lv, {}, 'a world without levels is dropped');
 });
 
 test('the room of world 6: snow ground, eight doors, back to Tingkatan 2, no long map', () => {

@@ -43,10 +43,10 @@ const PROFILE = {
         best: (document.querySelector('[data-best-time] b') || {}).textContent, runs: (document.querySelector('[data-runs] b') || {}).textContent,
         focus: document.activeElement && document.activeElement.id, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
     });
-    ok(s.n === 12 && s.rat === 'mahir' && s.lin === 'faham' && s.ratio === 'mencuba' && s.hcf === 'belum', `${name}: levels shown as evaluated`, JSON.stringify([s.rat, s.lin, s.ratio, s.hcf]));
+    ok(s.n === 13 && s.rat === 'mahir' && s.lin === 'faham' && s.ratio === 'mencuba' && s.hcf === 'belum', `${name}: levels shown as evaluated`, JSON.stringify([s.rat, s.lin, s.ratio, s.hcf]));
     ok(s.linReview && !s.ratReview, `${name}: review badge only where needsReview`);
     ok(s.carried, `${name}: imported evidence labelled as carried over (not counted)`);
-    ok(s.drafts === 12, `${name}: every skill marked as draft items (candidate)`);
+    ok(s.drafts === 13, `${name}: every skill marked as draft items (candidate)`);
     ok(s.meter === '3' && /Ulang kaji/.test(s.due), `${name}: meter and next review date`, s.due);
     ok(s.best === '6:52' && s.runs === '3', `${name}: adventure best time and runs`, `${s.best} ${s.runs}`);
     ok(s.focus === 'scr-title' && !s.hscroll, `${name}: focus on the heading, no horizontal scroll`);
