@@ -93,12 +93,16 @@ export const paiOf = n => String(n).split('>').map(Number);
 // ((aᵐ)ⁿ). A stone holds if the laws of indices give the sign's index p.
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 export const sup = n => String(n).split('').map(c => SUP[c] ?? c).join('');
+// Dunia 12 (Fasa D): 'faedah' stones are 'P>t' (RM P saved for t years); they hold if the simple interest P × r% × t is the sign's I.
+export const faedahOf = n => String(n).split('>').map(Number);
+export const rm = n => 'RM' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 export const idxOf = n => { const m = /^(\d+)([*/^])(\d+)$/.exec(String(n)); return m ? { m: +m[1], op: m[2], n: +m[3] } : null; };
 export const idxVal = I => (I.op === '*' ? I.m + I.n : I.op === '/' ? I.m - I.n : I.m * I.n);
 const idxShow = (b, I) => (I.op === '^' ? `(${b}${sup(I.m)})${sup(I.n)}` : `${b}${sup(I.m)} ${I.op === '*' ? '×' : '÷'} ${b}${sup(I.n)}`);
 const idxHow = (b, I) => `${b}${sup(I.m)}${I.op === '*' ? '⁺' : I.op === '/' ? '⁻' : 'ˣ'}${sup(I.n)}`;
-export const stoneTag = (n, r) => { if (r.kind === 'idx') { const I = idxOf(n); return I.op === '^' ? `(${r.b}${sup(I.m)})${sup(I.n)}` : `${r.b}${sup(I.m)}\n${I.op === '*' ? '×' : '÷'} ${r.b}${sup(I.n)}`; } if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
+export const stoneTag = (n, r) => { if (r.kind === 'faedah') { const [P, t] = faedahOf(n); return `RM${P}\n${t} th`; } if (r.kind === 'idx') { const I = idxOf(n); return I.op === '^' ? `(${r.b}${sup(I.m)})${sup(I.n)}` : `${r.b}${sup(I.m)}\n${I.op === '*' ? '×' : '÷'} ${r.b}${sup(I.n)}`; } if (r.kind === 'pai') { const [k, a] = paiOf(n); return `${k} murid\n${a}°`; } if (r.kind === 'tri') { const [a, b, c] = setOf(n); return `${a}°,${b}°\n${c}°`; } if (r.kind === 'laju') { const [d, t] = lajuOf(n); return `${d} km\n${t} j`; } if (r.kind === 'pecut') { const [u, v, t] = pecutOf(n); return `${u}→${v}\n${t} s`; } return null; };
 export const stoneOk = (n, r) => {
+  if (r.kind === 'faedah') { const [P, t] = faedahOf(n); return P * r.r * t === r.I * 100; }
   if (r.kind === 'idx') { const I = idxOf(n); return !!I && idxVal(I) === r.p; }
   if (r.kind === 'pai') { const [k, a] = paiOf(n); return k * 360 === a * r.n; }
   if (r.kind === 'tri') { const xs = setOf(n); return xs.length === 3 && xs.every(v => v > 0) && xs[0] + xs[1] + xs[2] === 180; }
@@ -116,8 +120,12 @@ export const stoneOk = (n, r) => {
   if (r.kind === 'eq') { const [p, q] = ratioOf(n); return p * r.b === q * r.a; }
   return r.kind === 'cm' ? n % r.a === 0 && n % r.b === 0 : r.a % n === 0 && r.b % n === 0;
 };
-export const stoneRule = r => (r.kind === 'idx' ? `bernilai ${r.b}${sup(r.p)}` : r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
+export const stoneRule = r => (r.kind === 'faedah' ? `dengan faedah ${rm(r.I)}` : r.kind === 'idx' ? `bernilai ${r.b}${sup(r.p)}` : r.kind === 'pai' ? `sektor betul untuk ${r.n} murid` : r.kind === 'tri' ? 'sudut sebuah segi tiga' : r.kind === 'min' ? `dengan min ${r.m}` : r.kind === 'median' ? `dengan median ${r.m}` : r.kind === 'laju' ? `dengan laju ${r.v} km/j` : r.kind === 'pecut' ? `dengan pecutan ${sgn(r.a)} m/s²` : r.kind === 'line' ? `pada garis ${lineShow(r.m, r.c)}` : r.kind === 'grad' ? `dengan kecerunan ${sgn(r.m)} dari A(${sgn(r.ax)}, ${sgn(r.ay)})` : r.kind === 'fac' ? `faktor bagi ${exprShow(r.e)}` : r.kind === 'seq' ? `sebutan jujukan ${seqShow(r.a, r.d)}` : r.kind === 'val' ? `bernilai ${r.v} bila x = ${r.x}` : r.kind === 'same' ? `sama dengan ${exprShow(r.e)}` : r.kind === 'sol' ? `benar bila x = ${r.x}` : r.kind === 'eq' ? `nisbah setara ${r.a} : ${r.b}` : `${r.kind === 'cm' ? 'gandaan' : 'faktor'} sepunya ${r.a} dan ${r.b}`);
 export function stoneCheck(n, r) {
+  if (r.kind === 'faedah') {   // "RM600 × 5% × 2 = RM60 ✓"
+    const [P, t] = faedahOf(n), I = P * r.r * t / 100, how = `${rm(P)} × ${r.r}% × ${t} = ${rm(I)}`;
+    return I === r.I ? { ok: true, text: `${how} ✓` } : { ok: false, text: `${how}, bukan ${rm(r.I)}. Batu tenggelam!` };
+  }
   if (r.kind === 'idx') {   // "2³ × 2⁴ = 2³⁺⁴ = 2⁷ ✓"
     const I = idxOf(n), v = idxVal(I), how = `${idxShow(r.b, I)} = ${idxHow(r.b, I)} = ${r.b}${sup(v)}`;
     return v === r.p ? { ok: true, text: `${how} ✓` } : { ok: false, text: `${how}, bukan ${r.b}${sup(r.p)}. Batu tenggelam!` };
@@ -324,6 +332,13 @@ export const DATA = {
   kuasa: { title: 'Jambatan indeks', lead: 'Petunjuk', need: D => Math.round(Math.log(D.v) / Math.log(D.b)), rule: 'jurang\n= n', data: D => `${D.b}ⁿ = ${D.v}`, how: D => `${D.b}${sup(Math.round(Math.log(D.v) / Math.log(D.b)))} = ${D.v}`, eq: D => `${D.b}${sup(Math.round(Math.log(D.v) / Math.log(D.b)))} = ${D.v}, n = ${Math.round(Math.log(D.v) / Math.log(D.b))}`, ask: 'indeks n', tip: D => `Darab ${D.b} berulang kali sehingga dapat ${D.v}` },
   hukum: { title: 'Jambatan indeks', lead: 'Petunjuk', need: D => D.m + D.n - D.q, rule: 'jurang\n= n', data: D => `${D.b}${sup(D.m)} × ${D.b}${sup(D.n)}\n÷ ${D.b}${sup(D.q)} = ${D.b}ⁿ`, how: D => `${D.m} + ${D.n} − ${D.q}`, ask: 'indeks n', tip: () => 'Darab tambah indeks, bahagi tolak' },
   piawai: { title: 'Jambatan piawai', lead: 'Petunjuk', need: D => String(D.v).length - 1, rule: 'jurang\n= n', data: D => `${D.v % 1e6 ? String(D.v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : `${D.v / 1e6} juta`}\n= ${String(D.v)[0]}.${String(D.v)[1]}×10ⁿ`, how: D => `titik perpuluhan bergerak ${String(D.v).length - 1} tempat`, eq: D => `${String(D.v)[0]}.${String(D.v)[1]} × 10${sup(String(D.v).length - 1)}, n = ${String(D.v).length - 1}`, ask: 'indeks n', tip: () => 'Kira tempat titik perpuluhan bergerak' },
+  // Dunia 12 (Fasa D): money bridges. The gap is the years of simple interest (tahun), the months of a loan (ansuran) or a dividend rate
+  tahun: { title: 'Jambatan faedah', lead: 'Petunjuk', need: D => D.I * 100 / (D.P * D.r), rule: 'jurang\n= tahun', data: D => `RM${D.P}, ${D.r}%\nI = RM${D.I}`, goal: D => `Simpanan ${rm(D.P)} pada faedah mudah ${D.r}% setahun mendapat faedah ${rm(D.I)}.`,
+    how: D => `${D.I} ÷ (${D.P} × ${D.r}%)`, eq: D => `${D.I} ÷ (${D.P} × ${D.r}%) = ${D.I * 100 / (D.P * D.r)} tahun`, ask: 'bilangan tahun', tip: () => 'Faedah = P × r × t' },
+  ansuran: { title: 'Jambatan ansuran', lead: 'Petunjuk', need: D => D.T / D.m, rule: 'jurang\n= bulan', data: D => `${rm(D.T)}\nRM${D.m}/bln`, goal: D => `Hutang ${rm(D.T)} dibayar ${rm(D.m)} sebulan.`,
+    how: D => `${rm(D.T)} ÷ ${rm(D.m)}`, eq: D => `${rm(D.T)} ÷ ${rm(D.m)} = ${D.T / D.m} bulan`, ask: 'bilangan bulan', tip: () => 'Bulan = jumlah hutang ÷ ansuran' },
+  dividen: { title: 'Jambatan dividen', lead: 'Petunjuk', need: D => D.D * 100 / D.M, rule: 'jurang\n= kadar %', data: D => `M = RM${D.M}\nD = RM${D.D}`, goal: D => `Modal ${rm(D.M)} memberi dividen ${rm(D.D)} setahun.`,
+    how: D => `${D.D} ÷ ${D.M} × 100%`, eq: D => `${D.D} ÷ ${D.M} × 100% = ${D.D * 100 / D.M}%`, ask: 'kadar dividen (%)', tip: () => 'Kadar = dividen ÷ modal × 100%' },
   peluang: { need: D => D.n * D.a / D.b, rule: D => `P(merah)\n= ${fr(D.a, D.b)}`, data: D => `${D.n} guli\nmerah = ?`, how: D => `${fr(D.a, D.b)} × ${D.n}`, ask: 'bilangan guli merah', tip: 'Merah = P(merah) × jumlah guli' },
 };
 export const dataNeed = D => DATA[D.f].need(D);

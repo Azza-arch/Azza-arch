@@ -95,16 +95,16 @@ test('level 8 uses every idea of the world and ends at the boss', () => {
   ['stones', 'data', 'qgate', 'cp', 'bos'].forEach(k => assert.ok(kinds.has(k), k));
 });
 
-test('Tingkatan 3 meadow: its door ends the Tingkatan 2 meadow; world 11 open, the other four coming soon', () => {
+test('Tingkatan 3 meadow: its door ends the Tingkatan 2 meadow; world 11 open first, worlds 13 to 15 coming soon', () => {
   const door = T2_STATIONS[T2_STATIONS.length - 1];
   assert.equal(door.kind, 'region'); assert.equal(door.region, 3); assert.equal(door.name, 'Tingkatan 3');
   const M = MEADOWS[3], st = M.STATIONS;
   assert.equal(st[0].kind, 'back'); assert.ok(st[0].name.includes('Tingkatan 2'));
   assert.deepEqual(st.slice(1).map(s => s.world), [10, 11, 12, 13, 14]);
-  assert.deepEqual(st.slice(1).map(s => s.kind), ['world', 'soon', 'soon', 'soon', 'soon']);
+  assert.deepEqual(st.slice(1).map(s => s.kind), ['world', 'world', 'soon', 'soon', 'soon']);
   assert.equal(st[1].name, WORLD.name); assert.equal(REGIONS[3].plan.length, 5);
   assert.ok(!st.some(s => s.kind === 'region'), 'no Tingkatan 4 door yet');
-  assert.deepEqual(regionStates(blank(), 3), ['open', 'soon', 'soon', 'soon', 'soon']);
+  assert.deepEqual(regionStates(blank(), 3), ['open', 'locked', 'soon', 'soon', 'soon']);
 });
 
 test('progress: world 11 levels one by one, saved and cleaned (two-digit world keys kept)', () => {

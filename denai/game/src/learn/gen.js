@@ -894,13 +894,71 @@ const T = {
         hints: ['Kuasa bagi kuasa: darab indeks', `${m} × ${n}`], why: `(${a}${sup(m)})${sup(n)} = ${a}${sup(m * n)}${ok ? ', jadi betul' : `, bukan ${a}${sup(shown)}`}.` };
     },
   },
+  'FIN.CONS': {   // T3 Bab 3 Matematik pengguna: simpanan dan pelaburan, kredit dan hutang
+    faedah(r) {
+      const P = pickOf(r, [500, 800, 1000, 1200, 2000, 2500, 3000, 5000]), k = pickOf(r, [2, 3, 4, 5, 6]), t = int(r, 1, 5), I = P * k * t / 100;
+      return { band: 1, q: `Encik Ali menyimpan RM${fmt(P)} dalam akaun simpanan dengan kadar faedah mudah ${k}% setahun. Berapakah faedah yang diperoleh selepas ${t} tahun?`, answer: `RM${fmt(I)}`,
+        options: options(r, `RM${fmt(I)}`, [P * k / 100, P + I, P * k * (t + 1) / 100].filter(w => w !== I).map(w => `RM${fmt(w)}`), d => [`RM${fmt(I + d * 10)}`, `RM${fmt(Math.max(5, I - d * 10))}`]),
+        hints: ['Faedah mudah: I = Prt', `RM${fmt(P)} × ${k}/100 × ${t}`], why: `I = ${fmt(P)} × ${k}% × ${t} = RM${fmt(I)}.` };
+    },
+    jumlah(r) {
+      const P = pickOf(r, [1000, 1500, 2000, 4000, 6000]), k = pickOf(r, [3, 4, 5]), t = int(r, 2, 4), I = P * k * t / 100, A = P + I;
+      return { band: 2, q: `Aina melabur RM${fmt(P)} dengan faedah mudah ${k}% setahun selama ${t} tahun. Berapakah jumlah wang Aina pada akhir tempoh itu?`, answer: `RM${fmt(A)}`,
+        options: options(r, `RM${fmt(A)}`, [I, P + P * k / 100, A + P * k / 100].filter(w => w !== A).map(w => `RM${fmt(w)}`), d => [`RM${fmt(A + d * 20)}`, `RM${fmt(A - d * 20)}`]),
+        hints: ['Jumlah = pokok + faedah', `${fmt(P)} + ${fmt(P)} × ${k}% × ${t}`], why: `Faedah = RM${fmt(I)}. Jumlah = ${fmt(P)} + ${fmt(I)} = RM${fmt(A)}.` };
+    },
+    kompaun(r) {
+      for (;;) {
+        const k = pickOf(r, [5, 10, 20]), t = 2, P = pickOf(r, [400, 800, 1000, 1200, 2000, 4000]), A = P * (100 + k) ** t / 10000;
+        if (!Number.isInteger(A)) continue;
+        const simple = P + P * k * t / 100;
+        return { band: 3, q: `RM${fmt(P)} disimpan dengan faedah ${k}% setahun, dikompaun setiap tahun. Berapakah nilai matang selepas ${t} tahun?`, answer: `RM${fmt(A)}`,
+          options: options(r, `RM${fmt(A)}`, [simple, A - P, P * (100 + k) / 100].filter(w => w !== A).map(w => `RM${fmt(w)}`), d => [`RM${fmt(A + d * 10)}`, `RM${fmt(A - d * 10)}`]),
+          hints: ['Faedah kompaun: MV = P(1 + r/n)ⁿᵗ', `${fmt(P)} × ${(100 + k) / 100} × ${(100 + k) / 100}`], why: `Tahun 1: ${fmt(P * (100 + k) / 100)}. Tahun 2: ${fmt(A)}. Nilai matang RM${fmt(A)}.` };
+      }
+    },
+    dividen(r) {
+      const n = pickOf(r, [500, 1000, 2000, 4000]), k = pickOf(r, [3, 4, 5, 6, 8]), D = n * k / 100;
+      return { band: 1, q: `Pelaburan unit amanah bernilai RM${fmt(n)} memberi dividen ${k}% setahun. Berapakah dividen setahun?`, answer: `RM${fmt(D)}`,
+        options: options(r, `RM${fmt(D)}`, [n + D, k * 10, D * 2].filter(w => w !== D).map(w => `RM${fmt(w)}`), d => [`RM${fmt(D + d * 5)}`, `RM${fmt(Math.max(1, D - d * 5))}`]),
+        hints: ['Dividen = kadar dividen × modal', `${k}% × ${fmt(n)}`], why: `${k}/100 × ${fmt(n)} = RM${fmt(D)}.` };
+    },
+    pulangan(r) {
+      const C = pickOf(r, [1000, 2000, 2500, 4000, 5000]), p = pickOf(r, [4, 5, 8, 10, 12, 15, 20]), G = C * p / 100;
+      return { band: 2, q: `Zul membeli saham bernilai RM${fmt(C)} dan memperoleh keuntungan RM${fmt(G)}. Berapakah pulangan pelaburan (ROI)?`, answer: `${p}%`,
+        options: options(r, `${p}%`, [p * 10, 100 - p, p + 5].filter(w => w !== p).map(w => `${w}%`), d => [`${p + d}%`, `${Math.max(1, p - d)}%`]),
+        hints: ['ROI = jumlah pulangan ÷ modal × 100%', `${fmt(G)} ÷ ${fmt(C)} × 100%`], why: `${fmt(G)}/${fmt(C)} × 100% = ${p}%.` };
+    },
+    kadKredit(r) {
+      const B = pickOf(r, [1000, 1200, 2000, 2400, 3000]), k = pickOf(r, [1.5, 1.25, 1]), f = B * k / 100;
+      if (!Number.isInteger(f)) return { band: 2, q: `Baki tertunggak kad kredit RM${fmt(B)} dikenakan caj kewangan 1% sebulan. Berapakah caj kewangan bulan itu?`, answer: `RM${fmt(B / 100)}`,
+        options: options(r, `RM${fmt(B / 100)}`, [B / 10, B * 12 / 100, B / 100 + 10].map(w => `RM${fmt(w)}`), d => [`RM${fmt(B / 100 + d * 3)}`]), hints: ['Caj = baki × kadar', `${fmt(B)} × 1%`], why: `${fmt(B)} × 1% = RM${fmt(B / 100)}.` };
+      return { band: 2, q: `Baki tertunggak kad kredit RM${fmt(B)} dikenakan caj kewangan ${k}% sebulan. Berapakah caj kewangan bulan itu?`, answer: `RM${fmt(f)}`,
+        options: options(r, `RM${fmt(f)}`, [B * k / 10, B / 100, f * 12].filter(w => w !== f && Number.isInteger(w)).map(w => `RM${fmt(w)}`), d => [`RM${fmt(f + d * 3)}`, `RM${fmt(Math.max(1, f - d * 3))}`]),
+        hints: ['Caj kewangan = baki tertunggak × kadar', `${fmt(B)} × ${k}%`], why: `${fmt(B)} × ${k}/100 = RM${fmt(f)}.` };
+    },
+    pinjaman(r) {
+      for (;;) {
+        const P = pickOf(r, [3000, 4000, 6000, 8000, 12000]), k = pickOf(r, [3, 4, 5, 6]), t = int(r, 2, 4), A = P + P * k * t / 100, m = A / (12 * t);
+        if (!Number.isInteger(m)) continue;
+        return { band: 3, q: `Pinjaman peribadi RM${fmt(P)} dengan kadar faedah ${k}% setahun selama ${t} tahun (faedah mudah). Berapakah ansuran bulanan?`, answer: `RM${fmt(m)}`,
+          options: options(r, `RM${fmt(m)}`, [P / (12 * t), A / 12, A / t].filter(w => w !== m && Number.isInteger(w)).map(w => `RM${fmt(w)}`), d => [`RM${fmt(m + d * 5)}`, `RM${fmt(m - d * 5)}`]),
+          hints: ['Jumlah bayaran balik = P + Prt, kemudian bahagi dengan bilangan bulan', `(${fmt(P)} + ${fmt(P * k * t / 100)}) ÷ ${12 * t}`], why: `Jumlah RM${fmt(A)} ÷ ${12 * t} bulan = RM${fmt(m)} sebulan.` };
+      }
+    },
+    sahkan(r) {
+      const P = pickOf(r, [1000, 2000, 5000]), k = pickOf(r, [2, 4, 5]), t = int(r, 2, 5), I = P * k * t / 100, ok = r() < 0.5, shown = ok ? I : P * k / 100;
+      return { band: 2, type: 'truefalse', q: `Faedah mudah bagi RM${fmt(P)} pada kadar ${k}% setahun selama ${t} tahun ialah RM${fmt(shown)}.`, answer: ok,
+        hints: ['I = Prt: jangan lupa darab dengan bilangan tahun', `${fmt(P)} × ${k}% × ${t}`], why: `${fmt(P)} × ${k}% × ${t} = RM${fmt(I)}${ok ? ', jadi betul' : `, bukan RM${fmt(shown)}`}.` };
+    },
+  },
 };
 
 /** The generated items for one skill: VARIANTS of every template, interleaved (variant 0 of each, then variant 1, ...),
  *  questions repeated by chance dropped. [] for a skill with no templates. */
 export function generate(skill, n = VARIANTS) {
   const tpl = T[skill]; if (!tpl) return [];
-  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT', 'IDX.LAW': 'IDX' }[skill];
+  const short = { 'NUM.RAT.OP': 'NRO', 'NUM.HCF.LCM': 'HCF', 'RAT.RATIO': 'RAT', 'ALG.EXPR': 'EXP', 'ALG.LIN.EQ1': 'LIN', 'PAT.SEQ': 'SEQ', 'ALG.FACT': 'FAC', 'GRA.LINE': 'GRA', 'SPD.RATE': 'SPD', 'STA.DATA': 'STA', 'GEO.ANGLE': 'GEO', 'DAT.HANDLE': 'DAT', 'IDX.LAW': 'IDX', 'FIN.CONS': 'FIN' }[skill];
   const out = [], seen = new Set();
   for (let k = 0; k < n; k++) {
     for (const [name, f] of Object.entries(tpl)) {

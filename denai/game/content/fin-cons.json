@@ -1,0 +1,15 @@
+{
+ "skill": {
+  "id": "FIN.CONS",
+  "title": "Matematik pengguna: simpanan, pelaburan, kredit dan hutang",
+  "form": 3,
+  "prerequisite": "RAT.RATIO",
+  "worked": {
+   "explanation": "Faedah mudah I = Prt (P pokok, r kadar setahun, t tahun); jumlah = P + I. Faedah kompaun: MV = P(1 + r/n)ⁿᵗ, faedah ditambah kepada pokok setiap tempoh. Dividen = kadar dividen × modal. Pulangan pelaburan (ROI) = jumlah pulangan ÷ modal × 100%. Caj kad kredit = baki tertunggak × kadar. Ansuran bulanan pinjaman = (P + Prt) ÷ bilangan bulan.",
+   "example": "RM2 000 pada 5% setahun selama 3 tahun: I = 2 000 × 5% × 3 = RM300, jumlah RM2 300. Dikompaun setahun sekali selama 2 tahun: 2 000 × 1.05 × 1.05 = RM2 205. Pinjaman RM6 000 pada 4% selama 2 tahun: (6 000 + 480) ÷ 24 = RM270 sebulan.",
+   "source": "DENAI Fasa D (KSSM Tingkatan 3 Bab 3 Matematik Pengguna: Simpanan dan Pelaburan, Kredit dan Hutang)"
+  }
+ },
+ "_note": "Tingkatan 3. Items come from the generator (src/learn/gen.js, FIN.CONS); no handwritten items yet.",
+ "items": []
+}
