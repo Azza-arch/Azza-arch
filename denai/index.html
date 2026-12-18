@@ -117,7 +117,10 @@ h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;letter-spaci
 .zone i{display:block;height:44px;background-size:44px 44px;background-repeat:repeat-x}
 .zone div{padding:10px 10px 12px}
 .zone b{display:block;font:800 16px/1.15 "Baloo 2",sans-serif}
-.zone span{font-size:13px;color:var(--mute);line-height:1.3;display:block;margin-top:4px}
+.zone span{font-size:14px;color:var(--mute);line-height:1.3;display:block;margin-top:4px}
+.zone b small{display:block;font:700 13px/1.2 "Nunito Sans",sans-serif;color:var(--mute);margin-bottom:2px}
+.zone.soon{border-style:dashed;background:transparent}.zone.soon i{background:repeating-linear-gradient(135deg,var(--line) 0 8px,transparent 8px 16px)}
+h3.form{margin:26px 0 0;font:800 20px/1.2 "Baloo 2",sans-serif}
 .wide .in{grid-template-columns:minmax(0,1fr)}
 .wide .head{max-width:640px}
 /* kids */
@@ -232,9 +235,9 @@ footer a:hover{text-decoration:underline}
 
 <section class="facts" aria-label="Ringkasan">
   <ul class="in">
-    <li><b>5</b><span>zon pengembaraan</span></li>
-    <li><b>8</b><span>cabaran matematik</span></li>
-    <li><b>16</b><span>permata tersembunyi</span></li>
+    <li><b>13</b><span>dunia pengembaraan</span></li>
+    <li><b>104</b><span>tahap untuk dimain</span></li>
+    <li><b>T1–T3</b><span>ikut silibus KSSM</span></li>
     <li><b>3</b><span>permainan Taman Nombor</span></li>
   </ul>
 </section>
@@ -252,7 +255,7 @@ footer a:hover{text-decoration:underline}
     </div>
     <div>
       <h2 id="h-jawab">jawab, dan jalan terbuka</h2>
-      <p>Pintu gerbang, jambatan dan gerai tukar di setiap zon hanya bergerak bila jawapanmu betul. Matematik jadi alat untuk meneroka, bukan latihan di atas kertas.</p>
+      <p>Pintu, jambatan, batu titian dan gerai tukar di setiap dunia hanya bergerak bila jawapanmu betul. Matematik jadi alat untuk meneroka, bukan latihan di atas kertas.</p>
       <p>Setiap jawapan betul disertai cara kerjanya, supaya kamu faham kenapa.</p>
     </div>
   </div>
@@ -261,15 +264,31 @@ footer a:hover{text-decoration:underline}
 <section class="row wide" aria-labelledby="h-zon">
   <div class="in">
     <div class="head">
-      <h2 id="h-zon">lima zon, satu pengembaraan</h2>
-      <p>Setiap zon membawa satu idea matematik, dari integer hingga persamaan, dan berakhir dengan Penjaga di takhtanya.</p>
+      <h2 id="h-zon">13 dunia, Tingkatan 1 hingga 3</h2>
+      <p>Setiap dunia membawa satu bab matematik dalam lapan tahap, dan berakhir dengan bos. Mula dari Tingkatan 1, atau terus ke tingkatan kamu.</p>
     </div>
+    <h3 class="form">Tingkatan 1</h3>
     <div class="zones">
-      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b>Pinggir Hutan</b><span>Integer, pecahan, perpuluhan dan paras air</span></div></div>
-      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_dirt_block_top.png)"></i><div><b>Gaung Kayu</b><span>FSTB untuk jambatan papan</span></div></div>
-      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b>Kanopi</b><span>Ungkapan algebra dan batu ungkapan</span></div></div>
-      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_sand_block_top.png)"></i><div><b>Pasar Lama</b><span>Skala peta dan nisbah</span></div></div>
-      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_purple_block_top.png)"></i><div><b>Takhta Penjaga</b><span>Persamaan dan sudut</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b><small>Dunia 1</small>Pinggir Hutan</b><span>Nombor nyata</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_dirt_block_top.png)"></i><div><b><small>Dunia 2</small>Gaung Kayu</b><span>FSTB dan GSTK</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_stone_block_top.png)"></i><div><b><small>Dunia 3</small>Kanopi</b><span>Ungkapan algebra</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_sand_block_top.png)"></i><div><b><small>Dunia 4</small>Pasar Lama</b><span>Nisbah, kadar dan perkadaran</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_purple_block_top.png)"></i><div><b><small>Dunia 5</small>Takhta Penjaga</b><span>Persamaan linear, sudut dan data</span></div></div>
+    </div>
+    <h3 class="form">Tingkatan 2</h3>
+    <div class="zones">
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_snow_block_top.png)"></i><div><b><small>Dunia 6</small>Lembah Pola</b><span>Pola dan jujukan</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_dirt_block_top.png)"></i><div><b><small>Dunia 7</small>Bengkel Algebra</b><span>Pemfaktoran dan rumus algebra</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b><small>Dunia 8</small>Bukit Graf</b><span>Koordinat, graf dan kecerunan</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_sand_block_top.png)"></i><div><b><small>Dunia 9</small>Landasan Laju</b><span>Laju dan pecutan</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_purple_block_top.png)"></i><div><b><small>Dunia 10</small>Pulau Data</b><span>Statistik dan kebarangkalian</span></div></div>
+    </div>
+    <h3 class="form">Tingkatan 3</h3>
+    <div class="zones">
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_stone_block_top.png)"></i><div><b><small>Dunia 11</small>Gua Indeks</b><span>Indeks dan bentuk piawai</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_grass_block_top.png)"></i><div><b><small>Dunia 12</small>Pasar Wang</b><span>Simpanan, pelaburan, kredit dan hutang</span></div></div>
+      <div class="zone"><i style="background-image:url(/denai/img/k/terrain_snow_block_top.png)"></i><div><b><small>Dunia 13</small>Menara Trigo</b><span>Lukisan berskala dan trigonometri</span></div></div>
+      <div class="zone soon"><i></i><div><b><small>Akan datang</small>Taman Bulatan · Lembah Lokus</b><span>Bulatan, pelan dan lokus</span></div></div>
     </div>
   </div>
 </section>
@@ -340,8 +359,9 @@ footer a:hover{text-decoration:underline}
     <div>
       <h2 id="h-own">kemajuanmu, milikmu</h2>
       <ul class="ticks">
-        <li><img src="/denai/img/k/star.png" alt="">Tiada akaun, tiada e-mel, tiada nama diminta.</li>
-        <li><img src="/denai/img/k/star.png" alt="">Kemajuan disimpan dalam pelayar ini sahaja, dan boleh dimuat turun sebagai fail.</li>
+        <li><img src="/denai/img/k/star.png" alt="">Main tanpa akaun, tanpa e-mel, tanpa nama. Kemajuan disimpan dalam pelayar ini.</li>
+        <li><img src="/denai/img/k/star.png" alt="">Papan mata mingguan terbuka untuk semua: pemain tanpa akaun dapat nama rawak.</li>
+        <li><img src="/denai/img/k/star.png" alt="">Akaun ibu bapa (pilihan) untuk simpan kemajuan dan sambung di telefon lain.</li>
         <li><img src="/denai/img/k/star.png" alt="">Pernah main DENAI lama? Kemajuanmu dibawa masuk secara automatik.</li>
       </ul>
     </div>
