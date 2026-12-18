@@ -12,7 +12,8 @@
   "gra-line.json",
   "spd-rate.json",
   "sta-data.json",
-  "idx-law.json"
+  "idx-law.json",
+  "fin-cons.json"
  ],
  "adventure": {
   "gate": "ALG.LIN.EQ1"

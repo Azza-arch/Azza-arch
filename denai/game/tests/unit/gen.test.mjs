@@ -72,7 +72,7 @@ const SOLVE_S = {
 };
 
 test('the generator gives many valid, unique, stable items for every T1 skill', () => {
-  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'GEO.ANGLE', 'GRA.LINE', 'IDX.LAW', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
+  assert.deepEqual(SKILLS.sort(), ['ALG.EXPR', 'ALG.FACT', 'ALG.LIN.EQ1', 'DAT.HANDLE', 'FIN.CONS', 'GEO.ANGLE', 'GRA.LINE', 'IDX.LAW', 'NUM.HCF.LCM', 'NUM.RAT.OP', 'PAT.SEQ', 'RAT.RATIO', 'SPD.RATE', 'STA.DATA']);
   for (const s of SKILLS) assert.ok(generate(s).length >= 40, `${s}: ${generate(s).length} items`);
   assert.equal(new Set(ALL.map(i => i.id)).size, ALL.length, 'ids unique');
   assert.deepEqual(generate('RAT.RATIO'), generate('RAT.RATIO'), 'same items every time');
@@ -308,6 +308,25 @@ test('Tingkatan 3 index items: every answer is right by the laws of indices and 
   assert.ok(n >= 80, `checked ${n}`);
 });
 
+// Tingkatan 3 (FIN.CONS): money with a space for thousands; each answer recomputed from the question
+const rmNums = q => (q.replace(/(\d) (\d{3})/g, '$1$2').match(/\d+(\.\d+)?/g) || []).map(Number);
+test('Tingkatan 3 money items: every answer is right by the consumer maths formulas', () => {
+  let n = 0;
+  for (const it of ALL.filter(i => i.skill === 'FIN.CONS' && i.type === 'choose')) {
+    const t = tpl(it), v = rmNums(it.q), got = rmNums(it.answer)[0]; n++;
+    if (t === 'FIN-faedah') { const [P, k, t2] = v; assert.equal(got, P * k * t2 / 100, it.q); }
+    else if (t === 'FIN-jumlah') { const [P, k, t2] = v; assert.equal(got, P + P * k * t2 / 100, it.q); }
+    else if (t === 'FIN-kompaun') { const [P, k, t2] = v; assert.ok(Math.abs(got - P * (1 + k / 100) ** t2) < 1e-6, it.q); }
+    else if (t === 'FIN-dividen') { const [M, k] = v; assert.equal(got, M * k / 100, it.q); }
+    else if (t === 'FIN-pulangan') { const [C, G] = v; assert.equal(got, G / C * 100, it.q); }
+    else if (t === 'FIN-kadKredit') { const [B, k] = v; assert.ok(Math.abs(got - B * k / 100) < 1e-9, it.q); }
+    else if (t === 'FIN-pinjaman') { const [P, k, t2] = v; assert.equal(got, (P + P * k * t2 / 100) / (12 * t2), it.q); }
+    else assert.fail(`unchecked ${t}`);
+    assert.equal(it.options.filter(o => o === it.answer).length, 1);
+  }
+  assert.ok(n >= 50, `checked ${n}`);
+});
+
 test('true/false items say the truth', () => {
   for (const it of ALL.filter(i => i.type === 'truefalse')) {
     const t = tpl(it), q = it.q.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
@@ -319,6 +338,7 @@ test('true/false items say the truth', () => {
     else if (t === 'LIN-takbetul') { const [x, a, b, c] = nums(q.replace(/(\d)x/, '$1 ')); truth = q.includes('<') ? a * x + b < c : a * x + b > c; }
     else if (t === 'SEQ-jujukan') { const v = nums(q); truth = v[1] - v[0] === v[2] - v[1] && v[2] - v[1] === v[3] - v[2]; }
     else if (t === 'FAC-sahkan') { const [l, r] = it.q.split(' = '); truth = sameAt(l, r); }
+    else if (t === 'FIN-sahkan') { const [P, k, t2, I] = rmNums(it.q); truth = P * k * t2 / 100 === I; }
     else if (t === 'IDX-sahkan') { const [m, n, shown] = supNums(it.q); truth = m * n === shown; }
     else if (t === 'GEO-sahkan') { const [a, b, c] = nums(it.q); truth = a * a + b * b === c * c; }
     else if (t === 'DAT-sahkan') { const [n, k, ang] = nums(it.q); truth = k / n * 360 === ang; }
