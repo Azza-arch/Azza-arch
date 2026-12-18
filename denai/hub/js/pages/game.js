@@ -51,7 +51,7 @@ export async function render(route) {
           <p class="eyebrow">Game DENAI</p>
           <h1 class="h1 display" style="font-size:var(--fs-hero);line-height:1;margin-top:10px">Jawab, dan jalan terbuka</h1>
           <p class="lead" style="margin-top:14px;color:var(--ink)">Pengembaraan platform dalam pelayar. Pintu gerbang, jambatan dan gerai tukar di setiap zon hanya bergerak bila jawapanmu betul, dan setiap jawapan betul disertai cara kerjanya.</p>
-          <div class="btn-row" style="margin-top:24px"><a class="btn btn-primary btn-lg" href="${DENAI_GAME.url}" id="play">${icon('play')}Main DENAI</a><a class="btn btn-quiet" href="${DENAI_GAME.coopUrl}">Main berdua (beta)</a></div>
+          <div class="btn-row" style="margin-top:24px"><a class="btn btn-primary btn-lg" href="${DENAI_GAME.url}" id="play">${icon('play')}Main DENAI</a></div>
           <p class="hero-note">Percuma, tanpa daftar. Game dibuka dalam halaman penuh; kemajuan disimpan dalam pelayar ini.</p>
         </div>
         <div class="stage">
