@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG, clean, owns, grant, equip, rm, looks, testMode, item, free } from '../../src/learn/shop.js';
+import { CATALOG, clean, owns, grant, equip, rm, looks, testMode, item, free, spend } from '../../src/learn/shop.js';
 
-test('catalog: one pass at RM14.90, the rest are cosmetics, ids unique, every character free (Pakej A), one free trail', () => {
+test('catalog: one pass at RM14.90, the rest are cosmetics, ids unique, every character free (Pakej A), one free trail and pet', () => {
   assert.equal(new Set(CATALOG.map(c => c.id)).size, CATALOG.length);
   const pass = CATALOG.filter(c => c.kind === 'pass'); assert.equal(pass.length, 1); assert.equal(pass[0].price, 1490);
   assert.deepEqual(CATALOG.filter(c => c.kind === 'skin' && free(c)).map(c => c.id), ['watak-krim', 'watak-hijau', 'watak-ungu', 'watak-merah', 'watak-kuning']);
   assert.equal(CATALOG.filter(c => c.kind === 'trail' && free(c)).length, 1);
-  assert.ok(CATALOG.every(c => ['pass', 'skin', 'trail'].includes(c.kind)));
+  assert.equal(CATALOG.filter(c => c.kind === 'pet' && free(c)).length, 1);
+  assert.ok(CATALOG.every(c => ['pass', 'skin', 'trail', 'pet'].includes(c.kind)));
+  assert.ok(CATALOG.filter(c => c.kind !== 'pass' && !free(c)).every(c => c.gems > 0 && !c.price), 'cosmetics cost permata only (M10)');
 });
 test('prices', () => { assert.equal(rm(1490), 'RM14.90'); assert.equal(rm(0), 'Percuma'); });
 test('a broken or forged save gives only the free defaults', () => {
@@ -52,4 +54,12 @@ test('pick (Pakej A): wears the chosen character and remembers the choice', asyn
   assert.equal(SKINS.length, 5);
   const s = pick(clean(null), 'watak-ungu'); assert.equal(s.skin, 'watak-ungu'); assert.equal(s.picked, true);
   assert.equal(clean(JSON.parse(JSON.stringify(s))).picked, true); assert.equal(looks(s).who, 'purple');
+});
+
+test('teman (Pakej B): bought with permata, worn, kept clean', () => {
+  let s = clean({ gems: 400 }); assert.equal(s.pet, 'teman-tiada'); assert.equal(looks(s).pet, null);
+  const r = spend('teman-katak', s); assert.ok(r.ok); assert.equal(r.state.pet, 'teman-katak'); assert.equal(r.state.gems, 100);
+  assert.deepEqual(looks(r.state).pet.frames, ['frog_idle', 'frog_rest']);
+  assert.equal(clean({ owned: [], pet: 'teman-katak' }).pet, 'teman-tiada', 'a pet not owned is not worn');
+  assert.equal(clean({ owned: ['jejak-api'], pet: 'jejak-api' }).pet, 'teman-tiada', 'only a pet goes in the pet slot');
 });

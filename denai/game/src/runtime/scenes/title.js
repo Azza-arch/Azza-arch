@@ -3,6 +3,7 @@
 // is verified (P1 Spec §5, R10); one Play button goes straight to the Grove (no route screen in P1). P2c: Kemajuan saya.
 import { W, H, R, BAKE } from '../../config.js';
 import { GameAssets } from '../assets.js';
+import { RM } from '../motion.js';
 import { UI } from '../ui.js';
 import { h, svg, mount, S } from '../../ui/dom.js';
 import { DenaiIcons } from '../../ui/icons.js';
@@ -39,6 +40,10 @@ export class TitleScene extends Phaser.Scene {
     this.torch = this.add.image(766, G, 'tiles', 'torch_on_a').setOrigin(0.5, 1).setScale(R).setDepth(2); this.time.addEvent({ delay: 220, loop: true, callback: () => this.torch.setFrame(this.torch.frame.name === 'torch_on_a' ? 'torch_on_b' : 'torch_on_a') });
     [[40, 'bush'], [225, 'bush'], [700, 'bush'], [829, 'mushroom_red'], [905, 'bush']].forEach(([x, f]) => this.add.image(x, G, 'tiles', f).setOrigin(0.5, 1).setScale(R).setDepth(2));
     this.hero = this.add.sprite(339, G, 'chars', `character_${looks().who}_idle`).setOrigin(0.5, 1).setScale(R * 1.25).setDepth(3);
+    this.pet = this.add.sprite(276, G - 150, 'enemies', 'fish_yellow_rest').setScale(R * 0.8).setFlipX(true).setDepth(3);   // Pakej B: the teman from Kedai
+    { const d = Math.max(this.pet.displayWidth, this.pet.displayHeight) * 1.9; this.petBub = this.add.image(276, G - 150, 'p_circle_03').setTint(0xBFEFFF).setAlpha(0.55).setDisplaySize(d, d).setDepth(3); }
+    if (!RM()) this.tweens.add({ targets: [this.pet, this.petBub], y: G - 162, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.showPet();
     this.tweens.add({ targets: this.hero, scaleY: R * 1.31, scaleX: R * 1.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const foe = this.add.sprite(570, G, 'enemies', 'ladybug_walk_a').setOrigin(0.5, 1).setScale(R).setDepth(3); this.tweens.add({ targets: foe, x: 500, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onYoyo: () => foe.setFlipX(true), onRepeat: () => foe.setFlipX(false) });
     this.time.addEvent({ delay: 170, loop: true, callback: () => foe.setFrame(foe.frame.name === 'ladybug_walk_a' ? 'ladybug_walk_b' : 'ladybug_walk_a') });
@@ -78,20 +83,22 @@ export class TitleScene extends Phaser.Scene {
     const t = scr.querySelector('#scr-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
   showShop() {   // Kedai replaces the card; Back returns to it with focus on the same button
-    const art = f => { try { return this.textures.getBase64('chars', f); } catch (e) { return ''; } };
+    const art = f => this.art(f);
     const scr = shopScreen(art, () => { scr.remove(); this.showCard(); const b = this.card.querySelector('[data-act=shop]'); b && b.focus({ preventScroll: true }); });
     this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
     const t = scr.querySelector('#shop-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
-  art(f) { try { return this.textures.getBase64('chars', f); } catch (e) { return ''; } }
+  art(f) { const [a, n] = f.includes(':') ? f.split(':') : ['chars', f]; try { return this.textures.getBase64(a, n); } catch (e) { return ''; } }   // 'enemies:frog_idle' for a teman
   // Pakej A: the character pick screen. first: before the first play (then onDone goes on into the game); else from the mascot.
   showPick(first, then) {
     const scr = pickScreen(f => this.art(f), () => { scr.remove(); this.showCard(); if (then) then(); else { const b = this.card.querySelector('[data-act=pick]'); b && b.focus({ preventScroll: true }); } }, { first });
     this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
     const t = scr.querySelector('#pick-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
+  showPet() { const p = looks().pet; if (!this.pet) return; this.pet.setVisible(!!p); this.petBub.setVisible(!!p); if (p) this.pet.setFrame(p.frames[0]); }
   showCard() {
     mount(this);
+    this.showPet();
     if (this.hero) this.hero.setFrame(`character_${looks().who}_idle`);   // the character chosen in Kedai
     const cp = Hooks.progress.loadCheckpoint(Hooks.map);   // Phase 4: the save area of the map that will open
     const pass = hasPass(), now = Date.now(), es = energyLoad(), ev = energyLevel(es, now), next = untilNext(es, now);

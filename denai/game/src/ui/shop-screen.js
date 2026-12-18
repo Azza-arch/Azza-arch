@@ -9,6 +9,12 @@ import { DenaiIcons } from './icons.js';
 import { CATALOG, load, save, owns, equip, rm, checkout, testMode, looks, mergeOwned, item, spend } from '../learn/shop.js';
 import * as API from '../net/api.js';
 import { payDialog } from './pay-dialog.js';
+import { cleanStore, buyShield, localDate, SHIELD_PRICE, SHIELD_MAX } from '/denai/teka/teka-logic.js';
+
+// Perisai streak (Pakej B): the Teka harian shield, also sold here (same store as the Teka page).
+const TEKA = 'denai.teka.v1';
+const tekaRead = () => { let raw = null; try { raw = JSON.parse(localStorage.getItem(TEKA) || 'null'); } catch (e) { raw = null; } return cleanStore(raw, localDate()); };
+const tekaWrite = st => { try { localStorage.setItem(TEKA, JSON.stringify(st)); } catch (e) { /* private mode */ } };
 
 const icon = (name, fill) => DenaiIcons.make(name, { fill: !!fill });
 const HOLD_MS = 3000;
@@ -90,14 +96,31 @@ export function shopScreen(art, onBack) {
     return h('button', { class: 'btn btn--block ' + (short ? 'btn--secondary' : 'btn--primary'), type: 'button', 'data-act': 'buy-gems', 'data-item': it.id, 'aria-label': `${it.name}: ${it.gems} permata`, onclick: () => buyGems(it) },
       h('img', { class: 'gem-ic', src: GEM, alt: '' }), String(it.gems));
   };
-  const look = it => it.kind === 'skin'
+  const look = it => it.kind === 'pet'
+    ? h('div', { class: 'shop-pet' + (it.frames ? '' : ' is-none'), 'aria-hidden': 'true' }, it.frames ? h('img', { class: 'shop-art', src: art('enemies:' + it.frames[0]), alt: '' }) : null)
+    : it.kind === 'skin'
     ? h('img', { class: 'shop-art', src: art(`character_${it.who}_front`), alt: '' })
     : h('div', { class: 'shop-trail', 'aria-hidden': 'true' }, h('img', { class: 'shop-art', src: art(`character_${looks(s).who}_jump`), alt: '' }),
-      it.css ? h('span', { class: 'shop-dots' }, [10, 7, 5].map(d => h('i', { style: `width:${d}px;height:${d}px;background:${it.css}` }))) : null);
+      it.css ? h('span', { class: 'shop-dots' }, [10, 7, 5].map(d => h('i', { style: `width:${d}px;height:${d}px;background:${it.css};color:${it.css.startsWith('#') ? it.css : '#FFD93D'}` }))) : null);
   const card = it => h('li', { class: 'card shop-item' + (s[it.kind] === it.id ? ' is-worn' : ''), 'data-item': it.id },
     look(it), h('p', { class: 'shop-name', text: it.name }), action(it));
   const grid = (kind, title) => h('section', { class: 'shop-sec', 'aria-labelledby': 'sec-' + kind },
     h('h2', { id: 'sec-' + kind, text: title }), h('ul', { class: 'shop-grid' }, CATALOG.filter(c => c.kind === kind).map(card)));
+  const shield = () => {
+    const t = tekaRead(), full = t.shields >= SHIELD_MAX;
+    const buyShieldNow = () => {
+      const r = buyShield(tekaRead(), s);
+      if (!r.ok) return r.reason === 'full' ? notice('Perisai penuh', `Kamu boleh simpan ${SHIELD_MAX} perisai sahaja.`) : notice('Permata belum cukup', `Perlu ${r.need} permata lagi.`);
+      tekaWrite(r.store); s = { ...s, gems: r.wallet.gems }; save(s); s = load(); render('perisai'); notice('Perisai dibeli!', 'Jika kamu terlepas Teka harian sehari, streak kamu tidak putus.');
+    };
+    return h('section', { class: 'card shop-shield', 'data-item': 'perisai', 'aria-labelledby': 'sec-perisai' },
+      h('div', { class: 'shop-shield__ic', 'aria-hidden': 'true' }, icon('shield', true)),
+      h('div', {}, h('h2', { id: 'sec-perisai', text: 'Perisai streak' }),
+        h('p', { class: 'muted', text: `Lindungi streak Teka harian bila terlepas sehari. Ada ${t.shields}/${SHIELD_MAX}.` })),
+      full ? h('span', { class: 'badge badge--mastery', 'data-state': 'full' }, icon('check'), 'Penuh')
+        : h('button', { class: 'btn ' + (s.gems < SHIELD_PRICE ? 'btn--secondary' : 'btn--primary'), type: 'button', 'data-act': 'buy-shield', 'aria-label': `Perisai streak: ${SHIELD_PRICE} permata`, onclick: buyShieldNow },
+          h('img', { class: 'gem-ic', src: GEM, alt: '' }), String(SHIELD_PRICE)));
+  };
   function render(focusId) {
     const pass = CATALOG.find(c => c.kind === 'pass');
     root.replaceChildren(
@@ -106,13 +129,15 @@ export function shopScreen(art, onBack) {
         h('h1', { id: 'shop-title', text: 'Kedai' })),
       h('div', { class: 'stack shop' },
         h('p', { class: 'shop-wallet', 'data-wallet': String(s.gems) }, h('img', { src: GEM, alt: '' }), h('strong', { text: String(s.gems) }), ' permata',
-          h('span', { class: 'muted', text: 'Kutip permata dalam level untuk tukar watak dan jejak.' })),
+          h('span', { class: 'muted', text: 'Kutip permata dalam level untuk jejak, teman dan perisai.' })),
         test ? h('p', { class: 'shop-test', 'data-act': 'shop-test', text: 'Mod uji: pembelian diberi percuma, hanya di preview.' }) : null,
         h('section', { class: 'card shop-pass', 'data-item': pass.id },
           h('div', {}, h('h2', { text: pass.name }), h('p', { class: 'muted', text: pass.desc })), action(pass)),
         grid('skin', 'Watak'),
         grid('trail', 'Jejak lompat'),
-        h('p', { class: 'muted shop-note' }, 'Watak dan jejak hanya untuk gaya dan hanya ditukar dengan permata, bukan wang. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan. ', h('a', { href: '/denai/terma/', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma, Privasi & Refund'), '.'),
+        grid('pet', 'Teman'),
+        shield(),
+        h('p', { class: 'muted shop-note' }, 'Watak, jejak dan teman hanya untuk gaya dan hanya ditukar dengan permata, bukan wang. Semua watak bergerak sama; ia tidak mengubah permainan atau jawapan. ', h('a', { href: '/denai/terma/', target: '_blank', rel: 'noopener', 'data-act': 'terms-link' }, 'Terma, Privasi & Refund'), '.'),
         h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'back-bottom', onclick: onBack }, 'Kembali')));
     const f = focusId && root.querySelector(`[data-item="${focusId}"] button, [data-item="${focusId}"] .badge`); f && f.focus && f.focus({ preventScroll: true });
   }
