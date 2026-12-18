@@ -21,4 +21,5 @@ export class Room extends Base {
     ctx.getWebSocketAutoResponseTimestamp = (ws) => { const d = ar(ws); return d ? new Date(warp(d.getTime())) : d; };
   }
 }
+export { Stats } from '../../../workers/denai-coop/src/stats.js';   // the player counter binding (not slowed: it only counts)
 export default worker;

@@ -13,6 +13,8 @@ music, a splash, whooshes and star chimes.
 | `sheet.py` | A contact sheet of a take, for checking it. |
 | `cards.html`, `render-cards.cjs` | The text cards (Baloo 2, DENAI colours), drawn frame by frame as transparent PNGs. |
 | `music.py` | The original music (124 BPM; the twist: a dead stop at bar 29, then a boss theme in A minor; synthesised in code, so no licence is needed), arranged on the trailer's bars. |
+| `reels.cjs` | The takes of the vertical reels of 22–26 Dec (`denai/SKRIP-KLIP-21-27-DIS.md`): both players on laptops with a 720×640 window, one level per reel. |
+| `reels.py` | The four reels: P1's screen above P2's (1080×1920), cuts on movement, one freeze or zoom each, the game's sounds, the trailer music, the DENAI logo at the end (`cards.html` "logo", rendered with `RW=1080 RH=1920`). |
 | `edit.py` | The cut (the journey runs through the six levels in order: whip pans with motion blur between levels, a route badge `r0`…`r6` filling in stop by stop, a dip to black into the cave): every shot is placed so its action lands on the beat; cards over blurred footage; split screen; captions; the game's sounds back where they happened. Writes `trailer-16x9.mp4` and `trailer-9x16.mp4`. |
 
 ## Running it
@@ -29,3 +31,12 @@ python3 trailer/edit.py /tmp/takes /tmp/cards /tmp/work /tmp/out
 ```
 
 Needs: ffmpeg, Python 3 with numpy and scipy, and the Playwright Chromium.
+
+### The vertical reels
+
+```bash
+# server on the slowed clock as above, then (from denai/game):
+TAKES=/tmp/reels/takes node trailer/reels.cjs
+RW=1080 RH=1920 node trailer/render-cards.cjs /tmp/reels/cards logo
+python3 trailer/reels.py /tmp/reels/takes /tmp/reels/cards /tmp/reels/work /tmp/reels/out
+```

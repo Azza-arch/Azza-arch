@@ -8,7 +8,11 @@
 <style>
   @font-face { font-family: 'Baloo 2'; font-weight: 600; src: url('../assets/fonts/baloo-2/baloo-2-latin-600-normal.woff2') format('woff2'); }
   @font-face { font-family: 'Baloo 2'; font-weight: 800; src: url('../assets/fonts/baloo-2/baloo-2-latin-800-normal.woff2') format('woff2'); }
-  html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+  html, body { margin: 0; width: 100vw; height: 100vh; background: transparent; overflow: hidden; }   /* 1920×1080, or 1080×1920 for the reels */
+  .reelbg { position: absolute; inset: 0; background: #2A8417; display: grid; place-items: center; }
+  .reelbg .brand { flex-direction: column; gap: 10px; }
+  .reelbg .brand img { width: 300px; height: 300px; }
+  .reelbg .brand .name { font-size: 210px; }
   body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; display: grid; place-items: center; }
   .card { text-align: center; }
   .line { font-weight: 800; font-size: 132px; line-height: 1.02; letter-spacing: .01em;
@@ -84,6 +88,8 @@ for (let n = 0; n <= 6; n++) {
 
 CARDS.split = { ms: 17, html: `<div class="split"><div class="lap"></div><div class="lapbase"></div><div class="ph"></div>
   <div class="lab" style="left:102px;top:84px"><b>P1</b> · laptop</div><div class="lab" style="left:1272px;top:244px"><b>P2</b> · telefon</div></div>` };
+// the reels' end (vertical): the DENAI logo only, on DENAI green
+CARDS.logo = { ms: 1800, html: `<div class="reelbg"><div class="brand a" data-d="0"><img src="../../img/logo/mark.svg" alt=""><span class="name">DENAI</span></div></div>` };
 const id = new URLSearchParams(location.search).get('card');
 const C = CARDS[id];
 document.getElementById('root').innerHTML = C.html;

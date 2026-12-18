@@ -9,7 +9,7 @@ const ALL = ['pemain', 'seorang', 'kacau', 'end', 'split', 'r0', 'r1', 'r2', 'r3
 (async () => {
   const srv = await start(8766);
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const page = await browser.newPage({ viewport: { width: +(process.env.RW || 1920), height: +(process.env.RH || 1080) } });   // RW=1080 RH=1920 for the reels' logo
   // the DENAI mark lives outside the game folder the test server serves
   await page.route('**/img/logo/mark.svg', r => r.fulfill({ path: path.join(__dirname, '..', '..', 'img', 'logo', 'mark.svg'), contentType: 'image/svg+xml' }));
   for (const id of IDS.length ? IDS : ALL) {

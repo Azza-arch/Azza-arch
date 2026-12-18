@@ -1,5 +1,12 @@
 # Skrip klip DENAI: minggu 21–27 Dis 2026 + teaser ekspedisi
 
+**Status (18 Dis):** 4 klip sudah dirakam dan dirender (`denai/game/trailer/reels.cjs` + `reels.py`): skrin P1 di atas,
+skrin P2 di bawah, 1080×1920, 60 fps, 10–13 s. Beza dengan skrip di bawah:
+- Klip 3: game hanya tunjuk tajuk dari Babak 2, jadi klip mula dengan aksi naik bahu (Babak 1) tanpa tajuk, kemudian
+  "Babak 3: Spring & rakit" dan "Babak 4: Menara runtuh".
+- Klip 4: tiada lif bergerak; urutan: spring ke kunci merah, anak tangga retak, tembak tikus, kunci buka pintu.
+- Teaser ekspedisi belum dirakam.
+
 Ikut `DENAI-JADUAL-MINGGUAN.md`. Semua klip: 1080×1920, gameplay sebenar dua pemain, mula di tengah aksi.
 Satu-satunya teks tambahan ialah **logo DENAI di hujung**. Teks yang memang ada dalam game (tajuk "Babak", frasa
 "Tolong!", "Bagus!") boleh kekal. Potong ikut gerakan (lompat, mendarat, jatuh), bukan ikut saat.

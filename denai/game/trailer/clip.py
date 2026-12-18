@@ -1,6 +1,6 @@
 """Turn a take's screencast frames (irregular, timestamped in game time) into a constant 60 fps 1920×1080 clip.
 For every output frame the newest captured frame at that moment is shown, as a real screen would.
-Usage: python3 clip.py <takes dir> <take> [page=A]  →  <takes dir>/<take>/<page>.mp4
+Usage: python3 clip.py <takes dir> <take> [page=A]  →  <takes dir>/<take>/<page>.mp4   (SIZE=1080:960 for the reels)
 """
 import json, os, subprocess, sys
 
@@ -24,7 +24,7 @@ def build(root, name, page='A'):
         f.write(f"file '{page}/{frames[-1]['file']}'\n")
     out = os.path.join(d, f'{page}.mp4')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst,
-                    '-vf', f'fps={FPS},scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', out], check=True)
+                    '-vf', f'fps={FPS},scale={os.environ.get("SIZE", "1920:1080")}:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '14', '-preset', 'fast', out], check=True)
     return out, meta
 
 

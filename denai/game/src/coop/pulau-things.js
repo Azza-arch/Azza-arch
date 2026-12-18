@@ -196,7 +196,7 @@ export class Things {
         const pull = Math.min(ROPE.maxV, (d - this.ropeLen) * 7);
         b.velocity.x -= nx * pull; b.velocity.y -= ny * pull;
         if (ground && below && b.velocity.y > -pull * 0.6) b.velocity.y = -pull * 0.6;   // pulled up off the ground
-        if (below && (b.blocked.left || b.blocked.right || b.touching.left || b.touching.right)) { b.velocity.y = Math.min(b.velocity.y, -Math.max(220, pull)); b.velocity.x = -Math.sign(dx || 1) * 120; }   // up the wall and over the lip
+        if (!partnerBelow && (b.blocked.left || b.blocked.right || b.touching.left || b.touching.right)) { b.velocity.y = Math.min(b.velocity.y, -Math.max(220, pull)); b.velocity.x = -Math.sign(dx || 1) * 120; }   // up the wall and over the lip (also the last bit, when the partner has walked on and is no longer above)
         p.tGround = -1e9;
       } else if (partnerBelow) { if (Math.sign(b.velocity.x) === Math.sign(dx) && Math.abs(b.velocity.x) > 140) b.velocity.x = Math.sign(dx) * 140; }   // pulling: slow
       else if (Math.sign(b.velocity.x) === Math.sign(dx)) b.velocity.x = 0;

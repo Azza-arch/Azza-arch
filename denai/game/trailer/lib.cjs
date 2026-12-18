@@ -36,7 +36,8 @@ function warp(K) {
 }
 
 // A (P1) is a laptop at 1080p; B (P2) is a phone held sideways, with the real touch controls.
-async function setup({ done = 6, wA = 1280, hA = 720, wB = 844, hB = 390, dsfA = 1.5, dsfB = 1.5 } = {}) {
+// phoneB false: B is a second laptop too (the vertical reels film two square-ish views, one above the other).
+async function setup({ done = 6, wA = 1280, hA = 720, wB = 844, hB = 390, dsfA = 1.5, dsfB = 1.5, phoneB = true } = {}) {
   const srv = await start(8765);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const mk = async (who, w, h, dsf, phone) => {
@@ -52,7 +53,7 @@ async function setup({ done = 6, wA = 1280, hA = 720, wB = 844, hB = 390, dsfA =
     await page.cdp.send('Animation.enable'); await page.cdp.send('Animation.setPlaybackRate', { playbackRate: K });
     return page;
   };
-  const A = await mk('A', wA, hA, dsfA, false), B = await mk('B', wB, hB, dsfB, true);
+  const A = await mk('A', wA, hA, dsfA, false), B = await mk('B', wB, hB, dsfB, phoneB);
   await A.goto(SITE + '/berdua.html'); await A.waitForSelector('[data-act=create]', { timeout: 60000 }); await vs(300);
   await A.click('[data-act=create]');
   const code = await (await A.waitForSelector('[data-code]', { timeout: 60000 })).getAttribute('data-code');
