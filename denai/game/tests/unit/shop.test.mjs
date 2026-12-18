@@ -2,25 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG, clean, owns, grant, equip, rm, looks, testMode, item, free } from '../../src/learn/shop.js';
 
-test('catalog: one pass at RM14.90, the rest are cosmetics, ids unique, one free default of each kind (plus Hijau, the old default, still free)', () => {
+test('catalog: one pass at RM14.90, the rest are cosmetics, ids unique, every character free (Pakej A), one free trail', () => {
   assert.equal(new Set(CATALOG.map(c => c.id)).size, CATALOG.length);
   const pass = CATALOG.filter(c => c.kind === 'pass'); assert.equal(pass.length, 1); assert.equal(pass[0].price, 1490);
-  assert.deepEqual(CATALOG.filter(c => c.kind === 'skin' && free(c)).map(c => c.id), ['watak-krim', 'watak-hijau']);
+  assert.deepEqual(CATALOG.filter(c => c.kind === 'skin' && free(c)).map(c => c.id), ['watak-krim', 'watak-hijau', 'watak-ungu', 'watak-merah', 'watak-kuning']);
   assert.equal(CATALOG.filter(c => c.kind === 'trail' && free(c)).length, 1);
   assert.ok(CATALOG.every(c => ['pass', 'skin', 'trail'].includes(c.kind)));
 });
 test('prices', () => { assert.equal(rm(1490), 'RM14.90'); assert.equal(rm(0), 'Percuma'); });
 test('a broken or forged save gives only the free defaults', () => {
   for (const bad of [null, 'x', 5, { owned: 'penuh' }]) { const s = clean(bad); assert.deepEqual(s.owned, []); assert.equal(s.skin, 'watak-krim'); assert.equal(s.trail, 'jejak-tiada'); }
-  const s = clean({ owned: ['nope', 'watak-hijau', 'watak-kuning', 'watak-kuning'], skin: 'watak-ungu', trail: 'watak-kuning' });
-  assert.deepEqual(s.owned, ['watak-kuning']); assert.equal(s.skin, 'watak-krim'); assert.equal(s.trail, 'jejak-tiada');
+  const s = clean({ owned: ['nope', 'watak-hijau', 'jejak-api', 'jejak-api'], skin: 'jejak-api', trail: 'watak-kuning', picked: 'yes' });
+  assert.deepEqual(s.owned, ['jejak-api']); assert.equal(s.skin, 'watak-krim'); assert.equal(s.trail, 'jejak-tiada'); assert.equal(s.picked, false);
 });
 test('equip only what you own, and only in its own slot', () => {
   let s = clean(null);
-  assert.equal(equip(s, 'watak-kuning').skin, 'watak-krim');
-  s = grant(s, 'watak-kuning'); assert.ok(owns(s, 'watak-kuning')); assert.equal(equip(s, 'watak-kuning').skin, 'watak-kuning');
+  assert.equal(equip(s, 'jejak-api').trail, 'jejak-tiada');
+  s = grant(s, 'jejak-api'); assert.ok(owns(s, 'jejak-api')); assert.equal(equip(s, 'jejak-api').trail, 'jejak-api');
+  assert.equal(equip(s, 'watak-kuning').skin, 'watak-kuning', 'characters are free');
   s = grant(s, 'penuh'); assert.deepEqual(equip(s, 'penuh'), s);
-  assert.equal(grant(s, 'watak-kuning'), s);
+  assert.equal(grant(s, 'jejak-api'), s);
 });
 test('looks: character and trail for the game', () => {
   let s = equip(grant(clean(null), 'jejak-api'), 'jejak-api'); s = equip(grant(s, 'watak-ungu'), 'watak-ungu');
@@ -40,8 +41,15 @@ test('permata (M10): only the pass costs money; cosmetics cost permata; the wall
   assert.equal(clean({ gems: -5 }).gems, 0); assert.equal(clean({ gems: '12.7' }).gems, 12); assert.equal(clean({ gems: 1e9 }).gems, 99999); assert.equal(clean(null).gems, 0);
   assert.equal(earned(7, false), 7); assert.equal(earned(10, true), 14); assert.equal(earned('x'), 0);
   let s = clean({ gems: 29 });
-  let r = spend('watak-ungu', s); assert.equal(r.ok, false); assert.equal(r.reason, 'short'); assert.equal(r.need, 1);
-  s = clean({ gems: 60 }); r = spend('watak-ungu', s); assert.ok(r.ok); assert.equal(r.state.gems, 30); assert.equal(r.state.skin, 'watak-ungu');
-  const again = spend('watak-ungu', r.state); assert.equal(again.reason, 'owned'); assert.equal(again.state.gems, 30);
+  let r = spend('jejak-bintang', s); assert.equal(r.ok, false); assert.equal(r.reason, 'short'); assert.equal(r.need, 1);
+  s = clean({ gems: 60 }); r = spend('jejak-bintang', s); assert.ok(r.ok); assert.equal(r.state.gems, 30); assert.equal(r.state.trail, 'jejak-bintang');
+  const again = spend('jejak-bintang', r.state); assert.equal(again.reason, 'owned'); assert.equal(again.state.gems, 30);
   assert.equal(spend('penuh', clean({ gems: 9999 })).reason, 'money');
+});
+
+test('pick (Pakej A): wears the chosen character and remembers the choice', async () => {
+  const { pick, SKINS } = await import('../../src/learn/shop.js');
+  assert.equal(SKINS.length, 5);
+  const s = pick(clean(null), 'watak-ungu'); assert.equal(s.skin, 'watak-ungu'); assert.equal(s.picked, true);
+  assert.equal(clean(JSON.parse(JSON.stringify(s))).picked, true); assert.equal(looks(s).who, 'purple');
 });

@@ -9,13 +9,13 @@
 // items for free, so the shop can be checked without paying.
 export const CATALOG = [
   { id: 'penuh', kind: 'pass', name: 'DENAI Penuh', price: 1490, desc: 'Tenaga tanpa had, selamanya. Sekali bayar, tiada langganan.' },
-  // Krim (the beige explorer in a helmet) is the default: the closest of the five to a Malaysian child in the forest. Hijau stays
-  // free, so a player who already wears it keeps it.
+  // Pakej A (owner, Dec 2026): all five characters are free and chosen on the first play (pick screen); Kedai keeps them so the
+  // choice can change. Krim (the beige explorer in a helmet) is the default before a choice is made.
   { id: 'watak-krim', kind: 'skin', name: 'Krim', price: 0, who: 'beige' },
   { id: 'watak-hijau', kind: 'skin', name: 'Hijau', price: 0, who: 'green' },
-  { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 0, gems: 30, who: 'purple' },
-  { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 0, gems: 30, who: 'pink' },
-  { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 0, gems: 30, who: 'yellow' },
+  { id: 'watak-ungu', kind: 'skin', name: 'Ungu', price: 0, who: 'purple' },
+  { id: 'watak-merah', kind: 'skin', name: 'Merah jambu', price: 0, who: 'pink' },
+  { id: 'watak-kuning', kind: 'skin', name: 'Kuning', price: 0, who: 'yellow' },
   { id: 'jejak-tiada', kind: 'trail', name: 'Tiada jejak', price: 0 },
   { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 0, gems: 30, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
   { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 0, gems: 30, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
@@ -24,7 +24,7 @@ export const CATALOG = [
 export const KEY = 'denai.shop.v1';
 const BY = Object.fromEntries(CATALOG.map(c => [c.id, c]));
 export const item = id => BY[id] || null;
-const DEFAULT = { owned: [], skin: 'watak-krim', trail: 'jejak-tiada', gems: 0 };
+const DEFAULT = { owned: [], skin: 'watak-krim', trail: 'jejak-tiada', gems: 0, picked: false };
 const GEM_MAX = 99999;
 /** Items that cost nothing (the default character and "no trail"). */
 export const free = it => !!it && !it.price && !it.gems;
@@ -37,11 +37,14 @@ export function clean(s) {
   const o = s && typeof s === 'object' ? s : {};
   const owned = [...new Set((Array.isArray(o.owned) ? o.owned : []).filter(id => BY[id] && !free(BY[id])))];
   const g = Math.floor(Number(o.gems));
-  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail, gems: Number.isFinite(g) ? Math.max(0, Math.min(GEM_MAX, g)) : 0 };
+  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail, gems: Number.isFinite(g) ? Math.max(0, Math.min(GEM_MAX, g)) : 0, picked: o.picked === true };
   if (owns(st, o.skin) && BY[o.skin].kind === 'skin') st.skin = o.skin;
   if (owns(st, o.trail) && BY[o.trail].kind === 'trail') st.trail = o.trail;
   return st;
 }
+/** The pick screen: wear a character and remember that the player chose (the screen does not come back by itself). */
+export const pick = (s, id) => ({ ...equip(s, id), picked: true });
+export const SKINS = CATALOG.filter(c => c.kind === 'skin');
 export const owns = (s, id) => !!BY[id] && (free(BY[id]) || s.owned.includes(id));
 export const grant = (s, id) => (BY[id] && !owns(s, id) ? { ...s, owned: [...s.owned, id] } : s);
 export function equip(s, id) {

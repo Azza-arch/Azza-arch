@@ -103,3 +103,43 @@ html.rm .zone-card.is-in { opacity: 1; }
 #ui .kj-skill__head b { font: 800 17px/1.25 "Baloo 2", system-ui, sans-serif; color: #233B2C; }
 #ui .kj-skill__next, #ui .kj-skill__note { margin: 0; font: 600 15px/1.4 "Nunito Sans", system-ui, sans-serif; color: #4a5d51; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 @media (max-width: 420px) { #ui .kj-sum b { font-size: 22px; } #ui .kj-sum span { font-size: 14px; } }
+/* Pakej A: the character pick screen */
+#ui .pick { display: grid; place-items: center; }
+#ui .pick-in { width: min(640px, 100%); margin: 0 auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+#ui .pick-in h1 { margin: 0; font: 800 clamp(30px, 5vw, 42px)/1.1 "Baloo 2", system-ui, sans-serif; color: #233B2C; }
+#ui .pick-stage { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#ui .pick-big { width: clamp(110px, 24vh, 180px); height: auto; filter: drop-shadow(0 8px 8px rgba(23,63,53,.22)); animation: splash-bob 3.2s ease-in-out infinite; }
+#ui .pick-name { font: 800 24px "Baloo 2", system-ui, sans-serif; color: #233B2C; }
+#ui .pick-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; width: 100%; }
+#ui .pick-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; background: #fff; border: 3px solid #d8e3dc; border-radius: 16px; cursor: pointer; font: 800 15px "Nunito Sans", system-ui, sans-serif; color: #233B2C; min-height: 44px; }
+#ui .pick-card img { width: 56px; height: 56px; object-fit: contain; }
+#ui .pick-card.is-on { border-color: #2A8417; box-shadow: 0 4px 0 #2A8417; transform: translateY(-2px); }
+#ui .pick-card:focus-visible { outline: 3px solid #1B6AAE; outline-offset: 2px; }
+#ui .pick-go { max-width: 360px; }
+#ui .pick-note { margin: 0; font: 600 15px "Nunito Sans", system-ui, sans-serif; color: #4a5d51; }
+@media (max-width: 480px) { #ui .pick-row { grid-template-columns: repeat(3, 1fr); } }
+@media (orientation: landscape) and (max-height: 480px) { #ui .pick-big { width: 84px; } #ui .pick-in { gap: 8px; } #ui .pick-card img { width: 44px; height: 44px; } }
+/* Kedai, Kemajuan and the other tab screens: the old side rail is gone, so they start at the left edge (no strip of game art) */
+#ui .screen--tab { left: 0 !important; }
+/* Pakej A: the title mascot is the chosen character, tappable to change it */
+#ui .splash__mascot-btn { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 24px; }
+#ui .splash__mascot-btn:focus-visible { outline: 3px solid #1B6AAE; outline-offset: 4px; }
+#ui .splash__change { display: block; margin-top: 4px; font: 800 15px "Nunito Sans", system-ui, sans-serif; color: #1B6AAE; }
+#ui .splash__kids { margin: 2px 0 0; font: 700 15px "Nunito Sans", system-ui, sans-serif; color: #4a5d51; }
+#ui .splash__kids a { color: #2A8417; font-weight: 800; }
+#ui .splash__row--four { grid-template-columns: repeat(4, 1fr); }
+#ui .splash__row--four .btn { font-size: 15px; font-weight: 800; }
+#ui .splash__energy-t { font-size: 15px; }
+#ui .splash__tag { font-size: 18px; }
+@media (max-width: 420px) { #ui .splash__row--four { grid-template-columns: repeat(2, 1fr); } }
+#ui .pick-in { position: relative; z-index: 1; }
+#ui .splash__mascot-btn, #ui .splash__mascot-btn:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 0; }
+#ui .pick-card img { width: 64px; height: 64px; }
+/* Pakej A: results card. Stars are the headline (bigger), the stat labels readable, the rules line smaller and quieter */
+#ui .res-stars img { width: 48px; height: 48px; }
+#ui .res-hero { width: 84px; }
+#ui .res-stat__label { font-size: 15px; }
+#ui .res-stat__value { font-size: 18px; }
+#ui .res-sub { font-size: 14px; opacity: .85; }
+@media (orientation: landscape) and (max-height: 600px) { #ui .res-stars img { width: 36px; height: 36px; } #ui .res-hero { width: 56px; } }
+@media (orientation: landscape) and (max-height: 400px) { #ui .res-stars img { width: 30px; height: 30px; } #ui .res-hero { width: 48px; } }

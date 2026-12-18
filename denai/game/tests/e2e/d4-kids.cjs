@@ -32,7 +32,7 @@ let fails = 0; const ok = (c, name, info = '') => { console.log(`${c ? 'PASS' : 
   // ---- title link
   await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('[data-act=play]', { timeout: 30000 });
   const link = await page.$('[data-act=tadika]');
-  ok(!!link && (await link.getAttribute('href')) === 'tadika.html' && (await link.textContent()).trim() === 'Taman Nombor', 'title: a "Taman Nombor" button opens the early-learner area (no age or form question)');
+  ok(!!link && (await link.getAttribute('href')) === 'tadika.html' && /^Taman Nombor/.test((await link.textContent()).trim()), 'title: a "Taman Nombor" button opens the early-learner area (no age or form question)');
   await link.click(); await page.waitForSelector('[data-screen=hub]');
   ok(!(await page.$('.game__note')) && (await kids(page)) == null, 'hub: nothing saved before a game is finished (no areas.kids yet)', JSON.stringify(await kids(page)));
 
