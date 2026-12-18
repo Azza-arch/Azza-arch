@@ -209,3 +209,19 @@ test('anonymous play: counted in the report without an account; bad ids, sizes a
   assert.match(r, /Main 7 hari: <b>0<\/b> peranti/);
   assert.equal((await s.env.DB.prepare('SELECT COUNT(*) AS n FROM plays').first()).n, 0, 'old rows deleted');
 });
+
+test('weekly board: players without an account are listed by device under a stable generated nickname', async () => {
+  const s = setup(), A = 'g'.repeat(24), B = 'h2'.repeat(10), a = (await s.reg()).data;
+  await s.call('POST', '/api/play', { body: { device: A, n: 9 } });
+  await s.call('POST', '/api/play', { body: { device: B, n: 3 } });
+  await s.call('POST', '/api/lb/add', { token: a.token, body: { n: 5 } });
+  await s.call('POST', '/api/play', { token: a.token, body: { device: 'r'.repeat(20), n: 5 } });   // the registered player's own device
+  const lb = (await s.call('GET', '/api/lb?device=' + A)).data;
+  assert.deepEqual(lb.top.map(r => [r.score, !!r.guest]), [[9, true], [5, false], [3, true]], 'guests next to registered players; a signed-in device is not listed twice');
+  assert.match(lb.top[0].nick, /^\S.* \S+ \d\d$/); assert.ok(lb.top[0].me && !lb.top[1].me);
+  assert.deepEqual([lb.me.nick, lb.me.score, lb.me.rank, lb.me.guest], [lb.top[0].nick, 9, 1, true]);
+  assert.equal((await s.call('GET', '/api/lb?device=' + A)).data.me.nick, lb.me.nick, 'the same nickname every time');
+  assert.ok(!JSON.stringify(lb).includes(A) && !JSON.stringify(lb).includes(B), 'device ids never on the board');
+  const fresh = (await s.call('GET', '/api/lb?device=' + 'z'.repeat(20))).data.me; assert.deepEqual([fresh.score, fresh.rank], [0, null]);
+  s.at(Date.UTC(2027, 0, 4, 16, 1)); assert.equal((await s.call('GET', '/api/lb')).data.top.length, 0, 'guests reset with the week too');
+});

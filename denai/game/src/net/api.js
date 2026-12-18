@@ -135,7 +135,8 @@ export async function flushBoard() {
     if (!r.ok) return; q -= n; write(LB_QUEUE, q || null);
   }
 }
-export const board = () => api('GET', '/api/lb');
+/** This week's board. Without an account the device id goes along, so the player sees their own guest nickname and place. */
+export const board = () => api('GET', account() ? '/api/lb' : '/api/lb?device=' + deviceId());
 
 // ---- purchases (manual transfer, approved by the owner) ----
 export const payInfo = () => api('GET', '/api/pay/info');

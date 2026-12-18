@@ -4,13 +4,14 @@
 //   POST /api/restore           recovery code → new device token (other phone)
 //   GET/PATCH/DELETE /api/me    nickname, board choice, owned items, recent claims / change board choice / delete all data
 //   GET/PUT /api/save           cloud save (the game's local keys as one blob, last write wins)
-//   POST /api/lb/add  GET /api/lb   weekly board of correct answers (generated nicknames only)
+//   POST /api/lb/add  GET /api/lb   weekly board of correct answers (generated nicknames only; players without an account
+//                               are listed by device, from /api/play, under a nickname made from the device id)
 //   POST /api/play              anonymous activity: a random device id + correct answers, registered or not (owner's report)
 //   GET /api/pay/info  POST /api/pay/claim   bank details; a transfer receipt goes to the owner's Telegram for approval
 //   POST /api/tg/webhook  GET /api/tg/setup   the owner's bot: Lulus/Tolak buttons and /laporan-style commands
 // Cron: a daily report to the owner at 21:00 Malaysian time.
 import { PRICES, NAMES } from './catalog.js';
-import { randCode, randToken, recoveryCode, normRecovery, sha256, weekKey, dayStart, fmtDate, rm, cleanContact, cleanName, nickname, esc } from './util.js';
+import { randCode, randToken, recoveryCode, normRecovery, sha256, weekKey, weekStart, dayStart, deviceNick, fmtDate, rm, cleanContact, cleanName, nickname, esc } from './util.js';
 import { tg, say, sendReceipt } from './tg.js';
 
 const LIMITS = { saveBytes: 200_000, receiptBytes: 5_000_000, perAdd: 10, perMinute: 30, perWeek: 3000, pendingClaims: 3 };
@@ -109,9 +110,10 @@ async function plays(env) {
   if (playsReady) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS plays (device TEXT NOT NULL, day INTEGER NOT NULL, correct INTEGER NOT NULL DEFAULT 0, minute INTEGER NOT NULL DEFAULT 0, minute_n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (device, day))').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS plays_day ON plays (day)').run();
+  try { await env.DB.prepare('ALTER TABLE plays ADD COLUMN reg INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }
   playsReady = true;
 }
-async function play(env, o, req) {
+async function play(env, o, req, a) {
   const b = await body(req), device = b && b.device, n = Math.floor(Number(b && b.n) || 0);
   if (typeof device !== 'string' || !/^[A-Za-z0-9_-]{16,40}$/.test(device)) return fail(o, 400, 'device');
   if (!(n >= 0 && n <= LIMITS.perAdd)) return fail(o, 400, 'n');
@@ -119,20 +121,32 @@ async function play(env, o, req) {
   const t = now(env), day = dayStart(t), minute = Math.floor(t / 60e3);
   const row = await env.DB.prepare('SELECT correct, minute, minute_n FROM plays WHERE device = ? AND day = ?').bind(device, day).first();
   const used = row && row.minute === minute ? row.minute_n : 0, add = Math.max(0, Math.min(n, LIMITS.perMinute - used));
-  if (row) await env.DB.prepare('UPDATE plays SET correct = correct + ?, minute = ?, minute_n = ? WHERE device = ? AND day = ?').bind(add, minute, used + add, device, day).run();
-  else await env.DB.prepare('INSERT INTO plays (device, day, correct, minute, minute_n) VALUES (?, ?, ?, ?, ?)').bind(device, day, add, minute, add).run();
+  const reg = a ? 1 : 0;   // sent while signed in: this device is on the board under its account, not as a guest
+  if (row) await env.DB.prepare('UPDATE plays SET correct = correct + ?, minute = ?, minute_n = ?, reg = MAX(reg, ?) WHERE device = ? AND day = ?').bind(add, minute, used + add, reg, device, day).run();
+  else await env.DB.prepare('INSERT INTO plays (device, day, correct, minute, minute_n, reg) VALUES (?, ?, ?, ?, ?, ?)').bind(device, day, add, minute, add, reg).run();
   return json(o, { added: add });
 }
-async function lbGet(env, o, a) {
-  const week = weekKey(now(env));
-  const top = (await env.DB.prepare('SELECT a.nick, s.score, a.id = ? AS me FROM scores s JOIN accounts a ON a.id = s.account_id WHERE s.week = ? AND a.lb = 1 AND s.score > 0 ORDER BY s.score DESC, s.account_id ASC LIMIT 20').bind(a ? a.id : -1, week).all()).results
-    .map((r, i, all) => ({ nick: r.nick, score: r.score, me: !!r.me, i, all }))
-    .map(r => ({ rank: r.all.findIndex(x => x.score === r.score) + 1, nick: r.nick, score: r.score, me: r.me }));   // equal scores share a place
+// The weekly board: registered players (opted in) and players without an account (by device, generated nickname), together.
+const GUESTS = 'SELECT device, MIN(SUM(correct), ?) AS score FROM plays WHERE day >= ? GROUP BY device HAVING SUM(reg) = 0';
+async function lbGet(env, o, a, device) {
+  await plays(env);
+  const t = now(env), week = weekKey(t), w0 = weekStart(t), cap = LIMITS.perWeek;
+  const regs = (await env.DB.prepare('SELECT a.nick, s.score, a.id = ? AS me FROM scores s JOIN accounts a ON a.id = s.account_id WHERE s.week = ? AND a.lb = 1 AND s.score > 0 ORDER BY s.score DESC, s.account_id ASC LIMIT 20').bind(a ? a.id : -1, week).all()).results
+    .map(r => ({ nick: r.nick, score: r.score, me: !!r.me }));
+  const guest = !a && typeof device === 'string' && /^[A-Za-z0-9_-]{16,40}$/.test(device) ? device : null;
+  const gs = (await env.DB.prepare(`${GUESTS} AND score > 0 ORDER BY score DESC, device ASC LIMIT 20`).bind(cap, w0).all()).results;
+  const guests = await Promise.all(gs.map(async r => ({ nick: await deviceNick(r.device), score: r.score, me: r.device === guest, guest: true })));
+  const top = [...regs, ...guests].sort((x, y) => y.score - x.score).slice(0, 20)
+    .map((r, i, all) => ({ rank: all.findIndex(x => x.score === r.score) + 1, nick: r.nick, score: r.score, me: r.me, ...(r.guest ? { guest: true } : {}) }));   // equal scores share a place
+  const above = async score => (await env.DB.prepare('SELECT COUNT(*) AS n FROM scores s JOIN accounts a ON a.id = s.account_id WHERE s.week = ? AND a.lb = 1 AND s.score > ?').bind(week, score).first()).n
+    + (await env.DB.prepare(`SELECT COUNT(*) AS n FROM (${GUESTS} AND score > ?)`).bind(cap, w0, score).first()).n;
   let mine = null;
   if (a) {
     const s = await env.DB.prepare('SELECT score FROM scores WHERE account_id = ? AND week = ?').bind(a.id, week).first(), score = s ? s.score : 0;
-    const above = (await env.DB.prepare('SELECT COUNT(*) AS n FROM scores s JOIN accounts a ON a.id = s.account_id WHERE s.week = ? AND a.lb = 1 AND s.score > ?').bind(week, score).first()).n;
-    mine = { nick: a.nick, score, rank: score > 0 && a.lb ? above + 1 : null, shown: !!a.lb };
+    mine = { nick: a.nick, score, rank: score > 0 && a.lb ? (await above(score)) + 1 : null, shown: !!a.lb };
+  } else if (guest) {
+    const g = await env.DB.prepare(`SELECT score FROM (${GUESTS}) WHERE device = ?`).bind(cap, w0, guest).first(), score = g ? g.score : 0;
+    mine = { nick: await deviceNick(guest), score, rank: score > 0 ? (await above(score)) + 1 : null, shown: true, guest: true };
   }
   return json(o, { week, top, me: mine });
 }
@@ -277,9 +291,9 @@ export default {
         return await restore(env, o, req);
       }
       if (path === '/api/pay/info' && method === 'GET') return payInfo(env, o);
-      if (path === '/api/play' && method === 'POST') return await play(env, o, req);
       const a = await account(env, req);
-      if (path === '/api/lb' && method === 'GET') return await lbGet(env, o, a);
+      if (path === '/api/play' && method === 'POST') return await play(env, o, req, a);
+      if (path === '/api/lb' && method === 'GET') return await lbGet(env, o, a, url.searchParams.get('device'));
       if (!a) return fail(o, 401, 'auth');
       if (path === '/api/me') {
         if (method === 'GET') return await me(env, o, a);
