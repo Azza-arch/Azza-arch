@@ -21,7 +21,7 @@ export function results(c, act) {
   const againBtn = h('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-act': 'res-again', onclick: e => go('replay', e.currentTarget) }, 'Main semula');
   const el = h('div', { class: 'dialog dialog--res', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'res-title', 'aria-describedby': 'res-sub', tabindex: '-1', 'data-results': '1' },
     h('div', { class: 'res-head' },
-      h('img', { class: 'res-hero', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' }),
+      h('img', { class: 'res-hero', src: c.hero || 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' }),   // Pakej A: the player's own character
       h('div', { class: 'res-titles' },
         h('p', { class: 'res-kicker', text: PU && PU.misi && PU.misi.daily ? 'MAIN BERDUA · CABARAN HARIAN' : PU && PU.misi ? 'MAIN BERDUA · MISI' : PU ? `MAIN BERDUA · TAHAP ${PU.n}` : LV ? `DUNIA ${LV.world} · TAHAP ${LV.n}` : c.coop ? 'DENAI · MAIN BERDUA' : Z ? 'DENAI · 5 ZON' : 'DENAI · LOST GROVE' }),
         h('h2', { id: 'res-title', text: PU && PU.misi && PU.misi.daily ? 'Cabaran hari ini selesai!' : PU && PU.misi ? 'Misi berjaya berdua!' : PU ? (PU.n === 6 ? 'Ekspedisi berjaya!' : `${PU.name}: siap berdua!`) : LV ? `${LV.name}: siap!` : c.coop ? 'Zon 1 selesai berdua!' : c.restored ? (Z ? 'Takhta Penjaga dipulihkan!' : 'Lost Grove dipulihkan!') : 'Denai diteruskan!' }),
@@ -37,7 +37,7 @@ export function results(c, act) {
         stat('gems', 'Tiles/Default/gem_blue.png', 'Permata', frac(c.gems, c.total)),
         LV ? (c.questions ? stat('questions', 'Tiles/Default/switch_green.png', 'Betul cubaan pertama', frac(c.questions.right, c.questions.asked)) : null)
           : Z ? stat('puzzles', 'Tiles/Default/switch_green.png', 'Cabaran matematik', frac(c.puzzles, c.puzzlesTotal)) : stat('keys', 'Tiles/Default/hud_key_green.png', 'Kunci', frac(c.runes, 2)),
-        stat('foes', 'Enemies/Default/ladybug_rest.png', 'Musuh dikalahkan', frac(c.foes, c.foesTotal)),
+        LV ? null : stat('foes', 'Enemies/Default/ladybug_rest.png', 'Musuh dikalahkan', frac(c.foes, c.foesTotal)),   // Pakej A: a Dunia level card keeps three numbers
         stat('deaths', 'Tiles/Default/hud_heart_empty.png', 'Tumbang', okNum(c.deaths) ? c.deaths + ' kali' : null),
         LV ? null : stat('secret', 'Tiles/Default/gem_yellow.png', 'Rahsia', typeof c.secret === 'boolean' ? (c.secret ? 'Ditemui' : 'Tersembunyi') : null)),
       okNum(c.earned) && c.earned > 0 ? h('p', { class: 'res-earn', 'data-res-earn': String(c.earned) }, h('img', { src: KS + 'Tiles/Default/gem_blue.png', alt: '', 'aria-hidden': 'true' }),

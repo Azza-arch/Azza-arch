@@ -5,6 +5,7 @@ import { W, H, R } from '../../config.js';
 import { DenaiIcons } from '../../ui/icons.js';
 import { mount } from '../../ui/dom.js';
 import { results } from '../../ui/results-dialog.js';
+import { looks } from '../../learn/shop.js';
 import { RM } from '../motion.js';
 import { keyLine } from '../../learn/controls.js';
 
@@ -149,7 +150,8 @@ export class HUDScene extends Phaser.Scene {
   showResults(c) {   // zip HUDScene.showResults: the results card is the app's DOM dialog
     this.resShown = true; if (this.pauseBtn) this.pauseBtn.hidden = true; window.TOUCH_SHOW && window.TOUCH_SHOW(false); this.help && this.help.setVisible(false); this.toast.setAlpha(0);
     const lv = this.scene.get('Arena');
-    mount(this); results(c, { path: () => this.toMenu(), replay: () => this.playAgain(), next: lv && lv.level && lv.nextLevel ? () => { this.help && this.help.setVisible(true); lv.nextLevel(); } : null });
+    let hero = null; try { hero = this.textures.getBase64('chars', `character_${looks().who}_front`); } catch (e) { /* the mascot then */ }
+    mount(this); results({ ...c, hero }, { path: () => this.toMenu(), replay: () => this.playAgain(), next: lv && lv.level && lv.nextLevel ? () => { this.help && this.help.setVisible(true); lv.nextLevel(); } : null });
   }
   playAgain() { this.help && this.help.setVisible(true); const lv = this.scene.get('Arena'); if (lv && lv.restartRun) lv.restartRun(); }
   toMenu() { window.TOUCH_SHOW && window.TOUCH_SHOW(false); const a = this.scene.get('Arena'), home = (a && a.homeScene) || 'Title', d = a && a.homeData ? a.homeData() : {}; this.scene.stop('Arena'); this.scene.start(home, d); }

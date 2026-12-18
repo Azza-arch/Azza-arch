@@ -11,7 +11,8 @@ import { load as energyLoad, level as energyLevel, untilNext, playMin, fmtWait, 
 import { energyOut } from '../../ui/energy-dialog.js';
 import { progressScreen } from '../../ui/progress-screen.js';
 import { shopScreen } from '../../ui/shop-screen.js';
-import { hasPass, looks, mergeOwned } from '../../learn/shop.js';
+import { hasPass, looks, mergeOwned, load as shopLoad } from '../../learn/shop.js';
+import { pickScreen } from '../../ui/pick-screen.js';
 import { accountScreen } from '../../ui/account-screen.js';
 import { boardScreen } from '../../ui/board-screen.js';
 import * as API from '../../net/api.js';
@@ -82,6 +83,13 @@ export class TitleScene extends Phaser.Scene {
     this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
     const t = scr.querySelector('#shop-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
   }
+  art(f) { try { return this.textures.getBase64('chars', f); } catch (e) { return ''; } }
+  // Pakej A: the character pick screen. first: before the first play (then onDone goes on into the game); else from the mascot.
+  showPick(first, then) {
+    const scr = pickScreen(f => this.art(f), () => { scr.remove(); this.showCard(); if (then) then(); else { const b = this.card.querySelector('[data-act=pick]'); b && b.focus({ preventScroll: true }); } }, { first });
+    this.card.remove(); this.card = scr; S.root.replaceChildren(scr); S.root.hidden = false;
+    const t = scr.querySelector('#pick-title'); t && (t.tabIndex = -1, t.focus({ preventScroll: true }));
+  }
   showCard() {
     mount(this);
     if (this.hero) this.hero.setFrame(`character_${looks().who}_idle`);   // the character chosen in Kedai
@@ -89,32 +97,33 @@ export class TitleScene extends Phaser.Scene {
     const pass = hasPass(), now = Date.now(), es = energyLoad(), ev = energyLevel(es, now), next = untilNext(es, now);
     const go = fresh => { if (!pass && energyLevel(energyLoad(), Date.now()) < 1) { energyOut({ play: () => go(fresh), menu: () => {}, menuLabel: 'Kembali' }); return; } start(fresh); };
     const dunia = Hooks.map === 'denai';   // Fasa 2: Main opens the Dunia meadow (its doors start each world); SAMBUNG still resumes directly
-    const toDunia = () => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Dunia'); };
+    const mustPick = () => !shopLoad().picked && (!navigator.webdriver || /[?&]pilih=1/.test(location.search));   // automated tests skip it unless ?pilih=1
+    const toDunia = () => { if (mustPick()) { this.showPick(true, () => toDunia()); return; } this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Dunia'); };
     const start = fresh => { this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { fresh }); };
     this.card = h('main', { class: 'screen screen--splash', 'aria-label': 'Skrin permulaan', 'data-screen': 'title' },
       h('div', { class: 'splash' },
-        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark' }, 'DENAI'), h('img', { class: 'splash__mascot', src: 'assets/ui/mascot_green_happy.png', alt: '', 'aria-hidden': 'true' })),
+        h('div', { class: 'splash__art' }, h('h1', { class: 'wordmark' }, 'DENAI'),
+          h('button', { class: 'splash__mascot-btn', type: 'button', 'data-act': 'pick', 'aria-label': 'Tukar watak', onclick: () => this.showPick(false) },
+            h('img', { class: 'splash__mascot', src: this.art(`character_${looks().who}_front`) || 'assets/ui/mascot_green_happy.png', alt: '' }),
+            h('span', { class: 'splash__change', text: 'Tukar watak' }))),
         h('div', { class: 'splash__cta' },
           h('p', { class: 'splash__tag', text: 'Belajar matematik sambil meneroka denai.' }),
           h('div', { class: 'splash__energy' + (pass ? ' is-pass' : ev < 1 ? ' is-empty' : ''), 'data-act': 'energy', role: 'status' },
             h('b', { class: 'splash__energy-n' }, DenaiIcons.make('zap', { fill: true }), pass ? '∞' : `${Math.floor(ev)}/${ENERGY.max}`),
-            h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had · DENAI Penuh' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : `± ${playMin(es, now)} min main` + (next ? ` · +1 dalam ${fmtWait(next)}` : ' · penuh') }),
-            pass ? null : h('small', { class: 'splash__energy-why', text: 'Tenaga pulih sendiri. Setiap 5 jawapan betul = +1.' })),
+            h('span', { class: 'splash__energy-t', text: pass ? 'Tenaga tanpa had' : ev < 1 ? `Rehat dulu · +1 dalam ${fmtWait(next)}` : next ? `tenaga · +1 dalam ${fmtWait(next)}` : 'tenaga penuh' })),   // Pakej A: one short line (the why is in the energy dialog)
           cp ? h('button', { class: 'btn btn--primary btn--lg btn--block', type: 'button', 'data-act': 'continue', onclick: () => go(false) }, svg('play'), 'SAMBUNG') : null,
           h('button', { class: 'btn ' + (cp ? 'btn--secondary' : 'btn--primary btn--lg') + ' btn--block', type: 'button', 'data-act': 'play', onclick: () => (dunia ? toDunia() : go(true)) }, dunia ? (cp ? 'Peta dunia' : [svg('play'), 'Main']) : cp ? 'Mula dari awal' : [svg('play'), 'Main']),
           // co-op hidden for now (owner, Dec 2026): solo first. berdua.html still works by its address; set SHOW_COOP to bring the button back
           SHOW_COOP ? h('a', { class: 'btn btn--secondary btn--block splash__coop', href: 'berdua.html', 'data-act': 'coop' }, DenaiIcons.make('users'), 'Main berdua (Co-op)') : null,
-          h('div', { class: 'splash__row' },   // the three secondary doors side by side, so the menu fits short screens
+          h('div', { class: 'splash__row splash__row--four' },   // Pakej A: the four doors in one row; Taman Nombor (little ones) as a line under them
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'progress', onclick: () => this.showProgress() }, svg('trophy'), 'Kemajuan'),
             h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'shop', onclick: () => this.showShop() }, svg('gift'), 'Kedai'),
-            h('a', { class: 'btn btn--secondary', href: 'tadika.html', 'data-act': 'tadika' }, svg('star'), 'Taman Nombor')),   // D4: the early-learner area (no age or form question)
-          h('div', { class: 'splash__row splash__row--two' },   // M7/M8: the weekly board and the parent's account (cloud save)
-            h('button', { class: 'btn btn--ghost', type: 'button', 'data-act': 'board', onclick: () => this.showBoard() }, DenaiIcons.make('flag'), 'Papan mata'),
-            h('button', { class: 'btn btn--ghost', type: 'button', 'data-act': 'account', onclick: () => this.showAccount() }, DenaiIcons.make('user'), API.account() ? API.account().nick : 'Akaun')),
-          h('span', { class: 'pill splash__pill', text: 'Prototaip' }))));
+            h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'board', onclick: () => this.showBoard() }, DenaiIcons.make('flag'), 'Papan mata'),
+            h('button', { class: 'btn btn--secondary', type: 'button', 'data-act': 'account', onclick: () => this.showAccount() }, DenaiIcons.make('user'), API.account() ? API.account().nick : 'Akaun')),
+          h('p', { class: 'splash__kids' }, 'Adik kecil? ', h('a', { href: 'tadika.html', 'data-act': 'tadika' }, 'Taman Nombor →')))));
     this.card.querySelectorAll('.splash__cta > *').forEach((e, i) => e.style.setProperty('--i', i));   // M5: buttons rise one after another (the card covers the canvas, so the title animations are CSS: tadika-style drop, jump-in, drifting clouds)
     S.root.replaceChildren(this.card); S.current = 'title'; S.root.hidden = false;
-    const f = this.card.querySelector('button'); f && f.focus({ preventScroll: true });
+    const f = this.card.querySelector('[data-act=continue], [data-act=play]') || this.card.querySelector('button'); f && f.focus({ preventScroll: true });   // Main first (not the mascot)
     this.cloud();
   }
 }
