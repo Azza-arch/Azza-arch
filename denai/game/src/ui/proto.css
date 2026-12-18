@@ -143,3 +143,17 @@ html.rm .zone-card.is-in { opacity: 1; }
 #ui .res-sub { font-size: 14px; opacity: .85; }
 @media (orientation: landscape) and (max-height: 600px) { #ui .res-stars img { width: 36px; height: 36px; } #ui .res-hero { width: 56px; } }
 @media (orientation: landscape) and (max-height: 400px) { #ui .res-stars img { width: 30px; height: 30px; } #ui .res-hero { width: 48px; } }
+
+/* Pakej B: Kedai teman (bubble) and perisai streak */
+#ui .shop-pet { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(191,239,255,.55) 45%, rgba(120,200,240,.35));
+  box-shadow: inset 0 0 0 2px rgba(120,200,240,.6); }
+#ui .shop-pet .shop-art { width: 44px; height: 44px; }
+#ui .shop-pet.is-none { background: none; box-shadow: inset 0 0 0 2px var(--line, #cfd8e3); border: 0; }
+#ui .shop-shield { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3, 12px); align-items: center; }
+#ui .shop-shield h2 { margin: 0 0 2px; font-size: 18px; }
+#ui .shop-shield p { margin: 0; }
+#ui .shop-shield__ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #E6F4FF; color: #2F7FD1; }
+#ui .shop-shield__ic svg { width: 28px; height: 28px; }
+#ui .shop-shield .btn { min-width: 96px; }
+@media (max-width: 480px) { #ui .shop-shield { grid-template-columns: auto 1fr; } #ui .shop-shield > :last-child { grid-column: 1 / -1; } }

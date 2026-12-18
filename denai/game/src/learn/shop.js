@@ -20,11 +20,20 @@ export const CATALOG = [
   { id: 'jejak-bintang', kind: 'trail', name: 'Jejak bintang', price: 0, gems: 30, particle: 'star_01', tint: 0xFFE27A, css: '#FFE27A' },
   { id: 'jejak-gelembung', kind: 'trail', name: 'Jejak gelembung', price: 0, gems: 30, particle: 'circle_03', tint: 0x9FE8FF, css: '#9FE8FF' },
   { id: 'jejak-api', kind: 'trail', name: 'Jejak api', price: 0, gems: 50, particle: 'spark_01', tint: 0xFF8A3D, css: '#FF8A3D' },
+  // Pakej B (Dec 2026): prices climb so permata keep a use through all of Tingkatan 1-3 (about 14 permata a level).
+  { id: 'jejak-awan', kind: 'trail', name: 'Jejak awan', price: 0, gems: 100, particle: 'smoke_01', tint: 0xFFFFFF, blend: 'NORMAL', size: 0.5, css: '#E8F1FF' },
+  { id: 'jejak-pelangi', kind: 'trail', name: 'Jejak pelangi', price: 0, gems: 250, particle: 'star_01', tint: [0xFF6B6B, 0xFFD93D, 0x6BCB77, 0x4D96FF, 0xB980F0], css: 'linear-gradient(90deg,#FF6B6B,#FFD93D,#6BCB77,#4D96FF)' },
+  // Teman: a small friend in a bubble that floats after the player (Kenney fish and frog, never used as level enemies in a
+  // bubble). Only looks: no collision, no help in play.
+  { id: 'teman-tiada', kind: 'pet', name: 'Tiada teman', price: 0 },
+  { id: 'teman-ikan', kind: 'pet', name: 'Ikan kuning', price: 0, gems: 60, frames: ['fish_yellow_swim_a', 'fish_yellow_swim_b'] },
+  { id: 'teman-ikan-ungu', kind: 'pet', name: 'Ikan ungu', price: 0, gems: 150, frames: ['fish_purple_up', 'fish_purple_down'] },
+  { id: 'teman-katak', kind: 'pet', name: 'Katak kecil', price: 0, gems: 300, frames: ['frog_idle', 'frog_rest'] },
 ];
 export const KEY = 'denai.shop.v1';
 const BY = Object.fromEntries(CATALOG.map(c => [c.id, c]));
 export const item = id => BY[id] || null;
-const DEFAULT = { owned: [], skin: 'watak-krim', trail: 'jejak-tiada', gems: 0, picked: false };
+const DEFAULT = { owned: [], skin: 'watak-krim', trail: 'jejak-tiada', pet: 'teman-tiada', gems: 0, picked: false };
 const GEM_MAX = 99999;
 /** Items that cost nothing (the default character and "no trail"). */
 export const free = it => !!it && !it.price && !it.gems;
@@ -37,9 +46,10 @@ export function clean(s) {
   const o = s && typeof s === 'object' ? s : {};
   const owned = [...new Set((Array.isArray(o.owned) ? o.owned : []).filter(id => BY[id] && !free(BY[id])))];
   const g = Math.floor(Number(o.gems));
-  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail, gems: Number.isFinite(g) ? Math.max(0, Math.min(GEM_MAX, g)) : 0, picked: o.picked === true };
+  const st = { owned, skin: DEFAULT.skin, trail: DEFAULT.trail, pet: DEFAULT.pet, gems: Number.isFinite(g) ? Math.max(0, Math.min(GEM_MAX, g)) : 0, picked: o.picked === true };
   if (owns(st, o.skin) && BY[o.skin].kind === 'skin') st.skin = o.skin;
   if (owns(st, o.trail) && BY[o.trail].kind === 'trail') st.trail = o.trail;
+  if (owns(st, o.pet) && BY[o.pet].kind === 'pet') st.pet = o.pet;
   return st;
 }
 /** The pick screen: wear a character and remember that the player chose (the screen does not come back by itself). */
@@ -57,8 +67,8 @@ const LS = () => { try { return window.localStorage; } catch { return null; } };
 export function load() { let raw = null; try { raw = JSON.parse(LS()?.getItem(KEY) || 'null'); } catch { raw = null; } return clean(raw); }
 export function save(s) { try { LS()?.setItem(KEY, JSON.stringify(clean(s))); } catch { /* private mode */ } }
 export const hasPass = () => owns(load(), 'penuh');
-/** What the game draws: { who (Kenney character colour), trail } */
-export function looks(s = load()) { return { who: item(s.skin).who, trail: s.trail === 'jejak-tiada' ? null : item(s.trail) }; }
+/** What the game draws: { who (Kenney character colour), trail, pet } */
+export function looks(s = load()) { return { who: item(s.skin).who, trail: s.trail === 'jejak-tiada' ? null : item(s.trail), pet: s.pet === 'teman-tiada' ? null : item(s.pet) }; }
 
 /** Permata earned from a finished level: 1 per gem, 5 for the secret gem (counted once in gems). */
 export const earned = (gems, secret) => Math.max(0, Math.floor(Number(gems) || 0)) + (secret ? 4 : 0);

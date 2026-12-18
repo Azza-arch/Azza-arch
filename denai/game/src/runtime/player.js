@@ -2,6 +2,7 @@
 import { RM } from './motion.js';
 import { R, PS, DENAI_DEV } from '../config.js';
 import { looks } from '../learn/shop.js';
+import { Pet } from './pet.js';
 // Player controller: movement feel, jump forgiveness, Pulse Blaster recoil, dash, melee, state-driven animation.
 // Physics = hidden Arcade zone (never squashed); the sprite follows it so squash/stretch can't jitter collisions.
 export const PL = {
@@ -23,7 +24,8 @@ export class Player {
     this.spr = scene.add.sprite(x, y, 'chars', this.cf('idle')).setOrigin(0.5, 1).setDepth(20).setScale(R);
     // Shop cosmetics (learn/shop.js): the chosen character (same body, only the art differs) and a particle trail.
     const lk = looks();
-    if (lk.trail) this.trail = scene.add.particles(0, 0, 'p_' + lk.trail.particle, { lifespan: 420, speed: { min: 10, max: 40 }, angle: { min: 0, max: 360 }, scale: { start: 0.32 * PS, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: lk.trail.tint, blendMode: 'ADD', emitting: false }).setDepth(19);
+    if (lk.trail) this.trail = scene.add.particles(0, 0, 'p_' + lk.trail.particle, { lifespan: 420, speed: { min: 10, max: 40 }, angle: { min: 0, max: 360 }, scale: { start: (lk.trail.size || 0.32) * PS, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: lk.trail.tint, blendMode: lk.trail.blend || 'ADD', emitting: false }).setDepth(19);
+    if (lk.pet) this.pet = new Pet(scene, lk.pet, x, y);   // Pakej B: teman from Kedai (looks only)
     this.reset(x, y);
     const K = scene.input.keyboard, k = K.addKeys('A,D,W,S,SPACE,J,K,SHIFT,LEFT,RIGHT,UP,DOWN' + (DENAI_DEV ? ',H' : ''));   // H (self-damage test key) exists in dev mode only
     this.keys = k; this.virtual = null; this.prev = {};
@@ -209,6 +211,7 @@ export class Player {
     this.spr.setFrame(frame).setPosition(b.center.x + this.kick, b.bottom + 1 + bob).setFlipX(this.face < 0).setScale(this.sx * R, this.sy * R).setAngle(this.ang).setAlpha(blink ? 0.4 : 1);
     if (now - this.invulnUntil + PL.invuln < 70) this.spr.setTintFill(0xffffff); else this.spr.clearTint();
     if (this.trail && (state === 'jump' || state === 'fall' || state === 'dash') && now - (this.trailAt || 0) > 45) { this.trailAt = now; this.trail.emitParticleAt(b.center.x, b.center.y); }
+    if (this.pet) this.pet.update(now, dt * 1000, b.center.x, b.bottom, this.face, this.spr.visible);
   }
 }
 function vy0(b) { return b.velocity.y; }
