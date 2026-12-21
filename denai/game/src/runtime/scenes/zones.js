@@ -27,6 +27,7 @@ import { update as duniaUpdate, reach as duniaReach, finishAll as duniaFinishAll
 import { levelOf, levelLayout, levelStars, worldOf, levelCount } from '../../world/levels/index.js';
 import { populateLevel, dressLevel } from './level-build.js';
 import { playIntro, farTower } from '../cerita/intro.js';
+import { load as ceritaLoad, auto as ceritaAuto, asked as ceritaAsked } from '../../learn/cerita.js';
 import { count as harian, onFinish as harianToast } from '../../learn/harian.js';
 
 const W0 = 960;
@@ -58,8 +59,11 @@ export class ZonesScene extends GroveScene {
   get zoneWord() { return 'Zon'; }
   zoneLabel(i) { return this.level ? `Dunia ${this.world + 1} · Tahap ${this.level.n}` : `Zon ${i + 1}`; }
   get noSave() { return !!this.level; }
-  get homeScene() { return 'Dunia'; }   // Fasa 2: Keluar goes back to the Dunia meadow
-  homeData() {   // the worlds done before this run (Dunia cheers the ones finished now); a level or the room's long map goes back to the room
+  get homeScene() { return this.endingDue() ? 'Penutup' : 'Dunia'; }   // Fasa 2: Keluar goes back to the Dunia meadow (DENAI lore: the ending first, once)
+  // DENAI lore, scene 5: TERITIP MENARA beaten (Dunia 13 Tahap 8 finished with its boss) and the ending not yet seen; tests: ?cerita=…
+  endingDue() { return !!(this.level && this.world === 12 && this.level.n === levelCount(12) && this.registry.get('complete') && this.solved && this.solved.has('bos') && !ceritaLoad().seen.penutup && (ceritaAuto() || ceritaAsked())); }
+  homeData() {
+    if (this.endingDue()) return { next: 'Title' };   // the worlds done before this run (Dunia cheers the ones finished now); a level or the room's long map goes back to the room
     if (this.level) return { room: this.world, level: this.level.n };
     return Number.isInteger(this.fromRoom) ? { room: this.fromRoom, full: true } : { before: this.before || [] };
   }

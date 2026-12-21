@@ -158,3 +158,8 @@ html.rm .zone-card.is-in { opacity: 1; }
 #ui .shop-shield .btn { min-width: 96px; }
 @media (max-width: 480px) { #ui .shop-shield { grid-template-columns: auto 1fr; } #ui .shop-shield > :last-child { grid-column: 1 / -1; } }
 #ui .splash__link { background: none; border: 0; padding: 0; font: inherit; color: #2A8417; font-weight: 800; text-decoration: underline; cursor: pointer; }
+/* DENAI lore: the end card after the ending (scene 5) */
+#ui .tamat__gems { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; width: 100%; max-width: 390px; margin: 0 auto 14px; }   /* the 13 gems always in one row */
+#ui .tamat__gems img { width: 100%; max-width: 26px; height: auto; aspect-ratio: 1; justify-self: center; }
+#ui .tamat__home { margin: 0 auto; width: 72px; min-width: 72px; }
+#ui .tamat__home .ic { width: 30px; height: 30px; }

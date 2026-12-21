@@ -141,6 +141,7 @@ export class TitleScene extends Phaser.Scene {
     this.cloud();
     this.introNow = toIntro;   // trailer recording and tests: window.DENAI_CERITA.play('intro')
     if (dunia && ceritaAsked() === 'intro' && !lastAsked) { lastAsked = true; toIntro(false); }
+    else if (dunia && ceritaAsked() === 'penutup' && !lastAsked) { lastAsked = true; this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Penutup', { next: 'Title' }); }   // ?cerita=penutup
     else if (dunia && /^(peta|cantum)$/.test(ceritaAsked() || '') && !lastAsked) { lastAsked = true; const a = fromAddress(), [k, d] = ceritaAsked() === 'cantum' ? cantumScene(a.w) : petaScene(a.dari, a.ke); this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start(k, d); }   // ?cerita=peta&dari=0&ke=4   // ?cerita=intro: straight into the intro, once per page load
   }
 }
