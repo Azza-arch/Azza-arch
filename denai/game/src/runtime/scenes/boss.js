@@ -13,7 +13,7 @@ import { LockGate } from '../../world/zones/mechanics.js';
 import { RM } from '../motion.js';
 import { ZOOM } from './grove.js';
 import { AnswerBlocks, choices } from './answers.js';
-import { KATAK, katakMove, hopTo, snowMound } from './boss-moves.js';
+import { SETS, runMove, hopTo, stuckMound, updateExtras, clearExtras, bodyScale } from './boss-moves.js';
 
 export const BOSSES = [
   { name: 'RAJA SIPUT', walk: ['snail_walk_a', 'snail_walk_b'], dizzy: 'snail_shell', dz: 0.62, k: 2.4, drop: 'rock', fly: false },
@@ -21,7 +21,7 @@ export const BOSSES = [
   { name: 'RATU LEBAH', walk: ['bee_a', 'bee_b'], dizzy: 'bee_rest', dz: 0.72, k: 2.2, drop: 'rock', fly: true },
   { name: 'CACING PASIR', walk: ['worm_ring_move_a', 'worm_ring_move_b'], dizzy: 'worm_ring_rest', dz: 0.5, k: 3.0, drop: 'rock', fly: false },
   { name: 'PENJAGA TAKHTA', walk: ['slime_spike_walk_a', 'slime_spike_walk_b'], dizzy: 'slime_spike_flat', dz: 0.55, k: 2.6, drop: 'fireball', fly: false },
-  { name: 'KATAK SALJI', walk: ['frog_idle', 'frog_jump'], dizzy: 'frog_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false, moves: KATAK },   // Dunia 6 (T2): leaps at the player (boss-moves.js)
+  { name: 'KATAK SALJI', walk: ['frog_idle', 'frog_jump'], dizzy: 'frog_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 6 (T2)
   { name: 'GERGAJI BESI', walk: ['saw_a', 'saw_b'], dizzy: 'saw_rest', dz: 0.6, k: 2.4, drop: 'bridge_logs', fly: false },   // Dunia 7 (T2)
   { name: 'LALAT BUKIT', walk: ['fly_a', 'fly_b'], dizzy: 'fly_rest', dz: 0.72, k: 2.4, drop: 'rock', fly: true },   // Dunia 8 (T2)
   { name: 'TIKUS PECUT', walk: ['mouse_walk_a', 'mouse_walk_b'], dizzy: 'mouse_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 9 (T2)
@@ -30,12 +30,13 @@ export const BOSSES = [
   { name: 'RAKSASA HUTANG', walk: ['slime_normal_walk_a', 'slime_normal_walk_b'], dizzy: 'slime_normal_flat', dz: 0.55, k: 2.8, drop: 'rock', fly: false },   // Dunia 12 (T3)
   { name: 'TERITIP MENARA', walk: ['barnacle_attack_a', 'barnacle_attack_b'], dizzy: 'barnacle_attack_rest', dz: 0.6, k: 2.4, drop: 'rock', fly: false },   // Dunia 13 (T3)
 ];
+BOSSES.forEach((c, i) => { c.moves = SETS[i]; });   // every boss fights with its body now (boss-moves.js)
 export const BOS = { hp: 3, intro: 1400, dizzy: 6500, idle: [1100, 850, 650], attacks: [2, 3, 3], waveSpeed: [240, 290, 330], rainWarn: [1000, 850, 750] };
 
 export class WorldBoss {
   constructor(s, t, exit) {
     const part = t.part, gy = t.gy, cfg = BOSSES[s.world] || BOSSES[0];
-    Object.assign(this, { s, cfg, exit, gy, x0: part.x0, x1: part.x1, hp: BOS.hp, state: 'DORMANT', at: 0, round: 0, left: 0, engaged: false, defeated: false, asking: false, saws: [], drops: [], waves: [], mv: [], moving: false });
+    Object.assign(this, { s, cfg, exit, gy, x0: part.x0, x1: part.x1, hp: BOS.hp, state: 'DORMANT', at: 0, round: 0, left: 0, engaged: false, defeated: false, asking: false, saws: [], drops: [], waves: [], shots: [], mins: [], mv: [], moving: false, grow: 1 });
     this.home = part.x0 + 700; this.by = cfg.fly ? gy - 170 : gy;   // where it stands (or hovers), the exit door is right of it
     this.gate = new LockGate(s, part.x0 + 128, gy, 4, 'lock_red'); this.gate.open(true);
     this.spr = s.add.sprite(this.home, this.by, 'enemies', cfg.walk[0]).setOrigin(0.5, 1).setScale(R * cfg.k).setDepth(14);
@@ -58,10 +59,10 @@ export class WorldBoss {
   }
   reset() {   // the player fell: everything back as it was before the fight
     const s = this.s; this.engaged = false; this.asking = false; this.state = 'DORMANT'; this.hp = BOS.hp; this.round = 0; this.clear();
-    this.gate.open(true); this.calm(); s.tweens.killTweensOf(this.spr); this.spr.setPosition(this.home, this.by).setAngle(0);
+    this.gate.open(true); this.calm(); this.grow = 1; s.tweens.killTweensOf(this.spr); this.spr.setPosition(this.home, this.by).setAngle(0).setScale(bodyScale(this)).setAlpha(1).setVisible(true);
     s.cameras.main.setBounds(0, s.cfg.top, s.cfg.w, s.cfg.h); s.setZoomK(ZOOM); this.publish();
   }
-  clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; this.waves.forEach(w => w.spr.destroy()); this.waves = []; if (this.mv) this.stopMove(); }
+  clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; clearExtras(this); if (this.mv) this.stopMove(); }
   calm() { this.stars.forEach(st => st.setVisible(false)); this.tag.setVisible(false); this.spr.clearTint(); if (this.mound) { this.mound.destroy(); this.mound = null; } }
 
   update(now, dtMs) {
@@ -69,7 +70,7 @@ export class WorldBoss {
     if (this.defeated) return;
     if (!this.engaged) { if (!P.dead && P.b.center.x > this.x0 + 260) this.start(); this.pose(now); return; }
     if (P.dead) { this.reset(); return; }
-    this.updateSaws(dt, now); this.updateDrops(now); this.updateWaves(dt);
+    this.updateSaws(dt, now); this.updateDrops(now); updateExtras(this, dt, now);
     const ph = Math.min(this.round, 2);
     switch (this.state) {
       case 'INTRO': if (t > BOS.intro) { this.left = this.attacksIn(ph); this.go('IDLE'); } break;
@@ -79,22 +80,22 @@ export class WorldBoss {
       case 'DIZZY': this.spinStars(now); if (t > BOS.dizzy && !this.asking) { this.calm(); this.left = this.attacksIn(ph); this.go('IDLE'); this.publish(); } break;
       default: break;
     }
-    if (!this.dizzy && this.state !== 'INTRO' && Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), P.b)) P.hurt(Math.sign(P.b.center.x - this.spr.x) || -1, 1, 380);
+    if (!this.dizzy && this.state !== 'INTRO' && this.spr.visible && this.spr.alpha > 0.4 && Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), P.b)) P.hurt(Math.sign(P.b.center.x - this.spr.x) || -1, 1, 380);
     if (this.dizzy && !this.asking && Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), P.b)) this.hit(1, 0, 'touch');   // walking into it works as a hit
     this.pose(now);
   }
   pose(now) {   // walk frames while it fights, its dizzy frame while dizzy; a flyer bobs
     const c = this.cfg; if (this.moving) return;   // a body move sets its own frames
-    if (this.dizzy) { this.spr.setFrame(c.dizzy); this.spr.y = c.fly ? this.gy : this.by; return; }
+    if (this.dizzy) { this.spr.setFrame(c.moves ? c.moves.frames.stuck : c.dizzy); this.spr.y = c.fly ? Math.min(this.gy, this.spr.y + 14) : this.by; return; }   // a flyer drops to the floor
     this.spr.setFrame(c.walk[Math.floor(now / (this.engaged ? 140 : 320)) % 2]);
-    if (c.fly) this.spr.y = this.by + Math.sin(now * 0.004) * 14;
+    if (c.fly) { const y = this.by + Math.sin(now * 0.004) * 14; this.spr.y += (y - this.spr.y) * (Math.abs(y - this.spr.y) > 30 ? 0.12 : 1); }   // eases back up after a dive or a hit
   }
   /** A body-move boss gets angrier each phase: a roar (shake, pulse, its phase tint) and a toast after the 'Betul!' one. */
   enrage(ph) {
-    const s = this.s, k = R * this.cfg.k, msg = this.cfg.moves.angry[ph]; if (!msg) return;
+    const s = this.s, m = this.cfg.moves, msg = m.angry[ph]; if (!msg) return;
     s.time.delayedCall(900, () => {
       if (this.defeated || !this.engaged) return;
-      this.spr.setTint(this.cfg.moves.tint[ph]); s.registry.set('toast', msg); s.sfx('magic', 0.5); if (!RM()) s.shake(0.01, 400);
+      this.grow = (m.grow && m.grow[ph]) || 1; const k = bodyScale(this); if (m.tint[ph]) this.spr.setTint(m.tint[ph]); s.registry.set('toast', msg); s.sfx('magic', 0.5); if (!RM()) s.shake(0.01, 400);
       s.tweens.add({ targets: this.spr, scaleX: k * 1.15, scaleY: k * 1.15, duration: 160, yoyo: true, repeat: 1 });
     });
   }
@@ -103,25 +104,15 @@ export class WorldBoss {
   move(ph) {
     const list = this.cfg.moves.phases[ph], name = list[list.length - 1 - this.left];
     this.go('MOVE'); this.moving = true; this.tint = this.cfg.moves.tint[ph] || null;
-    katakMove(this, name, () => {
+    runMove(this, name, () => {
       this.moving = false; this.mv = [];
-      if (ph === 2 && name === 'leapBig') this.rain(ph);   // the last phase adds falling ice to the big leap
+      if (ph === 2 && this.left <= 0 && (name === 'leapBig' || this.cfg.moves.rain3)) this.rain(ph);   // the last phase adds falling things to the round's last move
       if (this.left <= 0) this.getDizzy(); else this.go('IDLE');
     });
   }
   stopMove() {
     this.mv.forEach(x => { try { if (x.stop) x.stop(); if (x.remove) x.remove(); } catch (e) { /* already gone */ } }); this.mv = []; this.moving = false;
-    this.s.tweens.killTweensOf(this.spr); this.spr.setScale(R * this.cfg.k).setY(this.by);
-  }
-  updateWaves(dt) {   // ice shards from a big landing run along the floor; jump over them
-    const P = this.s.player;
-    this.waves = this.waves.filter(w => {
-      const d = w.v * dt; w.spr.x += w.dir * d; w.left -= d;
-      const r = w.spr.getBounds(); r.setTo(r.x + 6, r.y + 8, r.width - 12, r.height - 8);
-      if (!w.hit && !P.dead && Phaser.Geom.Intersects.RectangleToRectangle(r, P.b)) { w.hit = true; P.hurt(w.dir, 1, 300); }
-      if (w.left <= 0 || w.spr.x < this.x0 + 150 || w.spr.x > this.x1 - 60) { this.s.fx.dust.explode(3, w.spr.x, this.gy - 6); w.spr.destroy(); return false; }
-      return true;
-    });
+    this.s.tweens.killTweensOf(this.spr); this.spr.setScale(bodyScale(this)).setAngle(0).setOrigin(0.5, 1).setAlpha(1).setVisible(true); if (!this.cfg.fly) this.spr.setY(this.by);
   }
   attack(ph) {
     if (this.cfg.moves) { this.move(ph); return; }
@@ -160,7 +151,7 @@ export class WorldBoss {
     });
   }
   getDizzy() {
-    const s = this.s; if (this.moving) this.stopMove(); this.go('DIZZY'); if (this.cfg.moves && !this.mound) this.mound = snowMound(this); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
+    const s = this.s; if (this.moving) this.stopMove(); this.go('DIZZY'); if (this.cfg.moves && !this.mound) this.mound = stuckMound(this); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
     if (!RM()) s.tweens.add({ targets: this.tag, scale: { from: 0.9, to: 1.1 }, yoyo: true, repeat: -1, duration: 380 });
     s.registry.set('toast', 'Bos pening! Pukul dia!'); s.sfx('magic', 0.4); this.publish();
   }
