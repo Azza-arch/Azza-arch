@@ -32,8 +32,11 @@ export class PenutupScene extends Phaser.Scene {
     cam.setBackgroundColor('#c3e3ff'); this.fx = GameAssets.emitters(this);
     this.sfx = (n, v = 0.5) => { try { if (!this.sound.locked) this.sound.play('sfx_' + n, { volume: v }); } catch (e) { /* no audio */ } };
     // sky: Kenney clouds high up, the pale hills at the tower's foot (opaque, as everywhere in the game)
-    this.add.rectangle(-600, -600, W + 1200, 2400, 0xc3e3ff).setOrigin(0).setDepth(-12);
-    for (let i = -3; i < 7; i++) this.add.image(i * 257.5, 120, UI.smoothClouds(this)).setOrigin(0).setScale(0.503).setDepth(-10);
+    // the smooth cloud band runs blue -> white (as on the title), so the sky is blue above it and pale below it: no hard edge under the band
+    const CY = 120, cb = CY + this.textures.get('background_clouds').getSourceImage().height * 0.503;
+    this.add.rectangle(-600, -600, W + 1200, CY + 602, 0xc3e3ff).setOrigin(0).setDepth(-12);
+    this.add.rectangle(-600, cb - 2, W + 1200, 2400, 0xfbfdff).setOrigin(0).setDepth(-12);
+    for (let i = -3; i < 7; i++) this.add.image(i * 257.5, CY, UI.smoothClouds(this)).setOrigin(0).setScale(0.503).setDepth(-10);
     for (let i = -3; i < 7; i++) this.add.image(i * 257.5, FOOT - 260, 'background_fade_hills').setOrigin(0).setScale(0.503).setDepth(-9).setTint(0xeef4fb);
     this.add.rectangle(-600, FOOT - 4, W + 1200, 600, 0xeef4fb).setOrigin(0).setDepth(-9.5);
     this.tower = buildTower(this, TX, FOOT, K, null, 4).setDepth(2);
