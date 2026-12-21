@@ -61,6 +61,16 @@
     staff: { name: 'Tongkat Portal', spr: 130 },
   };
 
+  // ---------- Kesukaran ----------
+  const DIFFS = {
+    santai: { cySpd: 1.2, cyChase: 1.1, cySight: 5, cyDmg: 1, cyWind: 0.8, spSpd: 2.5, spRange: 8, spCool: 5,
+      grace: 20, ramp: 0.04, rampEvery: 120, extraAt: 360, hp: 4 },
+    cabar: { cySpd: 1.7, cyChase: 1.25, cySight: 7, cyDmg: 2, cyWind: 0.5, spSpd: 3.5, spRange: 13, spCool: 2.5,
+      grace: 6, ramp: 0.07, rampEvery: 90, extraAt: 180, hp: 3 },
+  };
+  let diffKey = 'santai';
+  let D = DIFFS.santai;
+
   // ---------- Keadaan ----------
   let S = null;
   const keys = new Set();
@@ -71,6 +81,7 @@
   const center = (r) => ({ x: r[0] + r[2] / 2, y: r[1] + r[3] / 2 });
 
   function init() {
+    D = DIFFS[diffKey];
     grid.fill(1); solid.fill(0);
     for (const k in ROOMS) carve(...ROOMS[k]);
     carve(21, 17, 3, 4); carve(21, 8, 3, 4);
@@ -123,7 +134,7 @@
     const items = [{ kind: 'bottle', x: bx + 0.5, y: by + 0.5 }];
 
     const players = ROLES.map((role, i) => ({
-      role, x: 20 + i * 1.5 + 0.2, y: 24.5, hp: 3, down: false, inv: 0, slow: 0, buff: 0,
+      role, x: 20 + i * 1.5 + 0.2, y: 24.5, hp: D.hp, atk: 0, swing: 0, down: false, inv: 0, slow: 0, buff: 0,
       carry: null, cd: 0, face: 1, moving: false, t: 0, kx: 0, ky: 0, revT: 0,
       next: null, repath: 0,
     }));
@@ -143,11 +154,11 @@
       fx: [], texts: [], shake: 0, toastT: 0, over: false, started: false,
       cam: { x: players[0].x, y: players[0].y }, downs: 0, extraSpawned: false,
     };
-    toast('Cari 3 komponen dan hidupkan portal di bilik atas.');
+    toast(`Cari 3 komponen dan hidupkan portal. Monster bangun dalam ${D.grace} saat.`);
   }
 
   function makeMonster(kind, x, y, home) {
-    return { kind, x, y, home: home || { x, y }, stun: 0, cool: 0, windup: 0, retreat: 0,
+    return { kind, x, y, home: home || { x, y }, hp: 3, dead: 0, slowT: 0, stun: 0, cool: 0, windup: 0, retreat: 0,
       next: null, repath: 0, goal: null, lost: 0, last: null, wp: null, t: 0, bump: 0 };
   }
 
@@ -236,7 +247,7 @@
   function hit(p, dmg, src) {
     if (p.inv > 0 || p.down) return;
     if (p.role.id === 'pengawal') dmg = Math.max(1, dmg - 1);
-    p.hp -= dmg; p.inv = 1.2; S.shake = 0.25;
+    p.hp -= dmg; p.inv = 1.5; S.shake = 0.25;
     const d = Math.hypot(p.x - src.x, p.y - src.y) || 1;
     p.kx = (p.x - src.x) / d * 7; p.ky = (p.y - src.y) / d * 7;
     floatText(p.x, p.y - 1, '-' + dmg, '#ff5d5d'); beep(140, 0.15, 'sawtooth', 0.07);
@@ -259,12 +270,40 @@
       S.ping = 5; ring(p.x, p.y, 6, '#62d67f'); beep(880, 0.1, 'sine'); beep(1320, 0.12, 'sine');
     } else if (id === 'penyembuh') {
       ring(p.x, p.y, 3, '#ff7a8f'); beep(660, 0.15, 'sine');
-      for (const q of alive()) if (dist(p, q) < 3 && q.hp < 3) { q.hp++; floatText(q.x, q.y - 1, '+1', '#7dff9a'); }
+      for (const q of alive()) if (dist(p, q) < 3 && q.hp < D.hp) { q.hp++; floatText(q.x, q.y - 1, '+1', '#7dff9a'); }
     } else if (id === 'pengawal') {
       ring(p.x, p.y, 2.8, '#72b6ff'); beep(110, 0.2, 'square', 0.08); S.shake = 0.15;
-      for (const m of S.monsters) if (dist(p, m) < 2.8) { m.stun = 2.5; m.windup = 0; floatText(m.x, m.y - 1.2, 'STUN', '#72b6ff'); }
+      for (const m of S.monsters) if (!m.dead && dist(p, m) < 2.8) { m.stun = 2.5; m.windup = 0; floatText(m.x, m.y - 1.2, 'STUN', '#72b6ff'); }
     }
     p.cd = p.role.cd;
+  }
+
+  // Pukul: tolak monster ke belakang dan perlahankan. Labah-labah mati selepas 3 kali.
+  function attack(p) {
+    if (!p || p.down || p.atk > 0 || S.over) return;
+    p.atk = 1.2; p.swing = 0.25;
+    const strong = p.role.id === 'pengawal';
+    let any = false;
+    for (const m of S.monsters) {
+      if (m.dead) continue;
+      const d = dist(p, m); if (d > 1.5) continue;
+      any = true;
+      const ux = (m.x - p.x) / (d || 1), uy = (m.y - p.y) / (d || 1);
+      const push = m.kind === 'cyclops' ? (strong ? 1.2 : 0.6) : (strong ? 2.2 : 1.5);
+      for (let k = 0; k < 10; k++) {
+        const nx = m.x + ux * push / 10, ny = m.y + uy * push / 10;
+        if (at(Math.floor(nx), Math.floor(ny)) !== 0 || solid[Math.floor(ny) * W + Math.floor(nx)]) break;
+        m.x = nx; m.y = ny;
+      }
+      m.windup = 0; m.slowT = 1.5; m.next = null; m.bump = 0.2;
+      if (m.kind === 'spider') {
+        m.hp -= strong ? 2 : 1; m.retreat = Math.max(m.retreat, 1.5);
+        if (m.hp <= 0) { m.dead = 30; floatText(m.x, m.y - 1, 'Tumpas!', '#ffe066'); beep(300, 0.2, 'triangle'); }
+        else floatText(m.x, m.y - 1, 'Pap!', '#ffe066');
+      } else floatText(m.x, m.y - 1.4, 'Undur!', '#ffe066');
+    }
+    beep(any ? 260 : 420, 0.06, 'square', 0.04);
+    if (any) S.shake = 0.08;
   }
 
   function switchTo(i) {
@@ -307,7 +346,7 @@
     if (p.down) return;
     for (let i = S.items.length - 1; i >= 0; i--) {
       const it = S.items[i]; if (dist(p, it) > 0.65) continue;
-      if (it.kind === 'red') { if (p.hp >= 3) continue; p.hp = Math.min(3, p.hp + 2); floatText(p.x, p.y - 1, '+2', '#7dff9a'); }
+      if (it.kind === 'red') { if (p.hp >= D.hp) continue; p.hp = Math.min(D.hp, p.hp + 2); floatText(p.x, p.y - 1, '+2', '#7dff9a'); }
       else if (it.kind === 'blue') { p.buff = 6; floatText(p.x, p.y - 1, 'LAJU!', '#6cd4ff'); }
       else { if (p.carry) continue; p.carry = it.kind === 'bottle' ? 'bottle' : it.comp; floatText(p.x, p.y - 1, it.kind === 'bottle' ? 'Botol kosong' : COMPS[it.comp].name, '#fff2a8'); }
       S.items.splice(i, 1); beep(760, 0.08, 'sine');
@@ -339,7 +378,7 @@
     if (S.toastT > 0) { S.toastT -= dt; if (S.toastT <= 0) document.getElementById('toast').classList.remove('on'); }
     for (const d of S.doors) if (d.t > 0) d.t -= dt;
 
-    if (!S.extraSpawned && S.time > 180) {
+    if (!S.extraSpawned && S.time > D.extraAt) {
       S.extraSpawned = true; const l = center(ROOMS[S.roomOf.lair]);
       S.monsters.push(makeMonster('spider', l.x, l.y, l)); toast('Labah-labah kedua keluar dari sarang!');
     }
@@ -348,7 +387,7 @@
     const me = P();
     for (const p of S.players) {
       p.inv = Math.max(0, p.inv - dt); p.slow = Math.max(0, p.slow - dt); p.buff = Math.max(0, p.buff - dt);
-      p.cd = Math.max(0, p.cd - dt); p.moving = false; p.t += dt;
+      p.cd = Math.max(0, p.cd - dt); p.atk = Math.max(0, p.atk - dt); p.swing = Math.max(0, p.swing - dt); p.moving = false; p.t += dt;
       if (p.kx || p.ky) { moveEnt(p, p.kx * dt, p.ky * dt); p.kx *= 0.82; p.ky *= 0.82; if (Math.abs(p.kx) + Math.abs(p.ky) < 0.1) p.kx = p.ky = 0; }
     }
     if (!me.down) {
@@ -381,7 +420,7 @@
     // Rakan AI
     for (const p of S.players) {
       if (p === me || p.down) continue;
-      const threat = S.monsters.find((m) => m.stun <= 0 && dist(p, m) < 2.4);
+      const threat = S.monsters.find((m) => !m.dead && m.stun <= 0 && dist(p, m) < 2.4);
       const downed = S.players.find((q) => q !== p && q.down && dist(p, q) < 9);
       if (threat && (p.role.id !== 'pengawal' || p.hp <= 1)) {
         const d = dist(p, threat) || 1, s = speedOf(p) * dt;
@@ -404,8 +443,10 @@
     for (const p of S.players) pickups(p);
 
     // Monster
-    const mul = 1 + 0.07 * Math.floor(S.time / 90);
-    for (const m of S.monsters) updateMonster(m, dt, mul);
+    const mul = 1 + D.ramp * Math.floor(S.time / D.rampEvery);
+    if (S.time >= D.grace) for (const m of S.monsters) updateMonster(m, dt, mul);
+    else for (const m of S.monsters) m.t += dt;
+    for (const p of S.players) if (p !== me && !p.down && p.atk <= 0 && S.monsters.some((m) => !m.dead && dist(p, m) < 1.3)) attack(p);
 
     for (const f of S.fx) f.t -= dt; S.fx = S.fx.filter((f) => f.t > 0);
     for (const t of S.texts) { t.t -= dt; t.y -= dt * 0.8; } S.texts = S.texts.filter((t) => t.t > 0);
@@ -420,26 +461,28 @@
   }
 
   function updateMonster(m, dt, mul) {
-    m.t += dt; m.cool = Math.max(0, m.cool - dt); m.bump = Math.max(0, m.bump - dt);
+    if (m.dead > 0) { m.dead -= dt; if (m.dead <= 0) { m.x = m.home.x; m.y = m.home.y; m.hp = 3; toast('Labah-labah keluar semula dari sarang.'); } return; }
+    m.t += dt; m.cool = Math.max(0, m.cool - dt); m.bump = Math.max(0, m.bump - dt); m.slowT = Math.max(0, m.slowT - dt);
+    const slowK = m.slowT > 0 ? 0.5 : 1;
     if (m.stun > 0) { m.stun -= dt; return; }
     const al = alive(); if (!al.length) return;
     const guard = S.players.find((p) => p.role.id === 'pengawal' && !p.down && dist(p, m) < 4.5 && los(p, m));
 
     if (m.kind === 'cyclops') {
-      const speed = 1.7 * mul;
+      const speed = D.cySpd * mul * slowK;
       let tgt = guard || null;
       if (!tgt) {
         let bd = 99;
-        for (const p of al) { const d = dist(p, m); if ((d < 7 && los(p, m)) || d < 2.2) if (d < bd) { bd = d; tgt = p; } }
+        for (const p of al) { const d = dist(p, m); if ((d < D.cySight && los(p, m)) || d < 1.8) if (d < bd) { bd = d; tgt = p; } }
       }
       if (tgt) { m.last = { x: tgt.x, y: tgt.y }; m.lost = 4; }
       else m.lost -= dt;
       if (m.windup > 0) {
         m.windup -= dt;
-        if (m.windup <= 0) { for (const p of al) if (dist(p, m) < 1.25) hit(p, 2, m); m.cool = 1.4; S.shake = 0.2; beep(90, 0.2, 'sawtooth', 0.08); }
+        if (m.windup <= 0) { for (const p of al) if (dist(p, m) < 1.25) hit(p, D.cyDmg + 0, m); m.cool = 1.6; S.shake = 0.2; beep(90, 0.2, 'sawtooth', 0.08); }
         return;
       }
-      if (tgt && dist(tgt, m) < 0.95 && m.cool <= 0) { m.windup = 0.5; return; }
+      if (tgt && dist(tgt, m) < 0.95 && m.cool <= 0) { m.windup = D.cyWind; return; }
       let goal;
       if (m.lost > 0 && m.last) goal = m.last;
       else {
@@ -449,20 +492,20 @@
         }
         goal = m.wp;
       }
-      const r = steer(m, goal, speed * (tgt ? 1.25 : 1), dt, monPass, true);
+      const r = steer(m, goal, speed * (tgt ? D.cyChase : 1), dt, monPass, true);
       if (r === 'door') {
         const d = S.doors[doorAt[m.next[1] * W + m.next[0]]];
         d.bash += dt; m.bump = 0.1;
         if (d.bash >= 3) { d.t = 0; d.bash = 0; S.shake = 0.3; beep(70, 0.3, 'sawtooth', 0.09); toast('Gergasi pecahkan pintu!'); }
       } else if (r === 'stuck' || (r === 'here' && !tgt)) { m.wp = null; if (m.lost <= 0) m.last = null; }
     } else {
-      const speed = 3.5 * mul;
+      const speed = D.spSpd * mul * slowK;
       if (m.retreat > 0) { m.retreat -= dt; steer(m, m.home, speed * 0.8, dt, monPass, true); return; }
       let tgt = guard || null;
       if (!tgt) {
         let best = -99;
         for (const p of al) {
-          const d = dist(p, m); if (d > 13) continue;
+          const d = dist(p, m); if (d > D.spRange) continue;
           let iso = 12; for (const q of al) if (q !== p) iso = Math.min(iso, dist(p, q));
           const score = iso - d * 0.35;
           if (score > best) { best = score; tgt = p; }
@@ -470,7 +513,7 @@
       }
       if (tgt) {
         if (dist(tgt, m) < 0.8 && m.cool <= 0) {
-          hit(tgt, 1, m); tgt.slow = 2; m.cool = 2.5; m.retreat = 2.5;
+          hit(tgt, 1, m); tgt.slow = 2; m.cool = D.spCool; m.retreat = 3;
           floatText(tgt.x, tgt.y - 1.4, 'Sarang!', '#e6e6e6'); return;
         }
         const r = steer(m, tgt, speed, dt, monPass, true);
@@ -527,7 +570,7 @@
     for (const pr of S.props) list.push({ y: pr.y + 0.9, f: () => drawProp(pr) });
     for (const it of S.items) list.push({ y: it.y, f: () => drawItem(it) });
     for (const p of S.players) list.push({ y: p.y, f: () => drawPlayer(p) });
-    for (const m of S.monsters) list.push({ y: m.y, f: () => drawMonster(m) });
+    for (const m of S.monsters) if (!m.dead) list.push({ y: m.y, f: () => drawMonster(m) });
     list.sort((a, b) => a.y - b.y).forEach((o) => o.f());
 
     for (const f of S.fx) {
@@ -537,7 +580,7 @@
 
     drawDark();
 
-    if (S.ping > 0) for (const m of S.monsters) {
+    if (S.ping > 0) for (const m of S.monsters) if (!m.dead) {
       ctx.globalAlpha = 0.85; drawMonster(m); ctx.globalAlpha = 1;
       ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = Z; ctx.beginPath(); ctx.arc(sx(m.x), sy(m.y - 0.2), ts * 0.7, 0, 7); ctx.stroke();
     }
@@ -609,7 +652,13 @@
     ctx.save(); ctx.translate(0, bob);
     if (squash !== 1) { ctx.translate(sx(p.x), sy(p.y) + ts * 0.25); ctx.scale(1, squash); ctx.translate(-sx(p.x), -(sy(p.y) + ts * 0.25)); }
     tile(p.role.spr, px, py, 1, p.face < 0);
-    tile(p.role.tool, px + (p.face > 0 ? ts * 0.55 : -ts * 0.25), py + ts * 0.35, 0.7, p.face < 0);
+    if (p.swing > 0) {
+      const a = (1 - p.swing / 0.25) * 2.2 - 1.1;
+      ctx.save(); ctx.translate(sx(p.x), sy(p.y) - ts * 0.3); ctx.rotate(a * p.face);
+      tile(p.role.tool, (p.face > 0 ? ts * 0.25 : -ts * 0.95), -ts * 0.35, 0.7, p.face < 0); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,240,180,0.7)'; ctx.lineWidth = Z * 1.5; ctx.beginPath();
+      ctx.arc(sx(p.x), sy(p.y) - ts * 0.3, ts * 1.1, p.face > 0 ? -0.9 : Math.PI - 0.9, p.face > 0 ? 0.9 : Math.PI + 0.9); ctx.stroke();
+    } else tile(p.role.tool, px + (p.face > 0 ? ts * 0.55 : -ts * 0.25), py + ts * 0.35, 0.7, p.face < 0);
     ctx.restore();
     if (p.carry) tile(p.carry === 'bottle' ? 113 : COMPS[p.carry].spr, px + ts * 0.15, py - ts * 0.75 + Math.sin(p.t * 5) * Z, 0.7);
     if (p === P()) {
@@ -659,7 +708,7 @@
       if (!S.anvil.done) marks.push({ x: S.anvil.x + 0.5, y: S.anvil.y + 0.5, spr: 74, col: '#f0a540' });
       if (!S.delivered.vial) marks.push({ x: S.statue.x + 0.5, y: S.statue.y + 0.5, spr: 32, col: '#62d67f' });
       for (const c of S.chests) if (!c.open && c.has === 'comp') marks.push({ x: c.x + 0.5, y: c.y + 0.5, spr: 89, col: '#ffd34d' });
-      for (const m of S.monsters) marks.push({ x: m.x, y: m.y, spr: m.kind === 'cyclops' ? 109 : 122, col: '#ff4d4d' });
+      for (const m of S.monsters) if (!m.dead) marks.push({ x: m.x, y: m.y, spr: m.kind === 'cyclops' ? 109 : 122, col: '#ff4d4d' });
     }
     if (portalOpen() || (me.carry && me.carry !== 'bottle')) marks.push({ x: PORTAL.x, y: PORTAL.y, spr: 10, col: '#6dffb0' });
     if (me.carry === 'bottle') marks.push({ x: S.statue.x + 0.5, y: S.statue.y + 0.5, spr: 32, col: '#62d67f' });
@@ -713,7 +762,7 @@
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
     S.players.forEach((p, i) => {
       const c = p.card; c.classList.toggle('on', i === S.cur); c.classList.toggle('down', p.down);
-      c.querySelector('.hp').textContent = p.down ? 'TUMBANG' : '♥'.repeat(p.hp) + '♡'.repeat(3 - p.hp);
+      c.querySelector('.hp').textContent = p.down ? 'TUMBANG' : '♥'.repeat(p.hp) + '♡'.repeat(Math.max(0, D.hp - p.hp));
       c.querySelector('.sk i').style.width = (100 - p.cd / p.role.cd * 100) + '%';
       c.classList.toggle('ready', p.cd <= 0);
     });
@@ -722,7 +771,7 @@
       li.classList.toggle('held', S.players.some((p) => p.carry === k));
     }
     const t = Math.floor(S.time);
-    document.getElementById('time').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    document.getElementById('time').textContent = S.time < D.grace ? `Monster tidur ${Math.ceil(D.grace - S.time)}s` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     document.getElementById('mode').textContent = S.follow ? 'Rakan: IKUT (F)' : 'Rakan: TUNGGU (F)';
     document.getElementById('bF').textContent = S.follow ? 'Ikut' : 'Tunggu';
     const me = P();
@@ -751,6 +800,7 @@
     if (e.code.startsWith('Digit')) switchTo(+e.code.slice(5) - 1);
     if (e.code === 'Tab') switchTo((S.cur + 1) % 4);
     if (e.code === 'KeyQ') useSkill();
+    if (e.code === 'KeyJ' || e.code === 'KeyK') attack(P());
     if (e.code === 'KeyF') { S.follow = !S.follow; toast(S.follow ? 'Rakan ikut kau.' : 'Rakan tunggu di tempat.'); }
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -773,6 +823,7 @@
   bE.addEventListener('pointerdown', (e) => { e.preventDefault(); touchE = true; });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => bE.addEventListener(ev, () => { touchE = false; }));
   document.getElementById('bQ').addEventListener('click', () => useSkill());
+  document.getElementById('bA').addEventListener('pointerdown', (e) => { e.preventDefault(); attack(P()); });
   document.getElementById('bSwap').addEventListener('click', () => switchTo((S.cur + 1) % 4));
   document.getElementById('bF').addEventListener('click', () => { S.follow = !S.follow; });
 
@@ -784,6 +835,10 @@
     beep(440, 0.05);
   }
   document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', start));
+  document.querySelectorAll('[data-diff]').forEach((b) => b.addEventListener('click', () => {
+    diffKey = b.dataset.diff;
+    document.querySelectorAll('[data-diff]').forEach((x) => x.classList.toggle('on', x.dataset.diff === diffKey));
+  }));
 
   // Senarai role di skrin mula
   sheet.addEventListener('load', () => {
