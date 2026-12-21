@@ -22,6 +22,9 @@ import { petaScene, cantumScene, fromAddress } from '../cerita/debug.js';
 export const SHOW_COOP = false;   // Main berdua button on the title (hidden for now, owner Dec 2026: solo first)
 
 let lastCloud = 0;
+// ?bos=N opens Dunia N Tahap 8 at its boss arena, to try a boss without playing there. Only on local and preview hosts (*.pages.dev),
+// never on the live domain, like the shop's test mode.
+const bosAsked = () => { try { const h = location.hostname, test = ['localhost', '127.0.0.1'].includes(h) || h.endsWith('.pages.dev'), m = /[?&]bos=(\d+)/.exec(location.search), n = m ? +m[1] : 0; return test && n >= 1 && n <= 13 ? n : 0; } catch (e) { return 0; } };
 let lastAsked = false;   // ?cerita=intro starts the intro once per page load   // the title card syncs with the cloud at most every 30 s
 
 export class TitleScene extends Phaser.Scene {
@@ -141,6 +144,7 @@ export class TitleScene extends Phaser.Scene {
     this.cloud();
     this.introNow = toIntro;   // trailer recording and tests: window.DENAI_CERITA.play('intro')
     if (dunia && ceritaAsked() === 'intro' && !lastAsked) { lastAsked = true; toIntro(false); }
+    else if (dunia && bosAsked() && !lastAsked) { lastAsked = true; this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Arena', { world: bosAsked() - 1, level: 8, fresh: true, atBoss: true }); }   // ?bos=6: straight to Dunia 6's boss (local and preview hosts only)
     else if (dunia && ceritaAsked() === 'penutup' && !lastAsked) { lastAsked = true; this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start('Penutup', { next: 'Title' }); }   // ?cerita=penutup
     else if (dunia && /^(peta|cantum)$/.test(ceritaAsked() || '') && !lastAsked) { lastAsked = true; const a = fromAddress(), [k, d] = ceritaAsked() === 'cantum' ? cantumScene(a.w) : petaScene(a.dari, a.ke); this.card.remove(); this.card = null; S.current = null; S.root.hidden = true; this.scene.start(k, d); }   // ?cerita=peta&dari=0&ke=4   // ?cerita=intro: straight into the intro, once per page load
   }

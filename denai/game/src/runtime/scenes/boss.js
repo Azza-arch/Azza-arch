@@ -13,6 +13,7 @@ import { LockGate } from '../../world/zones/mechanics.js';
 import { RM } from '../motion.js';
 import { ZOOM } from './grove.js';
 import { AnswerBlocks, choices } from './answers.js';
+import { KATAK, katakMove } from './boss-moves.js';
 
 export const BOSSES = [
   { name: 'RAJA SIPUT', walk: ['snail_walk_a', 'snail_walk_b'], dizzy: 'snail_shell', dz: 0.62, k: 2.4, drop: 'rock', fly: false },
@@ -20,7 +21,7 @@ export const BOSSES = [
   { name: 'RATU LEBAH', walk: ['bee_a', 'bee_b'], dizzy: 'bee_rest', dz: 0.72, k: 2.2, drop: 'rock', fly: true },
   { name: 'CACING PASIR', walk: ['worm_ring_move_a', 'worm_ring_move_b'], dizzy: 'worm_ring_rest', dz: 0.5, k: 3.0, drop: 'rock', fly: false },
   { name: 'PENJAGA TAKHTA', walk: ['slime_spike_walk_a', 'slime_spike_walk_b'], dizzy: 'slime_spike_flat', dz: 0.55, k: 2.6, drop: 'fireball', fly: false },
-  { name: 'KATAK SALJI', walk: ['frog_idle', 'frog_jump'], dizzy: 'frog_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 6 (T2)
+  { name: 'KATAK SALJI', walk: ['frog_idle', 'frog_jump'], dizzy: 'frog_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false, moves: KATAK },   // Dunia 6 (T2): leaps at the player (boss-moves.js)
   { name: 'GERGAJI BESI', walk: ['saw_a', 'saw_b'], dizzy: 'saw_rest', dz: 0.6, k: 2.4, drop: 'bridge_logs', fly: false },   // Dunia 7 (T2)
   { name: 'LALAT BUKIT', walk: ['fly_a', 'fly_b'], dizzy: 'fly_rest', dz: 0.72, k: 2.4, drop: 'rock', fly: true },   // Dunia 8 (T2)
   { name: 'TIKUS PECUT', walk: ['mouse_walk_a', 'mouse_walk_b'], dizzy: 'mouse_rest', dz: 0.6, k: 2.6, drop: 'rock', fly: false },   // Dunia 9 (T2)
@@ -34,7 +35,7 @@ export const BOS = { hp: 3, intro: 1400, dizzy: 6500, idle: [1100, 850, 650], at
 export class WorldBoss {
   constructor(s, t, exit) {
     const part = t.part, gy = t.gy, cfg = BOSSES[s.world] || BOSSES[0];
-    Object.assign(this, { s, cfg, exit, gy, x0: part.x0, x1: part.x1, hp: BOS.hp, state: 'DORMANT', at: 0, round: 0, left: 0, engaged: false, defeated: false, asking: false, saws: [], drops: [] });
+    Object.assign(this, { s, cfg, exit, gy, x0: part.x0, x1: part.x1, hp: BOS.hp, state: 'DORMANT', at: 0, round: 0, left: 0, engaged: false, defeated: false, asking: false, saws: [], drops: [], waves: [], mv: [], moving: false });
     this.home = part.x0 + 700; this.by = cfg.fly ? gy - 170 : gy;   // where it stands (or hovers), the exit door is right of it
     this.gate = new LockGate(s, part.x0 + 128, gy, 4, 'lock_red'); this.gate.open(true);
     this.spr = s.add.sprite(this.home, this.by, 'enemies', cfg.walk[0]).setOrigin(0.5, 1).setScale(R * cfg.k).setDepth(14);
@@ -60,7 +61,7 @@ export class WorldBoss {
     this.gate.open(true); this.calm(); s.tweens.killTweensOf(this.spr); this.spr.setPosition(this.home, this.by).setAngle(0);
     s.cameras.main.setBounds(0, s.cfg.top, s.cfg.w, s.cfg.h); s.setZoomK(ZOOM); this.publish();
   }
-  clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; }
+  clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; this.waves.forEach(w => w.spr.destroy()); this.waves = []; if (this.mv) this.stopMove(); }
   calm() { this.stars.forEach(st => st.setVisible(false)); this.tag.setVisible(false); this.spr.clearTint(); }
 
   update(now, dtMs) {
@@ -68,13 +69,14 @@ export class WorldBoss {
     if (this.defeated) return;
     if (!this.engaged) { if (!P.dead && P.b.center.x > this.x0 + 260) this.start(); this.pose(now); return; }
     if (P.dead) { this.reset(); return; }
-    this.updateSaws(dt, now); this.updateDrops(now);
+    this.updateSaws(dt, now); this.updateDrops(now); this.updateWaves(dt);
     const ph = Math.min(this.round, 2);
     switch (this.state) {
-      case 'INTRO': if (t > BOS.intro) { this.left = BOS.attacks[ph]; this.go('IDLE'); } break;
+      case 'INTRO': if (t > BOS.intro) { this.left = this.attacksIn(ph); this.go('IDLE'); } break;
       case 'IDLE': if (t > BOS.idle[ph]) { if (this.left-- > 0) this.attack(ph); else this.getDizzy(); } break;
       case 'ATTACK': if (t > 700) this.go('IDLE'); break;
-      case 'DIZZY': this.spinStars(now); if (t > BOS.dizzy && !this.asking) { this.calm(); this.left = BOS.attacks[ph]; this.go('IDLE'); this.publish(); } break;
+      case 'MOVE': if (t > 9000) { this.stopMove(); this.go('IDLE'); } break;   // a body move runs on its own timers (boss-moves.js); this is only a safety net
+      case 'DIZZY': this.spinStars(now); if (t > BOS.dizzy && !this.asking) { this.calm(); this.left = this.attacksIn(ph); this.go('IDLE'); this.publish(); } break;
       default: break;
     }
     if (!this.dizzy && this.state !== 'INTRO' && Phaser.Geom.Intersects.RectangleToRectangle(this.rect(), P.b)) P.hurt(Math.sign(P.b.center.x - this.spr.x) || -1, 1, 380);
@@ -82,15 +84,45 @@ export class WorldBoss {
     this.pose(now);
   }
   pose(now) {   // walk frames while it fights, its dizzy frame while dizzy; a flyer bobs
-    const c = this.cfg; if (this.dizzy) { this.spr.setFrame(c.dizzy); this.spr.y = c.fly ? this.gy : this.by; return; }
+    const c = this.cfg; if (this.moving) return;   // a body move sets its own frames
+    if (this.dizzy) { this.spr.setFrame(c.dizzy); this.spr.y = c.fly ? this.gy : this.by; return; }
     this.spr.setFrame(c.walk[Math.floor(now / (this.engaged ? 140 : 320)) % 2]);
     if (c.fly) this.spr.y = this.by + Math.sin(now * 0.004) * 14;
   }
+  attacksIn(ph) { return this.cfg.moves ? this.cfg.moves.phases[ph].length : BOS.attacks[ph]; }
+  /** A body move (boss-moves.js): the boss itself leaps or falls; after the round's last move it is stuck (dizzy) where it landed. */
+  move(ph) {
+    const list = this.cfg.moves.phases[ph], name = list[list.length - 1 - this.left];
+    this.go('MOVE'); this.moving = true;
+    katakMove(this, name, () => {
+      this.moving = false; this.mv = [];
+      if (ph === 2 && name === 'leapBig') this.rain(ph);   // the last phase adds falling ice to the big leap
+      if (this.left <= 0) this.getDizzy(); else this.go('IDLE');
+    });
+  }
+  stopMove() {
+    this.mv.forEach(x => { try { if (x.stop) x.stop(); if (x.remove) x.remove(); } catch (e) { /* already gone */ } }); this.mv = []; this.moving = false;
+    this.s.tweens.killTweensOf(this.spr); this.spr.setScale(R * this.cfg.k).setY(this.by);
+  }
+  updateWaves(dt) {   // ice shards from a big landing run along the floor; jump over them
+    const P = this.s.player;
+    this.waves = this.waves.filter(w => {
+      const d = w.v * dt; w.spr.x += w.dir * d; w.left -= d;
+      const r = w.spr.getBounds(); r.setTo(r.x + 6, r.y + 8, r.width - 12, r.height - 8);
+      if (!w.hit && !P.dead && Phaser.Geom.Intersects.RectangleToRectangle(r, P.b)) { w.hit = true; P.hurt(w.dir, 1, 300); }
+      if (w.left <= 0 || w.spr.x < this.x0 + 150 || w.spr.x > this.x1 - 60) { this.s.fx.dust.explode(3, w.spr.x, this.gy - 6); w.spr.destroy(); return false; }
+      return true;
+    });
+  }
   attack(ph) {
+    if (this.cfg.moves) { this.move(ph); return; }
     const s = this.s, kind = this.cfg.fly ? (this.left % 2 ? 'rain' : 'wave') : (this.left % 2 ? 'wave' : 'rain'); this.go('ATTACK');
     s.tweens.add({ targets: this.spr, scaleY: R * this.cfg.k * 0.86, yoyo: true, duration: 140 });
     if (kind === 'wave') { const spr = s.add.sprite(this.spr.x - 70, this.gy, 'enemies', 'saw_a').setOrigin(0.5, 1).setScale(R * 0.8).setDepth(13); this.saws.push({ spr, v: BOS.waveSpeed[ph], hit: false }); s.sfx('bump', 0.6); s.shake(0.006, 160); return; }
-    const px = Phaser.Math.Clamp(this.s.player.b.center.x, this.x0 + 240, this.home - 120);
+    this.rain(ph);
+  }
+  rain(ph) {
+    const s = this.s, px = Phaser.Math.Clamp(this.s.player.b.center.x, this.x0 + 240, this.home - 120);
     [px, px - 230, px + 230].filter(x => x > this.x0 + 200 && x < this.home - 90).forEach((x, i) => {
       const mark = s.add.ellipse(x, this.gy - 4, 90, 18, 0x3a2b2b, 0.35).setDepth(2);
       if (!RM()) s.tweens.add({ targets: mark, alpha: { from: 0.2, to: 0.55 }, yoyo: true, repeat: -1, duration: 220 });
@@ -119,7 +151,7 @@ export class WorldBoss {
     });
   }
   getDizzy() {
-    const s = this.s; this.go('DIZZY'); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
+    const s = this.s; if (this.moving) this.stopMove(); this.go('DIZZY'); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
     if (!RM()) s.tweens.add({ targets: this.tag, scale: { from: 0.9, to: 1.1 }, yoyo: true, repeat: -1, duration: 380 });
     s.registry.set('toast', 'Bos pening! Pukul dia!'); s.sfx('magic', 0.4); this.publish();
   }
@@ -149,7 +181,7 @@ export class WorldBoss {
       if (this.hp <= 0) { this.defeat(); return; }
       s.registry.set('toast', `Betul! Bos tinggal ${this.hp} nyawa.`);
     } else s.registry.set('toast', 'Belum tepat. Bos bangun semula!');
-    this.left = BOS.attacks[Math.min(this.round, 2)]; this.go('IDLE'); this.publish();
+    this.left = this.attacksIn(Math.min(this.round, 2)); this.go('IDLE'); this.publish();
   }
   defeat() {
     const s = this.s; this.defeated = true; this.state = 'DEFEATED'; this.clear(); this.calm(); s.registry.set('boss', null);

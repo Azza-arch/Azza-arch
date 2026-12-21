@@ -83,6 +83,7 @@ export class ZonesScene extends GroveScene {
     harianToast(t => this.time.delayedCall(1600, () => this.registry.set('toast', t))); /* after the puzzle's own feedback toast */ this.events.once('shutdown', () => harianToast(null)); this.registry.set('mission', null); this.events.once('shutdown', () => this.registry.set('mission', null)); this.t0 = 0; super.create(data); this.t0 = this.time.now;
     this.farTowerAt = null; this.farTowerObj = null; if (this.level && this.world === 0 && this.level.n === 1) farTower(this);   // DENAI lore: Menara Trigo, small on the horizon
     if (this.cut) playIntro(this, { replay: data.cerita === 'intro-replay' });
+    if (data && data.atBoss && this.worldBoss) { const wb = this.worldBoss; this.player.b.reset(wb.x0 + 300, wb.gy - 60); }   // ?bos=N (test hosts only): start at the boss arena
   }
 
   buildWorld() {
