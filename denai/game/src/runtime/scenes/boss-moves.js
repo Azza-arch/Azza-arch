@@ -11,7 +11,24 @@ import { R } from '../../config.js';
 import { RM } from '../motion.js';
 
 // Katak Salji (Dunia 6): each phase is a list of moves, one per attack; a round ends stuck in the snow
-export const KATAK = { phases: [['leap', 'leapBig'], ['hops', 'leapBig'], ['drop', 'leapBig']], frames: { crouch: 'frog_idle', air: 'frog_jump', stuck: 'frog_rest' } };
+export const KATAK = { phases: [['leap', 'leapBig'], ['hops', 'leapBig'], ['drop', 'leapBig']], frames: { crouch: 'frog_idle', air: 'frog_jump', stuck: 'frog_rest' },
+  tint: [null, 0xb8e4ff, 0xff9c9c],   // phase 2 icy blue, phase 3 angry red
+  hint: 'Lari dari bayang. Lompat atas ais.', stuckHint: 'Katak tersangkut! Pukul dia!', angry: ['', 'Katak Salji makin laju!', 'Katak Salji marah!'] };
+
+/** A plain hop to x (no warning, no landing harm): after a hit, or to make room. */
+export function hopTo(b, x, dur = 460, h = 130) {
+  const spr = b.spr, sx = spr.x, tx = clampX(b, x), arc = { p: 0 }, F = KATAK.frames;
+  spr.setFrame(F.air).setFlipX(tx > sx);
+  b.s.tweens.add({ targets: arc, p: 1, duration: dur, onUpdate: () => { spr.x = sx + (tx - sx) * arc.p; spr.y = b.gy - h * 4 * arc.p * (1 - arc.p); },
+    onComplete: () => { spr.setPosition(tx, b.gy); b.s.fx.dust.explode(5, tx, b.gy - 6); } });
+}
+
+/** Stuck in the snow: a white mound round its feet while it is dizzy (removed by WorldBoss.calm). */
+export function snowMound(b) {
+  const m = b.s.add.container(b.spr.x, b.gy + 4).setDepth(14.5);
+  [[-46, 0, 70, 30], [44, 2, 64, 26], [0, 6, 120, 34]].forEach(([x, y, w, hh]) => m.add(b.s.add.ellipse(x, y, w, hh, 0xf4fbff).setStrokeStyle(3, 0x9fc6e0)));
+  b.s.fx.dust.explode(10, b.spr.x, b.gy - 8); return m;
+}
 
 const K = b => R * b.cfg.k;
 const later = (b, ms, fn) => { const e = b.s.time.delayedCall(ms, () => { if (b.moving) fn(); }); b.mv.push(e); return e; };
@@ -31,7 +48,7 @@ export function leap(b, x, o, done) {
   const s = b.s, spr = b.spr, F = KATAK.frames, k = K(b), rm = RM(), tx = clampX(b, x), sx = spr.x;
   const sh = shadow(b, tx);
   // 1. warning: crouch low and shake, the shadow appears where it will land
-  spr.setFrame(F.crouch).setFlipX(tx > sx);
+  spr.setFrame(F.crouch).setFlipX(tx > sx); if (b.tint) spr.setTint(b.tint);
   tween(b, { targets: spr, scaleY: k * 0.68, scaleX: k * 1.16, duration: o.warn, ease: 'Quad.easeOut' });
   if (!rm) tween(b, { targets: spr, x: { from: sx - 3, to: sx + 3 }, duration: 50, yoyo: true, repeat: Math.floor(o.warn / 100) });
   tween(b, { targets: sh, alpha: { from: 0.2, to: 0.5 }, duration: o.warn });

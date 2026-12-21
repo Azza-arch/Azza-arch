@@ -13,7 +13,7 @@ import { LockGate } from '../../world/zones/mechanics.js';
 import { RM } from '../motion.js';
 import { ZOOM } from './grove.js';
 import { AnswerBlocks, choices } from './answers.js';
-import { KATAK, katakMove } from './boss-moves.js';
+import { KATAK, katakMove, hopTo, snowMound } from './boss-moves.js';
 
 export const BOSSES = [
   { name: 'RAJA SIPUT', walk: ['snail_walk_a', 'snail_walk_b'], dizzy: 'snail_shell', dz: 0.62, k: 2.4, drop: 'rock', fly: false },
@@ -49,7 +49,7 @@ export class WorldBoss {
   rect() { const b = this.spr.getBounds(); return new Phaser.Geom.Rectangle(b.x + b.width * 0.15, b.y + b.height * 0.2, b.width * 0.7, b.height * 0.8); }
   go(st) { this.state = st; this.at = this.s.time.now; }
   publish() { this.s.registry.set('boss', this.engaged && !this.defeated ? { hp: this.hp, max: BOS.hp, phase: this.round + 1, exposed: this.dizzy, name: this.cfg.name,
-    hint: this.asking ? '' : this.dizzy ? 'Pukul bos dan jawab soalan!' : 'Elak serangan sampai bos pening.' } : null); }
+    hint: this.asking ? '' : this.dizzy ? (this.cfg.moves ? this.cfg.moves.stuckHint : 'Pukul bos dan jawab soalan!') : this.cfg.moves ? this.cfg.moves.hint : 'Elak serangan sampai bos pening.' } : null); }
 
   start() {
     const s = this.s; this.engaged = true; this.hp = BOS.hp; this.round = 0; this.gate.close();
@@ -62,7 +62,7 @@ export class WorldBoss {
     s.cameras.main.setBounds(0, s.cfg.top, s.cfg.w, s.cfg.h); s.setZoomK(ZOOM); this.publish();
   }
   clear() { if (this.answers) { this.answers.destroy(); this.answers = null; } this.s.missions = this.s.missions.filter(m => m.key !== 'bos'); this.saws.forEach(w => w.spr.destroy()); this.saws = []; this.drops.forEach(d => { d.mark.destroy(); d.spr && d.spr.destroy(); }); this.drops = []; this.waves.forEach(w => w.spr.destroy()); this.waves = []; if (this.mv) this.stopMove(); }
-  calm() { this.stars.forEach(st => st.setVisible(false)); this.tag.setVisible(false); this.spr.clearTint(); }
+  calm() { this.stars.forEach(st => st.setVisible(false)); this.tag.setVisible(false); this.spr.clearTint(); if (this.mound) { this.mound.destroy(); this.mound = null; } }
 
   update(now, dtMs) {
     const s = this.s, P = s.player, t = now - this.at, dt = Math.min(dtMs, 34) / 1000;
@@ -89,11 +89,20 @@ export class WorldBoss {
     this.spr.setFrame(c.walk[Math.floor(now / (this.engaged ? 140 : 320)) % 2]);
     if (c.fly) this.spr.y = this.by + Math.sin(now * 0.004) * 14;
   }
+  /** A body-move boss gets angrier each phase: a roar (shake, pulse, its phase tint) and a toast after the 'Betul!' one. */
+  enrage(ph) {
+    const s = this.s, k = R * this.cfg.k, msg = this.cfg.moves.angry[ph]; if (!msg) return;
+    s.time.delayedCall(900, () => {
+      if (this.defeated || !this.engaged) return;
+      this.spr.setTint(this.cfg.moves.tint[ph]); s.registry.set('toast', msg); s.sfx('magic', 0.5); if (!RM()) s.shake(0.01, 400);
+      s.tweens.add({ targets: this.spr, scaleX: k * 1.15, scaleY: k * 1.15, duration: 160, yoyo: true, repeat: 1 });
+    });
+  }
   attacksIn(ph) { return this.cfg.moves ? this.cfg.moves.phases[ph].length : BOS.attacks[ph]; }
   /** A body move (boss-moves.js): the boss itself leaps or falls; after the round's last move it is stuck (dizzy) where it landed. */
   move(ph) {
     const list = this.cfg.moves.phases[ph], name = list[list.length - 1 - this.left];
-    this.go('MOVE'); this.moving = true;
+    this.go('MOVE'); this.moving = true; this.tint = this.cfg.moves.tint[ph] || null;
     katakMove(this, name, () => {
       this.moving = false; this.mv = [];
       if (ph === 2 && name === 'leapBig') this.rain(ph);   // the last phase adds falling ice to the big leap
@@ -151,7 +160,7 @@ export class WorldBoss {
     });
   }
   getDizzy() {
-    const s = this.s; if (this.moving) this.stopMove(); this.go('DIZZY'); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
+    const s = this.s; if (this.moving) this.stopMove(); this.go('DIZZY'); if (this.cfg.moves && !this.mound) this.mound = snowMound(this); this.stars.forEach(st => st.setVisible(true)); this.pose(s.time.now); this.tag.setPosition(this.spr.x, this.headY() - 44).setVisible(true);
     if (!RM()) s.tweens.add({ targets: this.tag, scale: { from: 0.9, to: 1.1 }, yoyo: true, repeat: -1, duration: 380 });
     s.registry.set('toast', 'Bos pening! Pukul dia!'); s.sfx('magic', 0.4); this.publish();
   }
@@ -163,7 +172,7 @@ export class WorldBoss {
     this.asking = true; this.publish();
     const it = this.item = Hooks.items.pickSkill(s.W.skill);   // kept for the e2e test
     if (choices(it)) {   // answer blocks over the floor between the gate and the boss; the question on the card under the boss bar
-      s.tweens.add({ targets: this.spr, x: this.x1 - 170, duration: 420, ease: 'Quad.easeOut' });   // knocked back to make room
+      if (this.cfg.moves) { if (this.mound) { this.mound.destroy(); this.mound = null; } hopTo(this, this.x1 - 170); } else s.tweens.add({ targets: this.spr, x: this.x1 - 170, duration: 420, ease: 'Quad.easeOut' });   // knocked back to make room (a body-move boss hops)
       this.tag.setVisible(false); this.answers = new AnswerBlocks(s, it, { key: 'bos', x0: this.x0 + 240, x1: this.x0 + 780, gy: this.gy, onDone: res => { this.answers = null; this.answered(res); } });
       s.missions.push(this.answers.card({ title: 'Soalan Bos', x0: this.x0, x1: this.x1 })); return;
     }
@@ -174,14 +183,15 @@ export class WorldBoss {
     s.missions = s.missions.filter(m => m.key !== 'bos');
     if (res && !res.skipped) { s.quiz.asked++; if (res.ok && res.tries === 1) s.quiz.right++; }
     const ok = !res || res.ok || res.skipped; this.calm(); this.round++;
-    s.tweens.add({ targets: this.spr, x: this.home, duration: 600, ease: 'Sine.easeInOut' });
+    if (!this.cfg.moves) s.tweens.add({ targets: this.spr, x: this.home, duration: 600, ease: 'Sine.easeInOut' });   // a body-move boss starts its next round from where it is
     if (ok) {
       this.hp--; s.fx.stars.explode(10, this.spr.x, this.spr.y - 80); s.sfx('hurt', 0.6); s.shake(0.012, 260); s.hitstop(90);
       this.spr.setTintFill(0xffffff); s.time.delayedCall(120, () => this.spr.clearTint());
       if (this.hp <= 0) { this.defeat(); return; }
       s.registry.set('toast', `Betul! Bos tinggal ${this.hp} nyawa.`);
+      if (this.cfg.moves) this.enrage(Math.min(this.round, 2));
     } else s.registry.set('toast', 'Belum tepat. Bos bangun semula!');
-    this.left = this.attacksIn(Math.min(this.round, 2)); this.go('IDLE'); this.publish();
+    this.left = this.attacksIn(Math.min(this.round, 2)); this.go('IDLE'); if (this.cfg.moves) this.at += 1400; this.publish();   // a body-move boss takes a breath (and its roar) first
   }
   defeat() {
     const s = this.s; this.defeated = true; this.state = 'DEFEATED'; this.clear(); this.calm(); s.registry.set('boss', null);

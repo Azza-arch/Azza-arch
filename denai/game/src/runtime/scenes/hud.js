@@ -80,6 +80,7 @@ export class HUDScene extends Phaser.Scene {
       const mi = r.get('mission'); if (mi !== this.misData) { this.misData = mi; this.showMission(mi); }
       const t = r.get('toast'); if (t) { r.set('toast', ''); this.toast.setText(t).setAlpha(1); this.tweens.killTweensOf(this.toast); this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 600 }); }
       const bo = r.get('boss'), bh = !!(bo && bo.hint !== ''); if (this.bossBar.visible !== !!bo || this.bbHinted !== bh) { this.bbHinted = bh; this.bossBar.setVisible(!!bo); if (bo) this.bbHint.setText(bh ? bo.hint || ' ' : ''); this.layMission(); }
+      if (bo && bo.hint === '' && this.toast.alpha > 0) { this.tweens.killTweensOf(this.toast); this.toast.setAlpha(0); }   // a boss question is up: an old toast would sit on its answer blocks
       if (bo) { this.bbFill.setSize(376 * bo.hp / bo.max, 10).setFillStyle(bo.exposed ? 0xffd24a : 0x6fdc6f); this.bbName.setText(bo.name && bo.name !== 'GROVE GUARDIAN' ? bo.name + (bo.exposed ? '  ·  PENING!' : '') : bo.exposed ? 'TERAS TERDEDAH — SERANG!' : 'PENJAGA LOST GROVE  ·  FASA ' + bo.phase); this.bbHint.setText(bo.hint === '' ? '' : bo.hint || (bo.exposed ? 'Tembak atau libas teras sekarang' : 'Elak serangan. Teras terbuka selepas serangan.')); }
       const lc = r.get('learn'); if (lc) { r.set('learn', null); this.showLearn(lc); }
       const gf = r.get('gemFly'); if (gf) { r.set('gemFly', null); this.flyGem(gf); }
