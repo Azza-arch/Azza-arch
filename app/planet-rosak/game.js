@@ -39,83 +39,110 @@
   addEventListener('resize', resize); resize();
 
   // ---------- Peta ----------
-  // Permukaan (tanah sekitar baris 20): Salji | Gurun | Padang (kapal) | Hutan Ungu | Gunung Berapi
-  // Terowong atas: terbuka baris 27-32, lantai 33.  Gua bawah: terbuka 36-44, lantai 45.
-  // Aci tengah (x 94-99) sambung permukaan, terowong dan gua dengan platform sehala.
-  const LW = 172, LH = 50;
-  let L = [], L0 = [], GS = [];
-  const SOLID = '#nsgpdB';
+  // Peta dilukis dengan tangan, satu aksara satu jubin. Hab kapal di tengah, lima poket biom di sekeliling,
+  // setiap poket ada ruang bawah tanah dan laluan menegak sendiri:
+  //   Salji: Rekahan Ais -> Gua Ais (lantai ais licin) -> Tasik Bawah Tanah
+  //   Gurun: Lubang Pasir -> Lombong, naik semula dengan dua spring
+  //   Padang: Aci Tengah -> Bilik Purba -> Gua Kristal
+  //   Hutan Ungu: Menara Suar (gerbang di bawah), Lekuk Banjir dan Bilik Harta di bawah tanah
+  //   Gunung Berapi: kawah, Lubang Lava -> Gua Lava -> Lautan Lava
+  // Jubin:  # batu  n s g p d tanah biom  i ais  Z bata menara  B bata boleh letup  V pintu harta
+  //         Y bata latar (tak pejal)  = platform sehala  H tangga  ~ air  w lekuk boleh banjir  L lava  S spring
+  // Penanda (diganti dengan ruang kosong): K pintu kapal  P panel  W pemberat  D peti bom  C Lif Kargo
+  //   A lampu suar  J injap  1-4 tuas  Q R U mesin  T suar  X suis  h u v b l f tempat bahagian kapal
+  //   m a e c z y k o r q t x j musuh
+  const MAP = [
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#..........................................................................................................................#',
+    '#......................................................................................A.h.................................#',
+    '#..................................................................................=H======................................#',
+    '#...................................................................................HYYYY....................h....T........#',
+    '#..h................................................................................HYYYY....................dd..dd........#',
+    '#.====..............................................................................HYYYY....................dd..dd........#',
+    '#........................................h..........................................HYYYY..................dddd..dddd......#',
+    '#.Q.....................................===.........................................HYYYY..................dd##LL##dd...rf.#',
+    '#nnnnn....................................................z.........................HYYYY................dddd##dd##dddHdddd#',
+    '#nnnnn..................................R.e.........................................HYYYY.kT.............dd####dd####dHdddd#',
+    '#nnnnnnn............T.........T........sssss.......................................pppppppppp..........dddd##########dHdddd#',
+    '######nn........m..nnn.......sss.......ssssss......................................pppppppppp..........dd#############H#####',
+    '######nnnn....nnnnnnnn.....sssss......ssssssss...................................pppppppppppppp......dddd#############H#####',
+    '########nn===.nnnnnnnnn....ssssssss...s#####ss....D........K.......P.W.....c...X.pp##########pp..o...dd###############H#####',
+    '########nn....nnnnn###nnnssss###sss..ss######sssggggggggggggggggggggggg====ggpppppp##########ppppppdddd###############H#####',
+    '##########.===########nnnss#####sss..s########ssggggggggggggggggggggggg.===ggpppp##############ppppdd#################H#####',
+    '##########....#########nnss########..s########ssggggggggggggggggggggggg....ggpppp##############ppppdd###...#..#......#H#####',
+    '##########===.#####################..##################################===.#############################...#..#......#H#####',
+    '##########....#####################..##################################....#############################......#......#H#####',
+    '##########.===#####################..##################################.===#############################.............#H#####',
+    '####....##....################......S..#.....##########################....########...#...#...########................H...##',
+    '#........#===.############.............#.....####......#........#......===.########...#.......########................H...##',
+    '#..............###########...................####......#........#..........########...........########................H...##',
+    '#..............###..######...................####.......................===########...........########................H...##',
+    '#............................BBB........BBB........................................................###..==.........y..H...##',
+    '#f.........................==BBB==....==BBB==..........................===.............y..............................H...##',
+    '###............U...aT..X.....BbB...S.T..BbB...t....D..1..2..3..4....C.................................................H...##',
+    '#........iiiiii########################################################.===#######.....................T.....r.....==.H...##',
+    '#...==...##############################################################....########wwwwwwwww##############LL###.......H...##',
+    '#~~~~~~~#############################################..........########===.########wwwwwwwwwww#....############..l....H...##',
+    '#~~~~~~~#############################################..........########....########==wwwww==wwV....############.===...Hl..##',
+    '#~~~~~~~##########################################......................===########wwwwwwwwwwwV.v.v############......===..##',
+    '#~~~~x~~##########~~~~~~~~~~~~~#############~~~~~~#........................####################################..........l##',
+    '#~u~~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~#.....====...........===.####################################.........==##',
+    '####~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~#.BBB........====........####################################...........##',
+    '#~~~~~~~~~~~~~~~~~~~~~~#####~~~~~~~~##~~~~~~~~~~~~#.BBB.................===####################################LLLLLLLLLLL##',
+    '#~~~~~~~~~~~j~~~~~~~~#######~~~~~~~~~~j~~~~~~~~~~~#.BbB...q.X......T.......####################################LLLLLLLLLLL##',
+    '#~J~~~u~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~~#############################################################LLLLLLLLLLL##',
+    '############################################################################################################################',
+    '############################################################################################################################'
+  ];
+  const LW = MAP[0].length, LH = MAP.length;
+  const SOLID = '#nsgpdiZB';
+  const TERRAIN = '#nsgpdiZYBVH=~wLS.';
+  const ENEMY_CH = { m: 'mouse', a: 'snail', e: 'worm_normal', c: 'slime_normal', z: 'bee', y: 'fly', k: 'ladybug', o: 'frog', r: 'slime_fire', q: 'slime_spike', t: 'worm_ring', x: 'fish_blue', j: 'fish_yellow' };
+  const SPOT_CH = { h: 'high', u: 'water', v: 'vault', b: 'brick', l: 'lava', f: 'far' };
+  const MARK = {}, BASE = [], ENEMY_AT = [];
+  for (let y = 0; y < LH; y++) {
+    const row = [];
+    for (let x = 0; x < LW; x++) {
+      const c = MAP[y][x];
+      if (TERRAIN.includes(c)) { row.push(c); continue; }
+      const wet = MAP[y][x - 1] === '~' || MAP[y][x + 1] === '~';
+      row.push(wet ? '~' : '.');
+      if (ENEMY_CH[c]) ENEMY_AT.push([ENEMY_CH[c], x, y + 1]);
+      else (MARK[c] = MARK[c] || []).push([x + 0.5, y + 1]);
+    }
+    BASE.push(row);
+  }
+  const mk = (c) => ({ x: MARK[c][0][0], y: MARK[c][0][1] });
+  // Baris permukaan setiap lajur (untuk latar gua, cahaya dan peta kecil). Lubang dan aci ikut jiran.
+  const GS = [];
+  for (let x = 0; x < LW; x++) { let y = 0; while (y < LH - 1 && !'#nsgpdi'.includes(BASE[y][x])) y++; GS.push(y); }
+  for (let x = 0; x < LW; x++) if (GS[x] > 24) {
+    let a = x, b = x; while (a > 0 && GS[a] > 24) a--; while (b < LW - 1 && GS[b] > 24) b++;
+    GS[x] = Math.max(GS[a], GS[b]);
+  }
+  let L = [], L0 = [];
   const fill = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L[y][x] = c; };
-  const biomeChar = (x) => x <= 34 ? 'n' : x <= 64 ? 's' : x <= 104 ? 'g' : x <= 136 ? 'p' : 'd';
+  const biomeChar = (x) => x <= 24 ? 'n' : x <= 47 ? 's' : x <= 76 ? 'g' : x <= 98 ? 'p' : 'd';
   function buildLevel() {
-    L = [];
-    for (let y = 0; y < LH; y++) L.push(new Array(LW).fill('#'));
-    // Profil tanah permukaan
-    GS = new Array(LW).fill(20);
-    const setG = (a, b, g) => { for (let x = a; x <= b; x++) GS[x] = g; };
-    setG(8, 13, 18); setG(26, 26, 18); setG(27, 33, 16); setG(34, 34, 18);   // Salji: bukit dan dataran tinggi
-    setG(40, 45, 18); setG(52, 56, 18); setG(57, 57, 21); setG(58, 64, 15);   // Gurun: bukit pasir, lubang spring, mesa
-    setG(65, 65, 17); setG(66, 66, 19);                                        // anak tangga Padang -> mesa
-    setG(101, 104, 19);                                                        // Padang
-    setG(137, 145, 21); setG(146, 147, 23); setG(148, 156, 21); setG(157, 158, 23);
-    setG(159, 159, 21); setG(160, 161, 19); setG(162, 163, 17); setG(164, 170, 15); // Gunung Berapi
-    for (let x = 1; x < LW - 1; x++) {
-      const b = biomeChar(x);
-      for (let y = 0; y < LH; y++) L[y][x] = y < GS[x] ? '.' : y <= Math.max(26, GS[x] + 2) ? b : '#';
-    }
-    // Lava di lubang gunung berapi
-    fill(146, 22, 147, 22, 'L'); fill(157, 22, 158, 22, 'L');
-    // Platform awan dan spring di permukaan
-    fill(28, 13, 31, 13, '=');                 // atas dataran salji (Pemanjat sahaja)
-    fill(15, 15, 18, 15, '=');
-    L[20][57] = 'S';                           // spring ke mesa
-    fill(108, 18, 111, 18, '='); fill(112, 16, 114, 16, '=');
-    // Menara Suar di Hutan Ungu: batang, tangga, platform atas
-    fill(119, 9, 120, 16, 'p');   // lorong di bawah menara (baris 17-19) supaya semua boleh lalu
-    fill(118, 8, 118, 19, 'H'); fill(115, 8, 117, 8, '='); fill(119, 8, 123, 8, '=');
-
-    // Terowong atas
-    fill(3, 27, 168, 32, '.');
-    fill(3, 33, 40, 34, 'n');                  // lantai ais di Gua Ais
-    fill(30, 33, 31, 35, '.');                 // lubang terjun ke Tasik
-    fill(146, 33, 147, 33, 'L'); fill(157, 33, 158, 33, 'L');   // lava di lantai Gua Lava
-    fill(139, 33, 142, 35, '.');               // lubang ke Lautan Lava
-    // Gua bawah
-    fill(3, 36, 168, 44, '.');
-    fill(3, 40, 58, 44, '~'); fill(59, 40, 59, 44, '#');          // Tasik Bawah Tanah
-    fill(66, 42, 70, 42, '='); fill(74, 40, 78, 40, '='); fill(83, 42, 87, 42, '=');   // Gua Kristal
-    fill(102, 45, 109, 46, 'w');               // lekuk yang boleh banjir
-    fill(111, 36, 111, 42, '#'); fill(111, 43, 111, 44, 'V');     // pintu Bilik Harta
-    fill(125, 36, 125, 44, '#');
-    fill(126, 43, 168, 44, 'L');               // Lautan Lava
-    for (const [a, b] of [[138, 144], [147, 150], [153, 156], [159, 162], [164, 168]]) fill(a, 40, b, 40, '=');
-    fill(139, 34, 140, 34, '='); fill(141, 36, 142, 36, '='); fill(139, 38, 140, 38, '=');   // tangga keluar Lautan Lava
-    // Aci tengah
-    fill(94, 0, 99, 44, '.');
-    // Aci Gurun dan Aci Salji: platform sehala dari terowong ke permukaan, untuk semua role
-    for (const [a, b] of [[47, 50], [21, 24]]) {
-      fill(a, 20, b, 26, '.');
-      for (let y = 21, i = 0; y <= 31; y += 2, i++) fill(i % 2 ? a + 1 : a, y, i % 2 ? b : b - 1, y, '=');
-    }
-    for (let y = 21, i = 0; y <= 43; y += 2, i++) fill(i % 2 ? 96 : 94, y, i % 2 ? 99 : 97, y, '=');
-    // Tangga (Pemanjat)
-    fill(18, 20, 18, 32, 'H');                 // Salji -> Gua Ais
-    fill(151, 21, 151, 32, 'H');               // Gunung Berapi -> Gua Lava
-    fill(167, 33, 167, 39, 'H');               // Gua Lava -> Lautan Lava
-    // Tiang di terowong
-    fill(100, 27, 100, 29, '#'); fill(136, 27, 136, 28, '#');
+    L = BASE.map((r) => r.slice());
     L0 = L.map((r) => r.slice());
   }
   const tileAt = (x, y) => (x < 0 || y < 0 || x >= LW || y >= LH) ? '#' : L[y][x];
 
+  const ZONES = [ // [nama, x0, y0, x1, y1] (jubin, termasuk)
+    ['Kapal', 52, 0, 66, 20], ['Menara Suar', 83, 0, 90, 16],
+    ['Rekahan Ais', 10, 19, 13, 27], ['Lubang Pasir', 34, 19, 36, 25], ['Aci Tengah', 71, 21, 74, 26], ['Lubang Lava', 118, 15, 118, 25],
+    ['Tasik Bawah Tanah', 1, 33, 8, 44], ['Terowong Bawah Air', 7, 35, 49, 44], ['Gua Ais', 1, 22, 24, 34], ['Lombong', 25, 22, 47, 34], ['Bilik Purba', 48, 22, 76, 34],
+    ['Gua Kristal', 48, 35, 76, 44], ['Bilik Harta', 95, 34, 98, 38], ['Lekuk Banjir', 77, 22, 98, 39], ['Lautan Lava', 99, 35, 122, 44], ['Gua Lava', 99, 22, 122, 34],
+  ];
   function zoneName(x, y) {
-    if (y < 26) {
-      if (x >= 75 && x <= 91) return 'Kapal';
-      return x <= 34 ? 'Padang Salji' : x <= 64 ? 'Gurun' : x <= 104 ? 'Padang' : x <= 136 ? 'Hutan Ungu' : 'Gunung Berapi';
-    }
-    if (x >= 94 && x <= 99) return y < 34.5 ? 'Aci Tengah' : 'Dasar Aci';
-    if (y < 34.5) return x < 41 ? 'Gua Ais' : x < 94 ? 'Lombong' : x < 137 ? 'Bilik Purba' : 'Gua Lava';
-    return x < 60 ? 'Tasik Bawah Tanah' : x < 94 ? 'Gua Kristal' : x < 111 ? 'Lekuk Banjir' : x < 125 ? 'Bilik Harta' : 'Lautan Lava';
+    for (const [n, x0, y0, x1, y1] of ZONES) if (x >= x0 && x < x1 + 1 && y >= y0 && y < y1 + 1) return n;
+    return x < 25 ? 'Padang Salji' : x < 48 ? 'Gurun' : x < 77 ? 'Padang' : x < 99 ? 'Hutan Ungu' : 'Gunung Berapi';
   }
 
   // ---------- Role ----------
@@ -130,22 +157,15 @@
   const PARTS_NEED = 6;
   const SPRING_H = 7.5;
 
-  // Tempat bahagian kapal muncul, ikut siapa yang boleh sampai
-  const SPOTS = {
-    high: [[29.5, 13], [122.5, 8], [62.5, 15], [167.5, 15]],
-    water: [[15.5, 45], [28.5, 45], [44.5, 45]],
-    vault: [[116.5, 45], [121.5, 45]],
-    brick: [[43.5, 33], [62.5, 33], [76.5, 33], [64.5, 45], [80.5, 45]],
-    lava: [[154.5, 40], [165.5, 40]],
-    far: [[4.5, 33], [4.5, 20], [165.5, 33]],
-  };
+  // Tempat bahagian kapal muncul, ikut siapa yang boleh sampai (dari penanda peta)
+  const SPOTS = {};
+  for (const [c, cat] of Object.entries(SPOT_CH)) SPOTS[cat] = (MARK[c] || []).map(([x, y]) => [x, y]);
   const SPOT_HINT = { high: 'di tempat tinggi', water: 'di dasar tasik', vault: 'dalam Bilik Harta', brick: 'tertimbus dalam bata', lava: 'atas pulau di Lautan Lava', far: 'di hujung peta' };
-  const TORCH_SPOTS = [[12.5, 17], [42.5, 18], [113.5, 16], [133.5, 20], [166.5, 15], [4.5, 33], [130.5, 33], [88.5, 45]];
-  const PLATE_SPOTS = [[70.5, 20], [20.5, 33], [126.5, 33], [72.5, 45], [140.5, 21]];
+  const TORCH_SPOTS = MARK.T, PLATE_SPOTS = MARK.X;
   const MACHINES = [
-    { id: 'm_salji', name: 'Penjana Salji', x: 30.5, y: 16 },
-    { id: 'm_gurun', name: 'Pam Gurun', x: 59.5, y: 15 },
-    { id: 'm_gua', name: 'Penapis Gua', x: 10.5, y: 33 },
+    { id: 'm_salji', name: 'Penjana Salji', ...mk('Q') },
+    { id: 'm_gurun', name: 'Pam Gurun', ...mk('R') },
+    { id: 'm_gua', name: 'Penapis Gua', ...mk('U') },
   ];
   const ITEM_NAME = {
     bomb: 'bom', weight: 'pemberat',
@@ -153,22 +173,31 @@
     key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear kapal', spring: 'spring pendarat',
   };
   const PART_KINDS = ['gem_blue', 'gem_red', 'gem_green', 'gem_yellow', 'key_red', 'key_blue', 'saw', 'spring'];
-  const SHIP = { x0: 76, x1: 90, door: 83.5, y: 20 };
-  const CHUTE = { x: SHIP.door, y: 20 };
-  const LEVERS_X = [105.5, 108.5, 111.5, 114.5];
-  const PANEL = { x: 89.5, y: 20 }, LAMP = { x: 116.5, y: 8 }, VALVE = { x: 8.5, y: 45 }, DISPENSERS = [{ x: 73.5, y: 20 }, { x: 88.5, y: 33 }], DISPENSER = DISPENSERS[0];
-  const CHUTES = [{ x: SHIP.door, y: 20, name: 'kapal' }, { x: 101.5, y: 33, name: 'Lif Kargo' }];
-  const SHAFT_BLOCK = [94, 24, 99, 25];
+  const DOOR = mk('K');
+  const SHIP = { x0: DOOR.x - 7.5, x1: DOOR.x + 6.5, door: DOOR.x, y: DOOR.y };
+  const CHUTE = { x: SHIP.door, y: SHIP.y };
+  const LEVERS = ['1', '2', '3', '4'].map(mk), LEVERS_X = LEVERS.map((l) => l.x);
+  const PANEL = mk('P'), LAMP = mk('A'), VALVE = mk('J'), WEIGHT = mk('W');
+  const DISPENSERS = MARK.D.map(([x, y]) => ({ x, y })), DISPENSER = DISPENSERS[0];
+  const CHUTES = [{ x: SHIP.door, y: SHIP.y, name: 'kapal' }, { ...mk('C'), name: 'Lif Kargo' }];
+  const SHAFT_BLOCK = [71, 23, 74, 24];   // bata yang muncul dalam Aci Tengah semasa Gempa
 
-  // Musuh setiap biom. stomp: boleh dipijak
-  const ENEMY_DEFS = [
-    ['mouse', 2.5, 7, 20], ['snail', 35.5, 39.5, 20], ['worm_normal', 58.5, 63.5, 15], ['slime_normal', 67.5, 75, 20],
-    ['bee', 66, 92, 15], ['ladybug', 105, 115.5, 20], ['frog', 125, 135.5, 20], ['slime_fire', 164.5, 169.5, 15], ['fly', 139, 166, 16],
-    ['slime_spike', 6, 28, 33], ['worm_ring', 52, 72, 33], ['mouse', 118, 134, 33], ['slime_fire', 160, 166.5, 33],
-    ['fish_blue', 8, 30, 42], ['fish_yellow', 34, 55, 43.5], ['snail', 61, 91, 45], ['fly', 139, 166, 37],
-  ];
-  const STOMP = { mouse: 'mouse_rest', snail: 'snail_shell', worm_normal: 'worm_normal_rest', slime_normal: 'slime_normal_flat', ladybug: 'ladybug_rest', frog: 'frog_rest', worm_ring: 'worm_ring_rest' };
+  // Musuh setiap biom (dari penanda peta); julat ronda dikira dari lantai dan dinding
   const FLY = { bee: 1, fly: 1 }, SWIM = { fish_blue: 1, fish_yellow: 1 };
+  const ENEMY_DEFS = ENEMY_AT.map(([kind, x, y]) => {
+    const r = y - 1;
+    const ok = (cx) => {
+      const c = BASE[r][cx];
+      if (FLY[kind]) return c === '.';
+      if (SWIM[kind]) return c === '~';
+      return c === '.' && '#nsgpdiZB='.includes(BASE[y][cx]);
+    };
+    let a = x, b = x;
+    while (a > x - 8 && ok(a - 1)) a--;
+    while (b < x + 8 && ok(b + 1)) b++;
+    return [kind, a + 0.5, b + 0.5, y];
+  });
+  const STOMP = { mouse: 'mouse_rest', snail: 'snail_shell', worm_normal: 'worm_normal_rest', slime_normal: 'slime_normal_flat', ladybug: 'ladybug_rest', frog: 'frog_rest', worm_ring: 'worm_ring_rest' };
   function enemyFrames(k) {
     if (FLY[k]) return [k + '_a', k + '_b'];
     if (SWIM[k]) return [k + '_swim_a', k + '_swim_b'];
@@ -185,19 +214,19 @@
   function init() {
     buildLevel();
     const players = ROLES.map((role, i) => ({
-      role, x: 80.5 + i * 1.3, y: 20, vx: 0, vy: 0, face: 1, ground: false, climb: false, swim: false,
-      carry: null, check: { x: 80.5 + i * 1.3, y: 20 }, checkT: 0, hitT: 0, anim: 0, coyote: 0, falls: 0, springT: 0,
+      role, x: SHIP.door - 3 + i * 1.3, y: SHIP.y, vx: 0, vy: 0, face: 1, ground: false, climb: false, swim: false,
+      carry: null, check: { x: SHIP.door - 3 + i * 1.3, y: SHIP.y }, checkT: 0, hitT: 0, anim: 0, coyote: 0, falls: 0, springT: 0,
     }));
     const targets = shuffle(['harta', 'm_salji', 'm_gurun', 'm_gua']);
     S = {
       players, cur: 0, time: 0, over: false, started: false, won: false, launchT: 0,
-      items: [mkItem('weight', 92.5, 20, { home: true })],
-      levers: LEVERS_X.map((x, i) => ({ x, y: 33, n: i + 1, on: false, target: targets[i] })),
+      items: [mkItem('weight', WEIGHT.x, WEIGHT.y, { home: true })],
+      levers: LEVERS.map((l, i) => ({ x: l.x, y: l.y, n: i + 1, on: false, target: targets[i] })),
       orders: [], torches: [], plates: [], nextOrder: 2, orderSeq: 0, parts: 0,
       crisis: null, nextCrisis: 55, crisisBag: [], crisesFixed: 0,
       score: 0, done: 0, failed: 0, bombT: [0, 0], fx: [], toastT: 0, shake: 0,
       enemies: ENEMY_DEFS.map(([kind, x0, x1, y], i) => ({ kind, x: rnd(x0, x1), y, by: y, x0, x1, dir: i % 2 ? 1 : -1, sp: rnd(1.2, 2), t: rnd(0, 6), flat: 0, hop: 0, vy: 0 })),
-      cam: { x: 83, y: 16 },
+      cam: { x: SHIP.door, y: SHIP.y - 4 },
     };
     spawnBomb(0); spawnBomb(1);
   }
@@ -287,7 +316,10 @@
     if (k === 'runtuh') {
       const [x0, y0, x1, y1] = SHAFT_BLOCK;
       fill(x0, y0, x1, y1, 'B');
-      for (const p of S.players) if (hits(p.x, p.y, 0.4, 1.4)) { p.y = 28; p.vy = 0; }
+      for (const p of S.players) if (hits(p.x, p.y, 0.4, 1.4)) {
+        let y = y1 + 1; while (y < LH - 1 && L[y][Math.floor(p.x)] !== '=' && !solidTile(L[y][Math.floor(p.x)])) y++;
+        p.y = y; p.vy = 0;
+      }
     }
     if (k === 'banjir') for (const p of S.players) if (p.role.id !== 'penyelam' && inWaterAt(p.x, p.y - 0.3)) respawn(p);
     sfx('hurt', 0.7); S.shake = 0.5;
@@ -590,7 +622,8 @@
       if (mx) p.face = mx;
       afterMove(p, dt); return;
     }
-    const acc = p.ground ? 40 : 22;
+    const ice = p.ground && tileAt(Math.floor(p.x), Math.floor(p.y + 0.05)) === 'i';
+    const acc = ice ? 5 : p.ground ? 40 : 22;
     p.vx += (mx * speed - p.vx) * Math.min(1, acc * dt / speed);
     if (mx) p.face = mx;
     p.coyote = p.ground ? 0.1 : p.coyote - dt;
@@ -632,8 +665,8 @@
   const sx = (x) => Math.round((x - camX) * TS + VW / 2);
   const sy = (y) => Math.round((y - camY) * TS + VH / 2);
   const frame = (n, a, b) => (Math.floor(S.time * n) % 2 ? a : b);
-  const BIOME = { n: 'snow', s: 'sand', g: 'grass', p: 'purple', d: 'dirt', '#': 'stone' };
-  const SKY = [[0, [188, 222, 255]], [34, [190, 226, 250]], [50, [255, 226, 180]], [84, [170, 220, 255]], [120, [214, 190, 255]], [150, [255, 182, 160]], [172, [255, 170, 150]]];
+  const BIOME = { n: 'snow', s: 'sand', g: 'grass', p: 'purple', d: 'dirt', i: 'snow', '#': 'stone' };
+  const SKY = [[0, [188, 222, 255]], [22, [190, 226, 250]], [36, [255, 226, 180]], [62, [170, 220, 255]], [88, [214, 190, 255]], [108, [255, 182, 160]], [124, [255, 170, 150]]];
   function skyAt(x) {
     for (let i = 1; i < SKY.length; i++) if (x <= SKY[i][0]) {
       const [a, ca] = SKY[i - 1], [b, cb] = SKY[i], k = (x - a) / (b - a);
@@ -650,37 +683,38 @@
     return `terrain_${b}_block_${l ? 'left' : r ? 'right' : 'center'}`;
   }
   function platformName(x, y) {
-    const b = y < 26 ? BIOME[biomeChar(x)] : 'stone';
+    const open = y <= GS[x];
+    const b = open ? BIOME[biomeChar(x)] : 'stone';
     const l = tileAt(x - 1, y) !== '=', r = tileAt(x + 1, y) !== '=';
-    if (y < 26) return `terrain_${b}_cloud_${l && r ? 'middle' : l ? 'left' : r ? 'right' : 'middle'}`;
+    if (open) return `terrain_${b}_cloud_${l && r ? 'middle' : l ? 'left' : r ? 'right' : 'middle'}`;
     return `terrain_${b}_horizontal_${l && r ? 'middle' : l ? 'left' : r ? 'right' : 'middle'}`;
   }
   // Hiasan (bukan halangan)
   const DECOR = [
-    ['snow', 3, 19], ['snow', 10, 17], ['snow', 23, 19], ['rock', 30, 15], ['sign_right', 33, 15],
-    ['cactus', 37, 19], ['cactus', 44, 17], ['rock', 48, 19], ['cactus', 54, 17], ['rock', 63, 14],
-    ['bush', 67, 19], ['grass', 70, 19], ['mushroom_red', 73, 19], ['fence', 92, 19], ['sign', 93, 19], ['bush', 102, 18], ['grass', 104, 18],
-    ['grass_purple', 106, 19], ['mushroom_brown', 110, 19], ['grass_purple', 115, 19], ['grass_purple', 124, 19], ['mushroom_brown', 129, 19], ['grass_purple', 134, 19],
-    ['rock', 139, 20], ['fence_broken', 149, 20], ['rock', 160, 18], ['rock', 166, 14], ['flag_red_a', 169, 14],
-    ['rock', 15, 32], ['snow', 26, 32], ['chain', 50, 27], ['chain', 69, 27], ['chain', 85, 27], ['rock', 58, 32],
-    ['window', 104, 29], ['window', 120, 29], ['window', 131, 29], ['rock', 150, 32], ['mushroom_brown', 64, 44], ['rock', 90, 44],
-    ['rock', 61, 38], ['mushroom_brown', 118, 44], ['sign_exit', 101, 44],
+    ['snow', 4, 13], ['rock', 7, 15], ['snow', 15, 17], ['sign_right', 22, 18], ['snow', 23, 19],
+    ['cactus', 26, 19], ['cactus', 30, 16], ['sign', 33, 18], ['rock', 37, 19], ['rock', 43, 15], ['cactus', 46, 19],
+    ['bush', 48, 19], ['grass', 49, 19], ['mushroom_red', 51, 19], ['grass', 66, 19], ['fence', 70, 19], ['sign_exit', 75, 19], ['bush', 76, 19],
+    ['grass_purple', 78, 19], ['mushroom_brown', 81, 17], ['grass_purple', 83, 15], ['grass_purple', 92, 15], ['mushroom_brown', 94, 17], ['grass_purple', 96, 19],
+    ['rock', 101, 19], ['fence_broken', 103, 17], ['rock', 107, 13], ['rock', 116, 11], ['flag_red_a', 122, 13],
+    ['rock', 3, 32], ['snow', 9, 32], ['chain', 32, 26], ['chain', 44, 26], ['rock', 27, 32],
+    ['window', 52, 28], ['window', 60, 28], ['window', 68, 28], ['mushroom_brown', 69, 42], ['rock', 56, 42], ['rock', 48, 42],
+    ['rock', 103, 33], ['rock', 120, 33], ['mushroom_brown', 80, 32],
   ];
   function drawShip() {
     const lift = S.won ? S.launchT * S.launchT * 2 : 0;
-    const Y = (r) => sy(r - lift);
+    const Y = (r) => sy(r - lift), d = Math.floor(SHIP.door) - 83, b = SHIP.y - 20;
     const rows = [[19, 77, 89], [18, 77, 89], [17, 78, 88], [16, 80, 86], [15, 82, 84]];
-    for (const [r, a, b] of rows) for (let x = a; x <= b; x++) {
+    for (const [r, a, e] of rows) for (let x = a; x <= e; x++) {
       let n = 'block_blue';
       if (r === 18 && (x === 79 || x === 87)) n = 'window';
       if (r === 17 && x >= 80 && x <= 85) n = x - 80 < S.parts ? 'block_yellow' : 'block_strong_empty';
       if ((r === 19 || r === 18) && x === 83) continue;
-      spr(n, sx(x), Y(r), TS + 1, TS + 1);
+      spr(n, sx(x + d), Y(r + b), TS + 1, TS + 1);
     }
-    spr(S.won ? 'door_closed_top' : 'door_open_top', sx(83), Y(18), TS, TS); spr(S.won ? 'door_closed' : 'door_open', sx(83), Y(19), TS, TS);
-    spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(83), Y(14), TS, TS);
-    if (S.won) for (const x of [78, 83, 88]) spr('fireball', sx(x), Y(20), TS, TS);
-    if (!S.won) label(`KAPAL ${S.parts}/${PARTS_NEED}`, 83.5, 13.6 - lift, '#fff', 0.42);
+    spr(S.won ? 'door_closed_top' : 'door_open_top', sx(83 + d), Y(18 + b), TS, TS); spr(S.won ? 'door_closed' : 'door_open', sx(83 + d), Y(19 + b), TS, TS);
+    spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(83 + d), Y(14 + b), TS, TS);
+    if (S.won) for (const x of [78, 83, 88]) spr('fireball', sx(x + d), Y(20 + b), TS, TS);
+    if (!S.won) label(`KAPAL ${S.parts}/${PARTS_NEED}`, SHIP.door, SHIP.y - 6.4 - lift, '#fff', 0.42);
   }
   function draw() {
     camX = S.cam.x + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
@@ -699,9 +733,9 @@
     const y0 = Math.max(0, Math.floor(camY - VH / 2 / TS) - 1), y1 = Math.min(LH - 1, Math.ceil(camY + VH / 2 / TS) + 1);
     // Latar gua
     ctx.fillStyle = '#3b3346';
-    for (let x = x0; x <= x1; x++) { const top = Math.max(GS[x] + 1, 21); ctx.fillRect(sx(x), sy(top), TS + 1, Math.max(0, (LH - top) * TS)); }
+    for (let x = x0; x <= x1; x++) { const top = GS[x] + 1; ctx.fillRect(sx(x), sy(top), TS + 1, Math.max(0, (LH - top) * TS)); }
     ctx.globalAlpha = 0.22;
-    for (let y = Math.max(y0, 21); y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !solidAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS + 1, TS + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !solidAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS + 1, TS + 1);
     ctx.globalAlpha = 1;
     for (const [n, x, y] of DECOR) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) spr(n, sx(x), sy(y), TS, TS);
     drawShip();
@@ -710,9 +744,12 @@
       if (BIOME[c]) {
         const n = terrainName(c, x, y); spr(n, px, py, TS + 1, TS + 1);
         if (c === '#' && n.endsWith('_center')) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
+        if (c === 'i') { ctx.fillStyle = 'rgba(120,200,255,0.45)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
       }
       else if (c === '=') spr(platformName(x, y), px, py, TS + 1, TS);
       else if (c === 'B') spr('bricks_brown', px, py, TS + 1, TS + 1);
+      else if (c === 'Z') spr('bricks_grey', px, py, TS + 1, TS + 1);
+      else if (c === 'Y') { spr('bricks_grey', px, py, TS + 1, TS + 1, false, 0.75); ctx.fillStyle = 'rgba(40,30,70,0.25)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
       else if (c === 'H') { const up = tileAt(x, y - 1); spr(up !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); }
       else if (c === '^') spr('spikes', px, py, TS, TS);
       else if (c === 'S') spr(S.players.some((p) => p.springT > 0.3 && Math.abs(p.x - x - 0.5) < 1.5 && p.y < y + 1) ? 'spring_out' : 'spring', px, py, TS, TS);
@@ -748,9 +785,9 @@
     ctx.lineWidth = TS * 0.08; ctx.strokeStyle = 'rgba(30,30,50,0.85)'; ctx.strokeText(t, sx(x), sy(y));
     ctx.fillStyle = col; ctx.fillText(t, sx(x), sy(y));
   }
-  const NAMES = [[14, 11.5, 'PADANG SALJI'], [48, 13, 'GURUN'], [70, 13, 'PADANG'], [128, 13, 'HUTAN UNGU'], [150, 13, 'GUNUNG BERAPI'],
-    [20, 28.5, 'GUA AIS'], [62, 28.5, 'LOMBONG'], [97, 26.5, 'ACI TENGAH'], [124, 28.5, 'BILIK PURBA'], [150, 28.5, 'GUA LAVA'],
-    [30, 37.5, 'TASIK BAWAH TANAH'], [76, 37.5, 'GUA KRISTAL'], [105.5, 41.5, 'LEKUK'], [118, 38.5, 'BILIK HARTA'], [146, 37.5, 'LAUTAN LAVA']];
+  const NAMES = [[12, 8.5, 'PADANG SALJI'], [38, 9.5, 'GURUN'], [70, 13, 'PADANG'], [93, 5.5, 'HUTAN UNGU'], [112, 6.5, 'GUNUNG BERAPI'],
+    [11.5, 16.5, 'REKAHAN AIS'], [35, 16.8, 'LUBANG PASIR'], [5, 28.5, 'GUA AIS'], [32, 28.5, 'LOMBONG'], [72.5, 19.2, 'ACI TENGAH'], [60, 30, 'BILIK PURBA'],
+    [111, 28.5, 'GUA LAVA'], [8, 37.5, 'TASIK BAWAH TANAH'], [60, 38.5, 'GUA KRISTAL'], [88, 31.5, 'LEKUK BANJIR'], [96.8, 36, 'HARTA'], [112, 37.5, 'LAUTAN LAVA']];
   function drawStations() {
     for (const [x, y, t] of NAMES) label(t, x, y, 'rgba(255,255,255,0.85)', 0.42);
     label('PENGHANTARAN', CHUTE.x, CHUTE.y - 2.6, '#ffe066');
@@ -829,9 +866,7 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x += 2) if (tileAt(x, y) === 'L' && tileAt(x, y - 1) !== 'L') light(x + 0.5, y, 2.2);
     if (!(S.crisis && S.crisis.k === 'gelap')) {
       dctx.fillStyle = 'rgba(0,0,0,1)';
-      const top = sy(26);
-      if (top > 0) dctx.fillRect(0, 0, VW, Math.min(VH, top));
-      for (let x = Math.max(0, x0); x <= Math.min(LW - 1, x1); x++) if (x >= 94 && x <= 99) dctx.fillRect(sx(x), 0, TS + 1, Math.max(0, sy(27)));
+      for (let x = Math.max(0, x0); x <= Math.min(LW - 1, x1); x++) dctx.fillRect(sx(x), 0, TS + 1, Math.max(0, sy(GS[x] + 1.5)));
     }
     ctx.drawImage(dark, 0, 0);
   }
@@ -849,7 +884,7 @@
     }
     if (S.crisis) {
       const k = S.crisis.k;
-      const at = k === 'banjir' ? VALVE : k === 'gelap' ? LAMP : k === 'panel' ? PANEL : { x: 96.5, y: 25 };
+      const at = k === 'banjir' ? VALVE : k === 'gelap' ? LAMP : k === 'panel' ? PANEL : { x: (SHAFT_BLOCK[0] + SHAFT_BLOCK[2] + 1) / 2, y: SHAFT_BLOCK[3] + 1 };
       out.push({ x: at.x, y: at.y - 0.5, icon: k === 'banjir' ? 'switch_blue' : k === 'gelap' ? 'torch_off' : k === 'panel' ? 'block_strong_danger' : 'bricks_brown', col: '#ff5d5d', crisis: true });
     }
     return out;
@@ -883,13 +918,13 @@
     const g = mini.getContext('2d');
     g.clearRect(0, 0, mini.width, mini.height);
     g.fillStyle = 'rgba(38,32,58,0.8)'; g.fillRect(0, 0, mini.width, mini.height);
-    const BC = { n: '#e8f4ff', s: '#e8b56a', g: '#6cc04a', p: '#9a6fe0', d: '#b06a3a', '#': null };
+    const BC = { n: '#e8f4ff', i: '#bfe6ff', s: '#e8b56a', g: '#6cc04a', p: '#9a6fe0', d: '#b06a3a', '#': null };
     for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
       const c = L[y][x];
-      const col = c in BC ? (y <= GS[x] + 1 ? BC[c] : null) : c === '~' || (c === 'w' && flooded()) ? '#4aa3ff' : c === 'L' ? '#ff6a2a' : c === 'B' ? '#c0703a' : c === 'H' ? '#d08a4a' : c === '=' ? '#aab' : c === 'S' ? '#ff5d5d' : c === 'V' ? (vaultOpen() ? null : '#e0b040') : y < 26 && y < GS[x] ? 'rgba(150,200,255,0.18)' : 'rgba(255,255,255,0.2)';
+      const col = c in BC ? (y <= GS[x] + 1 ? BC[c] : null) : c === '~' || (c === 'w' && flooded()) ? '#4aa3ff' : c === 'L' ? '#ff6a2a' : c === 'B' ? '#c0703a' : c === 'H' ? '#d08a4a' : c === '=' ? '#aab' : c === 'S' ? '#ff5d5d' : c === 'V' ? (vaultOpen() ? null : '#e0b040') : c === 'Z' || c === 'Y' ? '#9aa0aa' : y < GS[x] ? 'rgba(150,200,255,0.18)' : 'rgba(255,255,255,0.2)';
       if (col) { g.fillStyle = col; g.fillRect(x * k, y * k, Math.ceil(k), Math.ceil(k)); }
     }
-    g.fillStyle = '#cfd6e0'; g.fillRect(SHIP.x0 * k, 16 * k, (SHIP.x1 - SHIP.x0) * k, 4 * k);
+    g.fillStyle = '#cfd6e0'; g.fillRect((SHIP.x0 + 1) * k, (SHIP.y - 4) * k, (SHIP.x1 - SHIP.x0) * k, 4 * k);
     for (const t of targets()) { if (t.crisis && Math.floor(S.time * 4) % 2) continue; g.fillStyle = t.col; g.fillRect(t.x * k - 2.5 * DPR, t.y * k - 2.5 * DPR, 5 * DPR, 5 * DPR); }
     S.players.forEach((p, i) => {
       g.fillStyle = p.role.hex; g.beginPath(); g.arc(p.x * k, (p.y - 0.7) * k, (i === S.cur ? 4 : 3) * DPR * (bigMap ? 1.5 : 1), 0, 7); g.fill();

@@ -4,27 +4,25 @@ Prototaip platformer co-op tanpa pengkhianat: gabungan rasa dunia luas berbiom d
 
 Kapal terhempas di planet asing. Empat kru perlu kumpul **6 bahagian kapal** yang bertaburan di permukaan dan ruang bawah tanah, kemudian terbangkan kapal dalam **8 minit**. Setiap round, tempat bahagian, wayar tuas dan susunan bencana berubah.
 
-## Peta (172 × 50 jubin)
+## Peta (124 × 46 jubin)
 
-**Permukaan**, dari kiri ke kanan:
+Peta dilukis dengan tangan sebagai grid teks dalam `game.js` (`MAP`), satu aksara satu jubin. Penanda dalam grid menentukan kedudukan kapal, tuas, mesin, suar, tempat bahagian kapal dan musuh, jadi peta boleh diubah tanpa sentuh kod lain.
 
-- **Padang Salji**: bukit, dataran tinggi dan platform awan
-- **Gurun**: bukit pasir, mesa (anak tangga dari Padang) dan spring dalam lubang
-- **Padang**: kapal (tempat hantar), peti bom dan pemberat
-- **Hutan Ungu**: Menara Suar, yang hanya boleh dipanjat oleh Pemanjat (tangga di sebelah barat, ada lorong di bawahnya)
-- **Gunung Berapi**: lubang lava dan puncak bertangga
+Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruang bawah tanah tepat di bawahnya serta laluan menegaknya sendiri:
 
-**Ruang bawah tanah** ada dua tingkat:
+| Poket | Permukaan | Laluan menegak | Bawah tanah |
+| --- | --- | --- | --- |
+| Padang Salji | Tebing dengan Penjana Salji, beting ais (Pemanjat) | Rekahan Ais: platform sehala, semua role | Gua Ais (lantai ais licin), Tasik Bawah Tanah dengan batu loncatan |
+| Gurun | Bukit pasir, mesa dengan Pam Gurun, puncak batu (Pemanjat) | Lubang Pasir: terjun turun, naik semula dengan dua spring | Lombong: bata menimbus kristal |
+| Padang (hab) | Kapal, panel enjin, peti bom, pemberat | Aci Tengah: platform sehala sampai ke dasar | Bilik Purba (tuas, Lif Kargo, peti bom kedua), Gua Kristal |
+| Hutan Ungu | Bukit dengan Menara Suar (tangga untuk Pemanjat) | Lekuk menurun dari Bilik Purba | Lekuk Banjir, Bilik Harta (pintu bertuas) |
+| Gunung Berapi | Lereng bertangga, kawah lava, tebing timur | Lubang Lava: terjun untuk semua, tangga untuk Pemanjat | Gua Lava dan tasik lava dengan pulau |
 
-- **Terowong atas**: Gua Ais, Lombong (bata dan peti bom kedua), Bilik Purba (tuas dan **Lif Kargo**, tempat hantar kedua), Gua Lava (lava di lantai)
-- **Gua bawah**: Tasik Bawah Tanah (untuk Penyelam), Gua Kristal, Lekuk Banjir, Bilik Harta (pintu bertuas), Lautan Lava (pulau terapung)
+**Gelung, bukan jalan mati:** permukaan dan bawah tanah bersambung di setiap poket, jadi pemain boleh pergi melalui satu laluan dan pulang melalui laluan lain.
 
-**Laluan antara tingkat:**
+**Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di Gua Kristal.
 
-- **Aci Tengah**, di sebelah kapal, sambung semua tingkat dengan platform sehala yang semua watak boleh naik.
-- **Aci Gurun** dan **Aci Salji** sambung terowong ke permukaan, juga untuk semua watak.
-- Tangga di Salji dan Gunung Berapi hanya untuk Pemanjat.
-- Lubang di Gua Ais membawa terus ke tasik, sesuai untuk Penyelam.
+Semasa Gua Banjir, Lekuk Banjir penuh air dan memutuskan laluan bawah tanah ke Gunung Berapi untuk semua kecuali Penyelam.
 
 ## Role
 
@@ -49,7 +47,7 @@ Kapal terhempas di planet asing. Empat kru perlu kumpul **6 bahagian kapal** yan
 | Gua Banjir | Penyelam | Putar injap di dasar tasik |
 | Gerhana | Pemanjat | Nyalakan lampu di puncak Menara Suar |
 | Enjin Rosak | Jurutera | Baiki panel di tepi kapal (semua tuas mati sehingga dibaiki) |
-| Gempa Bumi | Si Kuat | Letupkan batu yang menutup Aci Tengah, dari atas atau dari bawah |
+| Gempa Bumi | Si Kuat | Letupkan bata yang menutup Aci Tengah, dari atas atau dari bawah |
 
 Bencana yang tak dibaiki dalam 45 saat: −20 mata, kemudian −10 setiap 10 saat sehingga dibaiki.
 
@@ -77,8 +75,8 @@ Jalankan dengan `python3 -m http.server` dalam folder ini, kemudian buka `http:/
 
 ## Ujian kebolehcapaian
 
-Setiap kawasan boleh dicapai oleh semua role dan pulang ke kapal, kecuali dua tempat yang memang dikhaskan:
-- puncak Menara Suar, untuk Pemanjat sahaja;
-- dasar tasik, untuk Penyelam sahaja.
+Setiap kawasan boleh dicapai oleh semua role dan pulang ke kapal, kecuali tempat yang memang dikhaskan:
+- beting ais Salji, puncak batu Gurun dan puncak Menara Suar: Pemanjat sahaja;
+- dasar tasik dan Terowong Bawah Air: Penyelam sahaja.
 
 Bilik Harta pula perlu Jurutera buka pintunya dengan tuas.
