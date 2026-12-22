@@ -18,6 +18,8 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 | Hutan Ungu | Bukit dengan Menara Suar (tangga untuk Pemanjat) | Lekuk menurun dari Bilik Purba | Lekuk Banjir, Bilik Harta (pintu bertuas) |
 | Gunung Berapi | Lereng bertangga, kawah lava, tebing timur | Lubang Lava: terjun untuk semua, tangga untuk Pemanjat | Gua Lava dan tasik lava dengan pulau |
 
+**Anak tangga 1 jubin di laluan utama:** semua role boleh naik dengan selesa. Lompatan 2 jubin dan lebih hanya untuk tempat yang sengaja mencabar atau dikhaskan untuk Pemanjat.
+
 **Gelung, bukan jalan mati:** permukaan dan bawah tanah bersambung di setiap poket, jadi pemain boleh pergi melalui satu laluan dan pulang melalui laluan lain.
 
 **Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di Gua Kristal.
