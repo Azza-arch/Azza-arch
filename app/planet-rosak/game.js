@@ -848,7 +848,7 @@
   const DECOR = [
     ['snow', 4, 13], ['rock', 7, 15], ['snow', 15, 17], ['sign_right', 22, 18], ['snow', 23, 19],
     ['cactus', 26, 19], ['cactus', 30, 16], ['sign', 33, 18], ['rock', 37, 19], ['rock', 43, 15], ['cactus', 46, 19],
-    ['bush', 48, 19], ['grass', 49, 19], ['mushroom_red', 51, 19], ['grass', 66, 19], ['fence', 70, 19], ['sign_exit', 75, 19], ['bush', 76, 19],
+    ['grass', 49, 19], ['mushroom_red', 51, 19], ['grass', 66, 19], ['fence', 70, 19], ['sign_exit', 75, 19], 
     ['grass_purple', 78, 19], ['mushroom_brown', 81, 17], ['grass_purple', 83, 15], ['grass_purple', 92, 15], ['mushroom_brown', 94, 17], ['grass_purple', 96, 19],
     ['rock', 101, 19], ['fence_broken', 103, 17], ['rock', 107, 13], ['rock', 116, 11], ['flag_red_a', 122, 13],
     ['rock', 3, 32], ['snow', 9, 32], ['chain', 32, 26], ['chain', 44, 26], ['rock', 27, 32],
@@ -861,6 +861,14 @@
     while (y < LH - 2 && !sol(y + 1) && t(y + 1) !== '=') y++;
     return [n, x, y];
   }).filter(([n, x, y]) => !'~wL'.includes(BASE[y][x]));
+  // Prop di sempadan biom, dilukis atas tanah untuk menutup potongan tegak. Hiasan sahaja, tiada pelanggaran.
+  // [sprite, x tengah, y tapak, saiz]. Batu dilukis dari atas ke bawah supaya setiap satu menutup tapak batu di atasnya.
+  const rockSeam = (x) => [20.95, 21.5, 22, 22.5, 23].map((y, i) => ['rock', x + [0, 0.12, -0.1, 0.1, -0.05][i], y, [1.1, 1.2, 1.15, 1.2, 1.25][i]]);
+  const SEAMS = [
+    ...rockSeam(25), ['bush', 25.3, 20, 1], ...rockSeam(48), ['bush', 48.3, 20, 1], ...rockSeam(77), ['bush', 76.8, 20, 1],
+    ['rock', 99, 21, 1.2], ['grass_purple', 98.5, 20, 1], ['rock', 99.1, 20, 0.9],
+  ];
+  function drawSeams() { for (const [n, x, y, s] of SEAMS) spr(n, sx(x - s / 2), sy(y - s), TS * s, TS * s); }
   function drawShip() {
     // Pangkalan kru: dibina sepenuhnya dari sprite Kenney. Bumbung = 6 slot bahagian meriam (kuning bila dipasang).
     const c0 = Math.floor(SHIP.door) - 3, cd = Math.floor(SHIP.door), G = SHIP.y;
@@ -922,6 +930,7 @@
       else if (c === 'L') spr(tileAt(x, y - 1) !== 'L' ? frame(2, 'lava_top', 'lava_top_low') : 'lava', px, py, TS, TS);
       else if (c === 'V') { const up = tileAt(x, y - 1); spr(vaultOpen() ? (up === 'V' ? 'door_open' : 'door_open_top') : (up === 'V' ? 'door_closed' : 'door_closed_top'), px, py, TS, TS); }
     }
+    drawSeams();
     drawStations();
     drawBoss();
     for (const it of S.items) if (!it.gone && !S.players.some((q) => q.carry === it)) drawItem(it);
