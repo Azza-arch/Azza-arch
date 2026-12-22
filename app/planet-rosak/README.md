@@ -20,6 +20,10 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 
 **Anak tangga 1 jubin di laluan utama:** semua role boleh naik dengan selesa. Lompatan 2 jubin dan lebih hanya untuk tempat yang sengaja mencabar atau dikhaskan untuk Pemanjat.
 
+**Tile bersambung:** bukit diisi penuh dengan tanah biom, tanpa teras batu kelabu. Anak tangga di permukaan 2 jubin lebar supaya tak bergerigi. Platform dalam aci melekat ke dinding dan disusun selang-seli kiri dan kanan. Anak tangga bawah tanah ialah blok batu yang naik dari lantai, dan pulau lava ialah tiang batu.
+
+**Musuh:** 7 sahaja, ditempatkan jauh dari objektif, tempat mendarat dan tangga.
+
 **Gelung, bukan jalan mati:** permukaan dan bawah tanah bersambung di setiap poket, jadi pemain boleh pergi melalui satu laluan dan pulang melalui laluan lain.
 
 **Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di Gua Kristal.
