@@ -811,6 +811,7 @@
   const frame = (n, a, b) => (Math.floor(S.time * n) % 2 ? a : b);
   const BIOME = { n: 'snow', s: 'sand', g: 'grass', p: 'purple', d: 'dirt', i: 'snow', '#': 'stone' };
   const SKY = [[0, [188, 222, 255]], [22, [190, 226, 250]], [36, [255, 226, 180]], [62, [170, 220, 255]], [88, [214, 190, 255]], [108, [255, 182, 160]], [124, [255, 170, 150]]];
+  const BG_SKY = 'rgb(195,227,255)';   // warna tepi atas awan dan tepi bawah bukit dalam gambar Kenney
   function skyAt(x) {
     for (let i = 1; i < SKY.length; i++) if (x <= SKY[i][0]) {
       const [a, ca] = SKY[i - 1], [b, cb] = SKY[i], k = (x - a) / (b - a);
@@ -876,20 +877,26 @@
     camY = S.cam.y + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
     ox = Math.round(VW / 2 - camX * TS); oy = Math.round(VH / 2 - camY * TS);
     const [cr, cg, cb] = skyAt(camX);
-    const g = ctx.createLinearGradient(0, 0, 0, VH);
-    g.addColorStop(0, `rgb(${cr - 30},${cg - 20},${cb})`); g.addColorStop(1, `rgb(${cr},${cg},${cb})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-    for (const [im, top, par, sz] of [[bgClouds, 2, 0.15, 7], [bgTrees, 9, 0.25, 6], [bgHills, 11, 0.4, 8]]) {
-      if (!im.complete || !im.naturalWidth) continue;
-      const bw = sz * TS, off = -((camX * TS * par) % bw);
-      const y = sy(top) + (camY - 16) * TS * par;
-      for (let x = off - bw; x < VW + bw; x += bw) ctx.drawImage(im, x, y, bw + 1, bw);
-    }
+    // Latar legap Kenney: awan berwarna langit di atas dan putih di bawah, bukit putih di atas dan biru di bawah.
+    // Setiap lapisan disambung dengan warna tepinya sendiri supaya tiada jalur pada mana-mana kedudukan kamera.
+    const layer = (ims, top, par, sz) => {
+      const bw = sz * TS, n0 = Math.floor(camX * par / sz), x0 = Math.round(n0 * bw - camX * TS * par), y = Math.round(sy(top) + (camY - 16) * TS * par);
+      for (let n = 0; x0 + n * bw < VW; n++) { const im = ims[(((n0 + n) % ims.length) + ims.length) % ims.length]; if (im.complete && im.naturalWidth) ctx.drawImage(im, x0 + n * bw, y, bw, bw); }
+      return y + bw;
+    };
+    ctx.fillStyle = BG_SKY; ctx.fillRect(0, 0, VW, VH);
+    const yc = layer([bgClouds], 3, 0.15, 8);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, yc, VW, Math.max(0, VH - yc));
+    ctx.globalCompositeOperation = 'multiply';   // bahagian putih gambar bukit jadi lut sinar, awan tak terpotong
+    const yh = layer([bgTrees, bgHills], 9, 0.3, 9);
+    ctx.fillStyle = BG_SKY; ctx.fillRect(0, yh, VW, Math.max(0, VH - yh));
+    ctx.fillStyle = `rgba(${cr},${cg},${cb},0.6)`; ctx.fillRect(0, 0, VW, VH);   // rona biom
+    ctx.globalCompositeOperation = 'source-over';
     const x0 = Math.max(0, Math.floor(camX - VW / 2 / TS) - 1), x1 = Math.min(LW - 1, Math.ceil(camX + VW / 2 / TS) + 1);
     const y0 = Math.max(0, Math.floor(camY - VH / 2 / TS) - 1), y1 = Math.min(LH - 1, Math.ceil(camY + VH / 2 / TS) + 1);
     // Latar gua
     ctx.fillStyle = '#3b3346';
-    for (let x = x0; x <= x1; x++) { const top = GS[x] + 1; ctx.fillRect(sx(x), sy(top), TS, Math.max(0, (LH - top) * TS)); }
+    for (let x = x0; x <= x1; x++) { const top = GS[x] + (landAt(x, GS[x]) ? 1 : 0); ctx.fillRect(sx(x), sy(top), TS, Math.max(0, (LH - top) * TS)); }
     ctx.globalAlpha = 0.22;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS, TS);
     ctx.globalAlpha = 1;
