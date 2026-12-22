@@ -1,7 +1,7 @@
 // PLANET ROSAK · platformer co-op tanpa pengkhianat
-// Kapal terhempas di planet asing. Empat kru, setiap seorang ada kebolehan sendiri.
-// Kumpul bahagian kapal yang bertaburan di lima biom dan ruang bawah tanah, siapkan
-// tugasan, baiki bencana, dan terbangkan kapal sebelum masa tamat.
+// Empat kru terkandas di planet asing, setiap seorang ada kebolehan sendiri.
+// Kumpul bahagian meriam dari lima biom dan ruang bawah tanah, siapkan tugasan,
+// atasi bencana, kemudian pertahankan pangkalan daripada Raksasa Teras.
 // Aset: Kenney New Platformer Pack (CC0).
 'use strict';
 (() => {
@@ -135,7 +135,7 @@
   const tileAt = (x, y) => (x < 0 || y < 0 || x >= LW || y >= LH) ? '#' : L[y][x];
 
   const ZONES = [ // [nama, x0, y0, x1, y1] (jubin, termasuk)
-    ['Kapal', 52, 0, 66, 20], ['Menara Suar', 83, 0, 90, 16],
+    ['Pangkalan', 52, 0, 66, 20], ['Menara Suar', 83, 0, 90, 16],
     ['Rekahan Ais', 10, 19, 13, 27], ['Lubang Pasir', 34, 19, 36, 25], ['Aci Tengah', 71, 21, 74, 26], ['Lubang Lava', 118, 15, 118, 25],
     ['Tasik Bawah Tanah', 1, 33, 8, 44], ['Terowong Bawah Air', 7, 35, 49, 44], ['Gua Ais', 1, 22, 24, 34], ['Lombong', 25, 22, 47, 34], ['Bilik Purba', 48, 22, 76, 34],
     ['Gua Kristal', 48, 35, 76, 44], ['Bilik Harta', 95, 34, 98, 38], ['Lekuk Banjir', 77, 22, 98, 39], ['Lautan Lava', 99, 35, 122, 44], ['Gua Lava', 99, 22, 122, 34],
@@ -170,7 +170,7 @@
   const ITEM_NAME = {
     bomb: 'bom', weight: 'pemberat',
     gem_blue: 'kristal biru', gem_red: 'kristal merah', gem_green: 'kristal hijau', gem_yellow: 'kristal kuning',
-    key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear kapal', spring: 'spring pendarat',
+    key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear meriam', spring: 'spring pendarat',
   };
   // Role yang paling sesuai untuk setiap tugasan (ditunjuk dalam panel supaya pasukan tahu siapa pergi)
   const WHO = { water: ['penyelam'], brick: ['kuat'], vault: ['jurutera'], high: ['pemanjat'], lava: [], far: [], obor: [], mesin: ['jurutera'], suis: ['kuat'] };
@@ -181,12 +181,12 @@
   const LEVERS = ['1', '2', '3', '4'].map(mk), LEVERS_X = LEVERS.map((l) => l.x);
   const PANEL = mk('P'), LAMP = mk('A'), VALVE = mk('J'), WEIGHT = mk('W');
   const DISPENSERS = MARK.D.map(([x, y]) => ({ x, y })), DISPENSER = DISPENSERS[0];
-  const CHUTES = [{ x: SHIP.door, y: SHIP.y, name: 'kapal' }, { ...mk('C'), name: 'Lif Kargo' }];
+  const CHUTES = [{ x: SHIP.door, y: SHIP.y, name: 'pangkalan' }, { ...mk('C'), name: 'Lif Kargo' }];
   const SHAFT_BLOCK = [71, 23, 74, 24];
   // Pertarungan boss di hab: meriam di hujung timur kapal, Menara Pandu untuk Pemanjat, boss atas titi Aci Tengah
-  const PERCH = mk('G'), LOADER = { x: SHIP.x1 - 1.5, y: SHIP.y };
+  const PERCH = mk('G'), LOADER = { x: Math.floor(SHIP.door) + 4.5, y: SHIP.y };
   const BOSS = { x: 73, w: 3, h: 2.5, wall: 70.6, ground: SHIP.y };
-  const REWARD = { obor: ['shield', 5, '+5 perisai', 'Perisai kapal +5'], mesin: ['ammo', 1, '+1 peluru', 'Peluru meriam +1'], suis: ['weak', 8, '-8 HP boss', 'Boss lemah: -8 nyawa'] };   // bata yang muncul dalam Aci Tengah semasa Gempa
+  const REWARD = { obor: ['shield', 5, '+5 perisai', 'Perisai pangkalan +5'], mesin: ['ammo', 1, '+1 peluru', 'Peluru meriam +1'], suis: ['weak', 8, '-8 HP boss', 'Boss lemah: -8 nyawa'] };   // bata yang muncul dalam Aci Tengah semasa Gempa
 
   // Musuh setiap biom (dari penanda peta); julat ronda dikira dari lantai dan dinding
   const FLY = { bee: 1, fly: 1 }, SWIM = { fish_blue: 1, fish_yellow: 1 };
@@ -281,7 +281,7 @@
     } else {
       const s = pick(PLATE_SPOTS); const plate = { x: s[0], y: s[1], hold: 0, order: id };
       S.plates.push(plate);
-      S.orders.push({ id, type, plate, t: 100, max: 100, pts: 30, reward: REWARD.suis[2], text: 'Pemberat atas suis', hint: `${zoneName(s[0], s[1] - 0.5)} · pemberat di tepi kapal`, icon: 'switch_red', who: WHO.suis });
+      S.orders.push({ id, type, plate, t: 100, max: 100, pts: 30, reward: REWARD.suis[2], text: 'Pemberat atas suis', hint: `${zoneName(s[0], s[1] - 0.5)} · pemberat di tepi pangkalan`, icon: 'switch_red', who: WHO.suis });
     }
     sfx('select', 0.4);
   }
@@ -305,14 +305,14 @@
     if (o.item) { const h = S.players.find((p) => p.carry === o.item); if (h) h.carry = null; o.item.gone = true; }
     if (o.torch) S.torches = S.torches.filter((t) => t !== o.torch);
     if (o.plate) S.plates = S.plates.filter((p) => p !== o.plate);
-    sfx('bump', 0.5); toast(o.type === 'hantar' ? 'Isyarat bahagian kapal hilang. Ia akan muncul di tempat lain.' : 'Tugasan terlepas: -10');
+    sfx('bump', 0.5); toast(o.type === 'hantar' ? 'Isyarat bahagian meriam hilang. Ia akan muncul di tempat lain.' : 'Tugasan terlepas: -10');
   }
 
   // ---------- Bencana ----------
   const CRISES = {
     banjir: { title: 'GUA BANJIR!', who: 'Penyelam', task: 'Penyelam: putar injap di dasar Tasik Bawah Tanah', role: 'penyelam' },
     gelap: { title: 'GERHANA!', who: 'Pemanjat', task: 'Pemanjat: nyalakan lampu di puncak Menara Suar (Hutan Ungu)', role: 'pemanjat' },
-    panel: { title: 'ENJIN ROSAK!', who: 'Jurutera', task: 'Jurutera: baiki panel enjin di tepi kapal (tuas mati)', role: 'jurutera' },
+    panel: { title: 'ENJIN ROSAK!', who: 'Jurutera', task: 'Jurutera: baiki panel enjin di tepi pangkalan (tuas mati)', role: 'jurutera' },
     runtuh: { title: 'GEMPA BUMI!', who: 'Si Kuat', task: 'Si Kuat: letupkan batu yang tutup Aci Tengah', role: 'kuat' },
   };
   function startCrisis() {
@@ -462,7 +462,7 @@
     }
     for (const l of S.levers) if (near(l, 1)) {
       if (p.role.id !== 'jurutera') return { label: 'Hanya Jurutera boleh tarik tuas', act: () => sfx('bump', 0.3) };
-      if (!panelOk()) return { label: 'Enjin rosak. Baiki panel di kapal dulu', act: () => sfx('bump', 0.3) };
+      if (!panelOk()) return { label: 'Enjin rosak. Baiki panel di pangkalan dulu', act: () => sfx('bump', 0.3) };
       return { label: `Tarik tuas ${l.n}`, act: () => { l.on = !l.on; sfx('magic', 0.4); } };
     }
     for (const m of MACHINES) if (near(m, 1.3)) {
@@ -516,7 +516,7 @@
       if (p.carry && !p.carry.bomb) p.carry = null;
       p.x = SHIP.door - 3 + i * 1.3; p.y = SHIP.y; p.vx = p.vy = 0; p.climb = p.swim = false; p.check = { x: p.x, y: p.y };
     });
-    toast('RAKSASA TERAS keluar dari teras planet! Semua kru balik ke kapal.');
+    toast('RAKSASA TERAS keluar dari teras planet! Semua kru balik ke pangkalan.');
     sfx('hurt', 0.8); S.shake = 1.2;
   }
   function fireCannon() {
@@ -529,7 +529,7 @@
     S.boss.hull -= 5; (S.boss.log = S.boss.log || {})[p.role.id + ':' + why.slice(0, 8)] = (S.boss.log[p.role.id + ':' + why.slice(0, 8)] || 0) + 1;
     p.hitT = 1.2; p.vy = -8; p.vx = (p.x < 60 ? 1 : -1) * 4; p.ground = false; p.climb = false;
     sfx('hurt', 0.5); puff(p.x, p.y - 0.7, '#ffb347');
-    if (p === P()) toast(why + ' Kapal -5');
+    if (p === P()) toast(why + ' Pangkalan -5');
   }
   const onFloor = (p) => p.ground && Math.abs(p.y - BOSS.ground) < 0.2;
   function bossAttack(kind) {
@@ -600,7 +600,7 @@
       const dmg = sh.marked ? 20 : 7; B.hp = Math.max(0, B.hp - dmg); sh.done = true;
       puff(BOSS.x - 0.5, BOSS.ground - 1.4, '#ffd166', 22); S.shake = 0.5; sfx('disappear', 0.7);
       toast(sh.marked ? `Kena titik lemah! -${dmg}` : `Tembakan biasa -${dmg}. Pemanjat tandakan titik lemah untuk -20!`);
-      if (B.hp <= 0) { B.dead = 0.01; B.waves = []; B.rocks = []; B.puddles = []; toast('RAKSASA TERAS TUMBANG! Kapal berlepas!'); sfx('magic', 0.9); }
+      if (B.hp <= 0) { B.dead = 0.01; B.waves = []; B.rocks = []; B.puddles = []; toast('RAKSASA TERAS TUMBANG! Planet selamat!'); sfx('magic', 0.9); }
     }
     B.shots = B.shots.filter((sh) => !sh.done);
     if (B.hull <= 0) { B.hull = 0; end(); }
@@ -621,7 +621,7 @@
     S.fx = S.fx.filter((f) => f.t > 0);
     if (S.won) {
       S.launchT += dt;
-      if (Math.random() < 0.6) puff(rnd(SHIP.x0 + 3, SHIP.x1 - 3), SHIP.y - S.launchT * S.launchT * 2, '#ffb347', 2);
+      if (Math.random() < 0.3) puff(rnd(SHIP.x0, BOSS.wall), SHIP.y - rnd(4, 8), pick(['#ffe066', '#ff8ad8', '#7fd3ff', '#7dffa8']), 14);
       if (S.launchT > 3.2) end();
       pressed.clear(); return;
     }
@@ -837,50 +837,18 @@
     return [n, x, y];
   }).filter(([n, x, y]) => !'~wL'.includes(BASE[y][x]));
   function drawShip() {
-    // Roket terhempas, dilukis dengan garis tebal dan warna rata (gaya Kenney). Hidung ke kanan, ekzos ke kiri.
-    const lift = S.won ? S.launchT * S.launchT * 2 : 0, D = SHIP.door, G = SHIP.y;
-    const X = (x) => sx(D + x), Yy = (y) => sy(G + y - lift), T = TS, ink = '#26203a';
-    ctx.save();
-    if (S.won) { ctx.translate(X(0), Yy(-2)); ctx.rotate(-Math.min(0.5, S.launchT * 0.25)); ctx.translate(-X(0), -Yy(-2)); }
-    ctx.lineJoin = 'round'; ctx.lineWidth = T * 0.09; ctx.strokeStyle = ink;
-    const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(X(x), Yy(y)) : ctx.moveTo(X(x), Yy(y)))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
-    // kaki pendarat
-    poly([[-3.4, -1.2], [-3.0, -1.2], [-3.9, 0], [-4.5, 0]], '#8a84a0'); poly([[3.0, -1.2], [3.4, -1.2], [4.5, 0], [3.9, 0]], '#8a84a0');
-    // sirip ekor
-    poly([[-4.6, -4.0], [-6.6, -5.8], [-7.0, -5.6], [-6.2, -4.0]], '#ff5d5d');
-    poly([[-4.6, -1.2], [-6.6, 0], [-7.2, -0.1], [-6.2, -1.4]], '#ff5d5d');
-    // muncung ekzos dan api
-    poly([[-6.4, -3.5], [-7.3, -3.8], [-7.3, -1.6], [-6.4, -1.9]], '#5d5675');
-    if (S.won || (S.boss && S.boss.dead > 0)) { const f = 1 + Math.sin(S.time * 30) * 0.2; poly([[-7.3, -3.5], [-7.3 - 2.2 * f, -2.7], [-7.3, -1.9]], '#ffb347'); }
-    // badan
-    ctx.beginPath();
-    ctx.moveTo(X(-6.4), Yy(-4.2)); ctx.lineTo(X(3.6), Yy(-4.2));
-    ctx.quadraticCurveTo(X(6.6), Yy(-4.0), X(7.3), Yy(-2.7));
-    ctx.quadraticCurveTo(X(6.6), Yy(-1.4), X(3.6), Yy(-1.2));
-    ctx.lineTo(X(-6.4), Yy(-1.2)); ctx.closePath();
-    ctx.fillStyle = '#eceaf5'; ctx.fill(); ctx.stroke();
-    // jalur merah dan hidung
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = '#ff5d5d'; ctx.fillRect(X(-6.4), Yy(-2.1), T * 14, T * 0.5);
-    ctx.fillStyle = '#ffc83d'; ctx.fillRect(X(5.6), Yy(-4.5), T * 2, T * 3.6);
-    ctx.fillStyle = 'rgba(38,32,58,0.12)'; ctx.fillRect(X(-6.4), Yy(-1.9), T * 14, T * 0.7);
-    ctx.restore();
-    ctx.beginPath(); ctx.moveTo(X(5.6), Yy(-4.05)); ctx.quadraticCurveTo(X(5.2), Yy(-2.7), X(5.6), Yy(-1.35)); ctx.stroke();
-    // tingkap
-    ctx.beginPath(); ctx.arc(X(3.4), Yy(-3.0), T * 0.62, 0, 7); ctx.fillStyle = '#7fd3ff'; ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(X(3.2), Yy(-3.2), T * 0.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
-    // lampu bahagian meriam: menyala bila dipasang
-    for (let k = 0; k < PARTS_NEED; k++) {
-      ctx.beginPath(); ctx.arc(X(-5.2 + k * 0.85), Yy(-3.45), T * 0.24, 0, 7);
-      ctx.fillStyle = k < S.parts ? '#ffe066' : '#4a4360'; ctx.fill(); ctx.lineWidth = T * 0.06; ctx.stroke();
+    // Pangkalan kru: dibina sepenuhnya dari sprite Kenney. Bumbung = 6 slot bahagian meriam (kuning bila dipasang).
+    const c0 = Math.floor(SHIP.door) - 3, cd = Math.floor(SHIP.door), G = SHIP.y;
+    for (let k = 0; k < 6; k++) {
+      const x = c0 + k;
+      spr(k < S.parts ? 'block_yellow' : 'block_strong_empty', sx(x), sy(G - 3), TS + 1, TS + 1);
+      for (const r of [2, 1]) if (x !== cd) spr('bricks_grey', sx(x), sy(G - r), TS + 1, TS + 1);
     }
-    ctx.lineWidth = T * 0.09;
-    // ramp ke pintu
-    poly([[-0.55, -1.2], [0.55, -1.2], [0.9, 0], [-0.9, 0]], '#bdb8cc');
-    ctx.restore();
-    spr(S.won ? 'door_closed_top' : 'door_open_top', sx(D - 0.5), sy(G - 3.3 - lift), TS, TS); spr(S.won ? 'door_closed' : 'door_open', sx(D - 0.5), sy(G - 2.3 - lift), TS, TS * 1.1);
-    if (S.boss && S.boss.hull < S.boss.hullMax * 0.5 && Math.random() < 0.15) puff(D + rnd(-5, 4), G - 4.3, 'rgba(90,90,100,0.8)', 1);
-    if (!S.won) label(`KAPAL ${S.parts}/${PARTS_NEED}`, SHIP.door, SHIP.y - 6.4 - lift, '#fff', 0.42);
+    spr('door_open_top', sx(cd), sy(G - 2), TS, TS); spr('door_open', sx(cd), sy(G - 1), TS, TS);
+    spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(c0), sy(G - 4), TS, TS);
+    spr(S.boss && S.boss.dead <= 0 ? frame(4, 'torch_on_a', 'torch_on_b') : 'torch_off', sx(c0 + 5), sy(G - 4), TS, TS);
+    if (S.boss && S.boss.hull < S.boss.hullMax * 0.5 && Math.random() < 0.12) puff(SHIP.door + rnd(-3, 3), G - 3.2, 'rgba(90,90,100,0.8)', 1);
+    label(`PANGKALAN ${S.parts}/${PARTS_NEED}`, SHIP.door, G - 4.4, '#fff', 0.42);
   }
   function draw() {
     camX = S.cam.x + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
@@ -931,7 +899,7 @@
       const flying = FLY[e.kind] || SWIM[e.kind];
       spr(n, sx(e.x - 0.5), sy(e.y - (flying ? 0.5 : 1)), TS, TS, e.dir > 0);
     }
-    if (!S.won) { S.players.forEach((p, i) => { if (i !== S.cur) drawPlayer(p, false); }); drawPlayer(P(), true); }
+    S.players.forEach((p, i) => { if (i !== S.cur) drawPlayer(p, false); }); drawPlayer(P(), true);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = L[y][x];
       if (c === '~' || (c === 'w' && flooded())) {
@@ -958,11 +926,10 @@
   function drawBoss() {
     // Meriam di bumbung hujung kapal dan Menara Pandu (sentiasa nampak supaya pemain kenal sebelum boss)
     const cx = LOADER.x, by = BOSS.ground;
-    spr('block_strong_danger', sx(cx - 0.5), sy(by - 5.15), TS, TS);
-    ctx.save(); ctx.translate(sx(cx), sy(by - 4.75)); ctx.rotate(-0.35); ctx.fillStyle = '#3a3346'; ctx.fillRect(0, -TS * 0.22, TS * 1.3, TS * 0.44); ctx.restore();
-    label('MERIAM', cx, by - 5.45, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
+    spr('block_strong_empty', sx(cx - 0.5), sy(by - 1), TS, TS); spr('block_strong_danger', sx(cx - 0.5), sy(by - 2), TS, TS);
+    label('MERIAM', cx, by - 2.3, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
     const B = S.boss; if (!B) return;
-    for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 3.4 + i * 0.8), sy(by - 4.95), TS * 0.7, TS * 0.7, false, i < B.ammo ? 1 : 0.5);
+    for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 1.05 + i * 0.7), sy(by - 3.25), TS * 0.6, TS * 0.6, false, i < B.ammo ? 1 : 0.5);
     for (const q of B.puddles) spr(frame(3, 'lava_top', 'lava_top_low'), sx(q.x - 0.75), sy(by - (q.arm > 0 ? 0.2 : 0.45)), TS * 1.5, TS * 0.5, false, q.arm > 0 ? 0.5 : 1);
     for (const r of B.rocks) {
       const k = Math.max(0, 1 - r.t / 1.4);
@@ -983,13 +950,13 @@
       spr('star', sx(BOSS.x - 0.75), sy(top + h * 0.45 - 0.25), TS * 0.5, TS * 0.5);
     }
     for (const sh of B.shots) {
-      const k = sh.t / 0.7, x = cx + 0.8 + (BOSS.x - 0.5 - cx - 0.8) * k, y = by - 5 + (top + h * 0.45 - by + 5) * k - Math.sin(k * Math.PI) * 2.5;
+      const k = sh.t / 0.7, x = cx + 0.5 + (BOSS.x - 0.5 - cx - 0.5) * k, y = by - 1.6 + (top + h * 0.45 - by + 1.6) * k - Math.sin(k * Math.PI) * 2.5;
       spr('fireball', sx(x - 0.4), sy(y - 0.4), TS * 0.8, TS * 0.8);
     }
   }
   function drawStations() {
     for (const [x, y, t] of NAMES) label(t, x, y, 'rgba(255,255,255,0.85)', 0.42);
-    label('PINTU KAPAL', CHUTE.x, CHUTE.y - 4.6, '#ffe066');
+    
     for (const d of DISPENSERS) label('BOM', d.x, d.y - 1.3, '#fff');
     const lif = CHUTES[1];
     spr(frame(2, 'block_strong_coin', 'block_strong_coin_active'), sx(lif.x - 0.5), sy(lif.y - 1), TS, TS);
@@ -1231,7 +1198,7 @@
     const left = Math.max(0, Math.ceil(ROUND - S.time));
     document.getElementById('time').textContent = B ? 'BOSS' : `Boss ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     document.getElementById('score').textContent = B ? '' : `Persediaan: +${S.prep.shield} perisai · ${Math.min(3, S.prep.ammo)} peluru · −${S.prep.weak} HP boss`;
-    document.getElementById('parts').innerHTML = B ? `Kapal <b>${Math.max(0, Math.ceil(B.hull / B.hullMax * 100))}%</b>` : `Meriam <b>${S.parts}/${PARTS_NEED}</b>`;
+    document.getElementById('parts').innerHTML = B ? `Pangkalan <b>${Math.max(0, Math.ceil(B.hull / B.hullMax * 100))}%</b>` : `Meriam <b>${S.parts}/${PARTS_NEED}</b>`;
     const info = interactInfo(me);
     const pr = document.getElementById('prompt');
     pr.hidden = !info && !me.carry;
@@ -1246,10 +1213,10 @@
     if (S.won) {
       const st = hp >= 70 ? 3 : hp >= 35 ? 2 : 1;
       el.querySelector('h2').textContent = `${'★'.repeat(st)}${'☆'.repeat(3 - st)}  Raksasa Teras tumbang!`;
-      el.querySelector('p').textContent = `Kapal berlepas dengan ${hp}% badan kapal. ${stats} 3 bintang: menang dengan 70% badan kapal atau lebih.`;
+      el.querySelector('p').textContent = `Pangkalan selamat dengan ${hp}% kekuatan. ${stats} 3 bintang: menang dengan pangkalan 70% atau lebih.`;
     } else {
-      el.querySelector('h2').textContent = 'Kapal musnah';
-      el.querySelector('p').textContent = `Raksasa Teras masih ada ${B ? Math.ceil(B.hp) : '?'} nyawa. ${stats} Lebih banyak bahagian meriam dan tugasan = boss lebih lemah, kapal lebih kuat.`;
+      el.querySelector('h2').textContent = 'Pangkalan musnah';
+      el.querySelector('p').textContent = `Raksasa Teras masih ada ${B ? Math.ceil(B.hp) : '?'} nyawa. ${stats} Lebih banyak bahagian meriam dan tugasan = boss lebih lemah, pangkalan lebih kuat.`;
     }
     el.hidden = false;
   }

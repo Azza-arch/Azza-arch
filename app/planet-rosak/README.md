@@ -126,3 +126,14 @@ Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sen
 - **Anak panah sasaran** tunjuk jarak dalam meter.
 - **Pesanan (toast)** muncul di bawah, tidak menutup kawasan permainan di atas.
 - **Label dalam dunia** dibesarkan, dan **peta kecil** dibesarkan sedikit.
+
+
+## Pangkalan (ganti kapal)
+
+Pek Kenney tiada sprite kapal, dan kapal yang dilukis sendiri nampak lain daripada gaya aset. Jadi kapal diganti dengan pangkalan kru yang dibina sepenuhnya dari sprite Kenney:
+- Dinding bata kelabu dengan pintu.
+- Bumbung 6 blok yang jadi kuning bila bahagian meriam dipasang.
+- Bendera dan suar.
+- Meriam di sebelah pangkalan.
+
+Bila boss tumbang, pangkalan selamat dan bunga api dilancarkan. Kapal tidak lagi berlepas.
