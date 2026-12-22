@@ -92,9 +92,9 @@
     '#~~~~~~~##########################################.....................==..###########www##wwwV.v.v################..###..##',
     '#~~~~~~~##########~~~~~~~~~~~~~#############~~~~~~#........................########################################..###.l##',
     '#~u~~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~#.....====....q........==########################################..#######',
-    '####~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~#.BBB........====........########################################..#######',
-    '#~~~~~~~~~~~~~~~~~~~~~~#####~~~~~~~~##~~~~~~~~~~~~#.BBB................==..########################################LL#######',
-    '#~~~~~~~~~~~~~~~j~~~~#######~~~~~~~~~~j~~~~~~~~~~~#.BbB.....X......T.......########################################LL#######',
+    '####~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~##BBB........====........########################################..#######',
+    '#~~~~~~~~~~~~~~~~~~~~~~#####~~~~~~~~##~~~~~~~~~~~~##BBB................==..########################################LL#######',
+    '#~~~~~~~~~~~~~~~j~~~~#######~~~~~~~~~~j~~~~~~~~~~~##BbB.....X......T.......########################################LL#######',
     '#~J~~~u~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~~#################################################################LL#######',
     '############################################################################################################################',
     '############################################################################################################################'
@@ -221,7 +221,7 @@
     buildLevel();
     const players = ROLES.map((role, i) => ({
       role, x: SHIP.door - 3 + i * 1.3, y: SHIP.y, vx: 0, vy: 0, face: 1, ground: false, climb: false, swim: false,
-      carry: null, check: { x: SHIP.door - 3 + i * 1.3, y: SHIP.y }, checkT: 0, hitT: 0, anim: 0, coyote: 0, falls: 0, springT: 0,
+      carry: null, ...Object.fromEntries(['check', 'dry', 'home'].map((k) => [k, { x: SHIP.door - 3 + i * 1.3, y: SHIP.y }])), checkT: 0, hitT: 0, anim: 0, coyote: 0, falls: 0, springT: 0,
     }));
     const targets = shuffle(['harta', 'm_salji', 'm_gurun', 'm_gua']);
     S = {
@@ -262,8 +262,12 @@
     if (type === 'hantar') {
       const used = S.orders.filter((o) => o.item).map((o) => o.item.kind);
       const kind = pick(PART_KINDS.filter((k) => !used.includes(k)));
-      const cat = pick(['high', 'water', 'vault', 'brick', 'lava', 'far', 'brick', 'water', 'high']);
-      const spot = pick(SPOTS[cat].filter((s) => !busySpots().includes(s.join()))) || SPOTS.far[0];
+      let cat, spot;
+      for (let i = 0; i < 40 && !spot; i++) {
+        cat = pick(['high', 'water', 'vault', 'brick', 'lava', 'far', 'brick', 'water', 'high']);
+        spot = pick(SPOTS[cat].filter((s) => !busySpots().includes(s.join()) && !(cat === 'brick' && pocketBusy(Math.floor(s[0]), s[1]))));
+      }
+      if (!spot) { cat = 'far'; spot = SPOTS.far[0]; }
       const item = mkItem(kind, spot[0], spot[1], { order: id, part: true });
       if (cat === 'brick') brickPocket(Math.floor(spot[0]), spot[1]);
       S.items.push(item);
@@ -285,6 +289,8 @@
     }
     sfx('select', 0.4);
   }
+  // Bata tak muncul semula selagi ada watak di ruang 3 × 3 itu
+  const pocketBusy = (x, fy) => S.players.some((p) => p.x + 0.4 > x - 1 && p.x - 0.4 < x + 2 && p.y > fy - 3 + 0.01 && p.y - 1.4 < fy);
   function brickPocket(x, fy) {
     fill(x - 1, fy - 3, x + 1, fy - 3, 'B'); fill(x - 1, fy - 2, x - 1, fy - 1, 'B'); fill(x + 1, fy - 2, x + 1, fy - 1, 'B');
   }
@@ -340,7 +346,11 @@
   const flooded = () => S.crisis && S.crisis.k === 'banjir';
   const panelOk = () => !(S.crisis && S.crisis.k === 'panel');
   const leverFor = (target) => S.levers.find((l) => l.target === target);
-  const vaultOpen = () => panelOk() && leverFor('harta').on;
+  // Pintu harta: tuas membukanya dari luar. Dari dalam ia sentiasa terbuka bila watak menghampiri (walaupun Enjin Rosak),
+  // dan ia tak tertutup selagi ada watak di ruang pintu.
+  const VAULT = (() => { for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) if (BASE[y][x] === 'V') { let y1 = y; while (BASE[y1 + 1][x] === 'V') y1++; return { x, y0: y, y1 }; } })();
+  const atVaultDoor = (p) => p.y > VAULT.y0 && p.y - 1.4 < VAULT.y1 + 1 && Math.floor(p.x + 0.4 - 1e-6) >= VAULT.x && p.x < VAULT.x + 2.6;
+  const vaultOpen = () => (panelOk() && leverFor('harta').on) || S.players.some(atVaultDoor);
   function shaftBlocked() {
     const [x0, y0, x1, y1] = SHAFT_BLOCK;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (L[y][x] === 'B') return true;
@@ -391,11 +401,17 @@
   const inLava = (x, y) => tileAt(Math.floor(x), Math.floor(y)) === 'L';
   const onLadder = (p) => tileAt(Math.floor(p.x), Math.floor(p.y - 0.3)) === 'H' || tileAt(Math.floor(p.x), Math.floor(p.y + 0.05)) === 'H';
 
+  // Checkpoint terakhir yang masih selamat: kalau ia banjir atau tertutup bata, guna checkpoint kering terakhir, kemudian pangkalan
+  function safeSpot(p) {
+    const ok = (c) => !hits(c.x, c.y, 0.4, 1.4) && !inLava(c.x, c.y - 0.3) && (p.role.id === 'penyelam' || !inWaterAt(c.x, c.y - 0.7));
+    return [p.check, p.dry].find(ok) || p.home;
+  }
   function respawn(p, why) {
     if (p.hitT > 0) return;
     sfx('hurt', 0.5); puff(p.x, p.y - 0.7, '#fff');
-    if (p.carry) { const it = p.carry; it.x = p.check.x; it.y = p.check.y - 0.1; it.vx = it.vy = 0; p.carry = null; }
-    p.x = p.check.x; p.y = p.check.y; p.vx = p.vy = 0; p.climb = false; p.hitT = 1; p.falls++;
+    const c = safeSpot(p);
+    if (p.carry) { const it = p.carry; it.x = c.x; it.y = c.y - 0.1; it.vx = it.vy = 0; p.carry = null; }
+    p.x = c.x; p.y = c.y; p.check = { x: c.x, y: c.y }; p.vx = p.vy = 0; p.climb = false; p.hitT = 1; p.falls++;
     if (why && p === P()) toast(why);
   }
 
@@ -778,7 +794,7 @@
     const below = (dx) => tileAt(Math.floor(p.x + dx), Math.floor(p.y + 0.05));
     for (const dx of [-0.4, 0, 0.4]) { const b = below(dx); if (b === '.' || b === 'w' || b === 'V' || b === 'S' || b === 'L') safe = false; }
     for (let x = Math.floor(p.x - 1.5); x <= Math.floor(p.x + 1.5); x++) if (tileAt(x, Math.floor(p.y - 0.1)) === 'L' || tileAt(x, Math.floor(p.y + 0.5)) === 'L') safe = false;
-    if (safe) p.check = { x: p.x, y: p.y };
+    if (safe) { p.check = { x: p.x, y: p.y }; if (!'~w'.includes(tileAt(Math.floor(p.x), Math.floor(p.y - 0.7)))) p.dry = p.check; }
   }
 
   // ---------- Lukis ----------
