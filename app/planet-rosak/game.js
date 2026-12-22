@@ -1031,5 +1031,8 @@
   requestAnimationFrame(loop);
 
   window.__pr = { get state() { return S; }, start, switchTo, get level() { return L; }, newOrder, startCrisis, fixCrisis, completeOrder, tileAt, zoneName, LW, LH,
-    toggleMap: () => { bigMap = !bigMap; } };
+    toggleMap: () => { bigMap = !bigMap; },
+    // Untuk bot ujian
+    solidTile, flooded: () => S && flooded(), vaultOpen: () => S && vaultOpen(), leverFor: (t) => leverFor(t), shaftBlocked,
+    consts: { CHUTE, LEVERS_X, MACHINES, VALVE, LAMP, PANEL, DISPENSER, SHAFT_BLOCK, CRISES, ROUND } };
 })();
