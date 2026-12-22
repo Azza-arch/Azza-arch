@@ -838,8 +838,11 @@
     const b = open ? BIOME[biomeChar(x)] : 'stone';
     // hujung yang menyentuh dinding dikira bersambung, supaya platform nampak melekat pada batu
     const l = tileAt(x - 1, y) !== '=' && !landAt(x - 1, y), r = tileAt(x + 1, y) !== '=' && !landAt(x + 1, y);
-    if (l && r) return `terrain_${b}_${open ? 'cloud' : 'block'}`;   // platform 1 jubin: kedua-dua hujung bertutup
-    return `terrain_${b}_${open ? 'cloud' : 'horizontal'}_${l ? 'left' : r ? 'right' : 'middle'}`;
+    // Platform atas menara bata guna jubin penuh, supaya tiada jurang antara platform dan bata
+    let a = x, z = x; while ('=H'.includes(tileAt(a - 1, y))) a--; while ('=H'.includes(tileAt(z + 1, y))) z++;
+    let full = !open; for (let i = a; i <= z; i++) if (tileAt(i, y + 1) === 'Y') full = true;
+    if (l && r) return `terrain_${b}_${full ? 'block' : 'cloud'}`;   // platform 1 jubin: kedua-dua hujung bertutup
+    return `terrain_${b}_${full ? 'horizontal' : 'cloud'}_${l ? 'left' : r ? 'right' : 'middle'}`;
   }
   // Hiasan (bukan halangan)
   const DECOR = [
@@ -912,8 +915,8 @@
       else if (c === '=') spr(platformName(x, y), px, py, TS, TS);
       else if (c === 'B') spr('bricks_brown', px, py, TS, TS);
       else if (c === 'Z') spr('bricks_grey', px, py, TS, TS);
-      else if (c === 'Y') { spr('bricks_grey', px, py, TS, TS, false, 0.75); ctx.fillStyle = 'rgba(40,30,70,0.25)'; ctx.fillRect(px, py, TS, TS); }
-      else if (c === 'H') { const up = tileAt(x, y - 1); spr(up !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); }
+      else if (c === 'Y') { spr('bricks_grey', px, py, TS, TS); ctx.fillStyle = 'rgba(38,30,62,0.55)'; ctx.fillRect(px, py, TS, TS); }
+      else if (c === 'H') { const up = tileAt(x, y - 1); spr(up !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' && !landAt(x, y + 1) ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); }
       else if (c === '^') spr('spikes', px, py, TS, TS);
       else if (c === 'S') spr(S.players.some((p) => p.springT > 0.3 && Math.abs(p.x - x - 0.5) < 1.5 && p.y < y + 1) ? 'spring_out' : 'spring', px, py, TS, TS);
       else if (c === 'L') spr(tileAt(x, y - 1) !== 'L' ? frame(2, 'lava_top', 'lava_top_low') : 'lava', px, py, TS, TS);
