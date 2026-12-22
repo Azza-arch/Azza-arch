@@ -117,3 +117,12 @@ Serangan boss:
 Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sendiri untuk elak gelombang. Bila nyawa boss tinggal separuh, boss mengamuk dan menyerang dua kali serentak.
 
 **Menang** bila boss tumbang. **Kalah** bila badan kapal sampai 0%. Bintang dikira dari baki badan kapal.
+
+
+## UX
+
+- **Panel tugasan ringkas:** setiap kad tunjuk tajuk pendek, kawasan, role yang sesuai (cip berwarna) dan ganjaran. Tugasan yang bukan untuk role semasa dipudarkan.
+- **Wayar tuas** hanya muncul bila Jurutera dikawal.
+- **Anak panah sasaran** tunjuk jarak dalam meter.
+- **Pesanan (toast)** muncul di bawah, tidak menutup kawasan permainan di atas.
+- **Label dalam dunia** dibesarkan, dan **peta kecil** dibesarkan sedikit.

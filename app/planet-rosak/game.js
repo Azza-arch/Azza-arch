@@ -160,7 +160,7 @@
   // Tempat bahagian kapal muncul, ikut siapa yang boleh sampai (dari penanda peta)
   const SPOTS = {};
   for (const [c, cat] of Object.entries(SPOT_CH)) SPOTS[cat] = (MARK[c] || []).map(([x, y]) => [x, y]);
-  const SPOT_HINT = { high: 'di tempat tinggi', water: 'di dasar tasik', vault: 'dalam Bilik Harta', brick: 'tertimbus dalam bata', lava: 'atas pulau di Lautan Lava', far: 'di hujung peta' };
+  const SPOT_HINT = { high: 'di tempat tinggi', water: 'di dasar tasik', vault: 'pintu berkunci, Jurutera buka dengan tuas', brick: 'tertimbus dalam bata', lava: 'atas pulau di Lautan Lava', far: 'di hujung peta' };
   const TORCH_SPOTS = MARK.T, PLATE_SPOTS = MARK.X;
   const MACHINES = [
     { id: 'm_salji', name: 'Penjana Salji', ...mk('Q') },
@@ -172,6 +172,8 @@
     gem_blue: 'kristal biru', gem_red: 'kristal merah', gem_green: 'kristal hijau', gem_yellow: 'kristal kuning',
     key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear kapal', spring: 'spring pendarat',
   };
+  // Role yang paling sesuai untuk setiap tugasan (ditunjuk dalam panel supaya pasukan tahu siapa pergi)
+  const WHO = { water: ['penyelam'], brick: ['kuat'], vault: ['jurutera'], high: ['pemanjat'], lava: [], far: [], obor: [], mesin: ['jurutera'], suis: ['kuat'] };
   const PART_KINDS = ['gem_blue', 'gem_red', 'gem_green', 'gem_yellow', 'key_red', 'key_blue', 'saw', 'spring'];
   const DOOR = mk('K');
   const SHIP = { x0: DOOR.x - 7.5, x1: DOOR.x + 6.5, door: DOOR.x, y: DOOR.y };
@@ -266,20 +268,20 @@
       if (cat === 'brick') brickPocket(Math.floor(spot[0]), spot[1]);
       S.items.push(item);
       S.orders.push({ id, type, item, spot, cat, t: 180, max: 180, pts: 50, reward: 'meriam',
-        text: `Bawa ${ITEM_NAME[kind]} (bahagian meriam) ke kapal / Lif Kargo`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind });
+        text: `Bawa ${ITEM_NAME[kind]}`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind, who: WHO[cat] });
     } else if (type === 'obor') {
       const free = TORCH_SPOTS.filter((s) => !S.torches.some((t) => t.x === s[0] && !t.lit));
       const s = pick(free); const torch = { x: s[0], y: s[1], lit: false, order: id };
       S.torches = S.torches.filter((t) => !(t.x === s[0] && t.lit)); S.torches.push(torch);
-      S.orders.push({ id, type, torch, t: 80, max: 80, pts: 25, reward: REWARD.obor[2], text: `Nyalakan suar di ${zoneName(s[0], s[1] - 0.5)}`, hint: 'sentuh suar untuk nyalakan', icon: 'torch_off' });
+      S.orders.push({ id, type, torch, t: 80, max: 80, pts: 25, reward: REWARD.obor[2], text: 'Nyalakan suar', hint: zoneName(s[0], s[1] - 0.5), icon: 'torch_off', who: WHO.obor });
     } else if (type === 'mesin') {
       const free = MACHINES.filter((m) => !S.orders.some((o) => o.machine === m));
       const m = pick(free);
-      S.orders.push({ id, type, machine: m, t: 100, max: 100, pts: 35, reward: REWARD.mesin[2], text: `Hidupkan ${m.name}`, hint: 'Jurutera tarik tuas betul di Bilik Purba, kemudian tekan E di mesin', icon: 'block_exclamation' });
+      S.orders.push({ id, type, machine: m, t: 100, max: 100, pts: 35, reward: REWARD.mesin[2], text: `Hidupkan ${m.name}`, hint: `${zoneName(m.x, m.y - 0.5)} · tuas di Bilik Purba dulu`, icon: 'block_exclamation', who: WHO.mesin });
     } else {
       const s = pick(PLATE_SPOTS); const plate = { x: s[0], y: s[1], hold: 0, order: id };
       S.plates.push(plate);
-      S.orders.push({ id, type, plate, t: 100, max: 100, pts: 30, reward: REWARD.suis[2], text: `Letak pemberat atas suis di ${zoneName(s[0], s[1] - 0.5)}`, hint: 'Si Kuat bawa pemberat dari tepi kapal', icon: 'switch_red' });
+      S.orders.push({ id, type, plate, t: 100, max: 100, pts: 30, reward: REWARD.suis[2], text: 'Pemberat atas suis', hint: `${zoneName(s[0], s[1] - 0.5)} · pemberat di tepi kapal`, icon: 'switch_red', who: WHO.suis });
     }
     sfx('select', 0.4);
   }
@@ -915,7 +917,7 @@
     drawMarkers();
     drawMinimap();
   }
-  function label(t, x, y, col, size = 0.26) {
+  function label(t, x, y, col, size = 0.34) {
     ctx.font = `600 ${Math.round(TS * size)}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center';
     ctx.lineWidth = TS * 0.08; ctx.strokeStyle = 'rgba(30,30,50,0.85)'; ctx.strokeText(t, sx(x), sy(y));
     ctx.fillStyle = col; ctx.fillText(t, sx(x), sy(y));
@@ -928,7 +930,7 @@
     const cx = LOADER.x, by = BOSS.ground;
     spr('block_strong_danger', sx(cx - 0.5), sy(by - 4), TS, TS);
     ctx.save(); ctx.translate(sx(cx), sy(by - 3.6)); ctx.rotate(-0.35); ctx.fillStyle = '#3a3346'; ctx.fillRect(0, -TS * 0.22, TS * 1.3, TS * 0.44); ctx.restore();
-    label('MERIAM', cx, by - 4.3, '#fff', 0.3); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff', 0.28);
+    label('MERIAM', cx, by - 4.3, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
     const B = S.boss; if (!B) return;
     for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 1.6 + i * 0.8), sy(by - 1.9), TS * 0.7, TS * 0.7, false, i < B.ammo ? 1 : 0.5);
     for (const q of B.puddles) spr(frame(3, 'lava_top', 'lava_top_low'), sx(q.x - 0.75), sy(by - (q.arm > 0 ? 0.2 : 0.45)), TS * 1.5, TS * 0.5, false, q.arm > 0 ? 0.5 : 1);
@@ -1071,7 +1073,7 @@
   function drawMarkers() {
     const pad = TS * 0.8;
     const list = targets();
-    S.players.forEach((p, i) => { if (i !== S.cur) list.push({ x: p.x, y: p.y - 0.8, icon: 'hud_player_' + p.role.col, col: p.role.hex }); });
+    S.players.forEach((p, i) => { if (i !== S.cur) list.push({ x: p.x, y: p.y - 0.8, icon: 'hud_player_' + p.role.col, col: p.role.hex, player: true }); });
     for (const m of list) {
       let x = sx(m.x), y = sy(m.y);
       if (x > pad && x < VW - pad && y > pad && y < VH - pad) continue;
@@ -1085,12 +1087,13 @@
       ctx.lineTo(x + Math.cos(a + 0.45) * TS * 0.48, y + Math.sin(a + 0.45) * TS * 0.48);
       ctx.lineTo(x + Math.cos(a - 0.45) * TS * 0.48, y + Math.sin(a - 0.45) * TS * 0.48); ctx.fill();
       spr(m.icon, x - TS * 0.3, y - TS * 0.3, TS * 0.6, TS * 0.6);
+      if (!m.player) { const d = Math.round(dist(P().x, P().y, m.x, m.y)); ctx.font = `700 ${Math.round(TS * 0.26)}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = TS * 0.07; ctx.strokeStyle = 'rgba(30,30,50,0.85)'; ctx.strokeText(d + 'm', x, y + TS * 0.78); ctx.fillStyle = '#fff'; ctx.fillText(d + 'm', x, y + TS * 0.78); }
     }
   }
   let mini = null, bigMap = false;
   function drawMinimap() {
     const touch = document.body.classList.contains('touch');
-    const mw = bigMap ? Math.min(VW * 0.9, 1300 * DPR) : Math.min(VW * (touch ? 0.28 : 0.28), 360 * DPR), k = mw / LW, mh = LH * k;
+    const mw = bigMap ? Math.min(VW * 0.9, 1300 * DPR) : Math.min(VW * (touch ? 0.28 : 0.32), 420 * DPR), k = mw / LW, mh = LH * k;
     const mx = bigMap ? (VW - mw) / 2 : touch ? VW - mw - 10 * DPR : 10 * DPR;
     const my = bigMap ? (VH - mh) / 2 : touch ? 58 * DPR : VH - mh - 10 * DPR;
     if (!mini || mini.width !== Math.ceil(mw)) { mini = document.createElement('canvas'); mini.width = Math.ceil(mw); mini.height = Math.ceil(mh); }
@@ -1167,10 +1170,11 @@
       }
     }
     const key = S.orders.map((o) => o.id).join() + '|' + me.role.id;
+    const roleChip = (o) => o.who.length ? o.who.map((id) => { const r = ROLES.find((q) => q.id === id); return `<span class="who" style="--c:${r.hex}">${r.name}</span>`; }).join('') : '<span class="who any">Semua</span>';
     if (!B) {
     if (key !== orderKey) {
       orderKey = key;
-      box.innerHTML = S.orders.length ? S.orders.map((o) => `<li data-id="${o.id}" class="${o.type === 'hantar' ? 'part' : ''}"><span class="ic" data-s="${o.icon}"></span><div><b>${esc(o.text)}</b><small>${esc(o.hint)}</small><i><u></u></i></div><em>${esc(o.reward)}</em></li>`).join('')
+      box.innerHTML = S.orders.length ? S.orders.map((o) => `<li data-id="${o.id}" class="${o.type === 'hantar' ? 'part' : ''} ${!o.who.length || o.who.includes(me.role.id) ? 'mine' : ''}"><span class="ic" data-s="${o.icon}"></span><div><b>${esc(o.text)}</b><small>${esc(o.hint)}</small><p>${roleChip(o)}</p><i><u></u></i></div><em>${esc(o.reward)}</em></li>`).join('')
         : '<li class="empty">Tugasan baru akan masuk...</li>';
       paintIcons(box);
     }
@@ -1181,11 +1185,11 @@
     }
     }
     const w = document.getElementById('wires');
-    w.hidden = !!B; document.getElementById('score').hidden = !!B;
+    w.hidden = !!B || me.role.id !== 'jurutera'; document.getElementById('score').hidden = !!B;
     w.classList.toggle('other', me.role.id !== 'jurutera');
     if (me.role.id === 'jurutera') {
       const name = (t) => t === 'harta' ? 'Pintu Bilik Harta' : MACHINES.find((m) => m.id === t).name;
-      w.innerHTML = '<b>Wayar tuas di Bilik Purba (cuma kau nampak)</b>' + S.levers.map((l) => `<span class="${l.on ? 'on' : ''}">Tuas ${l.n} → ${name(l.target)}</span>`).join('');
+      w.innerHTML = '<b>Wayar tuas (rahsia Jurutera)</b>' + S.levers.map((l) => `<span class="${l.on ? 'on' : ''}">Tuas ${l.n} → ${name(l.target)}</span>`).join('');
     } else w.innerHTML = '<b>Wayar tuas</b><span>Cuma Jurutera tahu tuas mana untuk apa. Tanya dia!</span>';
     const cb = document.getElementById('crisis');
     if (S.crisis) {
@@ -1196,7 +1200,7 @@
     } else cb.hidden = true;
     const left = Math.max(0, Math.ceil(ROUND - S.time));
     document.getElementById('time').textContent = B ? 'BOSS' : `Boss ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    document.getElementById('score').textContent = B ? '' : `Perisai +${S.prep.shield} · Peluru ${Math.min(3, S.prep.ammo)} · Boss -${S.prep.weak}`;
+    document.getElementById('score').textContent = B ? '' : `Persediaan: +${S.prep.shield} perisai · ${Math.min(3, S.prep.ammo)} peluru · −${S.prep.weak} HP boss`;
     document.getElementById('parts').innerHTML = B ? `Kapal <b>${Math.max(0, Math.ceil(B.hull / B.hullMax * 100))}%</b>` : `Meriam <b>${S.parts}/${PARTS_NEED}</b>`;
     const info = interactInfo(me);
     const pr = document.getElementById('prompt');
@@ -1250,7 +1254,7 @@
     document.body.classList.add('playing');
     document.getElementById('screen-start').hidden = true;
     document.getElementById('screen-end').hidden = true;
-    toast('Kumpul 6 bahagian meriam sebelum Raksasa Teras bangun (8 minit). Tekan 1–4 tukar watak, M peta.');
+    toast('Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · M peta besar');
   }
   document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', start));
   document.getElementById('restart').addEventListener('click', () => { if (S && S.started) start(); });
