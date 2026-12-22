@@ -802,22 +802,27 @@
     }
     return SKY[SKY.length - 1][1];
   }
-  const solidAt = (x, y) => solidTile(tileAt(x, y)) || tileAt(x, y) === 'V';
+  // Pemilihan jubin sahaja, bukan pelanggaran: bata, pintu dan spring bukan tanah,
+  // jadi lantai dan dinding di sebelahnya kekal betul walaupun selepas bata pecah.
+  const landAt = (x, y) => '#nsgpdi'.includes(tileAt(x, y));
   function terrainName(c, x, y) {
     const b = BIOME[c];
-    const u = !solidAt(x, y - 1), d = !solidAt(x, y + 1), l = !solidAt(x - 1, y), r = !solidAt(x + 1, y);
-    if (u && l && r) return `terrain_${b}_vertical_top`;   // tiang 1 jubin: hujung bulat kedua-dua sisi
+    const u = !landAt(x, y - 1), d = !landAt(x, y + 1), l = !landAt(x - 1, y), r = !landAt(x + 1, y);
+    if (u && d) return `terrain_${b}_${l && r ? 'block' : 'horizontal_' + (l ? 'left' : r ? 'right' : 'middle')}`;   // rak setebal 1 jubin
+    if (l && r) return `terrain_${b}_vertical_${u ? 'top' : d ? 'bottom' : 'middle'}`;   // tiang atau stalaktit selebar 1 jubin
     if (u) return `terrain_${b}_block_${l ? 'top_left' : r ? 'top_right' : 'top'}`;
     if (d) return `terrain_${b}_block_${l ? 'bottom_left' : r ? 'bottom_right' : 'bottom'}`;
     return `terrain_${b}_block_${l ? 'left' : r ? 'right' : 'center'}`;
   }
+  // Batu yang dikelilingi batu di semua 8 arah sahaja digelapkan
+  const buried = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!landAt(x + i, y + j)) return false; return true; };
   function platformName(x, y) {
     const open = y <= GS[x];
     const b = open ? BIOME[biomeChar(x)] : 'stone';
     // hujung yang menyentuh dinding dikira bersambung, supaya platform nampak melekat pada batu
-    const l = tileAt(x - 1, y) !== '=' && !solidAt(x - 1, y), r = tileAt(x + 1, y) !== '=' && !solidAt(x + 1, y);
-    if (open) return `terrain_${b}_cloud_${l && r ? 'middle' : l ? 'left' : r ? 'right' : 'middle'}`;
-    return `terrain_${b}_horizontal_${l && r ? 'middle' : l ? 'left' : r ? 'right' : 'middle'}`;
+    const l = tileAt(x - 1, y) !== '=' && !landAt(x - 1, y), r = tileAt(x + 1, y) !== '=' && !landAt(x + 1, y);
+    if (l && r) return `terrain_${b}_${open ? 'cloud' : 'block'}`;   // platform 1 jubin: kedua-dua hujung bertutup
+    return `terrain_${b}_${open ? 'cloud' : 'horizontal'}_${l ? 'left' : r ? 'right' : 'middle'}`;
   }
   // Hiasan (bukan halangan)
   const DECOR = [
@@ -869,7 +874,7 @@
     ctx.fillStyle = '#3b3346';
     for (let x = x0; x <= x1; x++) { const top = GS[x] + 1; ctx.fillRect(sx(x), sy(top), TS + 1, Math.max(0, (LH - top) * TS)); }
     ctx.globalAlpha = 0.22;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !solidAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS + 1, TS + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS + 1, TS + 1);
     ctx.globalAlpha = 1;
     for (const [n, x, y] of DECOR_SNAP) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) spr(n, sx(x), sy(y), TS, TS);
     drawShip();
@@ -877,7 +882,7 @@
       const c = L[y][x], px = sx(x), py = sy(y);
       if (BIOME[c]) {
         const n = terrainName(c, x, y); spr(n, px, py, TS + 1, TS + 1);
-        if (c === '#' && n.endsWith('_center')) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
+        if (c === '#' && buried(x, y)) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
         if (c === 'i') { ctx.fillStyle = 'rgba(120,200,255,0.45)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
       }
       else if (c === '=') spr(platformName(x, y), px, py, TS + 1, TS);
