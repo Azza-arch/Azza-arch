@@ -782,16 +782,32 @@
   }
 
   // ---------- Lukis ----------
+  // Atlas dengan tepi setiap sprite disalin 1 px keluar. Tanpa ini, jubin yang dibesarkan (TS > 64) bercampur dengan
+  // ruang lut sinar di sebelahnya dalam atlas dan tepinya nampak sebagai garisan grid.
+  let sheet = null;
+  function buildSheet() {
+    sheet = document.createElement('canvas'); sheet.width = atlas.naturalWidth + 2; sheet.height = atlas.naturalHeight + 2;
+    const g = sheet.getContext('2d');
+    for (const [x, y, w, h] of Object.values(A)) {
+      const c = (sx0, sy0, sw, sh, dx, dy) => g.drawImage(atlas, sx0, sy0, sw, sh, dx + 1, dy + 1, sw, sh);
+      c(x, y, w, h, x, y);
+      c(x, y, 1, h, x - 1, y); c(x + w - 1, y, 1, h, x + w, y); c(x, y, w, 1, x, y - 1); c(x, y + h - 1, w, 1, x, y + h);
+      c(x, y, 1, 1, x - 1, y - 1); c(x + w - 1, y, 1, 1, x + w, y - 1); c(x, y + h - 1, 1, 1, x - 1, y + h); c(x + w - 1, y + h - 1, 1, 1, x + w, y + h);
+    }
+  }
   function spr(name, x, y, w, h, flip = false, alpha = 1) {
     const r = A && A[name]; if (!r) return;
+    if (!sheet) buildSheet();
     if (alpha !== 1) ctx.globalAlpha = alpha;
-    if (flip) { ctx.save(); ctx.translate(Math.round(x + w), Math.round(y)); ctx.scale(-1, 1); ctx.drawImage(atlas, r[0], r[1], r[2], r[3], 0, 0, Math.ceil(w), Math.ceil(h)); ctx.restore(); }
-    else ctx.drawImage(atlas, r[0], r[1], r[2], r[3], Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+    if (flip) { ctx.save(); ctx.translate(Math.round(x + w), Math.round(y)); ctx.scale(-1, 1); ctx.drawImage(sheet, r[0] + 1, r[1] + 1, r[2], r[3], 0, 0, Math.ceil(w), Math.ceil(h)); ctx.restore(); }
+    else ctx.drawImage(sheet, r[0] + 1, r[1] + 1, r[2], r[3], Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
     if (alpha !== 1) ctx.globalAlpha = 1;
   }
   let camX = 0, camY = 0;
-  const sx = (x) => Math.round((x - camX) * TS + VW / 2);
-  const sy = (y) => Math.round((y - camY) * TS + VH / 2);
+  // Asal grid dibundarkan sekali setiap bingkai: jubin bersambung tepat tanpa bertindih atau jurang pada semua saiz
+  let ox = 0, oy = 0;
+  const sx = (x) => ox + Math.round(x * TS);
+  const sy = (y) => oy + Math.round(y * TS);
   const frame = (n, a, b) => (Math.floor(S.time * n) % 2 ? a : b);
   const BIOME = { n: 'snow', s: 'sand', g: 'grass', p: 'purple', d: 'dirt', i: 'snow', '#': 'stone' };
   const SKY = [[0, [188, 222, 255]], [22, [190, 226, 250]], [36, [255, 226, 180]], [62, [170, 220, 255]], [88, [214, 190, 255]], [108, [255, 182, 160]], [124, [255, 170, 150]]];
@@ -846,8 +862,8 @@
     const c0 = Math.floor(SHIP.door) - 3, cd = Math.floor(SHIP.door), G = SHIP.y;
     for (let k = 0; k < 6; k++) {
       const x = c0 + k;
-      spr(k < S.parts ? 'block_yellow' : 'block_strong_empty', sx(x), sy(G - 3), TS + 1, TS + 1);
-      for (const r of [2, 1]) if (x !== cd) spr('bricks_grey', sx(x), sy(G - r), TS + 1, TS + 1);
+      spr(k < S.parts ? 'block_yellow' : 'block_strong_empty', sx(x), sy(G - 3), TS, TS);
+      for (const r of [2, 1]) if (x !== cd) spr('bricks_grey', sx(x), sy(G - r), TS, TS);
     }
     spr('door_open_top', sx(cd), sy(G - 2), TS, TS); spr('door_open', sx(cd), sy(G - 1), TS, TS);
     spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(c0), sy(G - 4), TS, TS);
@@ -858,6 +874,7 @@
   function draw() {
     camX = S.cam.x + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
     camY = S.cam.y + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
+    ox = Math.round(VW / 2 - camX * TS); oy = Math.round(VH / 2 - camY * TS);
     const [cr, cg, cb] = skyAt(camX);
     const g = ctx.createLinearGradient(0, 0, 0, VH);
     g.addColorStop(0, `rgb(${cr - 30},${cg - 20},${cb})`); g.addColorStop(1, `rgb(${cr},${cg},${cb})`);
@@ -872,27 +889,27 @@
     const y0 = Math.max(0, Math.floor(camY - VH / 2 / TS) - 1), y1 = Math.min(LH - 1, Math.ceil(camY + VH / 2 / TS) + 1);
     // Latar gua
     ctx.fillStyle = '#3b3346';
-    for (let x = x0; x <= x1; x++) { const top = GS[x] + 1; ctx.fillRect(sx(x), sy(top), TS + 1, Math.max(0, (LH - top) * TS)); }
+    for (let x = x0; x <= x1; x++) { const top = GS[x] + 1; ctx.fillRect(sx(x), sy(top), TS, Math.max(0, (LH - top) * TS)); }
     ctx.globalAlpha = 0.22;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS + 1, TS + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS, TS);
     ctx.globalAlpha = 1;
     for (const [n, x, y] of DECOR_SNAP) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) spr(n, sx(x), sy(y), TS, TS);
     drawShip();
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = L[y][x], px = sx(x), py = sy(y);
       if (BIOME[c]) {
-        const n = terrainName(c, x, y); spr(n, px, py, TS + 1, TS + 1);
-        if (c === '#' && buried(x, y)) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
-        if (c === 'i') { ctx.fillStyle = 'rgba(120,200,255,0.45)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
+        const n = terrainName(c, x, y); spr(n, px, py, TS, TS);
+        if (c === '#' && buried(x, y)) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS, TS); }
+        if (c === 'i') { ctx.fillStyle = 'rgba(120,200,255,0.45)'; ctx.fillRect(px, py, TS, TS); }
       }
-      else if (c === '=') spr(platformName(x, y), px, py, TS + 1, TS);
-      else if (c === 'B') spr('bricks_brown', px, py, TS + 1, TS + 1);
-      else if (c === 'Z') spr('bricks_grey', px, py, TS + 1, TS + 1);
-      else if (c === 'Y') { spr('bricks_grey', px, py, TS + 1, TS + 1, false, 0.75); ctx.fillStyle = 'rgba(40,30,70,0.25)'; ctx.fillRect(px, py, TS + 1, TS + 1); }
+      else if (c === '=') spr(platformName(x, y), px, py, TS, TS);
+      else if (c === 'B') spr('bricks_brown', px, py, TS, TS);
+      else if (c === 'Z') spr('bricks_grey', px, py, TS, TS);
+      else if (c === 'Y') { spr('bricks_grey', px, py, TS, TS, false, 0.75); ctx.fillStyle = 'rgba(40,30,70,0.25)'; ctx.fillRect(px, py, TS, TS); }
       else if (c === 'H') { const up = tileAt(x, y - 1); spr(up !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); }
       else if (c === '^') spr('spikes', px, py, TS, TS);
       else if (c === 'S') spr(S.players.some((p) => p.springT > 0.3 && Math.abs(p.x - x - 0.5) < 1.5 && p.y < y + 1) ? 'spring_out' : 'spring', px, py, TS, TS);
-      else if (c === 'L') spr(tileAt(x, y - 1) !== 'L' ? frame(2, 'lava_top', 'lava_top_low') : 'lava', px, py, TS + 1, TS + 1);
+      else if (c === 'L') spr(tileAt(x, y - 1) !== 'L' ? frame(2, 'lava_top', 'lava_top_low') : 'lava', px, py, TS, TS);
       else if (c === 'V') { const up = tileAt(x, y - 1); spr(vaultOpen() ? (up === 'V' ? 'door_open' : 'door_open_top') : (up === 'V' ? 'door_closed' : 'door_closed_top'), px, py, TS, TS); }
     }
     drawStations();
@@ -908,8 +925,8 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = L[y][x];
       if (c === '~' || (c === 'w' && flooded())) {
-        const up = tileAt(x, y - 1), top = up !== '~' && !(up === 'w' && flooded());
-        spr(top ? 'water_top' : 'water', sx(x), sy(y), TS + 1, TS + 1, false, 0.6);
+        const top = '.H'.includes(tileAt(x, y - 1));   // ombak hanya di bawah ruang terbuka, bukan di bawah siling
+        spr(top ? 'water_top' : 'water', sx(x), sy(y), TS, TS, false, 0.6);
       }
     }
     for (const f of S.fx) { ctx.fillStyle = f.col; ctx.globalAlpha = Math.max(0, f.t / 0.6); ctx.fillRect(sx(f.x), sy(f.y), TS * 0.12, TS * 0.12); }
@@ -1037,7 +1054,7 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x += 2) if (tileAt(x, y) === 'L' && tileAt(x, y - 1) !== 'L') light(x + 0.5, y, 2.2);
     if (!(S.crisis && S.crisis.k === 'gelap')) {
       dctx.fillStyle = 'rgba(0,0,0,1)';
-      for (let x = Math.max(0, x0); x <= Math.min(LW - 1, x1); x++) dctx.fillRect(sx(x), 0, TS + 1, Math.max(0, sy(GS[x] + 1.5)));
+      for (let x = Math.max(0, x0); x <= Math.min(LW - 1, x1); x++) dctx.fillRect(sx(x), 0, TS, Math.max(0, sy(GS[x] + 1.5)));
     }
     ctx.drawImage(dark, 0, 0);
   }
