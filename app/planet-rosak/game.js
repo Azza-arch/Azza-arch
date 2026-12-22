@@ -953,12 +953,14 @@
     const under = Math.max(0, Math.min(1, (camY - 22) / 8));
     const gelap = S.crisis && S.crisis.k === 'gelap';
     if (gelap || under > 0) drawDark(gelap ? 0.72 : 0.5 * under);
+    drawValve();
     drawMarkers();
     drawMinimap();
   }
   function label(t, x, y, col, size = 0.34) {
-    ctx.font = `600 ${Math.round(TS * size)}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.lineWidth = TS * 0.08; ctx.strokeStyle = 'rgba(30,30,50,0.85)'; ctx.strokeText(t, sx(x), sy(y));
+    const px = Math.max(Math.round(TS * size), 12 * DPR);   // tak kurang 12 px pada telefon
+    ctx.font = `700 ${px}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.lineJoin = 'round'; ctx.lineWidth = px * 0.36; ctx.strokeStyle = '#26203a'; ctx.strokeText(t, sx(x), sy(y));
     ctx.fillStyle = col; ctx.fillText(t, sx(x), sy(y));
   }
   const NAMES = [[12, 8.5, 'PADANG SALJI'], [38, 9.5, 'GURUN'], [70, 13, 'PADANG'], [93, 5.5, 'HUTAN UNGU'], [112, 6.5, 'GUNUNG BERAPI'],
@@ -996,8 +998,6 @@
     }
   }
   function drawStations() {
-    for (const [x, y, t] of NAMES) label(t, x, y, 'rgba(255,255,255,0.85)', 0.42);
-    
     for (const d of DISPENSERS) label('BOM', d.x, d.y - 1.3, '#fff');
     const lif = CHUTES[1];
     spr(frame(2, 'block_strong_coin', 'block_strong_coin_active'), sx(lif.x - 0.5), sy(lif.y - 1), TS, TS);
@@ -1017,11 +1017,14 @@
     }
     const gelap = S.crisis && S.crisis.k === 'gelap';
     spr(gelap ? 'torch_off' : 'torch_on_' + frame(6, 'a', 'b'), sx(LAMP.x - 0.75), sy(LAMP.y - 1.5), TS * 1.5, TS * 1.5);
-    label('MENARA SUAR', LAMP.x + 1.5, LAMP.y - 2, '#ffe066');
-    spr(flooded() ? frame(3, 'switch_blue', 'switch_blue_pressed') : 'switch_blue_pressed', sx(VALVE.x - 0.5), sy(VALVE.y - 1), TS, TS);
-    label('INJAP', VALVE.x, VALVE.y - 1.2, '#9fd0ff');
+    if (gelap) label('LAMPU SUAR', LAMP.x + 1.5, LAMP.y - 2, '#ffe066');
     for (const t of S.torches) spr(t.lit ? 'torch_on_' + frame(6, 'a', 'b') : 'torch_off', sx(t.x - 0.5), sy(t.y - 1), TS, TS);
     for (const pl of S.plates) spr(pl.hold > 0 ? 'switch_red_pressed' : 'switch_red', sx(pl.x - 0.5), sy(pl.y - 1), TS, TS);
+  }
+  // Dilukis selepas air dan kegelapan supaya sentiasa jelas
+  function drawValve() {
+    spr(flooded() ? frame(3, 'switch_blue', 'switch_blue_pressed') : 'switch_blue', sx(VALVE.x - 0.5), sy(VALVE.y - 1), TS, TS);
+    label('INJAP', VALVE.x, VALVE.y - 1.2, '#fff');
   }
   function drawItem(it) {
     const isOrder = !!it.order;
@@ -1179,11 +1182,23 @@
     });
     paintIcons(teamEl);
   }
+  // Nama kawasan muncul sekejap bila watak dikawal masuk kawasan baru
+  const area = { cand: '', n: 0, shown: '', t: 0, seen: {} };
+  function updateArea(name) {
+    const el = document.getElementById('area');
+    if (area.t > 0 && (area.t -= 0.1) <= 0) el.classList.remove('on');
+    if (S.boss) { el.classList.remove('on'); return; }
+    if (name !== area.cand) { area.cand = name; area.n = 0; }
+    if (++area.n !== 3 || name === area.shown || S.time - (area.seen[name] ?? -99) < 8) return;   // elak berkelip di sempadan
+    area.shown = name; area.seen[name] = S.time; area.t = 2;
+    el.textContent = name; el.classList.add('on');
+  }
   let hudT = 0, orderKey = '';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function updateHud(dt) {
     hudT -= dt; if (hudT > 0) return; hudT = 0.1;
     const me = P();
+    updateArea(zoneName(me.x, me.y - 0.5));
     S.players.forEach((p, i) => {
       p.card.classList.toggle('on', i === S.cur);
       p.card.querySelector('.cr').textContent = zoneName(p.x, p.y - 0.5) + (p.carry ? ' · bawa ' + ITEM_NAME[p.carry.kind] : '');
@@ -1288,7 +1303,7 @@
 
   // ---------- Mula ----------
   function start() {
-    init(); buildHud(); S.started = true; orderKey = ''; bigMap = false;
+    init(); buildHud(); S.started = true; orderKey = ''; bigMap = false; area.shown = area.cand = ''; area.seen = {};
     document.body.classList.add('playing');
     document.getElementById('screen-start').hidden = true;
     document.getElementById('screen-end').hidden = true;
