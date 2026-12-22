@@ -53,30 +53,32 @@
     // Profil tanah permukaan
     GS = new Array(LW).fill(20);
     const setG = (a, b, g) => { for (let x = a; x <= b; x++) GS[x] = g; };
-    setG(8, 13, 17); setG(26, 26, 18); setG(27, 33, 16); setG(34, 34, 18);   // Salji: bukit dan dataran tinggi
+    setG(8, 13, 18); setG(26, 26, 18); setG(27, 33, 16); setG(34, 34, 18);   // Salji: bukit dan dataran tinggi
     setG(40, 45, 18); setG(52, 56, 18); setG(57, 57, 21); setG(58, 64, 15);   // Gurun: bukit pasir, lubang spring, mesa
+    setG(65, 65, 17); setG(66, 66, 19);                                        // anak tangga Padang -> mesa
     setG(101, 104, 19);                                                        // Padang
-    setG(137, 143, 21); setG(144, 147, 23); setG(148, 154, 21); setG(155, 158, 23);
+    setG(137, 145, 21); setG(146, 147, 23); setG(148, 156, 21); setG(157, 158, 23);
     setG(159, 159, 21); setG(160, 161, 19); setG(162, 163, 17); setG(164, 170, 15); // Gunung Berapi
     for (let x = 1; x < LW - 1; x++) {
       const b = biomeChar(x);
       for (let y = 0; y < LH; y++) L[y][x] = y < GS[x] ? '.' : y <= Math.max(26, GS[x] + 2) ? b : '#';
     }
     // Lava di lubang gunung berapi
-    fill(144, 22, 147, 22, 'L'); fill(155, 22, 158, 22, 'L');
+    fill(146, 22, 147, 22, 'L'); fill(157, 22, 158, 22, 'L');
     // Platform awan dan spring di permukaan
     fill(28, 13, 31, 13, '=');                 // atas dataran salji (Pemanjat sahaja)
     fill(15, 15, 18, 15, '=');
     L[20][57] = 'S';                           // spring ke mesa
     fill(108, 18, 111, 18, '='); fill(112, 16, 114, 16, '=');
     // Menara Suar di Hutan Ungu: batang, tangga, platform atas
-    fill(118, 9, 119, 19, 'p'); fill(120, 8, 120, 19, 'H'); fill(116, 8, 119, 8, '='); fill(121, 8, 123, 8, '=');
+    fill(119, 9, 120, 16, 'p');   // lorong di bawah menara (baris 17-19) supaya semua boleh lalu
+    fill(118, 8, 118, 19, 'H'); fill(115, 8, 117, 8, '='); fill(119, 8, 123, 8, '=');
 
     // Terowong atas
     fill(3, 27, 168, 32, '.');
     fill(3, 33, 40, 34, 'n');                  // lantai ais di Gua Ais
     fill(30, 33, 31, 35, '.');                 // lubang terjun ke Tasik
-    fill(145, 33, 147, 33, 'L'); fill(156, 33, 158, 33, 'L');   // lava di lantai Gua Lava
+    fill(146, 33, 147, 33, 'L'); fill(157, 33, 158, 33, 'L');   // lava di lantai Gua Lava
     fill(139, 33, 142, 35, '.');               // lubang ke Lautan Lava
     // Gua bawah
     fill(3, 36, 168, 44, '.');
@@ -90,6 +92,11 @@
     fill(139, 34, 140, 34, '='); fill(141, 36, 142, 36, '='); fill(139, 38, 140, 38, '=');   // tangga keluar Lautan Lava
     // Aci tengah
     fill(94, 0, 99, 44, '.');
+    // Aci Gurun dan Aci Salji: platform sehala dari terowong ke permukaan, untuk semua role
+    for (const [a, b] of [[47, 50], [21, 24]]) {
+      fill(a, 20, b, 26, '.');
+      for (let y = 21, i = 0; y <= 31; y += 2, i++) fill(i % 2 ? a + 1 : a, y, i % 2 ? b : b - 1, y, '=');
+    }
     for (let y = 21, i = 0; y <= 43; y += 2, i++) fill(i % 2 ? 96 : 94, y, i % 2 ? 99 : 97, y, '=');
     // Tangga (Pemanjat)
     fill(18, 20, 18, 32, 'H');                 // Salji -> Gua Ais
@@ -128,7 +135,7 @@
     high: [[29.5, 13], [122.5, 8], [62.5, 15], [167.5, 15]],
     water: [[15.5, 45], [28.5, 45], [44.5, 45]],
     vault: [[116.5, 45], [121.5, 45]],
-    brick: [[48.5, 33], [62.5, 33], [76.5, 33], [64.5, 45], [80.5, 45]],
+    brick: [[43.5, 33], [62.5, 33], [76.5, 33], [64.5, 45], [80.5, 45]],
     lava: [[154.5, 40], [165.5, 40]],
     far: [[4.5, 33], [4.5, 20], [165.5, 33]],
   };
@@ -149,13 +156,14 @@
   const SHIP = { x0: 76, x1: 90, door: 83.5, y: 20 };
   const CHUTE = { x: SHIP.door, y: 20 };
   const LEVERS_X = [105.5, 108.5, 111.5, 114.5];
-  const PANEL = { x: 89.5, y: 20 }, LAMP = { x: 117.5, y: 8 }, VALVE = { x: 8.5, y: 45 }, DISPENSER = { x: 73.5, y: 20 };
+  const PANEL = { x: 89.5, y: 20 }, LAMP = { x: 116.5, y: 8 }, VALVE = { x: 8.5, y: 45 }, DISPENSERS = [{ x: 73.5, y: 20 }, { x: 88.5, y: 33 }], DISPENSER = DISPENSERS[0];
+  const CHUTES = [{ x: SHIP.door, y: 20, name: 'kapal' }, { x: 101.5, y: 33, name: 'Lif Kargo' }];
   const SHAFT_BLOCK = [94, 24, 99, 25];
 
   // Musuh setiap biom. stomp: boleh dipijak
   const ENEMY_DEFS = [
-    ['mouse', 14.5, 24.5, 20], ['snail', 46.5, 51.5, 20], ['worm_normal', 58.5, 63.5, 15], ['slime_normal', 66.5, 75, 20],
-    ['bee', 66, 92, 15], ['ladybug', 105, 115.5, 20], ['frog', 125, 135.5, 20], ['slime_fire', 148.5, 154.5, 21], ['fly', 139, 166, 16],
+    ['mouse', 2.5, 7, 20], ['snail', 35.5, 39.5, 20], ['worm_normal', 58.5, 63.5, 15], ['slime_normal', 67.5, 75, 20],
+    ['bee', 66, 92, 15], ['ladybug', 105, 115.5, 20], ['frog', 125, 135.5, 20], ['slime_fire', 137.5, 143, 21], ['fly', 139, 166, 16],
     ['slime_spike', 6, 28, 33], ['worm_ring', 52, 72, 33], ['mouse', 118, 134, 33], ['slime_fire', 160, 166.5, 33],
     ['fish_blue', 8, 30, 42], ['fish_yellow', 34, 55, 43.5], ['snail', 61, 91, 45], ['fly', 139, 166, 37],
   ];
@@ -187,16 +195,16 @@
       levers: LEVERS_X.map((x, i) => ({ x, y: 33, n: i + 1, on: false, target: targets[i] })),
       orders: [], torches: [], plates: [], nextOrder: 2, orderSeq: 0, parts: 0,
       crisis: null, nextCrisis: 55, crisisBag: [], crisesFixed: 0,
-      score: 0, done: 0, failed: 0, bombT: 0, fx: [], toastT: 0, shake: 0,
+      score: 0, done: 0, failed: 0, bombT: [0, 0], fx: [], toastT: 0, shake: 0,
       enemies: ENEMY_DEFS.map(([kind, x0, x1, y], i) => ({ kind, x: rnd(x0, x1), y, by: y, x0, x1, dir: i % 2 ? 1 : -1, sp: rnd(1.2, 2), t: rnd(0, 6), flat: 0, hop: 0, vy: 0 })),
       cam: { x: 83, y: 16 },
     };
-    spawnBomb();
+    spawnBomb(0); spawnBomb(1);
   }
   function mkItem(kind, x, y, extra = {}) {
     return { kind, x, y, vx: 0, vy: 0, spawn: { x, y }, lit: 0, ground: false, gone: false, ...extra };
   }
-  function spawnBomb() { S.items.push(mkItem('bomb', DISPENSER.x, DISPENSER.y, { bomb: true })); }
+  function spawnBomb(i) { const d = DISPENSERS[i]; S.items.push(mkItem('bomb', d.x, d.y, { bomb: true, home: i })); }
 
   // ---------- Tugasan ----------
   const busySpots = () => S.orders.filter((o) => o.spot).map((o) => o.spot.join());
@@ -224,8 +232,8 @@
       const item = mkItem(kind, spot[0], spot[1], { order: id, part: true });
       if (cat === 'brick') brickPocket(Math.floor(spot[0]), spot[1]);
       S.items.push(item);
-      S.orders.push({ id, type, item, spot, cat, t: 150, max: 150, pts: 50,
-        text: `Bawa ${ITEM_NAME[kind]} ke kapal`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind });
+      S.orders.push({ id, type, item, spot, cat, t: 180, max: 180, pts: 50,
+        text: `Bawa ${ITEM_NAME[kind]} ke kapal / Lif Kargo`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind });
     } else if (type === 'obor') {
       const free = TORCH_SPOTS.filter((s) => !S.torches.some((t) => t.x === s[0] && !t.lit));
       const s = pick(free); const torch = { x: s[0], y: s[1], lit: false, order: id };
@@ -428,8 +436,8 @@
   function explode(it) {
     sfx('disappear', 0.7); puff(it.x, it.y - 0.4, '#ffb347', 24); S.shake = 0.35;
     const seeds = [];
-    for (let y = Math.floor(it.y - 3); y <= Math.floor(it.y + 2); y++) for (let x = Math.floor(it.x - 2.5); x <= Math.floor(it.x + 2.5); x++)
-      if (tileAt(x, y) === 'B' && dist(x + 0.5, y + 0.5, it.x, it.y - 0.4) < 2.6) seeds.push([x, y]);
+    for (let y = Math.floor(it.y - 4); y <= Math.floor(it.y + 2); y++) for (let x = Math.floor(it.x - 2.5); x <= Math.floor(it.x + 2.5); x++)
+      if (tileAt(x, y) === 'B' && dist(x + 0.5, y + 0.5, it.x, it.y - 0.4) < 3.3) seeds.push([x, y]);
     while (seeds.length) {
       const [x, y] = seeds.pop(); if (tileAt(x, y) !== 'B') continue;
       L[y][x] = L0[y][x] === 'B' ? '.' : L0[y][x];
@@ -490,13 +498,14 @@
         if (it.y > LH || hits(it.x, it.y, 0.25, 0.5) || inLava(it.x, it.y - 0.2)) { it.x = it.spawn.x; it.y = it.spawn.y; it.vx = it.vy = 0; }
       }
       if (it.lit > 0) { it.lit -= dt; if (it.lit <= 0) { if (holder) holder.carry = null; explode(it); } }
-      if (it.order && dist(it.x, it.y + (holder ? 1.35 : 0), CHUTE.x, CHUTE.y) < 1.6) {
+      const ch = it.order && CHUTES.find((c) => dist(it.x, it.y + (holder ? 1.35 : 0), c.x, c.y) < 1.6);
+      if (ch) {
         const o = S.orders.find((q) => q.id === it.order);
-        if (o) { if (holder) holder.carry = null; it.gone = true; completeOrder(o); puff(CHUTE.x, CHUTE.y - 0.5, '#ffe066', 16); }
+        if (o) { if (holder) holder.carry = null; it.gone = true; completeOrder(o); puff(ch.x, ch.y - 0.5, '#ffe066', 16); }
       }
     }
     S.items = S.items.filter((it) => !it.gone || S.players.some((p) => p.carry === it));
-    if (!S.items.some((it) => it.bomb)) { S.bombT += dt; if (S.bombT > 3) { S.bombT = 0; spawnBomb(); } }
+    DISPENSERS.forEach((d, i) => { if (!S.items.some((it) => it.bomb && it.home === i)) { S.bombT[i] += dt; if (S.bombT[i] > 3) { S.bombT[i] = 0; spawnBomb(i); } } });
 
     for (const t of S.torches) if (!t.lit) for (const p of S.players) if (dist(p.x, p.y, t.x, t.y) < 0.9) {
       t.lit = true; const o = S.orders.find((q) => q.torch === t); if (o) completeOrder(o); puff(t.x, t.y - 0.8, '#ffb347', 12);
@@ -512,9 +521,10 @@
     if (S.time >= S.nextOrder && S.orders.length < 4) { newOrder(); S.nextOrder = S.time + (S.orders.length < 3 ? 5 : 20); }
 
     if (!S.crisis && S.time >= S.nextCrisis && S.time < ROUND - 30) startCrisis();
-    if (S.crisis && !S.crisis.penalised) {
+    if (S.crisis) {
       S.crisis.t -= dt;
-      if (S.crisis.t <= 0) { S.crisis.penalised = true; S.score = Math.max(0, S.score - 40); toast('Bencana tak diatasi: -40. Masih perlu dibaiki!'); sfx('hurt', 0.6); }
+      if (!S.crisis.penalised && S.crisis.t <= 0) { S.crisis.penalised = true; S.crisis.tick = 10; S.score = Math.max(0, S.score - 20); toast('Bencana tak diatasi: -20, kemudian -10 setiap 10 saat!'); sfx('hurt', 0.6); }
+      else if (S.crisis.penalised && (S.crisis.tick -= dt) <= 0) { S.crisis.tick = 10; S.score = Math.max(0, S.score - 10); toast('Bencana masih berlaku: -10'); sfx('hurt', 0.4); }
     }
 
     // Musuh
@@ -531,7 +541,7 @@
       const ey = ground ? e.y - 0.35 : e.y;
       if (Math.abs(p.x - e.x) < 0.75 && p.y > ey - 0.45 && p.y - 1.3 < ey + 0.35) {
         if (STOMP[e.kind] && p.vy > 0 && p.y < e.y - 0.25) { e.flat = 6; p.vy = -10; sfx('bump', 0.5); }
-        else respawn(p, e.kind === 'slime_spike' ? 'Slime berduri tak boleh dipijak!' : e.kind === 'slime_fire' ? 'Slime api panas!' : null);
+        else respawn(p, e.kind === 'slime_spike' ? 'Slime berduri tak boleh dipijak!' : e.kind === 'slime_fire' ? 'Slime api panas!' : 'Dilanggar musuh! Lompat atas musuh untuk pijak.');
       }
     }
 
@@ -569,7 +579,8 @@
       moveBody(p, dt, 0.4, 1.4, { noOneWay: true });
       afterMove(p, dt); return;
     }
-    if (r.id === 'pemanjat' && onLadder(p) && my !== 0 && !p.climb) p.climb = true;
+    const fx = Math.floor(p.x), canUp = tileAt(fx, Math.floor(p.y - 0.3)) === 'H', canDown = tileAt(fx, Math.floor(p.y + 0.05)) === 'H';
+    if (r.id === 'pemanjat' && !p.climb && ((my < 0 && canUp) || (my > 0 && canDown))) p.climb = true;
     if (p.climb && (!onLadder(p) || jump || (mx !== 0 && my === 0 && p.ground))) p.climb = false;
     if (p.climb) {
       const lx = Math.floor(p.x) + 0.5; p.x += (lx - p.x) * Math.min(1, dt * 12);
@@ -645,7 +656,7 @@
   }
   // Hiasan (bukan halangan)
   const DECOR = [
-    ['snow', 3, 19], ['snow', 10, 16], ['snow', 23, 19], ['rock', 30, 15], ['sign_right', 33, 15],
+    ['snow', 3, 19], ['snow', 10, 17], ['snow', 23, 19], ['rock', 30, 15], ['sign_right', 33, 15],
     ['cactus', 37, 19], ['cactus', 44, 17], ['rock', 48, 19], ['cactus', 54, 17], ['rock', 63, 14],
     ['bush', 67, 19], ['grass', 70, 19], ['mushroom_red', 73, 19], ['fence', 92, 19], ['sign', 93, 19], ['bush', 102, 18], ['grass', 104, 18],
     ['grass_purple', 106, 19], ['mushroom_brown', 110, 19], ['grass_purple', 115, 19], ['grass_purple', 124, 19], ['mushroom_brown', 129, 19], ['grass_purple', 134, 19],
@@ -727,7 +738,7 @@
     ctx.globalAlpha = 1;
     const under = Math.max(0, Math.min(1, (camY - 22) / 8));
     const gelap = S.crisis && S.crisis.k === 'gelap';
-    if (gelap || under > 0) drawDark(gelap ? 0.9 : 0.5 * under);
+    if (gelap || under > 0) drawDark(gelap ? 0.72 : 0.5 * under);
     drawMarkers();
     drawMinimap();
   }
@@ -742,7 +753,10 @@
   function drawStations() {
     for (const [x, y, t] of NAMES) label(t, x, y, 'rgba(255,255,255,0.85)', 0.42);
     label('PENGHANTARAN', CHUTE.x, CHUTE.y - 2.6, '#ffe066');
-    label('BOM', DISPENSER.x, DISPENSER.y - 1.3, '#fff');
+    for (const d of DISPENSERS) label('BOM', d.x, d.y - 1.3, '#fff');
+    const lif = CHUTES[1];
+    spr(frame(2, 'block_strong_coin', 'block_strong_coin_active'), sx(lif.x - 0.5), sy(lif.y - 1), TS, TS);
+    label('LIF KARGO', lif.x, lif.y - 1.3, '#ffe066');
     for (const l of S.levers) {
       spr(l.on ? 'lever_right' : 'lever_left', sx(l.x - 0.5), sy(l.y - 1), TS, TS);
       label(String(l.n), l.x, l.y - 1.15, P().role.id === 'jurutera' ? '#3fc98a' : '#fff');
@@ -805,7 +819,7 @@
       g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       dctx.fillStyle = g; dctx.beginPath(); dctx.arc(cx, cy, rr, 0, 7); dctx.fill();
     };
-    for (const p of S.players) light(p.x, p.y - 0.8, 4);
+    for (const p of S.players) light(p.x, p.y - 0.8, S.crisis && S.crisis.k === 'gelap' ? 5.5 : 4);
     for (const t of S.torches) if (t.lit) light(t.x, t.y - 0.6, 3);
     light(LAMP.x, LAMP.y - 1, 1.5);
     // Cahaya lava dan permukaan
@@ -825,7 +839,8 @@
     for (const o of S.orders) {
       if (o.item && !o.item.gone) {
         const held = S.players.find((p) => p.carry === o.item);
-        out.push(held ? { x: CHUTE.x, y: CHUTE.y - 0.5, icon: 'block_strong_coin', col: '#ffe066' } : { x: o.item.x, y: o.item.y - 0.5, icon: o.item.kind, col: '#ffe066' });
+        const nc = held && CHUTES.reduce((a, c) => (dist(held.x, held.y, c.x, c.y) < dist(held.x, held.y, a.x, a.y) ? c : a));
+        out.push(held ? { x: nc.x, y: nc.y - 0.5, icon: 'block_strong_coin', col: '#ffe066' } : { x: o.item.x, y: o.item.y - 0.5, icon: o.item.kind, col: '#ffe066' });
       }
       if (o.torch) out.push({ x: o.torch.x, y: o.torch.y - 0.5, icon: 'torch_off', col: '#ffb347' });
       if (o.machine) out.push({ x: o.machine.x, y: o.machine.y - 0.5, icon: 'block_exclamation', col: '#7dffa8' });
@@ -940,7 +955,7 @@
     if (S.crisis) {
       const c = CRISES[S.crisis.k];
       cb.hidden = false;
-      cb.innerHTML = `<b>${c.title}</b><span>${c.task}</span>${S.crisis.penalised ? '<em>Masa tamat</em>' : `<em>${Math.ceil(S.crisis.t)}s</em>`}`;
+      cb.innerHTML = `<b>${c.title}</b><span>${c.task}</span>${S.crisis.penalised ? '<em>-10/10s</em>' : `<em>${Math.ceil(S.crisis.t)}s</em>`}`;
       cb.classList.toggle('mine', me.role.id === c.role);
     } else cb.hidden = true;
     const left = Math.max(0, Math.ceil(ROUND - S.time));
@@ -1034,5 +1049,5 @@
     toggleMap: () => { bigMap = !bigMap; },
     // Untuk bot ujian
     solidTile, flooded: () => S && flooded(), vaultOpen: () => S && vaultOpen(), leverFor: (t) => leverFor(t), shaftBlocked,
-    consts: { CHUTE, LEVERS_X, MACHINES, VALVE, LAMP, PANEL, DISPENSER, SHAFT_BLOCK, CRISES, ROUND } };
+    consts: { CHUTE, CHUTES, DISPENSERS, LEVERS_X, MACHINES, VALVE, LAMP, PANEL, DISPENSER, SHAFT_BLOCK, CRISES, ROUND } };
 })();
