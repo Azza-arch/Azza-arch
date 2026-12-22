@@ -163,7 +163,7 @@
   // Musuh setiap biom. stomp: boleh dipijak
   const ENEMY_DEFS = [
     ['mouse', 2.5, 7, 20], ['snail', 35.5, 39.5, 20], ['worm_normal', 58.5, 63.5, 15], ['slime_normal', 67.5, 75, 20],
-    ['bee', 66, 92, 15], ['ladybug', 105, 115.5, 20], ['frog', 125, 135.5, 20], ['slime_fire', 137.5, 143, 21], ['fly', 139, 166, 16],
+    ['bee', 66, 92, 15], ['ladybug', 105, 115.5, 20], ['frog', 125, 135.5, 20], ['slime_fire', 164.5, 169.5, 15], ['fly', 139, 166, 16],
     ['slime_spike', 6, 28, 33], ['worm_ring', 52, 72, 33], ['mouse', 118, 134, 33], ['slime_fire', 160, 166.5, 33],
     ['fish_blue', 8, 30, 42], ['fish_yellow', 34, 55, 43.5], ['snail', 61, 91, 45], ['fly', 139, 166, 37],
   ];
@@ -604,7 +604,8 @@
     for (let x = Math.floor(p.x - 0.35); x <= Math.floor(p.x + 0.35); x++)
       if (tileAt(x, Math.floor(p.y - 0.1)) === '^' && p.y - Math.floor(p.y - 0.1) > 0.5) { respawn(p, 'Aduh, duri!'); return; }
     // Spring
-    if (p.ground && tileAt(Math.floor(p.x), Math.floor(p.y + 0.05)) === 'S') {
+    // Spring hanya melantun watak yang sedang dikawal, supaya watak yang ditinggalkan tak melantun selama-lamanya
+    if (p.ground && p === P() && tileAt(Math.floor(p.x), Math.floor(p.y + 0.05)) === 'S') {
       p.vy = -Math.sqrt(2 * GRAV * SPRING_H); p.ground = false; p.springT = 0.5; sfx('jump', 0.5);
     }
     p.checkT -= dt;
