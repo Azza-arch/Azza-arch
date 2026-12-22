@@ -5,66 +5,12 @@
   const ASSET = window.BK_ASSETS || {};
   const T = 18; // saiz jubin asal (px)
   const W = 224, H = 48;
-  const OUT = '#434a5f';
-  const PAL = { wood: '#9f5a52', woodD: '#6f3e43', woodL: '#cb815e', sand: '#f4ac66', green: '#2eb082', greenL: '#36e377',
-    greenD: '#345551', water: '#2cc5f6', waterD: '#1490c3', white: '#ffffff', pale: '#dff6f5', red: '#dd442c' };
 
-  // ---------- Jubin ----------
-  // id < 1000: Pixel Platformer; 1000+: Farm; 2000+: jubin lukisan sendiri; -2: penanda pelantar halimunan
-  const sheetBase = new Image(); sheetBase.src = ASSET.tiles || 'assets/tiles.png';
-  const sheetFarm = new Image(); sheetFarm.src = ASSET.farm || 'assets/farm.png';
-  const C = {};
-  const CUSTOM_NAMES = ['wood', 'white', 'zincG', 'zincGTop', 'zincR', 'zincRTop', 'win', 'winArch', 'post', 'stone', 'teal',
-    'rail', 'tank', 'tankTop', 'board', 'shutter'];
-  CUSTOM_NAMES.forEach((n, i) => { C[n] = 2000 + i; });
-  const custom = document.createElement('canvas'); custom.width = T * CUSTOM_NAMES.length; custom.height = T;
-  (function drawCustom() {
-    const g = custom.getContext('2d');
-    const at = (n) => CUSTOM_NAMES.indexOf(n) * T;
-    const r = (n, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(at(n) + x, y, w, h); };
-    // Dinding papan kayu (menegak)
-    r('wood', 0, 0, 18, 18, '#b86f50');
-    for (const x of [0, 6, 12]) { r('wood', x, 0, 1, 18, PAL.woodD); r('wood', x + 1, 0, 1, 18, '#cf8a64'); }
-    r('wood', 3, 4, 1, 1, PAL.woodD); r('wood', 9, 12, 1, 1, PAL.woodD); r('wood', 15, 6, 1, 1, PAL.woodD);
-    // Dinding papan dicat hijau kebiruan
-    r('teal', 0, 0, 18, 18, '#5fb7a6');
-    for (const x of [0, 6, 12]) { r('teal', x, 0, 1, 18, '#2f6f6a'); r('teal', x + 1, 0, 1, 18, '#86d3c0'); }
-    // Dinding simen putih
-    r('white', 0, 0, 18, 18, '#efe9dc');
-    r('white', 0, 8, 18, 1, '#d9d0bd'); r('white', 0, 17, 18, 1, '#d9d0bd'); r('white', 4, 0, 1, 8, '#d9d0bd'); r('white', 13, 9, 1, 8, '#d9d0bd');
-    // Zink hijau dan merah
-    for (const [n, a, b, top] of [['zincG', '#3fa36f', '#2d7a55', false], ['zincGTop', '#3fa36f', '#2d7a55', true],
-      ['zincR', '#c4553b', '#93392b', false], ['zincRTop', '#c4553b', '#93392b', true]]) {
-      r(n, 0, 0, 18, 18, a);
-      for (let x = 1; x < 18; x += 3) r(n, x, 0, 1, 18, b);
-      if (top) { r(n, 0, 0, 18, 2, OUT); r(n, 0, 2, 18, 1, '#ffffff55'); }
-      r(n, 0, 17, 18, 1, b);
-    }
-    // Tingkap kayu dengan kaca
-    r('win', 0, 0, 18, 18, PAL.woodD); r('win', 2, 2, 14, 14, '#9fe3ff'); r('win', 8, 2, 2, 14, PAL.woodD); r('win', 2, 8, 14, 2, PAL.woodD);
-    r('win', 3, 3, 3, 1, '#ffffff'); r('win', 3, 4, 1, 2, '#ffffff');
-    // Atas tingkap berlengkung (surau)
-    r('winArch', 0, 0, 18, 18, '#efe9dc'); g.fillStyle = PAL.greenD;
-    for (let y = 4; y < 18; y++) { const w = Math.min(14, Math.round(4 + (y - 4) * 1.6)); g.fillRect(at('winArch') + 9 - w / 2, y, w, 1); }
-    g.fillStyle = '#9fe3ff';
-    for (let y = 6; y < 18; y++) { const w = Math.min(10, Math.round(2 + (y - 6) * 1.4)); g.fillRect(at('winArch') + 9 - w / 2, y, w, 1); }
-    // Tiang kayu (rumah panggung, menara)
-    r('post', 6, 0, 6, 18, PAL.woodD); r('post', 7, 0, 2, 18, '#8f563b'); r('post', 6, 0, 1, 18, OUT); r('post', 11, 0, 1, 18, OUT);
-    // Batu asas
-    r('stone', 0, 0, 18, 18, '#9aa3b5'); r('stone', 0, 0, 18, 2, OUT); r('stone', 0, 9, 18, 1, '#7c849a'); r('stone', 8, 2, 1, 7, '#7c849a'); r('stone', 3, 10, 1, 8, '#7c849a');
-    r('stone', 0, 2, 18, 1, '#c3cad8');
-    // Pagar beranda
-    r('rail', 0, 4, 18, 2, PAL.woodD); r('rail', 0, 4, 18, 1, OUT);
-    for (const x of [2, 8, 14]) r('rail', x, 6, 2, 12, '#8f563b');
-    // Tangki air
-    r('tank', 0, 0, 18, 18, '#6aa9d8'); r('tank', 0, 4, 18, 2, '#4b86b8'); r('tank', 0, 12, 18, 2, '#4b86b8'); r('tank', 0, 17, 18, 1, OUT);
-    r('tankTop', 0, 6, 18, 12, '#6aa9d8'); r('tankTop', 0, 4, 18, 2, OUT); r('tankTop', 0, 10, 18, 2, '#4b86b8'); r('tankTop', 3, 2, 12, 2, OUT);
-    // Papan tanda (latar teks)
-    r('board', 0, 0, 18, 18, '#e8b96a'); r('board', 0, 0, 18, 2, OUT); r('board', 0, 16, 18, 2, OUT); r('board', 0, 8, 18, 1, '#cf9a4f');
-    // Tingkap tutup (daun tingkap)
-    r('shutter', 0, 0, 18, 18, '#2f6f6a'); for (let y = 2; y < 18; y += 3) r('shutter', 1, y, 16, 1, '#86d3c0'); r('shutter', 8, 0, 2, 18, OUT);
-  })();
-
+  // ---------- Jubin (aset Kenney sahaja) ----------
+  // id < 1000: Pixel Platformer; 1000+: Farm; 3000+: Industrial; -2: penanda pelantar halimunan
+  const img = (k, f) => { const i = new Image(); i.src = ASSET[k] || 'assets/' + f; return i; };
+  const sheetBase = img('tiles', 'tiles.png'), sheetFarm = img('farm', 'farm.png'), sheetInd = img('ind', 'ind.png');
+  const sheetChar = img('chars', 'chars.png'), sheetBg = img('bg', 'bg.png');
   const B = { // Pixel Platformer
     gTL: 21, gT: 22, gTR: 23, gS: 20, dL: 121, dC: 122, dR: 123, dS: 120,
     sTL: 61, sT: 62, sTR: 63, sS: 60,
@@ -73,17 +19,29 @@
     trunk: 116, trunkRoot: 117, trunkLeaf: 96,
     doorT: 130, doorB: 150, fence: 106, fenceX: 105, grass: 125, sprout: 124, flag: 111, pole: 131,
     crate: 6, crate2: 26, waterTop: 33, waterBody: 73, signL: 84, signR: 85, sign: 86,
+    post: 89, postBase: 109, block: 29, bgA: 4, bgB: 5, bgC: 24, bgD: 25, pine: 126, bush: 16,
+    tankTL: 93, tankTR: 94, tankBL: 113, tankBR: 114,
   };
   const F = { // Farm (+1000)
     soTL: 1017, soT: 1018, soTR: 1019, soL: 1033, soC: 1034, soR: 1035, soS: 1016, soSC: 1032,
     hTL: 1013, hT: 1014, hTR: 1015, hL: 1029, hC: 1030, hR: 1031, hBL: 1045, hB: 1046, hBR: 1047,
     padi: 1058, padiMuda: 1074, padiKecil: 1088, sunflower: 1020, stem: 1036, bucket: 1027, can: 1026,
     hayRoll: 1009, hayBlock: 1010, hayMound: 1011, getah: 1092, getahRoot: 1108, carrot: 1056, tomato: 1057, corn: 1059,
+    // Dinding papan berbingkai hijau (set rumah kaca Farm): baris bingkai, baris berkaca, baris bawah
+    frL: 1080, frM: 1081, frP: 1082, frR: 1083, glL: 1084, glM: 1085, glP: 1086, glR: 1087,
+    fbL: 1096, fbM: 1097, fbP: 1098, fbR: 1099, gbL: 1100, gbM: 1101, gbP: 1102, gbR: 1103,
+  };
+  const I = { // Industrial (+3000)
+    girL: 3004, girM: 3005, girR: 3006, rustL: 3020, rustM: 3021, rustR: 3022,
+    frameH: 3052, truss: 3053, frameII: 3054, frameTop: 3036, trussTop: 3037,
+    barrel: 3009, barrel2: 3010, crateBlue: 3060, crateHaz: 3063, warn: 3042, lampR: 3064, lampB: 3065,
+    shop1: 3087, shop2: 3088, shop3: 3089, shop4: 3090, doorT: 3028, doorB: 3044,
+    pipeTop: 3059, pipe: 3075, pipeJ: 3091, pipeBot: 3107, belt1: 3100, belt2: 3101, belt3: 3102, sign: 3073,
   };
   const ONE = -2;
   const SOLID = new Set([B.gTL, B.gT, B.gTR, B.gS, B.dL, B.dC, B.dR, B.dS, B.sTL, B.sT, B.sTR, B.sS, B.crate, B.crate2,
-    F.soTL, F.soT, F.soTR, F.soL, F.soC, F.soR, F.soS, F.soSC, C.stone, F.hayBlock]);
-  const ONEWAY = new Set([ONE, B.beamL, B.beamM, B.beamR, C.zincRTop, C.zincGTop, C.tankTop]);
+    F.soTL, F.soT, F.soTR, F.soL, F.soC, F.soR, F.soS, F.soSC, B.block, I.crateBlue, I.crateHaz]);
+  const ONEWAY = new Set([ONE, B.beamL, B.beamM, B.beamR, I.girL, I.girM, I.girR, I.rustL, I.rustM, I.rustR, B.tankTL, B.tankTR]);
 
   // ---------- Grid ----------
   const main = new Int16Array(W * H).fill(-1);
@@ -91,7 +49,6 @@
   const deco = new Int16Array(W * H).fill(-1); // hiasan di depan dinding (tingkap, pintu, tanaman)
   const lad = new Uint8Array(W * H);
   const terr = new Uint8Array(W * H); // 1 rumput, 2 pasir, 3 tanah sawah
-  const sprites = []; // hiasan besar: kelapa, kubah, papan tanda
   const idx = (x, y) => y * W + x;
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const put = (L, x, y, id) => { if (inb(x, y)) L[idx(x, y)] = id; };
@@ -129,7 +86,24 @@
   // ---------- Pembina struktur ----------
   function beam(x0, x1, y) { for (let x = x0; x <= x1; x++) put(main, x, y, x === x0 ? B.beamL : x === x1 ? B.beamR : B.beamM); }
   function ladder(x, y0, y1) { for (let y = y0; y <= y1; y++) lad[idx(x, y)] = 1; }
-  function posts(xs, y0, y1) { for (const x of xs) fillR(back, x, y0, x, y1, C.post); }
+  function posts(xs, y0, y1) { for (const x of xs) { fillR(back, x, y0, x, y1, B.post); put(back, x, y1, B.postBase); } }
+  function girder(x0, x1, y, rust) { for (let x = x0; x <= x1; x++) put(main, x, y, x === x0 ? (rust ? I.rustL : I.girL) : x === x1 ? (rust ? I.rustR : I.girR) : (rust ? I.rustM : I.girM)); }
+  // Dinding papan berbingkai hijau; `wins` = senarai x yang bertingkap kaca
+  function frameWall(x0, y0, x1, y1, wins = []) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const bot = false, g = wins.includes(x) && y > y0 && y < y1;
+      const pos = x === x0 ? 0 : x === x1 ? 3 : (x - x0) % 2 ? 1 : 2;
+      const set = bot ? [F.fbL, F.fbM, F.fbP, F.fbR] : g ? [F.glL, F.glM, F.glP, F.glR] : [F.frL, F.frM, F.frP, F.frR];
+      put(back, x, y, g && pos === 0 ? F.glM : g && pos === 3 ? F.glP : set[pos]);
+    }
+  }
+  function brownWall(x0, y0, x1, y1, wins = [], wy = []) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(back, x, y, [[B.bgA, B.bgB], [B.bgC, B.bgD]][y % 2][x % 2]);
+    // tingkap kaca 2 lebar (kiri/kanan) daripada set Farm
+    for (const x of wins) for (const y of wy) put(back, x, y, wins.includes(x - 1) ? F.glP : F.glM);
+  }
+  const npcs = [];
+  const npc = (x, y, f) => npcs.push({ x, y, f, p: Math.random() * 2 });
   function door(x, yBottom) { put(deco, x, yBottom - 1, B.doorT); put(deco, x, yBottom, B.doorB); }
   // Bumbung bertingkat: baris bawah x0..x1 pada yb, setiap baris naik menyempit `step` di setiap sisi
   function roof(x0, x1, yb, style, step = 2) {
@@ -146,9 +120,6 @@
         if (!u) id = !l ? F.hTL : !r ? F.hTR : F.hT;
         else if (!d) id = !l ? F.hBL : !r ? F.hBR : F.hB;
         else id = !l ? F.hL : !r ? F.hR : F.hC;
-      } else {
-        const u = on(x, y - 1);
-        id = style === 'zincG' ? (u ? C.zincG : C.zincGTop) : (u ? C.zincR : C.zincRTop);
       }
       put(back, x, y, id);
       if (!on(x, y - 1)) put(main, x, y, ONE); // permukaan bumbung boleh dipijak
@@ -171,19 +142,15 @@
     const top = gy - h - 2;
     for (let xx = x - 1; xx <= x + 1; xx++) { put(back, xx, top, xx === x - 1 ? B.canTL : xx === x + 1 ? B.canTR : B.canT); put(back, xx, top + 1, xx === x - 1 ? B.canBL : xx === x + 1 ? B.canBR : B.canB); }
   }
-  const kelapa = (x, gy, lean = 1, h = 6) => sprites.push({ t: 'kelapa', x, y: gy, lean, h });
-  const pisang = (x, gy) => sprites.push({ t: 'pisang', x, y: gy });
-  const signText = (x, y, w, text, col) => sprites.push({ t: 'sign', x, y, w, text, col });
 
-  // 1) Bukit Pusat Pemindahan: balai raya
-  wall(3, 15, 15, 19, C.white);
-  for (const x of [5, 7, 11, 13]) put(deco, x, 16, C.win);
+  // 1) Bukit Pusat Pemindahan: dewan berdinding kaca
+  frameWall(3, 15, 15, 19, [5, 6, 7, 11, 12, 13]);
   door(9, 19);
-  roof(2, 16, 14, 'zincG', 2);
+  roof(2, 16, 14, 'hay', 2);
   fillR(back, 18, 10, 18, 19, B.pole); put(back, 18, 9, B.flag);
-  signText(9.5, 13.3, 7, 'PUSAT PEMINDAHAN', '#2d7a55');
-  tree(0, 20, 4); kelapa(16.5, 20, -1, 5);
+  tree(0, 20, 4); tree(16, 20, 3);
   put(deco, 2, 19, B.grass); put(deco, 17, 19, B.sprout);
+  npc(7, 20, 9); npc(12, 20, 2);
 
   // 2) Sawah padi + pondok
   for (let x = 34; x <= 56; x++) {
@@ -192,77 +159,74 @@
   posts([45, 51], 32, 35); beam(44, 52, 32); posts([45, 51], 30, 31);
   roof(43, 53, 29, 'hay', 2);
   ladder(48, 32, 35);
-  put(deco, 46, 31, F.bucket);
-  kelapa(37.5, 36, 1, 6); kelapa(54.5, 36, -1, 7);
+  put(deco, 46, 31, F.bucket); npc(50, 32, 4);
+  tree(37, 36, 3); put(deco, 31, ground[31] - 1, B.signL);
 
   // 3) Rumah Pak Mat (rumah panggung)
   const PM = { x0: 67, x1: 87 };
   posts([62, 65], 31, 33); beam(61, 66, 30); ladder(62, 30, 33);
-  fillR(back, 61, 29, 66, 29, C.rail); put(back, 62, 29, -1);
+  fillR(back, 63, 29, 66, 29, B.fence);
   posts([68, 72, 77, 82, 86], 30, 33); beam(PM.x0, PM.x1, 29);
-  wall(68, 24, 86, 28, C.wood);
-  for (const x of [70, 71, 74, 75, 80, 81]) { put(deco, x, 25, C.win); put(deco, x, 26, C.win); }
-  put(deco, 84, 25, C.shutter); put(deco, 84, 26, C.shutter);
+  brownWall(68, 24, 86, 28, [70, 71, 74, 75, 80, 81], [25, 26]);
   door(68, 28);
   beam(70, 84, 23); ladder(84, 23, 28);
   roof(66, 88, 22, 'hay', 3);
   put(deco, 71, 33, F.hayRoll); put(deco, 79, 33, F.bucket); put(deco, 74, 33, F.can);
-  for (const x of [57, 58, 59]) put(deco, x, 33, x === 58 ? F.sunflower : F.stem);
-  put(deco, 58, 32, F.sunflower); put(deco, 58, 33, F.stem);
+  put(deco, 58, 32, F.sunflower); put(deco, 58, 33, F.stem); put(deco, 59, 33, F.carrot); put(deco, 57, 33, F.tomato);
   fillR(deco, 89, 33, 91, 33, B.fence);
-  kelapa(64.5, 34, -1, 7); pisang(89.5, 34);
+  tree(64, 34, 5); npc(64, 30, 0); npc(78, 23, 9);
 
   // 4) Kedai runcit
   put(main, 93, 32, B.crate); put(main, 94, 32, B.crate2); put(main, 94, 31, B.crate);
-  wall(96, 27, 107, 32, C.white);
-  for (const x of [98, 99, 100, 101]) { put(deco, x, 29, C.win); put(deco, x, 30, C.win); }
-  door(104, 32); put(deco, 105, 32, B.crate2);
-  for (let x = 97; x <= 102; x++) put(main, x, 28, C.zincRTop);
-  for (let x = 95; x <= 108; x++) put(main, x, 26, C.zincRTop);
-  signText(101.5, 25, 10, 'KEDAI RUNCIT', '#93392b');
+  fillR(back, 96, 27, 107, 32, B.block);
+  put(back, 98, 29, I.shop1); put(back, 99, 29, I.shop2); put(back, 100, 29, I.shop3); put(back, 101, 29, I.shop4);
+  put(back, 98, 30, I.shop1); put(back, 99, 30, I.shop2); put(back, 100, 30, I.shop3); put(back, 101, 30, I.shop4);
+  door(104, 32); put(deco, 106, 32, I.barrel);
+  girder(97, 102, 28, true);
+  girder(95, 108, 26);
+  put(deco, 95, 32, B.sign); npc(103, 33, 9);
 
   // 5) Menara air
-  posts([110, 113], 22, 32); beam(109, 114, 21);
-  fillR(back, 111, 18, 112, 20, C.tank); put(back, 111, 18, C.tankTop); put(back, 112, 18, C.tankTop);
-  put(main, 111, 18, C.tankTop); put(main, 112, 18, C.tankTop);
-  ladder(112, 21, 32); ladder(111, 18, 20);
+  for (let y = 22; y <= 32; y++) { put(back, 110, y, y % 3 ? I.frameII : I.truss); put(back, 113, y, y % 3 ? I.frameII : I.truss); }
+  girder(109, 114, 21);
+  put(main, 111, 19, B.tankTL); put(main, 112, 19, B.tankTR); put(back, 111, 20, B.tankBL); put(back, 112, 20, B.tankBR);
+  ladder(112, 21, 32); ladder(110, 19, 20);
+  put(deco, 114, 32, I.warn);
 
   // 6) Sungai dan titi
   const TITI = 33;
   beam(RIVER.x0, RIVER.x1, TITI);
-  fillR(back, RIVER.x0, TITI - 1, RIVER.x1, TITI - 1, C.rail);
+  fillR(back, RIVER.x0, TITI - 1, RIVER.x1, TITI - 1, B.fence);
   posts([121, 128, 135], TITI + 1, 43);
   for (let x = RIVER.x0 + 4; x <= RIVER.x1 - 4; x += 3) put(deco, x, 43, x % 2 ? B.grass : B.sprout);
-  kelapa(115.5, 37, -1, 7); kelapa(145.5, 33, 1, 6);
+  tree(116, 37, 3); put(deco, 143, 32, B.signR);
 
-  // 7) Surau dan menara
-  const SU = { x0: 147, x1: 168 };
-  fillR(main, SU.x0, 31, SU.x1, 31, C.stone);
-  wall(SU.x0 + 1, 25, SU.x1 - 1, 30, C.white);
-  for (const x of [150, 153, 162, 165]) { put(deco, x, 26, C.winArch); put(deco, x, 27, C.win); put(deco, x, 28, C.win); }
-  door(157, 30); door(158, 30);
-  const sTop = roof(SU.x0, SU.x1, 24, 'zincG', 3);
-  sprites.push({ t: 'kubah', x: 158, y: sTop, r: 2.2 });
-  wall(171, 15, 172, 31, C.white);
-  for (const y of [17, 22, 27]) { put(deco, 171, y, C.winArch); }
-  beam(170, 173, 19); ladder(172, 19, 31); fillR(back, 170, 18, 173, 18, C.rail);
-  roof(170, 173, 14, 'zincG', 1);
-  sprites.push({ t: 'kubah', x: 172, y: 13, r: 1.1 });
-  signText(157.5, 23.6, 5, 'SURAU', '#2d7a55');
-  pisang(143.5, 33);
+  // 7) Kilang padi (rangka besi)
+  const KP = { x0: 148, x1: 166 };
+  for (let y = 25; y <= 31; y++) for (let x = KP.x0; x <= KP.x1; x++) put(back, x, y, x === KP.x0 || x === KP.x1 ? I.frameII : (x - KP.x0) % 4 === 2 ? I.truss : I.frameH);
+  girder(KP.x0 - 1, KP.x1 + 1, 24);
+  girder(KP.x0 + 1, KP.x0 + 9, 28, true); ladder(KP.x0 + 2, 28, 31);
+  for (let x = 152; x <= 160; x++) put(deco, x, 31, x === 152 ? I.belt1 : x === 160 ? I.belt3 : I.belt2);
+  put(deco, 163, 30, I.doorT); put(deco, 163, 31, I.doorB);
+  put(back, 164, 16, I.pipeTop); fillR(back, 164, 17, 164, 23, I.pipe); put(back, 164, 20, I.pipeJ);
+  put(main, 145, 31, I.crateHaz); put(deco, 146, 31, I.barrel); put(deco, 147, 31, I.barrel2);
+  put(deco, 150, 27, I.lampR); put(deco, 157, 31, F.hayBlock); put(deco, 158, 31, F.hayBlock);
+  npc(155, 28, 2);
+  // Menara tinjau kecil di sebelah kilang
+  for (let y = 15; y <= 31; y++) { put(back, 171, y, I.frameII); put(back, 172, y, y % 4 ? I.frameH : I.truss); }
+  girder(170, 173, 19); ladder(172, 19, 31); girder(170, 173, 14);
+  ladder(171, 14, 18);
 
   // 8) Rumah Mak Long (dua tingkat)
   const ML = { x0: 177, x1: 196 };
   posts([178, 182, 187, 191, 195], 31, 33); beam(ML.x0, ML.x1, 30);
-  wall(178, 25, 195, 29, C.teal);
-  for (const x of [180, 181, 191, 192]) { put(deco, x, 26, C.win); put(deco, x, 27, C.win); }
+  brownWall(178, 25, 195, 29, [180, 181, 191, 192], [26, 27]);
   door(186, 29); ladder(194, 24, 29);
-  beam(174, ML.x1, 24); fillR(back, 174, 23, 176, 23, C.rail); posts([174], 25, 33); ladder(175, 24, 33);
-  wall(179, 19, 194, 23, C.wood);
-  for (const x of [182, 183, 189, 190]) { put(deco, x, 20, C.win); put(deco, x, 21, C.win); }
+  beam(174, ML.x1, 24); fillR(back, 174, 23, 176, 23, B.fence); posts([174], 25, 33); ladder(175, 24, 33);
+  brownWall(179, 19, 194, 23, [182, 183, 189, 190], [20, 21]);
   door(186, 23);
-  roof(176, 197, 18, 'zincR', 3);
-  kelapa(199.5, 34, 1, 6);
+  roof(176, 197, 18, 'hay', 3);
+  tree(199, 34, 4); npc(184, 24, 4); npc(190, 24, 9);
 
   // 9) Kandang kambing
   fillR(deco, 199, 34, 203, 34, B.fence); put(deco, 201, 34, B.fenceX);
@@ -272,7 +236,7 @@
   // 10) Bukit getah
   for (const x of [207, 211, 215]) getah(x, ground[x], 4);
   posts([220, 223], 17, 19); beam(219, 223, 17); roof(219, 223, 16, 'hay', 2);
-  tree(221, 20, 4);
+  tree(221, 20, 4); npc(221, 17, 9);
 
   // Pokok dan rumput rawak di kawasan lapang
   for (const x of [24, 28, 92, 118, 145, 152]) if (ground[x] < 44) put(deco, x, ground[x] - 1, B.grass);
@@ -301,7 +265,7 @@
     { id: 'kedai', name: 'Kedai Runcit', x0: 93, x1: 108, note: 'Bekalan makanan. Bumbung rata boleh dipijak.' },
     { id: 'menara', name: 'Menara Air', x0: 109, x1: 113, note: 'Titik tinggi untuk tinjau seluruh kampung.' },
     { id: 'sungai', name: 'Sungai dan Titi', x0: 114, x1: 142, note: 'Punca banjir. Titi kayu satu-satunya jalan seberang.' },
-    { id: 'surau', name: 'Surau', x0: 143, x1: 174, note: 'Bangunan konkrit. Menara paling tinggi di tengah kampung.' },
+    { id: 'kilang', name: 'Kilang Padi', x0: 143, x1: 174, note: 'Rangka besi dua aras dan menara tinjau paling tinggi di tengah kampung.' },
     { id: 'maklong', name: 'Rumah Mak Long', x0: 175, x1: 198, note: 'Dua tingkat. Tingkat atas kekal kering paling lama.' },
     { id: 'kandang', name: 'Kandang Kambing', x0: 199, x1: 204, note: 'Haiwan perlu dibawa naik ke bukit.' },
     { id: 'getah', name: 'Bukit Getah', x0: 205, x1: W - 1, safe: true, note: 'Tempat selamat kedua dengan pondok penoreh.' },
@@ -311,33 +275,6 @@
   const levelToY = (f) => WATER0 - (WATER0 - WATER1) * f;
   const yToLevel = (y) => (WATER0 - y) / (WATER0 - WATER1);
   for (const z of ZONES) { let lo = 0; for (let x = z.x0; x <= z.x1; x++) lo = Math.max(lo, ground[x]); z.low = lo; z.floods = Math.max(0, yToLevel(lo)); }
-
-  // ---------- Sprite hiasan (dilukis sekali ke kanvas) ----------
-  function makeSprite(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; }
-  const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const SPR = {};
-  SPR.frond = makeSprite(64, 40, (g) => {
-    const leaf = (sx, sy, dx, dy, n) => { for (let i = 0; i < n; i++) { const x = Math.round(sx + dx * i), y = Math.round(sy + dy * i + (i * i) * 0.06);
-      px(g, x - 1, y - 1, 4, 4, OUT); } for (let i = 0; i < n; i++) { const x = Math.round(sx + dx * i), y = Math.round(sy + dy * i + (i * i) * 0.06); px(g, x, y, 2, 2, i % 3 ? PAL.green : PAL.greenL); } };
-    leaf(32, 14, -1.6, -0.2, 18); leaf(32, 14, 1.6, -0.2, 18); leaf(32, 14, -1.3, 0.6, 16); leaf(32, 14, 1.3, 0.6, 16);
-    leaf(32, 14, -0.5, -0.9, 10); leaf(32, 14, 0.6, -0.9, 10); leaf(32, 14, -1.8, 0.2, 15); leaf(32, 14, 1.8, 0.2, 15);
-    px(g, 28, 14, 4, 4, OUT); px(g, 29, 15, 3, 3, '#7a4a2a'); px(g, 33, 15, 4, 4, OUT); px(g, 34, 16, 3, 3, '#7a4a2a');
-  });
-  SPR.pisang = makeSprite(36, 40, (g) => {
-    px(g, 15, 16, 6, 24, OUT); px(g, 16, 16, 4, 24, '#7fbf5a');
-    const leaf = (x, y, w, h) => { px(g, x - 1, y - 1, w + 2, h + 2, OUT); px(g, x, y, w, h, PAL.greenL); px(g, x, y + h - 2, w, 2, PAL.green); };
-    leaf(2, 10, 14, 6); leaf(20, 8, 14, 6); leaf(8, 2, 10, 7); leaf(18, 1, 9, 6); leaf(4, 18, 10, 5); leaf(22, 17, 10, 5);
-  });
-  SPR.villager = []; // pemain: penyelamat dengan jaket keselamatan oren dan topi
-  for (let f = 0; f < 4; f++) SPR.villager.push(makeSprite(14, 18, (g) => {
-    const legA = f === 1 ? 1 : f === 2 ? -1 : 0;
-    px(g, 3, 13, 3, 5, OUT); px(g, 8, 13, 3, 5, OUT);
-    px(g, 4 + legA, 13, 2, 4, '#3e5a8a'); px(g, 9 - legA, 13, 2, 4, '#3e5a8a');
-    px(g, 2, 7, 10, 7, OUT); px(g, 3, 8, 8, 5, '#ff8a2a'); px(g, 6, 8, 2, 5, '#ffd56b');
-    px(g, 3, 1, 8, 7, OUT); px(g, 4, 2, 6, 5, '#e7b48a'); px(g, 7, 4, 1, 1, OUT); px(g, 9, 4, 1, 1, OUT);
-    px(g, 2, 0, 10, 3, OUT); px(g, 3, 0, 8, 2, '#ffd56b'); px(g, 9, 2, 4, 1, OUT);
-    if (f === 3) { px(g, 0, 7, 3, 3, OUT); px(g, 11, 7, 3, 3, OUT); }
-  }));
 
   // ---------- Kamera dan kanvas ----------
   const cv = document.getElementById('c');
@@ -451,7 +388,7 @@
   // ---------- Lukis ----------
   let camX = P.x, camY = P.y - 3, full = false, labels = true, t = 0;
   function tileImg(id) {
-    if (id >= 2000) return [custom, (id - 2000) * T, 0];
+    if (id >= 3000) { const i = id - 3000; return [sheetInd, (i % 16) * T, Math.floor(i / 16) * T]; }
     if (id >= 1000) { const i = id - 1000; return [sheetFarm, (i % 16) * T, Math.floor(i / 16) * T]; }
     return [sheetBase, (id % 20) * T, Math.floor(id / 20) * T];
   }
@@ -460,7 +397,6 @@
   const skyA = [143, 198, 232], skyB = [72, 86, 112];
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
   const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  function ridge(seed, x) { return Math.sin(x * 0.013 + seed) * 0.5 + Math.sin(x * 0.031 + seed * 2.1) * 0.3 + Math.sin(x * 0.071 + seed * 0.7) * 0.2; }
 
   function draw() {
     const storm = Math.min(1, level * 1.3);
@@ -480,45 +416,35 @@
     }
     const TS = T * Z;
 
-    // Latar paralaks: banjaran, bukit, barisan pokok
-    const layers = [
-      { k: 0.12, base: 0.46, amp: 0.16, col: mix([168, 196, 214], [96, 110, 134], storm), seed: 1 },
-      { k: 0.3, base: 0.6, amp: 0.1, col: mix([126, 176, 160], [78, 100, 110], storm), seed: 4, palms: true },
-      { k: 0.55, base: 0.72, amp: 0.06, col: mix([84, 150, 118], [58, 84, 92], storm), seed: 9 },
-    ];
-    const blk = Math.max(2, Math.round(2 * Z));
-    for (const L of layers) {
-      ctx.fillStyle = rgb(L.col);
-      const shift = full ? 0 : camX * L.k;
-      const baseY = full ? VH * L.base : VH * L.base - (camY - (H * TS - VH) * 0.5) * L.k * 0.5;
-      for (let sx = 0; sx < VW; sx += blk) {
-        const wx = (sx + shift) / Z;
-        const h = Math.round((baseY - ridge(L.seed, wx) * VH * L.amp) / blk) * blk;
-        ctx.fillRect(sx, h, blk, VH - h);
-        if (L.palms && Math.floor(wx / 9) % 23 === 0 && Math.floor(wx) % 9 === 0) {
-          ctx.fillRect(sx, h - 14 * blk, blk, 14 * blk);
-          for (let i = -4; i <= 4; i++) ctx.fillRect(sx + i * blk, h - 14 * blk + Math.abs(i) * blk * 0.5, blk, blk);
-        }
+    // Latar paralaks dari jubin latar Kenney (set biru jauh, set hijau dekat)
+    const BT = 24 * Z, horizon = oy + 30 * TS;
+    const bgLayer = (cols, k, top) => {
+      const span = cols.length * BT, shift = full ? 0 : ((camX * k) % span + span) % span;
+      for (let sx = -shift; sx < VW; sx += BT) {
+        const c = cols[Math.round((sx + shift) / BT) % cols.length];
+        ctx.drawImage(sheetBg, c * 24, 24, 24, 24, sx, top, BT + 1, BT + 1);
+        for (let yy = top + BT; yy < VH; yy += BT) ctx.drawImage(sheetBg, c * 24, 48, 24, 24, sx, yy, BT + 1, BT + 1);
       }
-    }
+    };
+    bgLayer([0, 1, 2, 3], 0.15, Math.round(full ? horizon - 5 * BT : VH * 0.3 + (horizon - VH * 0.75) * 0.2));
+    bgLayer([6, 7], 0.4, Math.round(full ? horizon - 2.5 * BT : VH * 0.5 + (horizon - VH * 0.75) * 0.45));
+    if (storm > 0) { ctx.fillStyle = `rgba(40,50,72,${storm * 0.45})`; ctx.fillRect(0, 0, VW, VH); }
 
     const x0 = Math.max(0, Math.floor(-ox / TS) - 1), x1 = Math.min(W - 1, Math.ceil((VW - ox) / TS) + 1);
     const y0 = Math.max(0, Math.floor(-oy / TS) - 1), y1 = Math.min(H - 1, Math.ceil((VH - oy) / TS) + 1);
     // Lapisan latar dan hiasan
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(back[idx(x, y)], ox + x * TS, oy + y * TS, TS);
-    // Bayang dalam rumah (keratan rentas)
-    for (const s of sprites) if (s.t === 'kelapa') drawKelapa(s, ox, oy, TS, Z);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       drawTile(deco[idx(x, y)], ox + x * TS, oy + y * TS, TS);
       if (lad[idx(x, y)]) drawTile(ladAt(x, y - 1) ? B.lad : B.ladTop, ox + x * TS, oy + y * TS, TS);
     }
-    for (const s of sprites) {
-      if (s.t === 'pisang') ctx.drawImage(SPR.pisang, ox + s.x * TS - 18 * Z, oy + s.y * TS - 40 * Z, 36 * Z, 40 * Z);
-      if (s.t === 'kubah') drawKubah(s, ox, oy, TS, Z);
+    // Orang kampung (watak Kenney)
+    for (const n of npcs) {
+      const f = n.f + (Math.floor(t * 1.6 + n.p) % 2);
+      ctx.drawImage(sheetChar, (f % 9) * 24, Math.floor(f / 9) * 24, 24, 24, Math.round(ox + n.x * TS + TS / 2 - 12 * Z), Math.round(oy + n.y * TS - 24 * Z), 24 * Z, 24 * Z);
     }
     // Lapisan utama
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const id = main[idx(x, y)]; if (id !== ONE && !(id >= 2000 && back[idx(x, y)] === id)) drawTile(id, ox + x * TS, oy + y * TS, TS); }
-    for (const s of sprites) if (s.t === 'sign') drawSign(s, ox, oy, TS, Z);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const id = main[idx(x, y)]; if (id !== ONE) drawTile(id, ox + x * TS, oy + y * TS, TS); }
     // Tanah makin gelap ke bawah (kedalaman)
     for (let x = x0; x <= x1; x++) {
       const gy = oy + (ground[x] + 1.5) * TS;
@@ -528,10 +454,11 @@
     const wb = oy + H * TS; if (wb < VH) { ctx.fillStyle = '#5a3a3e'; ctx.fillRect(0, wb, VW, VH - wb); }
 
     // Pemain
-    const fr = P.climb ? (Math.floor(P.y * 3) % 2 ? 1 : 2) : wet(P.y - 0.4) ? 3 : Math.abs(P.vx) > 0.5 && P.ground ? 1 + (Math.floor(P.anim * 1.6) % 2) : 0;
-    const pw = 14 * Z, ph = 18 * Z, pxp = ox + P.x * TS, pyp = oy + P.y * TS;
-    ctx.save(); ctx.translate(Math.round(pxp), Math.round(pyp)); if (P.face < 0) ctx.scale(-1, 1);
-    ctx.drawImage(SPR.villager[fr], -pw / 2, -ph, pw, ph); ctx.restore();
+    const moving = P.climb ? Math.abs(P.vy) > 0.1 : Math.abs(P.vx) > 0.5 || !P.ground;
+    const fr = 6 + (moving ? Math.floor(t * 8) % 2 : 0); // watak kuning Kenney
+    const pw = 24 * Z, pxp = ox + P.x * TS, pyp = oy + P.y * TS;
+    ctx.save(); ctx.translate(Math.round(pxp), Math.round(pyp)); if (P.face > 0) ctx.scale(-1, 1);
+    ctx.drawImage(sheetChar, (fr % 9) * 24, Math.floor(fr / 9) * 24, 24, 24, -pw / 2, -pw, pw, pw); ctx.restore();
     if (full) { ctx.strokeStyle = '#ffd56b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pxp, pyp - TS / 2, 10, 0, 7); ctx.stroke(); }
 
     // Air
@@ -576,42 +503,6 @@
     }
   }
   function col(ox, x, TS) { const a = Math.round(ox + x * TS), b = Math.round(ox + (x + 1) * TS); return [a, b - a]; }
-  function drawKelapa(s, ox, oy, TS, Z) {
-    const u = TS / T; const bx = ox + s.x * TS, by = oy + s.y * TS; const H2 = s.h * T;
-    let topX = 0;
-    for (let i = 0; i < H2; i += 2) {
-      const k = i / H2; const dx = s.lean * Math.round(k * k * 14);
-      ctx.fillStyle = OUT; ctx.fillRect(bx + (dx - 3) * u, by - (i + 2) * u, 6 * u, 2 * u);
-      ctx.fillStyle = i % 6 < 2 ? '#a7744f' : '#c48f62'; ctx.fillRect(bx + (dx - 2) * u, by - (i + 2) * u, 4 * u, 2 * u);
-      topX = dx;
-    }
-    ctx.drawImage(SPR.frond, bx + (topX - 32) * u, by - (H2 + 16) * u, 64 * u, 40 * u);
-  }
-  function drawKubah(s, ox, oy, TS, Z) {
-    const u = TS / T, cx = ox + s.x * TS, by = oy + s.y * TS, R = s.r * T;
-    for (let y = 0; y <= R; y += 1) {
-      const w = Math.sqrt(Math.max(0, R * R - (R - y) * (R - y))) * 1.05;
-      ctx.fillStyle = OUT; ctx.fillRect(cx - (w + 1) * u, by - (R - y + 1) * u, (w * 2 + 2) * u, 2 * u);
-    }
-    for (let y = 1; y <= R; y += 1) {
-      const w = Math.sqrt(Math.max(0, R * R - (R - y) * (R - y))) * 1.05;
-      ctx.fillStyle = y < R * 0.35 ? '#ffe08a' : '#f2c14e'; ctx.fillRect(cx - w * u, by - (R - y) * u, w * 2 * u, 1 * u + 1);
-    }
-    ctx.fillStyle = OUT; ctx.fillRect(cx - 1 * u, by - (R + 8) * u, 2 * u, 8 * u);
-    ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(cx, by - (R + 11) * u, 3.2 * u, 0, 7); ctx.fill();
-    ctx.fillStyle = mixSky(); ctx.beginPath(); ctx.arc(cx + 1.3 * u, by - (R + 11.6) * u, 2.6 * u, 0, 7); ctx.fill();
-  }
-  const mixSky = () => rgb(mix(skyA, skyB, Math.min(1, level * 1.3)));
-  function drawSign(s, ox, oy, TS, Z) {
-    const fs = Math.max(8, Math.round(TS * 0.5));
-    ctx.font = `600 ${fs}px "Pixelify Sans", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const cx = ox + s.x * TS, cy = oy + (s.y + 0.5) * TS;
-    const w = Math.max(ctx.measureText(s.text).width + fs, s.w * TS * 0.6);
-    ctx.fillStyle = OUT; ctx.fillRect(cx - w / 2 - 2, cy - fs * 0.75 - 2, w + 4, fs * 1.5 + 4);
-    ctx.fillStyle = '#f3d08a'; ctx.fillRect(cx - w / 2, cy - fs * 0.75, w, fs * 1.5);
-    ctx.fillStyle = s.col; ctx.fillText(s.text, cx, cy + 1);
-  }
-
   // ---------- UI ----------
   const $ = (id) => document.getElementById(id);
   const zl = $('zones');

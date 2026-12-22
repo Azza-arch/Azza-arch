@@ -19,7 +19,7 @@ M peta penuh, L label. Gelangsar "Paras air" naikkan banjir; "Main banjir" naik 
 | Kedai Runcit | 33 | Peti, awning, bumbung rata |
 | Menara Air | 33 | Titik tinjau tinggi + tangki |
 | Sungai dan Titi | 44 dasar | Titi kayu, tiang dalam air, punca banjir |
-| Surau | 32 (busut) | Asas batu, bumbung zink hijau, kubah, menara dengan balkoni |
+| Kilang Padi | 32 (busut) | Rangka besi dua aras, tali sawat, paip, menara tinjau |
 | Rumah Mak Long | 34 | Dua tingkat, tangga luar dan dalam |
 | Kandang Kambing | 35 | Pagar, jerami |
 | Bukit Getah | 20 (selamat) | Pokok getah, pondok penoreh |
@@ -27,7 +27,10 @@ M peta penuh, L label. Gelangsar "Paras air" naikkan banjir; "Main banjir" naik 
 Aras tanah berbeza supaya banjir datang berperingkat: sungai, sawah, kampung, surau, akhirnya
 tinggal tingkat atas, bumbung dan dua bukit.
 
+Orang kampung (watak Kenney) diletak di setiap bangunan sebagai contoh mangsa. Belum ada kambing
+kerana pek Kenney tiada haiwan ternakan.
+
 ## Aset
-Kenney Pixel Platformer + Farm Expansion (CC0), lihat `assets/KENNEY-LICENSE.txt`.
-Dinding papan, zink, tingkap, tiang, pokok kelapa, pisang, kubah dan watak penyelamat dilukis
-sendiri dalam kod (`peta.js`) mengikut palet Kenney.
+Semua grafik ialah jubin Kenney (CC0): Pixel Platformer (jubin, watak, latar), Farm Expansion
+(jerami, tanaman, tingkap kaca, pokok getah) dan Industrial Expansion (rangka besi, girder, tong,
+tali sawat). Lihat `assets/KENNEY-LICENSE.txt`. Cuma langit, air dan hujan dilukis dengan kod.
