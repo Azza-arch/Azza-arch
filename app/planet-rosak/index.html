@@ -54,6 +54,13 @@
     border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px;
     width: min(440px, calc(100vw - 32px)); }
   #crisis[hidden] { display: none; }
+  #bossbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; width: min(460px, calc(100vw - 32px));
+    background: #2b2236; color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  #bossbar[hidden], #wires[hidden], #score[hidden] { display: none !important; }
+  #bossbar i { height: 14px; background: #4a3d58; border-radius: 7px; overflow: hidden; }
+  #bossbar u { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff6a2a, #ffd166); transition: width 0.3s; }
+  #bossbar span { font-size: 13px; font-weight: 700; }
+  body:not(.playing) #bossbar { display: none !important; }
   #crisis b { font-size: 18px; }
   #crisis span { grid-column: 1; font-size: 14px; }
   #crisis em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; font-size: 22px; }
@@ -130,6 +137,7 @@
 
 <div id="team"></div>
 <div id="crisis" hidden></div>
+<div id="bossbar" hidden><b>RAKSASA TERAS</b><i><u></u></i><span></span></div>
 <div id="side">
   <div class="row"><span id="time">8:00</span><span id="parts">Kapal 0/6</span><span id="score">0 mata</span><button id="mute">Bunyi</button><button id="restart">Ulang</button></div>
   <ul id="orders"></ul>
@@ -152,10 +160,12 @@
 <div class="screen" id="screen-start">
   <div class="box">
     <h1>Planet Rosak</h1>
-    <p>Kapal kamu terhempas di planet asing. Bahagian kapal bertaburan di lima biom dan ruang bawah tanah. Kumpul 6 bahagian, siapkan tugasan, atasi bencana, dan terbangkan kapal dalam 8 minit. Setiap round, tempat bahagian, wayar tuas dan bencana berubah.</p>
+    <p>Kapal kamu terhempas di planet asing. Bahagian kapal bertaburan di lima biom dan ruang bawah tanah. Dalam 8 minit, kumpul 6 bahagian meriam kapal, siapkan tugasan dan atasi bencana. Kemudian Raksasa Teras keluar dari teras planet, dan semua role kena bekerjasama untuk tumbangkannya. Setiap round, tempat bahagian, wayar tuas dan bencana berubah.</p>
     <ul id="roles"></ul>
     <ol class="how">
-      <li>Tugasan bertanda kuning ialah bahagian kapal. Bawa ke pintu kapal. Anak panah di tepi skrin tunjuk sasaran.</li>
+      <li>Tugasan bertanda kuning ialah bahagian meriam. Bawa ke pintu kapal. Setiap bahagian yang tiada = boss lebih kuat.</li>
+      <li>Tugasan lain beri persediaan: suar = perisai kapal, mesin = peluru meriam, suis = boss lebih lemah.</li>
+      <li>Lawan boss: Si Kuat muat bom ke meriam, Pemanjat tanda titik lemah dari Menara Pandu, Jurutera tembak dari panel enjin, Penyelam padam lopak lava.</li>
       <li>Ruang bawah tanah ada dua tingkat: terowong dan gua. Aci Tengah (sebelah kapal) sambung semuanya.</li>
       <li>Bila bencana berlaku, hanya satu role boleh baiki. Tinggalkan kerja lain dan pergi cepat.</li>
       <li>Hanya Jurutera nampak tuas mana untuk mesin mana. Spring merah lontar sesiapa sahaja ke atas.</li>

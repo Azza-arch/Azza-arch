@@ -86,3 +86,34 @@ Setiap kawasan boleh dicapai oleh semua role dan pulang ke kapal, kecuali tempat
 - dasar tasik dan Terowong Bawah Air: Penyelam sahaja.
 
 Bilik Harta pula perlu Jurutera buka pintunya dengan tuas.
+
+
+## Fasa kumpul dan pertarungan boss
+
+**Fasa kumpul (8 minit).** Kumpul 6 bahagian meriam. Setiap bahagian yang tiada menambah 20 nyawa boss. Tugasan lain memberi persediaan:
+
+| Tugasan | Kesan dalam pertarungan boss |
+| --- | --- |
+| Suar | Perisai kapal +5 |
+| Mesin | Peluru meriam +1 (maksimum 3) |
+| Suis | Boss −8 nyawa |
+
+Boss bangun bila 6 bahagian lengkap atau bila masa tamat. Tiada lagi kalah serta-merta.
+
+**Raksasa Teras.** Boss menyerang dari titi Aci Tengah. Setiap role ada satu kerja:
+
+| Role | Kerja |
+| --- | --- |
+| Si Kuat | Bawa bom dari peti ke meriam di hujung kapal (maksimum 3) |
+| Pemanjat | Panjat Menara Pandu dan tahan E untuk tanda titik lemah selama 15 saat |
+| Jurutera | Tembak dari panel enjin: 20 kerosakan kalau titik lemah ditanda, 7 kalau tidak |
+| Penyelam | Pijak lopak lava untuk padamkannya. Lopak membakar kapal sedikit demi sedikit |
+
+Serangan boss:
+- **Gelombang di tanah:** lompat untuk elak.
+- **Batu jatuh:** elak bayang di tanah.
+- **Lopak lava:** Penyelam padamkan, role lain lompat di atasnya.
+
+Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sendiri untuk elak gelombang. Bila nyawa boss tinggal separuh, boss mengamuk dan menyerang dua kali serentak.
+
+**Menang** bila boss tumbang. **Kalah** bila badan kapal sampai 0%. Bintang dikira dari baki badan kapal.
