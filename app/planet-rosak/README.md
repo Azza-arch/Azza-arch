@@ -12,7 +12,7 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 
 | Poket | Permukaan | Laluan menegak | Bawah tanah |
 | --- | --- | --- | --- |
-| Padang Salji | Tebing dengan Penjana Salji, beting ais (Pemanjat) | Rekahan Ais: platform sehala, semua role | Gua Ais (lantai ais licin), Tasik Bawah Tanah dengan batu loncatan |
+| Padang Salji | Tebing dengan Penjana Salji, beting ais (Pemanjat) | Rekahan Ais: laluan turun sahaja, semua role (platform terakhir 6 jubin dari lantai, jadi tak boleh naik semula di sini) | Gua Ais (lantai ais licin), Tasik Bawah Tanah dengan batu loncatan |
 | Gurun | Bukit pasir, mesa dengan Pam Gurun, puncak batu (Pemanjat) | Lubang Pasir: terjun turun, naik semula dengan dua spring | Lombong: bata menimbus kristal |
 | Padang (hab) | Kapal, panel enjin, peti bom, pemberat | Aci Tengah: platform sehala sampai ke dasar | Bilik Purba (tuas, Lif Kargo, peti bom kedua), Gua Kristal |
 | Hutan Ungu | Bukit dengan Menara Suar (tangga untuk Pemanjat) | Lekuk menurun dari Bilik Purba | Lekuk Banjir, Bilik Harta (pintu bertuas) |
@@ -24,7 +24,16 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 
 **Musuh:** 7 sahaja, ditempatkan jauh dari objektif, tempat mendarat dan tangga.
 
-**Gelung, bukan jalan mati:** permukaan dan bawah tanah bersambung di setiap poket, jadi pemain boleh pergi melalui satu laluan dan pulang melalui laluan lain.
+**Gelung, bukan jalan mati:** pemain boleh turun melalui satu laluan dan pulang melalui laluan lain.
+
+| Laluan | Turun | Naik |
+| --- | --- | --- |
+| Rekahan Ais | Semua | Tiada |
+| Lubang Pasir | Semua | Semua, dengan dua spring |
+| Aci Tengah | Semua | Semua |
+| Lubang Lava | Semua | Pemanjat |
+
+Hutan Ungu tiada laluan turun sendiri: masuk ke Lekuk Banjir dari Bilik Purba atau Gua Lava.
 
 **Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di Gua Kristal.
 
@@ -85,7 +94,12 @@ Setiap kawasan boleh dicapai oleh semua role dan pulang ke kapal, kecuali tempat
 - beting ais Salji, puncak batu Gurun dan puncak Menara Suar: Pemanjat sahaja;
 - dasar tasik dan Terowong Bawah Air: Penyelam sahaja.
 
-Bilik Harta pula perlu Jurutera buka pintunya dengan tuas.
+Bilik Harta pula perlu Jurutera buka pintunya dengan tuas dari luar.
+
+**Tiada watak tersangkut:**
+- Pintu harta terbuka sendiri bila watak menghampirinya dari dalam, walaupun Enjin Rosak, dan tak tertutup selagi ada watak di ruang pintu.
+- Bata tak muncul semula selagi ada watak di ruang 3 × 3 itu.
+- Kalau checkpoint sudah banjir atau tertutup bata, watak kembali ke checkpoint kering terakhir, kemudian pangkalan.
 
 
 ## Fasa kumpul dan pertarungan boss
@@ -125,6 +139,7 @@ Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sen
 - **Wayar tuas** hanya muncul bila Jurutera dikawal.
 - **Anak panah sasaran** tunjuk jarak dalam meter.
 - **Pesanan (toast)** muncul di bawah, tidak menutup kawasan permainan di atas.
+- **Nama kawasan** muncul sekejap bila watak masuk kawasan itu, bukan kekal di skrin.
 - **Label dalam dunia** dibesarkan, dan **peta kecil** dibesarkan sedikit.
 
 
