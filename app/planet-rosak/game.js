@@ -837,19 +837,49 @@
     return [n, x, y];
   }).filter(([n, x, y]) => !'~wL'.includes(BASE[y][x]));
   function drawShip() {
-    const lift = S.won ? S.launchT * S.launchT * 2 : 0;
-    const Y = (r) => sy(r - lift), d = Math.floor(SHIP.door) - 83, b = SHIP.y - 20;
-    const rows = [[19, 77, 89], [18, 77, 89], [17, 78, 88], [16, 80, 86], [15, 82, 84]];
-    for (const [r, a, e] of rows) for (let x = a; x <= e; x++) {
-      let n = 'block_blue';
-      if (r === 18 && (x === 79 || x === 87)) n = 'window';
-      if (r === 17 && x >= 80 && x <= 85) n = x - 80 < S.parts ? 'block_yellow' : 'block_strong_empty';
-      if ((r === 19 || r === 18) && x === 83) continue;
-      spr(n, sx(x + d), Y(r + b), TS + 1, TS + 1);
+    // Roket terhempas, dilukis dengan garis tebal dan warna rata (gaya Kenney). Hidung ke kanan, ekzos ke kiri.
+    const lift = S.won ? S.launchT * S.launchT * 2 : 0, D = SHIP.door, G = SHIP.y;
+    const X = (x) => sx(D + x), Yy = (y) => sy(G + y - lift), T = TS, ink = '#26203a';
+    ctx.save();
+    if (S.won) { ctx.translate(X(0), Yy(-2)); ctx.rotate(-Math.min(0.5, S.launchT * 0.25)); ctx.translate(-X(0), -Yy(-2)); }
+    ctx.lineJoin = 'round'; ctx.lineWidth = T * 0.09; ctx.strokeStyle = ink;
+    const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(X(x), Yy(y)) : ctx.moveTo(X(x), Yy(y)))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+    // kaki pendarat
+    poly([[-3.4, -1.2], [-3.0, -1.2], [-3.9, 0], [-4.5, 0]], '#8a84a0'); poly([[3.0, -1.2], [3.4, -1.2], [4.5, 0], [3.9, 0]], '#8a84a0');
+    // sirip ekor
+    poly([[-4.6, -4.0], [-6.6, -5.8], [-7.0, -5.6], [-6.2, -4.0]], '#ff5d5d');
+    poly([[-4.6, -1.2], [-6.6, 0], [-7.2, -0.1], [-6.2, -1.4]], '#ff5d5d');
+    // muncung ekzos dan api
+    poly([[-6.4, -3.5], [-7.3, -3.8], [-7.3, -1.6], [-6.4, -1.9]], '#5d5675');
+    if (S.won || (S.boss && S.boss.dead > 0)) { const f = 1 + Math.sin(S.time * 30) * 0.2; poly([[-7.3, -3.5], [-7.3 - 2.2 * f, -2.7], [-7.3, -1.9]], '#ffb347'); }
+    // badan
+    ctx.beginPath();
+    ctx.moveTo(X(-6.4), Yy(-4.2)); ctx.lineTo(X(3.6), Yy(-4.2));
+    ctx.quadraticCurveTo(X(6.6), Yy(-4.0), X(7.3), Yy(-2.7));
+    ctx.quadraticCurveTo(X(6.6), Yy(-1.4), X(3.6), Yy(-1.2));
+    ctx.lineTo(X(-6.4), Yy(-1.2)); ctx.closePath();
+    ctx.fillStyle = '#eceaf5'; ctx.fill(); ctx.stroke();
+    // jalur merah dan hidung
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = '#ff5d5d'; ctx.fillRect(X(-6.4), Yy(-2.1), T * 14, T * 0.5);
+    ctx.fillStyle = '#ffc83d'; ctx.fillRect(X(5.6), Yy(-4.5), T * 2, T * 3.6);
+    ctx.fillStyle = 'rgba(38,32,58,0.12)'; ctx.fillRect(X(-6.4), Yy(-1.9), T * 14, T * 0.7);
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(X(5.6), Yy(-4.05)); ctx.quadraticCurveTo(X(5.2), Yy(-2.7), X(5.6), Yy(-1.35)); ctx.stroke();
+    // tingkap
+    ctx.beginPath(); ctx.arc(X(3.4), Yy(-3.0), T * 0.62, 0, 7); ctx.fillStyle = '#7fd3ff'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(3.2), Yy(-3.2), T * 0.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
+    // lampu bahagian meriam: menyala bila dipasang
+    for (let k = 0; k < PARTS_NEED; k++) {
+      ctx.beginPath(); ctx.arc(X(-5.2 + k * 0.85), Yy(-3.45), T * 0.24, 0, 7);
+      ctx.fillStyle = k < S.parts ? '#ffe066' : '#4a4360'; ctx.fill(); ctx.lineWidth = T * 0.06; ctx.stroke();
     }
-    spr(S.won ? 'door_closed_top' : 'door_open_top', sx(83 + d), Y(18 + b), TS, TS); spr(S.won ? 'door_closed' : 'door_open', sx(83 + d), Y(19 + b), TS, TS);
-    spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(83 + d), Y(14 + b), TS, TS);
-    if (S.won) for (const x of [78, 83, 88]) spr('fireball', sx(x + d), Y(20 + b), TS, TS);
+    ctx.lineWidth = T * 0.09;
+    // ramp ke pintu
+    poly([[-0.55, -1.2], [0.55, -1.2], [0.9, 0], [-0.9, 0]], '#bdb8cc');
+    ctx.restore();
+    spr(S.won ? 'door_closed_top' : 'door_open_top', sx(D - 0.5), sy(G - 3.3 - lift), TS, TS); spr(S.won ? 'door_closed' : 'door_open', sx(D - 0.5), sy(G - 2.3 - lift), TS, TS * 1.1);
+    if (S.boss && S.boss.hull < S.boss.hullMax * 0.5 && Math.random() < 0.15) puff(D + rnd(-5, 4), G - 4.3, 'rgba(90,90,100,0.8)', 1);
     if (!S.won) label(`KAPAL ${S.parts}/${PARTS_NEED}`, SHIP.door, SHIP.y - 6.4 - lift, '#fff', 0.42);
   }
   function draw() {
@@ -928,11 +958,11 @@
   function drawBoss() {
     // Meriam di bumbung hujung kapal dan Menara Pandu (sentiasa nampak supaya pemain kenal sebelum boss)
     const cx = LOADER.x, by = BOSS.ground;
-    spr('block_strong_danger', sx(cx - 0.5), sy(by - 4), TS, TS);
-    ctx.save(); ctx.translate(sx(cx), sy(by - 3.6)); ctx.rotate(-0.35); ctx.fillStyle = '#3a3346'; ctx.fillRect(0, -TS * 0.22, TS * 1.3, TS * 0.44); ctx.restore();
-    label('MERIAM', cx, by - 4.3, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
+    spr('block_strong_danger', sx(cx - 0.5), sy(by - 5.15), TS, TS);
+    ctx.save(); ctx.translate(sx(cx), sy(by - 4.75)); ctx.rotate(-0.35); ctx.fillStyle = '#3a3346'; ctx.fillRect(0, -TS * 0.22, TS * 1.3, TS * 0.44); ctx.restore();
+    label('MERIAM', cx, by - 5.45, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
     const B = S.boss; if (!B) return;
-    for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 1.6 + i * 0.8), sy(by - 1.9), TS * 0.7, TS * 0.7, false, i < B.ammo ? 1 : 0.5);
+    for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 3.4 + i * 0.8), sy(by - 4.95), TS * 0.7, TS * 0.7, false, i < B.ammo ? 1 : 0.5);
     for (const q of B.puddles) spr(frame(3, 'lava_top', 'lava_top_low'), sx(q.x - 0.75), sy(by - (q.arm > 0 ? 0.2 : 0.45)), TS * 1.5, TS * 0.5, false, q.arm > 0 ? 0.5 : 1);
     for (const r of B.rocks) {
       const k = Math.max(0, 1 - r.t / 1.4);
@@ -953,13 +983,13 @@
       spr('star', sx(BOSS.x - 0.75), sy(top + h * 0.45 - 0.25), TS * 0.5, TS * 0.5);
     }
     for (const sh of B.shots) {
-      const k = sh.t / 0.7, x = cx + 0.8 + (BOSS.x - 0.5 - cx - 0.8) * k, y = by - 3.9 + (top + h * 0.45 - by + 3.9) * k - Math.sin(k * Math.PI) * 2.5;
+      const k = sh.t / 0.7, x = cx + 0.8 + (BOSS.x - 0.5 - cx - 0.8) * k, y = by - 5 + (top + h * 0.45 - by + 5) * k - Math.sin(k * Math.PI) * 2.5;
       spr('fireball', sx(x - 0.4), sy(y - 0.4), TS * 0.8, TS * 0.8);
     }
   }
   function drawStations() {
     for (const [x, y, t] of NAMES) label(t, x, y, 'rgba(255,255,255,0.85)', 0.42);
-    label('PENGHANTARAN', CHUTE.x, CHUTE.y - 2.6, '#ffe066');
+    label('PINTU KAPAL', CHUTE.x, CHUTE.y - 4.6, '#ffe066');
     for (const d of DISPENSERS) label('BOM', d.x, d.y - 1.3, '#fff');
     const lif = CHUTES[1];
     spr(frame(2, 'block_strong_coin', 'block_strong_coin_active'), sx(lif.x - 0.5), sy(lif.y - 1), TS, TS);
