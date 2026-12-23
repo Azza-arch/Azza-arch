@@ -82,7 +82,8 @@ Bencana yang dibaiki dalam 45 saat: perisai pangkalan +5. Selepas 45 saat: −5,
 | E | Ambil atau letak barang; tahan untuk baiki |
 | Q | Baling |
 | 1–4 / Tab | Tukar watak |
-| M / P / Esc | Jeda dan peta besar |
+| M | Buka dan tutup peta |
+| P / Esc | Jeda, dengan peta dan semua tugasan |
 
 Pada telefon, guna kayu bedik dan butang di skrin.
 
@@ -161,9 +162,9 @@ Bila boss tumbang, pangkalan selamat dan bunga api dilancarkan. Kapal tidak lagi
 
 ## Paparan telefon
 
-Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, peta kecil, empat ikon watak, joystick, lompat (anak panah) dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
+Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, ikon jeda dan peta, empat ikon watak, joystick, lompat (anak panah) dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
 
-Tekan peta kecil atau ikon tugasan untuk peta besar bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
+Ikon peta membuka popup peta sahaja; peta tidak dipaparkan semasa main. Butang jeda membuka peta bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
 
 Muka kecil pada ikon tugasan menunjukkan watak yang boleh membuatnya; tiada muka bermaksud semua boleh. Tekan ikon untuk terus tukar ke watak itu. Jurutera nampak nama mesin di atas tuas bila dekat, dan tuas yang diperlukan berwarna kuning. Semasa boss, satu arahan sahaja dipaparkan pada satu masa; tekan arahan itu untuk tukar watak.
 

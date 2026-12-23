@@ -135,7 +135,7 @@
     BASE.push(row);
   }
   const mk = (c) => ({ x: MARK[c][0][0], y: MARK[c][0][1] });
-  // Baris permukaan setiap lajur (untuk latar gua, cahaya dan peta kecil). Lubang dan aci ikut jiran.
+  // Baris permukaan setiap lajur (untuk latar gua, cahaya dan peta). Lubang dan aci ikut jiran.
   const GS = [];
   for (let x = 0; x < LW; x++) { let y = 0; while (y < LH - 1 && !'#nsgpdi'.includes(BASE[y][x])) y++; GS.push(y); }
   for (let x = 0; x < LW; x++) if (GS[x] > 24) {
@@ -1232,7 +1232,7 @@
   function drawMarkers() {
     const pad = TS * 0.8;
     const list = targets();
-    const touch = isTouch(), top = touch ? 100 * DPR : pad;   // telefon: penanda tak masuk bawah HUD, dan watak lain cukup di peta kecil
+    const touch = isTouch(), top = touch ? 100 * DPR : pad;   // telefon: penanda tak masuk bawah HUD, dan watak lain cukup di popup peta
     if (!touch) S.players.forEach((p, i) => { if (i !== S.cur) list.push({ x: p.x, y: p.y - 0.8, icon: 'hud_player_' + p.role.col, col: p.role.hex, player: true }); });
     for (const m of list) {
       let x = sx(m.x), y = sy(m.y);
@@ -1253,20 +1253,21 @@
     }
   }
   // Peta besar juga ialah jeda: masa berhenti semasa ia dibuka
-  let mini = null, bigMap = false;
-  function setMap(v) {
+  let mini = null, bigMap = false, petaOnly = false;   // petaOnly = popup peta sahaja (ikon peta); tanpa itu = paparan jeda
+  function setMap(v, only) {
+    petaOnly = !!v && !!only;
     if (v && (!S || !S.started || S.over || S.won)) return;
     bigMap = v;
     keys.clear(); pressed.clear(); touchJump = touchE = false; stopStick();   // butang hilang semasa jeda, jadi jangan biar ia tersangkut
   }
   function drawMinimap() {
     const touch = isTouch();
-    document.body.classList.toggle('map', bigMap);
-    const mw = bigMap ? Math.min(VW * (touch ? 0.61 : 0.9), 1300 * DPR) : touch ? Math.min(VW * 0.2, 200 * DPR) : Math.min(VW * 0.32, 420 * DPR), k = mw / LW, mh = LH * k;
-    const mx = bigMap ? (touch ? VW - mw - 14 * DPR : (VW - mw) / 2) : touch ? (VW - mw) / 2 : 10 * DPR;
-    const my = bigMap ? (VH - mh) / 2 : touch ? 8 * DPR : VH - mh - 10 * DPR;
+    document.body.classList.toggle('map', bigMap); document.body.classList.toggle('peta', petaOnly);
+    if (!bigMap) return;   // semasa main peta tak dilukis langsung
+    const mw = petaOnly ? Math.min(VW * 0.94, (VH - 64 * DPR) * LW / LH) : Math.min(VW * (touch ? 0.61 : 0.9), 1300 * DPR), k = mw / LW, mh = LH * k;
+    const mx = touch && !petaOnly ? VW - mw - 14 * DPR : (VW - mw) / 2;
+    const my = (VH - mh) / 2 + (petaOnly ? 12 * DPR : 0);
     if (!mini || mini.width !== Math.ceil(mw)) { mini = document.createElement('canvas'); mini.width = Math.ceil(mw); mini.height = Math.ceil(mh); }
-    if (touch && S.boss && !bigMap) return;
     const g = mini.getContext('2d');
     g.clearRect(0, 0, mini.width, mini.height);
     g.fillStyle = 'rgba(38,32,58,0.8)'; g.fillRect(0, 0, mini.width, mini.height);
@@ -1279,7 +1280,7 @@
     g.fillStyle = '#cfd6e0'; g.fillRect((SHIP.x0 + 1) * k, (SHIP.y - 4) * k, (SHIP.x1 - SHIP.x0) * k, 4 * k);
     for (const t of targets()) { if (t.crisis && Math.floor(S.time * 4) % 2) continue; g.fillStyle = t.col; g.fillRect(t.x * k - 2.5 * DPR, t.y * k - 2.5 * DPR, 5 * DPR, 5 * DPR); }
     S.players.forEach((p, i) => {
-      g.fillStyle = p.role.hex; g.beginPath(); g.arc(p.x * k, (p.y - 0.7) * k, (i === S.cur ? 4 : 3) * DPR * (bigMap ? 1.5 : 1), 0, 7); g.fill();
+      g.fillStyle = p.role.hex; g.beginPath(); g.arc(p.x * k, (p.y - 0.7) * k, (i === S.cur ? 6 : 4.5) * DPR, 0, 7); g.fill();
       if (i === S.cur) { g.strokeStyle = '#fff'; g.lineWidth = DPR; g.stroke(); }
     });
     if (bigMap) {
@@ -1288,7 +1289,7 @@
     }
     if (bigMap) { ctx.fillStyle = 'rgba(38,32,58,0.7)'; ctx.fillRect(0, 0, VW, VH); }
     ctx.drawImage(mini, mx, my);
-    if (bigMap) { ctx.font = `700 ${Math.round(16 * DPR)}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe066'; ctx.fillText('DIJEDA', mx + mw / 2, my - 9 * DPR); }
+    if (bigMap) { ctx.font = `700 ${Math.round(16 * DPR)}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe066'; ctx.fillText(petaOnly ? `PETA · ${touch ? 'tekan mana-mana' : 'M'} untuk tutup` : 'DIJEDA', mx + mw / 2, my - 9 * DPR); }
   }
 
   // ---------- HUD ----------
@@ -1455,8 +1456,9 @@
   document.getElementById('step').addEventListener('click', () => { const st = S && bossStep(); if (st) goRole([st[0]]); });
   document.getElementById('pause').addEventListener('click', (e) => { setMap(!bigMap); e.currentTarget.blur(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setMap(true); });
-  document.getElementById('bM').addEventListener('pointerdown', (e) => { e.preventDefault(); setMap(!bigMap); });
-  addEventListener('keydown', (e) => { if (['KeyM', 'KeyP', 'Escape'].includes(e.code) && !e.repeat && S && S.started) setMap(!bigMap); });
+  document.getElementById('mapBtn').addEventListener('click', (e) => { setMap(!bigMap, true); e.currentTarget.blur(); });
+  document.getElementById('bM').addEventListener('pointerdown', (e) => { e.preventDefault(); setMap(false); });   // lapisan penuh: tekan untuk tutup
+  addEventListener('keydown', (e) => { if (['KeyM', 'KeyP', 'Escape'].includes(e.code) && !e.repeat && S && S.started) setMap(!bigMap, e.code === 'KeyM'); });
 
   // ---------- Mula ----------
   function start() {
@@ -1464,7 +1466,7 @@
     document.body.classList.add('playing');
     document.getElementById('screen-start').hidden = true;
     document.getElementById('screen-end').hidden = true;
-    toast(isTouch() ? 'Tekan tugasan untuk tukar ke watak yang sesuai.' : 'Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · P jeda dan peta');
+    toast(isTouch() ? 'Tekan tugasan untuk tukar ke watak yang sesuai.' : 'Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · M peta · P jeda');
   }
   document.getElementById('howBtn').addEventListener('click', (e) => {
     const h = document.getElementById('how'); h.hidden = !h.hidden; e.currentTarget.setAttribute('aria-expanded', String(!h.hidden));

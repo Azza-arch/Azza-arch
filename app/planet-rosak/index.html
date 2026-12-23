@@ -127,7 +127,12 @@
   #btns #bE.on { opacity: 1; box-shadow: 0 0 0 4px var(--gold); }
   #btns #bQ { right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 88px); width: 58px; height: 58px; }
   #btns #bQ[hidden] { display: none; }
-  #btns #bM { left: 50%; top: 8px; transform: translateX(-50%); width: min(calc(var(--vw) * 20), 200px); height: calc(min(calc(var(--vw) * 20), 200px) * 46 / 124); border: 0; border-radius: 6px; background: none; }
+#bM { display: none; position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  body.touch.map #bM, body.peta #bM { display: block; }
+  body.peta :is(#side, #team, #crisis, #bossbar, #step, #touch) { display: none !important; }
+  body:not(.touch) #side .row { gap: 5px; } body:not(.touch) #side .row :is(button, #time, #parts) { padding-left: 8px; padding-right: 8px; }
+  #mapBtn { padding: 5px 10px; } #mapBtn svg { display: block; }
+  body.map #mapBtn { display: none; }
 
   body.touch #team { left: auto; right: var(--sr); top: 8px; width: auto; flex-direction: row; gap: 4px; }
   body.touch .card { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border-color: transparent; background: rgba(255,255,255,.6); box-shadow: none; }
@@ -139,8 +144,8 @@
   body.touch #side .row { flex-wrap: nowrap; }
   body.touch #side .row span { padding: 4px 9px; font-size: 14px; box-shadow: none; }
   body.touch:not(.map) :is(#score, #mute, #restart, #wires) { display: none !important; }
-  body.touch #pause { position: relative; padding: 4px 13px; font-size: 14px; font-weight: 700; box-shadow: none; }
-  body.touch #pause::after { content: ''; position: absolute; inset: -8px -6px; }
+  body.touch :is(#pause, #mapBtn) { position: relative; padding: 4px 13px; font-size: 14px; font-weight: 700; box-shadow: none; } body.touch #mapBtn { padding: 3px 10px; }
+  body.touch :is(#pause, #mapBtn)::after { content: ''; position: absolute; inset: -8px -3px; }
   body.touch:not(.map) #orders { gap: 5px; justify-items: start; }
   body.touch:not(.map) #orders li { position: relative; display: flex; gap: 6px; padding: 5px; border-radius: 10px; box-shadow: none; background: rgba(255,255,255,.85); }
   body.touch:not(.map) #orders li.part { border-left: 4px solid var(--gold); }
@@ -157,16 +162,15 @@
   body.touch #orders .ic:not(.face) { width: 26px; height: 26px; }
   body.touch #orders { cursor: pointer; }
 
-  body.touch :is(#crisis, #bossbar) { top: calc(20px + min(calc(var(--vw) * 20), 200px) * 46 / 124); width: auto; max-width: calc(calc(var(--vw) * 100) - 340px); padding: 4px 12px; border-width: 2px; }
+  body.touch :is(#crisis, #bossbar) { top: 56px; width: auto; max-width: calc(calc(var(--vw) * 100) - 340px); padding: 4px 12px; border-width: 2px; }
   body.touch #crisis b { font-size: 14px; } body.touch #crisis span { font-size: 12px; } body.touch #crisis em { font-size: 18px; }
   body.touch #bossbar { width: 300px; } body.touch #bossbar b { font-size: 12px; }
-  body.touch #area { top: calc(20px + min(calc(var(--vw) * 20), 200px) * 46 / 124); font-size: 15px; padding: 3px 14px; opacity: 0; }
+  body.touch #area { top: 56px; font-size: 15px; padding: 3px 14px; opacity: 0; }
   body.touch #area.on { opacity: .9; }
   body.touch #step { font-size: 16px; padding: 3px 12px 3px 6px; border-width: 2px; max-width: calc(calc(var(--vw) * 100) - 200px); }
-  /* Fasa boss: peta kecil tak diperlukan, jadi nyawa boss dan arahan ambil tempatnya */
-  body.touch #bossbar { top: 10px; left: calc(var(--sl) + 240px); right: calc(var(--sr) + 200px); width: auto; max-width: none; transform: none; grid-template-columns: 1fr auto; }
+  /* Fasa boss: nyawa boss di atas, arahan di bawahnya */
+  body.touch #bossbar { top: 10px; left: calc(var(--sl) + 274px); right: calc(var(--sr) + 200px); width: auto; max-width: none; transform: none; grid-template-columns: 1fr auto; }
   body.touch:not(.map) #bossbar b { display: none; } body.touch #step { top: 46px; }
-  body.touch:not(.map) #bossbar:not([hidden]) ~ #touch #bM { display: none; }
   body.touch:not(.map) #crisis:not([hidden]) ~ #side #orders li.new b { display: none; }
   body.touch #crisis:not([hidden]) ~ #area { display: none; }
   body.touch #prompt { bottom: var(--sb); font-size: 14px; padding: 6px 12px; max-width: calc(calc(var(--vw) * 100) - 340px); white-space: normal; text-align: center; }
@@ -176,7 +180,6 @@
   body.touch.map #pause { background: var(--gold); order: -1; }
   body.touch.map :is(#team, #stick, #bJ, #bE, #bQ, #prompt, #toast, #area, #step) { display: none !important; }
   body.touch.map #bossbar { width: 300px; grid-template-columns: auto 1fr auto; }
-  body.touch.map #btns #bM { inset: 0; transform: none; width: 100%; height: 100%; }
   body.touch.map :is(#crisis, #bossbar) { left: auto; right: var(--sr); top: 8px; transform: none; animation: none; }
   body.touch.map #side { z-index: 4; width: calc(var(--vw) * 34); max-height: calc(calc(var(--vh) * 100) - 16px); overflow: auto; justify-items: stretch; touch-action: pan-y; }
   body.touch.map #wires { position: fixed; right: var(--sr); bottom: 10px; width: calc(var(--vw) * 60); grid-template-columns: 1fr 1fr; font-size: 12px; pointer-events: none; }
@@ -231,7 +234,7 @@
 <div id="bossbar" hidden><b>RAKSASA TERAS</b><i><u></u></i><span></span></div>
 <div id="step" hidden><span class="ic"></span><b></b></div>
 <div id="side">
-  <div class="row"><span id="time">8:00</span><span id="parts">Meriam 0/6</span><button id="pause">Jeda</button><span id="score"></span><button id="mute">Bunyi</button><button id="restart">Ulang</button></div>
+  <div class="row"><span id="time">8:00</span><span id="parts">Meriam 0/6</span><button id="pause">Jeda</button><button id="mapBtn" aria-label="Buka peta"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg></button><span id="score"></span><button id="mute">Bunyi</button><button id="restart">Ulang</button></div>
   <ul id="orders"></ul>
   <div id="wires"></div>
 </div>
@@ -245,9 +248,10 @@
     <button id="bE">Guna</button>
     <button id="bJ" aria-label="Lompat"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
     <button id="bQ" hidden>Baling</button>
-    <button id="bM" aria-label="Peta dan butiran"></button>
   </div>
 </div>
+
+<button id="bM" aria-label="Tutup peta"></button>
 
 <div class="screen" id="screen-start">
   <div class="box">
@@ -266,9 +270,9 @@
       </ol>
       <div class="keys forkeys">
         <kbd>A</kbd> <kbd>D</kbd> jalan, <kbd>W</kbd> atau <kbd>Space</kbd> lompat, <kbd>W</kbd> <kbd>S</kbd> panjat, selam dan turun platform<br>
-        <kbd>E</kbd> guna, tahan untuk baiki, <kbd>Q</kbd> baling, <kbd>1</kbd>–<kbd>4</kbd> atau <kbd>Tab</kbd> tukar watak, <kbd>M</kbd> atau <kbd>P</kbd> jeda dan peta
+        <kbd>E</kbd> guna, tahan untuk baiki, <kbd>Q</kbd> baling, <kbd>1</kbd>–<kbd>4</kbd> atau <kbd>Tab</kbd> tukar watak, <kbd>M</kbd> peta, <kbd>P</kbd> jeda
       </div>
-      <div class="keys fortouch">Kayu bedik untuk jalan, panjat dan turun platform. Anak panah untuk lompat. Guna untuk ambil, letak dan baiki. Tekan peta kecil untuk jeda dan lihat butiran.</div>
+      <div class="keys fortouch">Kayu bedik untuk jalan, panjat dan turun platform. Anak panah untuk lompat. Guna untuk ambil, letak dan baiki. Ikon peta untuk buka peta, II untuk jeda dan lihat semua tugasan.</div>
       <div class="credit">Aset: Kenney New Platformer Pack (CC0)</div>
     </div>
   </div>
