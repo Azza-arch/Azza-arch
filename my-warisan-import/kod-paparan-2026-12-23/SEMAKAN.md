@@ -41,3 +41,6 @@ Kosongkan cache paparan: `php artisan view:clear` (dan `php artisan cache:clear`
 
 ---
 **v8 (23/12):** v7 + sorok 6 profil pengarang yang tiada dalam tab Ulama doc (perlu `patch-sorok-2026-12-23/patch-sorok-ulama.sql`). Fail tambahan berbanding v7: `app/Support/UlamaTersembunyi.php` (baharu), `UlamaShow.php`, `SultanShow.php`, `ManuskripShow.php`, `ulama-dashboard.blade.php`, `public-manuskrip-landing.blade.php`, serta `Carian.php` dan `manuskrip-show.blade.php` yang dikemas kini.
+
+---
+**v9 (23/12):** v8 + tempoh pemerintahan pada kad sultan diseragamkan kepada tahun sahaja ("1879 – 1881", "2010 – kini", "1831, 1839 – 1876"). Kad dashboard kesultanan, kad carian dan "Kesultanan Pilihan" di halaman utama terlibat. Halaman profil sultan masih papar teks penuh. Diuji pada 138 nilai live: 124 ada tahun, 14 memang kosong. Fail tambahan berbanding v8: `resources/views/livewire/sultan-dashboard.blade.php`. **Guna v9 dan jangan pasang v8**, sebab v9 dah termasuk semua isi v8.
