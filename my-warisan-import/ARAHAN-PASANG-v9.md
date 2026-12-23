@@ -12,7 +12,7 @@ Muat turun:
 - Zip: https://github.com/Azza-arch/Azza-arch/raw/claude/trusting-tesla-g0tbva/my-warisan-import/kod-paparan-2026-12-23/kod-paparan-v9.zip
 - SQL: https://github.com/Azza-arch/Azza-arch/raw/claude/trusting-tesla-g0tbva/my-warisan-import/patch-sorok-2026-12-23/patch-sorok-ulama.sql
 
-Isi zip v9 (12 fail, path relatif kepada folder utama projek yang ada fail `artisan`):
+Isi zip v9 (13 fail, path relatif kepada folder utama projek yang ada fail `artisan`):
   app/Support/DisplayText.php               (ganti; tambah fungsi reignYears + isi v6/v7)
   app/Support/UlamaTersembunyi.php          (BAHARU)
   app/Livewire/Carian.php                   (ganti; versi v7 + sorok ulama)
