@@ -42,14 +42,16 @@
   // Peta dilukis dengan tangan, satu aksara satu jubin. Hab kapal di tengah, lima poket biom di sekeliling,
   // setiap poket ada ruang bawah tanah dan laluan menegak sendiri:
   //   Salji: Rekahan Ais -> Gua Ais (lantai ais licin) -> Tasik Bawah Tanah
-  //   Gurun: Lubang Pasir -> Lombong, naik semula dengan dua spring
+  //   Gurun: Lubang Pasir (platform kayu di kiri = perlahan dan selamat, terjun di kanan = laju) -> Lombong.
+  //     Tiga langkah belajar bom: bata lantai dekat peti bom -> bata lantai di atas lombong dalam -> pintu bata selepas duri.
+  //     Pintu bata x=47 ke Bilik Purba ialah jalan pintas: Si Kuat boleh letupkan, atau ia terbuka bila bahagian Gurun dihantar.
   //   Padang: Aci Tengah -> Bilik Purba -> Gua Kristal
   //   Hutan Ungu: Menara Suar (gerbang di bawah), Lekuk Banjir dan Bilik Harta di bawah tanah
   //   Gunung Berapi: kawah, Lubang Lava -> Gua Lava -> Lautan Lava
-  // Jubin:  # batu  n s g p d tanah biom  i ais  Z bata menara  B bata boleh letup  V pintu harta
+  // Jubin:  ^ duri  # batu  n s g p d tanah biom  i ais  Z bata menara  B bata boleh letup  V pintu harta
   //         Y bata latar (tak pejal)  = platform sehala  H tangga  ~ air  w lekuk boleh banjir  L lava  S spring
   // Penanda (diganti dengan ruang kosong): K pintu kapal  P panel  W pemberat  D peti bom  C Lif Kargo
-  //   A lampu suar  J injap  1-4 tuas  Q R U mesin  T suar  X suis  h u v b l f tempat bahagian kapal
+  //   A lampu suar  J injap  1-4 tuas  Q R U mesin  T suar  X suis  h u v b $ % l f tempat bahagian kapal
   //   m a e c z y k o r q t x j musuh
   const MAP = [
     '#..........................................................................................................................#',
@@ -65,45 +67,45 @@
     '#..h................................................................................HYYYY..................................#',
     '#.====..............................................................................HYYYY..................................#',
     '#...............................................G...................................HYYYY..................................#',
-    '#.Q.......................................h....=H=..................................HYYYY..................................#',
-    '#nnn.....................................===....H...................................HYYYY....................h....T........#',
+    '#.Q............................................=H=..................................HYYYY..................................#',
+    '#nnn............................................H...................................HYYYY....................h....T........#',
     '#nnnnn..........................................H...................................HYYYY....................dd..dd........#',
     '#nnnnnnn............T.....................R.....H...................................HppppppT...............dddd..dddd....f.#',
     '#nnnnnnnnn......m..nn.........T..........sss....H..................................pppppppppp............ddddddLLdddddHdddd#',
     '#nnnnnnnnn....nnnnnnnnn......sss.......sssssss..H..............................X.pppppppppppppp........dddddddddddddddHdddd#',
-    '#nnnnnnnnn==..nnnnnnnnnnn..ssssssss..sssssssssssH.D........K.......P.W.........ppppppppppppppppppo...dddddddddddddddddHdddd#',
-    '#nnnnnnnnn....nnnnnnnnnnnssssssssss..sssssssssssggggggggggggggggggggggg====ggppppppppppppppppppppppdddddddddddddddddddHdddd#',
-    '#nnnnnnnnn..==nnnnnnnnnnnssssssssss..sssssssssssggggggggggggggggggggggg==..ggppppppppppppppppppppppdddddddddddddddddddHdddd#',
-    '#nnnnnnnnn....nnnnnnnnnnnssssssssss..sssssssssssggggggggggggggggggggggg....ggppppppppppppppppppppppddddd...#..#......dHdddd#',
-    '##########==..#####################..##################################..==#############################...#..#......#H#####',
-    '##########....#####################..##################################....#############################......#......#H#####',
-    '##########..==#####################..##################################==..#############################.............#H#####',
-    '####....##....################......S..#.....##########################....########...#...#...########................H...##',
-    '#........#==..############.............#.....####......#........#........==########...#.......########................H...##',
+    '#nnnnnnnnn==..nnnnnnnnnnn..ssssss===..ssssssssssH.D........K.......P.W.........ppppppppppppppppppo...dddddddddddddddddHdddd#',
+    '#nnnnnnnnn....nnnnnnnnnnnssssssss.....ssssssssssggggggggggggggggggggggg====ggppppppppppppppppppppppdddddddddddddddddddHdddd#',
+    '#nnnnnnnnn..==nnnnnnnnnnnssssssss==...ssssssssssggggggggggggggggggggggg==..ggppppppppppppppppppppppdddddddddddddddddddHdddd#',
+    '#nnnnnnnnn....nnnnnnnnnnnssssssss.....ssssssssssggggggggggggggggggggggg....ggppppppppppppppppppppppddddd...#..#......dHdddd#',
+    '##########==..###################==...#################################..==#############################...#..#......#H#####',
+    '##########....###################.....#################################....#############################......#......#H#####',
+    '##########..==###################==...#################################==..#############################.............#H#####',
+    '####....##....###################.....#################################....########...#...#...########................H...##',
+    '#........#==..###################==...###########......#........#........==########...#.......########................H...##',
     '#..............###########...................####......#........#..........########...........########................H...##',
-    '#..............###..######...................####......................==..########...........########................H...##',
-    '#............................BBB........BBB........................................................###..==.........y..H...##',
-    '#...........................#BBB#......#BBB#.............................==............y..............................H...##',
-    '#f.............U....T..X...##BbB##.S.T##BbB##......D..1..2..3..4....C.................................................H...##',
-    '###......iiiiii########################################################==..#######.....................T..............H...##',
-    '#...==..###############################################################....########wwwwwwwww##############LL###.......H...##',
-    '#~~~~~~~#############################################..........########..==#########wwwwwww=ww#....#############.l....H...##',
-    '#~~~~~~~#############################################..........########....##########wwwww#wwwV....################...Hl..##',
-    '#~~~~~~~##########################################.....................==..###########www##wwwV.v.v################..###..##',
-    '#~~~~~~~##########~~~~~~~~~~~~~#############~~~~~~#........................########################################..###.l##',
-    '#~u~~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~#.....====....q........==########################################..#######',
-    '####~~~~##########~~~~~~~~~~~~~~~~##########~~~~~~##BBB........====........########################################..#######',
-    '#~~~~~~~~~~~~~~~~~~~~~~#####~~~~~~~~##~~~~~~~~~~~~##BBB................==..########################################LL#######',
-    '#~~~~~~~~~~~~~~~j~~~~#######~~~~~~~~~~j~~~~~~~~~~~##BbB.....X......T.......########################################LL#######',
-    '#~J~~~u~~~~~~~~~~~~~~##########~~~~~~~~~~~~~~~~~~~#################################################################LL#######',
+    '#..............###..######.......==......z...####......................==..########...........########................H...##',
+    '#..............................................B...................................................###..==.........y..H...##',
+    '#................................==............B.........................==............y..............................H...##',
+    '#f.............U....T..X......c.....S..D.....T.B...D..1..2..3..4....C.................................................H...##',
+    '###......iiiiii############BB############BBB###########################==..#######.....................T..............H...##',
+    '#...==..###################..############.b.###########################....########wwwwwwwww##############LL###.......H...##',
+    '#~~~~~~~##################.==..######################..........########..==#########wwwwwww=ww#....#############.l....H...##',
+    '#~~~~~~~##################$................##########..........########....##########wwwww#wwwV....################...Hl..##',
+    '#~~~~~~~######################.............#######.....................==..###########www##wwwV.v.v################..###..##',
+    '#~~~~~~~#######################............B..#####........................########################################..###.l##',
+    '#~u~~~~~########################...........B.%#####.....====....q........==########################################..#######',
+    '####~~~~########################...##..#############BBB........====........########################################..#######',
+    '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##^^#############BBB................==..########################################LL#######',
+    '#~~~~~~~~~~~~~~~j~~~~~~~~~~~j~~~~~~#################BbB.....X......T.......########################################LL#######',
+    '#~J~~~u~~~~~~~~~~~~~~~~~~~~~~~~~~~~################################################################################LL#######',
     '############################################################################################################################',
     '############################################################################################################################'
   ];
   const LW = MAP[0].length, LH = MAP.length;
   const SOLID = '#nsgpdiZB';
-  const TERRAIN = '#nsgpdiZYBVH=~wLS.';
+  const TERRAIN = '#nsgpdiZYBVH=~wLS^.';
   const ENEMY_CH = { m: 'mouse', a: 'snail', e: 'worm_normal', c: 'slime_normal', z: 'bee', y: 'fly', k: 'ladybug', o: 'frog', r: 'slime_fire', q: 'slime_spike', t: 'worm_ring', x: 'fish_blue', j: 'fish_yellow' };
-  const SPOT_CH = { h: 'high', u: 'water', v: 'vault', b: 'brick', l: 'lava', f: 'far' };
+  const SPOT_CH = { h: 'high', u: 'water', v: 'vault', b: 'brick', $: 'plug', '%': 'door', l: 'lava', f: 'far' };
   const MARK = {}, BASE = [], ENEMY_AT = [];
   for (let y = 0; y < LH; y++) {
     const row = [];
@@ -136,8 +138,8 @@
 
   const ZONES = [ // [nama, x0, y0, x1, y1] (jubin, termasuk)
     ['Pangkalan', 52, 0, 66, 20], ['Menara Suar', 83, 0, 90, 16],
-    ['Rekahan Ais', 10, 19, 13, 27], ['Lubang Pasir', 34, 19, 36, 25], ['Aci Tengah', 71, 21, 74, 26], ['Lubang Lava', 118, 15, 118, 25],
-    ['Tasik Bawah Tanah', 1, 33, 8, 44], ['Terowong Bawah Air', 7, 35, 49, 44], ['Gua Ais', 1, 22, 24, 34], ['Lombong', 25, 22, 47, 34], ['Bilik Purba', 48, 22, 76, 34],
+    ['Rekahan Ais', 10, 19, 13, 27], ['Lubang Pasir', 33, 19, 37, 27], ['Aci Tengah', 71, 21, 74, 26], ['Lubang Lava', 118, 15, 118, 25],
+    ['Tasik Bawah Tanah', 1, 33, 8, 44], ['Terowong Bawah Air', 9, 40, 34, 44], ['Gua Ais', 1, 22, 24, 34], ['Lombong', 25, 22, 47, 40], ['Bilik Purba', 48, 22, 76, 34],
     ['Gua Kristal', 48, 35, 76, 44], ['Bilik Harta', 95, 34, 98, 38], ['Lekuk Banjir', 77, 22, 98, 39], ['Lautan Lava', 99, 35, 122, 44], ['Gua Lava', 99, 22, 122, 34],
   ];
   function zoneName(x, y) {
@@ -160,7 +162,10 @@
   // Tempat bahagian kapal muncul, ikut siapa yang boleh sampai (dari penanda peta)
   const SPOTS = {};
   for (const [c, cat] of Object.entries(SPOT_CH)) SPOTS[cat] = (MARK[c] || []).map(([x, y]) => [x, y]);
-  const SPOT_HINT = { high: 'di tempat tinggi', water: 'di dasar tasik', vault: 'pintu berkunci, Jurutera buka dengan tuas', brick: 'tertimbus dalam bata', lava: 'atas pulau di Lautan Lava', far: 'di hujung peta' };
+  // Setiap lajur beri satu bahagian; bahagian keenam datang terakhir (sementara dari lajur rawak, sehingga Bilik Purba dibina semula)
+  const COLS = [['salji', 24], ['gurun', 47], ['padang', 76], ['hutan', 98], ['gunung', LW]];
+  const colOf = (x) => COLS.find(([, x1]) => x < x1 + 1)[0];
+  const SPOT_HINT = { plug: 'bawah lantai bata: bom, atau Penyelam ikut terowong', door: 'lombong dalam, di sebalik pintu bata', high: 'di tempat tinggi', water: 'di dasar tasik', vault: 'pintu berkunci, Jurutera buka dengan tuas', brick: 'tertimbus dalam bata', lava: 'atas pulau di Lautan Lava', far: 'di hujung peta' };
   const TORCH_SPOTS = MARK.T, PLATE_SPOTS = MARK.X;
   const MACHINES = [
     { id: 'm_salji', name: 'Penjana Salji', ...mk('Q') },
@@ -173,7 +178,7 @@
     key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear meriam', spring: 'spring pendarat',
   };
   // Role yang paling sesuai untuk setiap tugasan (ditunjuk dalam panel supaya pasukan tahu siapa pergi)
-  const WHO = { water: ['penyelam'], brick: ['kuat'], vault: ['jurutera'], high: ['pemanjat'], lava: [], far: [], obor: [], mesin: ['jurutera'], suis: ['kuat'] };
+  const WHO = { water: ['penyelam'], brick: ['kuat'], plug: ['kuat', 'penyelam'], door: ['kuat'], vault: ['jurutera'], high: ['pemanjat'], lava: [], far: [], obor: [], mesin: ['jurutera'], suis: ['kuat'] };
   const PART_KINDS = ['gem_blue', 'gem_red', 'gem_green', 'gem_yellow', 'key_red', 'key_blue', 'saw', 'spring'];
   const DOOR = mk('K');
   const SHIP = { x0: DOOR.x - 7.5, x1: DOOR.x + 6.5, door: DOOR.x, y: DOOR.y };
@@ -196,7 +201,7 @@
       const c = BASE[r][cx];
       if (FLY[kind]) return c === '.';
       if (SWIM[kind]) return c === '~';
-      return c === '.' && '#nsgpdiZB='.includes(BASE[y][cx]);
+      return c === '.' && '#nsgpdiZ='.includes(BASE[y][cx]) && BASE[y - 2][cx] !== '=';   // bukan atas bata yang boleh pecah, dan bukan di kaki tangga platform
     };
     let a = x, b = x;
     while (a > x - 8 && ok(a - 1)) a--;
@@ -230,11 +235,11 @@
       levers: LEVERS.map((l, i) => ({ x: l.x, y: l.y, n: i + 1, on: false, target: targets[i] })),
       orders: [], torches: [], plates: [], nextOrder: 2, orderSeq: 0, parts: 0,
       crisis: null, nextCrisis: 55, crisisBag: [], crisesFixed: 0,
-      score: 0, done: 0, failed: 0, prep: { shield: 0, ammo: 0, weak: 0 }, boss: null, bombT: [0, 0], fx: [], toastT: 0, shake: 0,
+      score: 0, done: 0, failed: 0, colDone: {}, prep: { shield: 0, ammo: 0, weak: 0 }, boss: null, bombT: DISPENSERS.map(() => 0), fx: [], toastT: 0, shake: 0,
       enemies: ENEMY_DEFS.map(([kind, x0, x1, y], i) => ({ kind, x: rnd(x0, x1), y, by: y, x0, x1, dir: i % 2 ? 1 : -1, sp: rnd(1.2, 2), t: rnd(0, 6), flat: 0, hop: 0, vy: 0 })),
       cam: { x: SHIP.door, y: SHIP.y - 4 },
     };
-    spawnBomb(0); spawnBomb(1);
+    DISPENSERS.forEach((d, i) => spawnBomb(i));
   }
   function mkItem(kind, x, y, extra = {}) {
     return { kind, x, y, vx: 0, vy: 0, spawn: { x, y }, lit: 0, ground: false, gone: false, ...extra };
@@ -243,11 +248,21 @@
 
   // ---------- Tugasan ----------
   const busySpots = () => S.orders.filter((o) => o.spot).map((o) => o.spot.join());
+  // Tempat bahagian yang boleh muncul sekarang: lajur yang belum selesai dahulu, dan bahagian keenam hanya selepas kelima-lima lajur
+  function partChoices() {
+    const busy = busySpots(), active = S.orders.filter((o) => o.spot).map((o) => colOf(o.spot[0]));
+    const undone = COLS.map((c) => c[0]).filter((c) => !S.colDone[c]);
+    return Object.entries(SPOTS).flatMap(([c, list]) => list.map((s) => [c, s])).filter(([, s]) => {
+      const col = colOf(s[0]), pocket = pocketAt(s);
+      return !active.includes(col) && (!undone.length || undone.includes(col)) && !busy.includes(s.join()) && !(pocket && pocketBusy(pocket));
+    });
+  }
   function newOrder() {
     const partsActive = S.orders.filter((o) => o.type === 'hantar').length;
     const need = PARTS_NEED - S.parts - partsActive;
     const kinds = ['obor', 'mesin', 'suis'];
-    if (need > 0) kinds.push('hantar', 'hantar', 'hantar');
+    const choices = need > 0 ? partChoices() : [];
+    if (choices.length) kinds.push('hantar', 'hantar', 'hantar');
     const active = S.orders.map((o) => o.type);
     let type;
     for (let i = 0; i < 14; i++) {
@@ -262,14 +277,10 @@
     if (type === 'hantar') {
       const used = S.orders.filter((o) => o.item).map((o) => o.item.kind);
       const kind = pick(PART_KINDS.filter((k) => !used.includes(k)));
-      let cat, spot;
-      for (let i = 0; i < 40 && !spot; i++) {
-        cat = pick(['high', 'water', 'vault', 'brick', 'lava', 'far', 'brick', 'water', 'high']);
-        spot = pick(SPOTS[cat].filter((s) => !busySpots().includes(s.join()) && !(cat === 'brick' && pocketBusy(Math.floor(s[0]), s[1]))));
-      }
-      if (!spot) { cat = 'far'; spot = SPOTS.far[0]; }
+      const col = pick([...new Set(choices.map(([, s]) => colOf(s[0])))]);
+      const [cat, spot] = pick(choices.filter(([, s]) => colOf(s[0]) === col));
       const item = mkItem(kind, spot[0], spot[1], { order: id, part: true });
-      if (cat === 'brick') brickPocket(Math.floor(spot[0]), spot[1]);
+      if (pocketAt(spot)) restorePocket(pocketAt(spot));
       S.items.push(item);
       S.orders.push({ id, type, item, spot, cat, t: 180, max: 180, pts: 50, reward: 'meriam',
         text: `Bawa ${ITEM_NAME[kind]}`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind, who: WHO[cat] });
@@ -289,17 +300,37 @@
     }
     sfx('select', 0.4);
   }
-  // Bata tak muncul semula selagi ada watak di ruang 3 × 3 itu
-  const pocketBusy = (x, fy) => S.players.some((p) => p.x + 0.4 > x - 1 && p.x - 0.4 < x + 2 && p.y > fy - 3 + 0.01 && p.y - 1.4 < fy);
-  function brickPocket(x, fy) {
-    fill(x - 1, fy - 3, x + 1, fy - 3, 'B'); fill(x - 1, fy - 2, x - 1, fy - 1, 'B'); fill(x + 1, fy - 2, x + 1, fy - 1, 'B');
+  // Kumpulan bata bagi setiap tempat bahagian, dibaca dari peta: bata terdekat dan semua yang bersambung dengannya.
+  const POCKETS = {};
+  for (const cat of ['brick', 'plug', 'door']) for (const [sx0, sy0] of SPOTS[cat]) {
+    const cx = Math.floor(sx0), cy = sy0 - 1, cells = [], todo = [], seen = new Set();
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) if (BASE[y][x] === 'B') todo.push([x, y]);
+    while (todo.length) {
+      const [x, y] = todo.pop(), k = x + ',' + y; if (seen.has(k) || BASE[y][x] !== 'B') continue;
+      seen.add(k); cells.push([x, y]); todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    const xs = [...cells.map((c) => c[0]), cx], ys = [...cells.map((c) => c[1]), cy];
+    // Bata lantai menutup jalan ke lombong dalam, jadi seluruh lombong dalam mesti kosong sebelum ia muncul semula
+    const box = cat === 'plug' ? [25, 33, 46, 41] : [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    POCKETS[[sx0, sy0].join()] = { cells, box };
   }
+  const pocketAt = (s) => POCKETS[s.join()];
+  // Bata tak muncul semula selagi ada watak di ruang itu
+  const pocketBusy = ({ box: [x0, y0, x1, y1] }) => S.players.some((p) => p.x + 0.4 > x0 && p.x - 0.4 < x1 + 1 && p.y > y0 + 0.01 && p.y - 1.4 < y1 + 1);
+  const restorePocket = ({ cells }) => { for (const [x, y] of cells) L[y][x] = 'B'; };
+  // Jalan pintas: pintu bata antara Lombong dan Bilik Purba (terus ke Lif Kargo)
+  const GATE = [30, 31, 32].map((y) => [47, y]);
+  const gateShut = () => GATE.some(([x, y]) => tileAt(x, y) === 'B');
+  function openGate() { for (const [x, y] of GATE) if (tileAt(x, y) === 'B') { L[y][x] = '.'; puff(x + 0.5, y + 0.5, '#b0623a', 5); } }
   function completeOrder(o) {
     S.orders = S.orders.filter((q) => q !== o);
     S.score += o.pts; S.done++;
     if (o.type === 'hantar') {
       S.parts++;
-      toast(S.parts >= PARTS_NEED ? 'Meriam lengkap! Raksasa Teras sedang bangun...' : `Bahagian meriam dipasang: ${S.parts}/${PARTS_NEED}`);
+      const col = colOf(o.spot[0]), short = col === 'gurun' && gateShut();
+      S.colDone[col] = (S.colDone[col] || 0) + 1;
+      if (short) openGate();
+      toast(S.parts >= PARTS_NEED ? 'Meriam lengkap! Raksasa Teras sedang bangun...' : `Bahagian meriam dipasang: ${S.parts}/${PARTS_NEED}${short ? '. Jalan pintas Lombong ke Lif Kargo dibuka!' : ''}`);
       if (S.parts >= PARTS_NEED) startBoss();
     } else { const [k, v, , msg] = REWARD[o.type]; S.prep[k] += v; toast(`Tugasan siap: ${msg}`); }
     sfx('gem', 0.6);
@@ -326,6 +357,7 @@
     const k = S.crisisBag.pop();
     S.crisis = { k, t: 45, penalised: false };
     if (k === 'runtuh') {
+      openGate();   // gempa turut merekahkan pintu bata: Bilik Purba sentiasa ada jalan keluar walaupun Aci Tengah tertutup
       const [x0, y0, x1, y1] = SHAFT_BLOCK;
       fill(x0, y0, x1, y1, 'B');
       for (const p of S.players) if (hits(p.x, p.y, 0.4, 1.4)) {
@@ -436,7 +468,9 @@
     let best = null, bd = 1.3;
     for (const it of S.items) {
       if (it.gone || S.players.some((q) => q.carry === it)) continue;
-      const d = dist(p.x, p.y - 0.5, it.x, it.y - 0.4); if (d < bd) { bd = d; best = it; }
+      const d = dist(p.x, p.y - 0.5, it.x, it.y - 0.4); if (d >= 1.3) continue;
+      const rank = it.part ? d - 1.3 : d;   // bahagian kapal didahulukan daripada bom di peti yang sama
+      if (rank < bd) { bd = rank; best = it; }
     }
     return best;
   }
@@ -666,8 +700,10 @@
         it.vy = wet ? Math.min(it.vy + 8 * dt, 1.5) : it.vy + GRAV * dt;
         moveBody(it, dt, 0.3, 0.6);
         if (it.ground) it.vx *= 0.8; else it.vx *= 0.995;
-        if (it.y > LH || hits(it.x, it.y, 0.25, 0.5) || inLava(it.x, it.y - 0.2)) { it.x = it.spawn.x; it.y = it.spawn.y; it.vx = it.vy = 0; }
+        if (it.y > LH || hits(it.x, it.y, 0.25, 0.5) || inLava(it.x, it.y - 0.2) || tileAt(Math.floor(it.x), Math.floor(it.y - 0.1)) === '^') { it.x = it.spawn.x; it.y = it.spawn.y; it.vx = it.vy = 0; }
       }
+      // Bom yang ditinggalkan jauh dari petinya hilang selepas 15 saat, supaya peti boleh beri bom baru
+      if (it.bomb) { it.idle = holder || it.lit > 0 || dist(it.x, it.y, DISPENSERS[it.home].x, DISPENSERS[it.home].y) < 2 ? 0 : (it.idle || 0) + dt; if (it.idle > 15) { it.gone = true; puff(it.x, it.y - 0.4, '#fff', 8); continue; } }
       if (it.lit > 0) { it.lit -= dt; if (it.lit <= 0) { if (holder) holder.carry = null; explode(it); } }
       const ch = it.order && CHUTES.find((c) => dist(it.x, it.y + (holder ? 1.35 : 0), c.x, c.y) < 1.6);
       if (ch) {
@@ -800,7 +836,7 @@
   // ---------- Lukis ----------
   // Atlas dengan tepi setiap sprite disalin 1 px keluar. Tanpa ini, jubin yang dibesarkan (TS > 64) bercampur dengan
   // ruang lut sinar di sebelahnya dalam atlas dan tepinya nampak sebagai garisan grid.
-  let sheet = null;
+  let sheet = null, dimSheet = null;   // dimSheet: versi gelap untuk struktur latar yang tak boleh dipijak
   function buildSheet() {
     sheet = document.createElement('canvas'); sheet.width = atlas.naturalWidth + 2; sheet.height = atlas.naturalHeight + 2;
     const g = sheet.getContext('2d');
@@ -810,6 +846,8 @@
       c(x, y, 1, h, x - 1, y); c(x + w - 1, y, 1, h, x + w, y); c(x, y, w, 1, x, y - 1); c(x, y + h - 1, w, 1, x, y + h);
       c(x, y, 1, 1, x - 1, y - 1); c(x + w - 1, y, 1, 1, x + w, y - 1); c(x, y + h - 1, 1, 1, x - 1, y + h); c(x + w - 1, y + h - 1, 1, 1, x + w, y + h);
     }
+    dimSheet = document.createElement('canvas'); dimSheet.width = sheet.width; dimSheet.height = sheet.height;
+    const d = dimSheet.getContext('2d'); d.drawImage(sheet, 0, 0); d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(44,26,30,0.6)'; d.fillRect(0, 0, dimSheet.width, dimSheet.height);
   }
   function spr(name, x, y, w, h, flip = false, alpha = 1) {
     const r = A && A[name]; if (!r) return;
@@ -819,6 +857,7 @@
     else ctx.drawImage(sheet, r[0] + 1, r[1] + 1, r[2], r[3], Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
     if (alpha !== 1) ctx.globalAlpha = 1;
   }
+  function sprDim(name, x, y, w, h) { const r = A && A[name]; if (!r) return; if (!sheet) buildSheet(); ctx.drawImage(dimSheet, r[0] + 1, r[1] + 1, r[2], r[3], Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); }
   let camX = 0, camY = 0;
   // Asal grid dibundarkan sekali setiap bingkai: jubin bersambung tepat tanpa bertindih atau jurang pada semua saiz
   let ox = 0, oy = 0;
@@ -849,7 +888,10 @@
   }
   // Batu yang dikelilingi batu di semua 8 arah sahaja digelapkan
   const buried = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!landAt(x + i, y + j)) return false; return true; };
+  // Lajur Gurun: platform kayu dalam lombong
+  const inMine = (x) => x >= 25 && x <= 47;
   function platformName(x, y) {
+    if (inMine(x)) return 'bridge';
     const open = y <= GS[x];
     const b = open ? BIOME[biomeChar(x)] : 'stone';
     // hujung yang menyentuh dinding dikira bersambung, supaya platform nampak melekat pada batu
@@ -863,11 +905,11 @@
   // Hiasan (bukan halangan)
   const DECOR = [
     ['snow', 4, 13], ['rock', 7, 15], ['snow', 15, 17], ['sign_right', 22, 18], ['snow', 23, 19],
-    ['cactus', 26, 19], ['cactus', 30, 16], ['sign', 33, 18], ['rock', 37, 19], ['rock', 43, 15], ['cactus', 46, 19],
+    ['cactus', 26, 19], ['cactus', 30, 16], ['sign_right', 31, 17], ['rock', 43, 15], ['cactus', 46, 19],
     ['grass', 49, 19], ['mushroom_red', 51, 19], ['grass', 66, 19], ['fence', 70, 19], ['sign_exit', 75, 19], 
     ['grass_purple', 78, 19], ['mushroom_brown', 81, 17], ['grass_purple', 83, 15], ['grass_purple', 92, 15], ['mushroom_brown', 94, 17], ['grass_purple', 96, 19],
     ['rock', 101, 19], ['fence_broken', 103, 17], ['rock', 107, 13], ['rock', 116, 11], ['flag_red_a', 122, 13],
-    ['rock', 3, 32], ['snow', 9, 32], ['chain', 32, 26], ['chain', 44, 26], ['rock', 27, 32],
+    ['rock', 3, 32], ['snow', 9, 32], ['rock', 26, 32], ['rock', 35, 38], ['rock', 30, 37],
     ['window', 52, 28], ['window', 60, 28], ['window', 68, 28], ['mushroom_brown', 69, 42], ['rock', 56, 42], ['rock', 48, 42],
     ['rock', 103, 33], ['rock', 120, 33], ['mushroom_brown', 80, 32],
   ];
@@ -884,6 +926,25 @@
     ...rockSeam(25), ['bush', 25.3, 20, 1], ...rockSeam(48), ['bush', 48.3, 20, 1], ...rockSeam(77), ['bush', 76.8, 20, 1],
     ['rock', 99, 21, 1.2], ['grass_purple', 98.5, 20, 1], ['rock', 99.1, 20, 0.9],
   ];
+  // Struktur lombong (mercu tanda Gurun): menara takal di atas Lubang Pasir, dan rangka kayu gelap dalam gua sebagai latar
+  function drawMine() {
+    for (const x of [32, 38]) for (let y = 15; y <= 18; y++) spr('rope', sx(x), sy(y), TS, TS);
+    for (let x = 32; x <= 38; x++) spr('bridge_logs', sx(x), sy(14.6), TS, TS);
+    for (let y = 15; y <= 24; y++) (y > 18 ? sprDim : spr)('chain', sx(35), sy(y), TS, TS);
+    spr('saw', sx(34.6), sy(13.4), TS * 1.8, TS * 1.8);
+    const frame = (x0, x1, top, posts) => {
+      for (const [x, y1] of posts) for (let y = top; y <= y1; y++) sprDim('rope', sx(x), sy(y), TS, TS);
+      for (let x = x0; x <= x1; x++) sprDim('bridge', sx(x), sy(top), TS, TS);
+    };
+    frame(26, 32, 28, [[26, 32], [30, 32]]); frame(38, 44, 28, [[38, 32], [44, 32]]);
+    frame(32, 42, 36, [[36, 39], [41, 39]]);
+  }
+  // Warna gua setiap lajur, pudar perlahan di sempadan
+  function mineTint(rgb, a) {
+    const g = ctx.createLinearGradient(sx(25), 0, sx(48), 0), k = 4 / 23;
+    g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(k, `rgba(${rgb},${a})`); g.addColorStop(1 - k, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    return g;
+  }
   function drawSeams() { for (const [n, x, y, s] of SEAMS) spr(n, sx(x - s / 2), sy(y - s), TS * s, TS * s); }
   function drawShip() {
     // Pangkalan kru: dibina sepenuhnya dari sprite Kenney. Bumbung = 6 slot bahagian meriam (kuning bila dipasang).
@@ -925,15 +986,20 @@
     ctx.fillStyle = '#3b3346';
     for (let x = x0; x <= x1; x++) { const top = GS[x] + (landAt(x, GS[x]) ? 1 : 0); ctx.fillRect(sx(x), sy(top), TS, Math.max(0, (LH - top) * TS)); }
     ctx.globalAlpha = 0.22;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y > GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS, TS);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (y >= GS[x] && !landAt(x, y)) spr('terrain_stone_block_center', sx(x), sy(y), TS, TS);
     ctx.globalAlpha = 1;
+    ctx.fillStyle = mineTint('150,74,20', 0.34);
+    for (let x = Math.max(x0, 25); x <= Math.min(x1, 47); x++) { const top = GS[x] + (landAt(x, GS[x]) ? 1 : 0); ctx.fillRect(sx(x), sy(top), TS, (LH - top) * TS); }
+    if (x1 >= 25 && x0 <= 48) drawMine();
     for (const [n, x, y] of DECOR_SNAP) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) spr(n, sx(x), sy(y), TS, TS);
     drawShip();
+    const stoneTint = mineTint('200,96,30', 0.3);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = L[y][x], px = sx(x), py = sy(y);
       if (BIOME[c]) {
         const n = terrainName(c, x, y); spr(n, px, py, TS, TS);
         if (c === '#' && buried(x, y)) { ctx.fillStyle = 'rgba(28,22,40,0.55)'; ctx.fillRect(px, py, TS, TS); }
+        if (c === '#' && inMine(x)) { ctx.fillStyle = stoneTint; ctx.fillRect(px, py, TS, TS); }
         if (c === 'i') { ctx.fillStyle = 'rgba(120,200,255,0.45)'; ctx.fillRect(px, py, TS, TS); }
       }
       else if (c === '=') spr(platformName(x, y), px, py, TS, TS);
@@ -1113,7 +1179,7 @@
     for (const o of S.orders) {
       if (o.item && !o.item.gone) {
         const held = S.players.find((p) => p.carry === o.item);
-        const nc = held && CHUTES.reduce((a, c) => (dist(held.x, held.y, c.x, c.y) < dist(held.x, held.y, a.x, a.y) ? c : a));
+        const nc = held && (gateShut() && held.x > 9 && held.x < 47 && held.y > 22 ? CHUTES.slice(0, 1) : CHUTES).reduce((a, c) => (dist(held.x, held.y, c.x, c.y) < dist(held.x, held.y, a.x, a.y) ? c : a));
         out.push(held ? { x: nc.x, y: nc.y - 0.5, icon: 'block_strong_coin', col: '#ffe066' } : { x: o.item.x, y: o.item.y - 0.5, icon: o.item.kind, col: '#ffe066' });
       }
       if (o.torch) out.push({ x: o.torch.x, y: o.torch.y - 0.5, icon: 'torch_off', col: '#ffb347' });
@@ -1160,7 +1226,7 @@
     const BC = { n: '#e8f4ff', i: '#bfe6ff', s: '#e8b56a', g: '#6cc04a', p: '#9a6fe0', d: '#b06a3a', '#': null };
     for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
       const c = L[y][x];
-      const col = c in BC ? (y <= GS[x] + 1 ? BC[c] : null) : c === '~' || (c === 'w' && flooded()) ? '#4aa3ff' : c === 'L' ? '#ff6a2a' : c === 'B' ? '#c0703a' : c === 'H' ? '#d08a4a' : c === '=' ? '#aab' : c === 'S' ? '#ff5d5d' : c === 'V' ? (vaultOpen() ? null : '#e0b040') : c === 'Z' || c === 'Y' ? '#9aa0aa' : y < GS[x] ? 'rgba(150,200,255,0.18)' : 'rgba(255,255,255,0.2)';
+      const col = c in BC ? (y <= GS[x] + 1 ? BC[c] : null) : c === '~' || (c === 'w' && flooded()) ? '#4aa3ff' : c === 'L' ? '#ff6a2a' : c === '^' ? '#e8edf5' : c === 'B' ? '#c0703a' : c === 'H' ? '#d08a4a' : c === '=' ? '#aab' : c === 'S' ? '#ff5d5d' : c === 'V' ? (vaultOpen() ? null : '#e0b040') : c === 'Z' || c === 'Y' ? '#9aa0aa' : y < GS[x] ? 'rgba(150,200,255,0.18)' : 'rgba(255,255,255,0.2)';
       if (col) { g.fillStyle = col; g.fillRect(x * k, y * k, Math.ceil(k), Math.ceil(k)); }
     }
     g.fillStyle = '#cfd6e0'; g.fillRect((SHIP.x0 + 1) * k, (SHIP.y - 4) * k, (SHIP.x1 - SHIP.x0) * k, 4 * k);
