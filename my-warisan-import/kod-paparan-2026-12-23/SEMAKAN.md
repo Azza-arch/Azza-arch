@@ -35,3 +35,6 @@ Kosongkan cache paparan: `php artisan view:clear` (dan `php artisan cache:clear`
 
 ## Status patch data
 `patch-potong-akhir.sql` sudah dipasang (disahkan live 23/12): Sultan #316 Anak penuh hingga "Tunku Mardhiah", Sultan #406 tiada lagi sisa "Nam".
+
+---
+**Kemas kini:** guna `kod-paparan-v7.zip`. Ia termasuk semua isi v6, ditambah carian dan bullet ".- ". Arahan penuh ada dalam `my-warisan-import/ARAHAN-PASANG-2026-12-23.md`.
