@@ -1,7 +1,7 @@
 // PLANET ROSAK · platformer co-op tanpa pengkhianat
 // Empat kru terkandas di planet asing, setiap seorang ada kebolehan sendiri.
-// Kumpul bahagian meriam dari lima biom dan ruang bawah tanah, siapkan tugasan,
-// atasi bencana, kemudian pertahankan pangkalan daripada Raksasa Teras.
+// Kumpul bahagian teras dari lima biom dan ruang bawah tanah, siapkan tugasan,
+// atasi bencana, kemudian hidupkan semula planet semasa gempa akhir.
 // Aset: Kenney New Platformer Pack (CC0).
 'use strict';
 (() => {
@@ -111,8 +111,8 @@
     '#~u~~~~~########################...........B.%#####.....====....q........==########################################..#######',
     '####~~~~########################...##..#############BBB........====........########################################..#######',
     '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##^^#############BBB................==..########################################LL#######',
-    '#~~~~~~~~~~~~~~~j~~~~~~~~~~~j~~~~~~#################BbB.....X......T.......########################################LL#######',
-    '#~J~~~u~~~~~~~~~~~~~~~~~~~~~~~~~~~~################################################################################LL#######',
+    '#~~~~~~~~~~~~~~~j~~~j~~~~~~~~~~~~~~#################BbB.....X......T.......########################################LL#######',
+    '#~~~~~u~~~~~~~~~~~~~~~~~~~~~~~~~J~~################################################################################LL#######',
     '############################################################################################################################',
     '############################################################################################################################'
   ];
@@ -190,7 +190,7 @@
   const ITEM_NAME = {
     bomb: 'bom', weight: 'pemberat',
     gem_blue: 'kristal biru', gem_red: 'kristal merah', gem_green: 'kristal hijau', gem_yellow: 'kristal kuning',
-    key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear meriam', spring: 'spring pendarat',
+    key_red: 'kunci enjin merah', key_blue: 'kunci enjin biru', saw: 'gear teras', spring: 'spring teras',
   };
   // Role yang paling sesuai untuk setiap tugasan (ditunjuk dalam panel supaya pasukan tahu siapa pergi)
   const WHO = { water: ['penyelam'], brick: ['kuat'], plug: ['kuat', 'penyelam'], door: ['kuat'], vault: ['jurutera'], high: ['pemanjat'], lava: [], far: [], obor: [], mesin: ['jurutera'], suis: ['kuat'] };
@@ -203,10 +203,10 @@
   const DISPENSERS = MARK.D.map(([x, y]) => ({ x, y })), DISPENSER = DISPENSERS[0];
   const CHUTES = [{ x: SHIP.door, y: SHIP.y, name: 'pangkalan' }, { ...mk('C'), name: 'Lif Kargo' }];
   const SHAFT_BLOCK = [71, 23, 74, 24];
-  // Pertarungan boss di hab: meriam di hujung timur kapal, Menara Pandu untuk Pemanjat, boss atas titi Aci Tengah
-  const PERCH = mk('G'), LOADER = { x: Math.floor(SHIP.door) + 4.5, y: SHIP.y };
-  const BOSS = { x: 73, w: 3, h: 2.5, wall: 70.6, ground: SHIP.y };
-  const REWARD = { obor: ['shield', 5, '+5 perisai', 'Perisai pangkalan +5'], mesin: ['ammo', 1, '+1 peluru', 'Peluru meriam +1'], suis: ['weak', 8, '-8 HP boss', 'Boss lemah: -8 nyawa'] };   // bata yang muncul dalam Aci Tengah semasa Gempa
+  // Gempa akhir di hab: empat stesen (Menara Pandu, panel enjin, suis berat, injap tasik), kemudian butang teras
+  const PERCH = mk('G'), CORE = { x: Math.floor(SHIP.door) + 5.5, y: SHIP.y }, PLATE = { x: 53.5, y: SHIP.y };
+  const QUAKE = 90, ROOF_HOLD = 5;   // saat gempa asas; saat tahan untuk setiap blok bumbung yang rosak
+  const REWARD = { obor: 5, mesin: 8, suis: 8 };   // tambahan masa gempa akhir
 
   // Musuh setiap biom (dari penanda peta); julat ronda dikira dari lantai dan dinding
   const FLY = { bee: 1, fly: 1 }, SWIM = { fish_blue: 1, fish_yellow: 1 };
@@ -250,7 +250,7 @@
       levers: LEVERS.map((l, i) => ({ x: l.x, y: l.y, n: i + 1, on: false, target: targets[i] })),
       orders: [], torches: [], plates: [], nextOrder: 2, orderSeq: 0, parts: 0,
       crisis: null, nextCrisis: 55, crisisBag: [], crisesFixed: 0,
-      done: 0, failed: 0, colDone: {}, prep: { shield: 0, ammo: 0, weak: 0 }, boss: null, bombT: DISPENSERS.map(() => 0), fx: [], toastT: 0, shake: 0,
+      done: 0, failed: 0, colDone: {}, bonus: 0, quake: null, bombT: DISPENSERS.map(() => 0), fx: [], toastT: 0, shake: 0,
       enemies: ENEMY_DEFS.map(([kind, x0, x1, y], i) => ({ kind, x: rnd(x0, x1), y, by: y, x0, x1, dir: i % 2 ? 1 : -1, sp: rnd(1.2, 2), t: rnd(0, 6), flat: 0, hop: 0, vy: 0 })),
       cam: { x: SHIP.door, y: SHIP.y - 4 },
     };
@@ -297,21 +297,21 @@
       const item = mkItem(kind, spot[0], spot[1], { order: id, part: true });
       if (pocketAt(spot)) restorePocket(pocketAt(spot));
       S.items.push(item);
-      S.orders.push({ id, type, item, spot, cat, t: 180, max: 180, reward: 'meriam',
+      S.orders.push({ id, type, item, spot, cat, t: 180, max: 180, reward: 'teras',
         text: `Bawa ${ITEM_NAME[kind]}`, hint: `${zoneName(spot[0], spot[1] - 0.5)} · ${SPOT_HINT[cat]}`, icon: kind, who: WHO[cat] });
     } else if (type === 'obor') {
       const free = TORCH_SPOTS.filter((s) => !S.torches.some((t) => t.x === s[0] && !t.lit));
       const s = pick(free); const torch = { x: s[0], y: s[1], lit: false, order: id };
       S.torches = S.torches.filter((t) => !(t.x === s[0] && t.lit)); S.torches.push(torch);
-      S.orders.push({ id, type, torch, t: 80, max: 80, reward: REWARD.obor[2], text: 'Nyalakan suar', hint: zoneName(s[0], s[1] - 0.5), icon: 'torch_off', who: WHO.obor });
+      S.orders.push({ id, type, torch, t: 80, max: 80, reward: `+${REWARD.obor} saat`, text: 'Nyalakan suar', hint: zoneName(s[0], s[1] - 0.5), icon: 'torch_off', who: WHO.obor });
     } else if (type === 'mesin') {
       const free = MACHINES.filter((m) => !S.orders.some((o) => o.machine === m));
       const m = pick(free);
-      S.orders.push({ id, type, machine: m, t: 100, max: 100, reward: REWARD.mesin[2], text: `Hidupkan ${m.name}`, hint: `${zoneName(m.x, m.y - 0.5)} · tuas di Bilik Purba dulu`, icon: 'block_exclamation', who: WHO.mesin });
+      S.orders.push({ id, type, machine: m, t: 100, max: 100, reward: `+${REWARD.mesin} saat`, text: `Hidupkan ${m.name}`, hint: `${zoneName(m.x, m.y - 0.5)} · tuas di Bilik Purba dulu`, icon: 'block_exclamation', who: WHO.mesin });
     } else {
       const s = pick(PLATE_SPOTS); const plate = { x: s[0], y: s[1], hold: 0, order: id };
       S.plates.push(plate);
-      S.orders.push({ id, type, plate, t: 100, max: 100, reward: REWARD.suis[2], text: 'Pemberat atas suis', hint: `${zoneName(s[0], s[1] - 0.5)} · pemberat di tepi pangkalan`, icon: 'switch_red', who: WHO.suis });
+      S.orders.push({ id, type, plate, t: 100, max: 100, reward: `+${REWARD.suis} saat`, text: 'Pemberat atas suis', hint: `${zoneName(s[0], s[1] - 0.5)} · pemberat di tepi pangkalan`, icon: 'switch_red', who: WHO.suis });
     }
     sfx('select', 0.4);
   }
@@ -338,6 +338,7 @@
   const gateShut = () => GATE.some(([x, y]) => tileAt(x, y) === 'B');
   function openGate() { for (const [x, y] of GATE) if (tileAt(x, y) === 'B') { L[y][x] = '.'; puff(x + 0.5, y + 0.5, '#b0623a', 5); } }
   function completeOrder(o) {
+    if (o.type === 'stesen') { stationDone(o); return; }
     S.orders = S.orders.filter((q) => q !== o);
     S.done++;
     if (o.type === 'hantar') {
@@ -345,9 +346,9 @@
       const col = colOf(o.spot[0]), short = col === 'gurun' && gateShut();
       S.colDone[col] = (S.colDone[col] || 0) + 1;
       if (short) openGate();
-      toast(S.parts >= PARTS_NEED ? 'Meriam lengkap! Raksasa Teras sedang bangun...' : `Bahagian meriam dipasang: ${S.parts}/${PARTS_NEED}${short ? '. Jalan pintas Lombong ke Lif Kargo dibuka!' : ''}`);
-      if (S.parts >= PARTS_NEED) startBoss();
-    } else { const [k, v, , msg] = REWARD[o.type]; S.prep[k] += v; toast(`Tugasan siap: ${msg}`); }
+      toast(S.parts >= PARTS_NEED ? 'Teras lengkap! Gempa akhir bermula...' : `Bahagian teras dipasang: ${S.parts}/${PARTS_NEED}${short ? '. Jalan pintas Lombong ke Lif Kargo dibuka!' : ''}`);
+      if (S.parts >= PARTS_NEED) startQuake();
+    } else { addBonus(REWARD[o.type]); toast(`Tugasan siap: masa gempa akhir +${REWARD[o.type]} saat`); }
     sfx('gem', 0.6);
     if (o.plate) S.plates = S.plates.filter((p) => p !== o.plate);
   }
@@ -357,12 +358,12 @@
     if (o.item) { const h = S.players.find((p) => p.carry === o.item); if (h) h.carry = null; o.item.gone = true; }
     if (o.torch) S.torches = S.torches.filter((t) => t !== o.torch);
     if (o.plate) S.plates = S.plates.filter((p) => p !== o.plate);
-    sfx('bump', 0.5); toast(o.type === 'hantar' ? 'Isyarat bahagian meriam hilang. Ia akan muncul di tempat lain.' : `Tugasan terlepas: ${o.text}`);
+    sfx('bump', 0.5); toast(o.type === 'hantar' ? 'Isyarat bahagian teras hilang. Ia akan muncul di tempat lain.' : `Tugasan terlepas: ${o.text}`);
   }
 
   // ---------- Bencana ----------
   const CRISES = {
-    banjir: { title: 'GUA BANJIR!', who: 'Penyelam', task: 'Penyelam: putar injap di dasar Tasik Bawah Tanah', role: 'penyelam' },
+    banjir: { title: 'GUA BANJIR!', who: 'Penyelam', task: 'Penyelam: putar injap dalam Terowong Bawah Air', role: 'penyelam' },
     gelap: { title: 'GERHANA!', who: 'Pemanjat', task: 'Pemanjat: nyalakan lampu di puncak Menara Suar (Hutan Ungu)', role: 'pemanjat' },
     panel: { title: 'ENJIN ROSAK!', who: 'Jurutera', task: 'Jurutera: baiki panel enjin di tepi pangkalan (tuas mati)', role: 'jurutera' },
     runtuh: { title: 'GEMPA BUMI!', who: 'Si Kuat', task: 'Si Kuat: letupkan batu yang tutup Aci Tengah', role: 'kuat' },
@@ -383,15 +384,16 @@
     if (k === 'banjir') for (const p of S.players) if (p.role.id !== 'penyelam' && inWaterAt(p.x, p.y - 0.3)) respawn(p);
     sfx('hurt', 0.7); S.shake = 0.5;
   }
-  // Bencana yang dibiarkan menghakis pangkalan untuk pertarungan boss, tetapi tak pernah lebih daripada 30
-  function loseShield(why) {
-    if (S.prep.shield <= -30) return;
-    S.prep.shield = Math.max(-30, S.prep.shield - 5); toast(`${why}: perisai pangkalan -5`);
+  // Tugasan dan bencana mengubah masa gempa akhir, antara -30 dan +40 saat
+  function addBonus(v) { S.bonus = Math.max(-30, Math.min(40, S.bonus + v)); }
+  function loseTime(why) {
+    if (S.bonus <= -30) return;
+    addBonus(-5); toast(`${why}: masa gempa akhir -5 saat`);
   }
   function fixCrisis() {
     if (!S.crisis) return;
     const k = S.crisis.k;
-    if (!S.crisis.penalised) { S.prep.shield += 5; toast(`${CRISES[k].title.replace('!', '')} diatasi: perisai pangkalan +5`); } else toast('Bencana diatasi.');
+    if (!S.crisis.penalised) { addBonus(5); toast(`${CRISES[k].title.replace('!', '')} diatasi: masa gempa akhir +5 saat`); } else toast('Bencana diatasi.');
     S.crisis = null; S.crisesFixed++; S.nextCrisis = S.time + rnd(55, 75);
     sfx('magic', 0.7);
   }
@@ -497,22 +499,7 @@
   }
   function interactInfo(p) {
     const near = (o, r = 1.2) => dist(p.x, p.y, o.x, o.y) < r;
-    const B = S.boss;
-    if (B && B.intro <= 0 && B.dead <= 0) {
-      if (near(LOADER, 1.6) && p.carry && p.carry.kind === 'bomb') {
-        if (B.ammo >= 3) return { label: 'Meriam penuh (3/3). Jurutera kena tembak', act: () => sfx('bump', 0.3) };
-        return { label: `Muat bom ke meriam (${B.ammo}/3)`, act: () => { const it = p.carry; p.carry = null; it.gone = true; B.ammo++; sfx('coin', 0.6); puff(LOADER.x, LOADER.y - 1, '#ffd166', 10); } };
-      }
-      if (near(PERCH, 1.1)) {
-        if (p.role.id !== 'pemanjat') return { label: 'Hanya Pemanjat boleh tandakan titik lemah', act: () => sfx('bump', 0.3) };
-        return { label: B.mark > 0 ? 'Tandakan semula titik lemah' : 'Tandakan titik lemah boss', hold: 1.5, act: () => { B.mark = 15; sfx('magic', 0.6); } };
-      }
-      if (near(PANEL, 1.4)) {
-        if (p.role.id !== 'jurutera') return { label: 'Hanya Jurutera boleh tembak meriam', act: () => sfx('bump', 0.3) };
-        if (B.ammo <= 0) return { label: 'Meriam kosong. Si Kuat kena muat bom', act: () => sfx('bump', 0.3) };
-        return { label: `Tembak meriam (${B.ammo} peluru)${B.mark > 0 ? '' : ' · titik lemah belum ditanda'}`, act: fireCannon };
-      }
-    }
+    if (S.quake && S.quake.intro <= 0) { const q = quakeInfo(p, near); if (q) return q; }
     const c = S.crisis;
     if (c) {
       const fixAt = c.k === 'banjir' ? VALVE : c.k === 'gelap' ? LAMP : c.k === 'panel' ? PANEL : null;
@@ -576,120 +563,118 @@
 
   function switchTo(i) { if (!S || i < 0 || i > 3 || S.over || S.won) return; S.cur = i; sfx('select', 0.3); }
 
-  // ---------- Boss: Raksasa Teras ----------
-  function startBoss() {
-    if (S.boss) return;
-    const max = Math.max(60, 100 + 20 * (PARTS_NEED - S.parts) - S.prep.weak), hull = 100 + S.prep.shield;
-    S.boss = { hp: max, max, hull, hullMax: hull, ammo: Math.min(3, S.prep.ammo), mark: 0, intro: 3.5, dead: 0, next: 3, phase: 1, waves: [], rocks: [], puddles: [], shots: [] };
-    S.orders = []; S.crisis = null; S.plates = [];
-    for (const it of S.items) if (it.part) it.gone = true;
+  // ---------- Gempa akhir: hidupkan semula planet ----------
+  const STATIONS = [
+    { role: 'pemanjat', at: PERCH, r: 1.1, hold: 1.5, icon: 'torch_off', text: 'Suar menara', hint: 'Puncak menara kayu di sebelah pangkalan', act: 'Nyalakan suar', step: 'naik Menara Pandu, nyalakan suar' },
+    { role: 'jurutera', at: PANEL, r: 1.4, hold: 2, icon: 'lever_left', text: 'Panel enjin', hint: 'Sebelah kanan pangkalan', act: 'Hidupkan panel enjin', step: 'hidupkan panel enjin' },
+    { role: 'kuat', at: PLATE, icon: 'switch_red', text: 'Suis berat', hint: 'Bawa pemberat ke suis di kiri pangkalan', step: 'bawa pemberat ke suis berat' },
+    { role: 'penyelam', at: VALVE, r: 1.4, hold: 2, icon: 'switch_blue', text: 'Injap tasik', hint: 'Terowong Bawah Air, turun melalui Lombong', act: 'Buka injap', step: 'buka injap dalam Terowong Bawah Air' },
+  ];
+  const roofX = (k) => Math.floor(SHIP.door) - 2.5 + k;
+  const inBase = (p) => p.x > 49 && p.x < 70.9 && p.y > SHIP.y - 4 && p.y < SHIP.y + 0.2;
+  const roofLeft = () => S.quake.roof.filter((v) => !v).length;
+  function startQuake() {
+    if (S.quake) return;
+    const max = QUAKE + S.bonus;
+    S.quake = { t: max, max, intro: 2.5, up: [false, false, false, false], roof: Array.from({ length: PARTS_NEED }, (_, k) => k < S.parts), rocks: [], next: 3 };
+    // Gempa merekahkan lantai dan pintu bata Lombong (jalan terus ke tasik), dan Aci Tengah sentiasa terbuka
+    openGate();
+    for (const s of SPOTS.plug) for (const [x, y] of pocketAt(s).cells) L[y][x] = '.';
+    const [x0, y0, x1, y1] = SHAFT_BLOCK;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L[y][x] = L0[y][x];
+    S.crisis = null; S.torches = [];
+    const plate = { x: PLATE.x, y: PLATE.y, hold: 0 }; S.plates = [plate];
+    S.orders = STATIONS.map((q, i) => ({ id: 'stesen' + i, type: 'stesen', st: i, at: q.at, plate: q.role === 'kuat' ? plate : null, t: 999, max: 999, reward: '', text: q.text, hint: q.hint, icon: q.icon, who: [q.role] }));
+    for (const it of S.items) { if (it.part) it.gone = true; if (it.kind === 'weight') Object.assign(it, { x: WEIGHT.x, y: WEIGHT.y, vx: 0, vy: 0 }); }
     S.players.forEach((p, i) => {
-      if (p.carry && !p.carry.bomb) p.carry = null;
-      p.x = SHIP.door - 3 + i * 1.3; p.y = SHIP.y; p.vx = p.vy = 0; p.climb = p.swim = false; p.check = { x: p.x, y: p.y };
+      const x = SHIP.door - 3 + i * 1.3;
+      Object.assign(p, { carry: null, x, y: SHIP.y, vx: 0, vy: 0, climb: false, swim: false, hitT: 0 });
+      for (const k of ['check', 'dry', 'home']) p[k] = { x, y: SHIP.y };
     });
-    toast('RAKSASA TERAS keluar dari teras planet! Semua kru balik ke pangkalan.');
+    S.cam.x = SHIP.door; S.cam.y = SHIP.y - 4;
+    toast('GEMPA AKHIR! Hidupkan empat stesen, kemudian tekan butang teras.');
     sfx('hurt', 0.8); S.shake = 1.2;
   }
-  function fireCannon() {
-    const B = S.boss; B.ammo--; B.shots.push({ t: 0, marked: B.mark > 0 });
-    sfx('throw', 0.7); S.shake = 0.25;
+  // Setiap bahagian yang tak dijumpai = satu blok bumbung rosak. Semua watak boleh membaikinya.
+  function roofOrder() {
+    const n = roofLeft();
+    S.orders = S.orders.filter((o) => !o.roof);
+    if (n && S.quake.up.some(Boolean)) S.orders.push({ id: 'bumbung' + n,   // selepas stesen pertama, supaya senarai tak lebih empat
+      type: 'stesen', roof: true, at: { x: SHIP.door, y: SHIP.y }, t: 999, max: 999, reward: '', text: `Baiki bumbung (${n})`, hint: 'Berdiri di bawah blok yang berkelip', icon: 'block_strong_danger_active', who: [] });
+    checkCore();
   }
-  function bossHit(p, why) {
-    if (p.hitT > 0) return;
-    // ditolak, bukan dihantar balik: barang yang dibawa tak hilang
-    S.boss.hull -= 5; (S.boss.log = S.boss.log || {})[p.role.id + ':' + why.slice(0, 8)] = (S.boss.log[p.role.id + ':' + why.slice(0, 8)] || 0) + 1;
-    p.hitT = 1.2; p.vy = -8; p.vx = (p.x < 60 ? 1 : -1) * 4; p.ground = false; p.climb = false;
-    sfx('hurt', 0.5); puff(p.x, p.y - 0.7, '#ffb347');
-    if (p === P()) toast(why + ' Pangkalan -5');
+  function stationDone(o) {
+    S.orders = S.orders.filter((q) => q !== o);
+    S.quake.up[o.st] = true; sfx('gem', 0.7);
+    const p = o.at; puff(p.x, p.y - 0.8, '#ffe066', 16);
+    toast(`${o.text} hidup! ${S.quake.up.filter(Boolean).length}/4 stesen`);
+    roofOrder();
   }
-  const onFloor = (p) => p.ground && Math.abs(p.y - BOSS.ground) < 0.2;
-  function bossAttack(kind) {
-    const B = S.boss, me = P();
-    if (kind === 'wave') { B.waves.push({ x: BOSS.wall + 0.4 }); if (B.phase === 2) B.waves.push({ x: BOSS.wall + 6 }); }
-    else if (kind === 'rocks') {
-      const n = B.phase === 2 ? 4 : 3;
-      for (let i = 0; i < n; i++) {
-        // batu pertama kejar watak yang dikawal; selebihnya jatuh di tempat lain, bukan atas kru yang ditinggalkan
-        let x = me.x + rnd(-0.4, 0.4);
-        if (i > 0 || me.x >= BOSS.wall) for (let k = 0; k < 10; k++) { x = rnd(49, 69.5); if (!S.players.some((p) => p !== me && Math.abs(p.x - x) < 1.3)) break; }
-        B.rocks.push({ x, t: 1.4 + i * 0.25 });
-      }
-    } else {
-      for (let i = 0; i < (B.phase === 2 ? 2 : 1) && B.puddles.length < 4; i++) {
-        for (let k = 0; k < 12; k++) {
-          const x = Math.floor(rnd(52, 70)) + 0.5;   // bukan di kaki Menara Pandu / peti bom
-          if ([LOADER.x, PANEL.x].some((sx_) => Math.abs(sx_ - x) < 1.3) || S.players.some((p) => Math.abs(p.x - x) < 1.4 || Math.abs(p.check.x - x) < 1.2) || B.puddles.some((q) => Math.abs(q.x - x) < 1.6)) continue;
-          B.puddles.push({ x, arm: 0.7 }); break;
-        }
-      }
-    }
+  const coreReady = () => S.quake.up.every(Boolean) && !roofLeft();
+  function checkCore() {
+    if (!coreReady() || S.orders.some((o) => o.core)) return;
+    S.orders.push({ id: 'teras', type: 'stesen', core: true, at: CORE, t: 999, max: 999, reward: '', text: 'Tekan butang teras', hint: 'Semua kru mesti berada di pangkalan', icon: 'switch_yellow', who: [] });
   }
-  function updateBoss(dt, me) {
-    const B = S.boss;
-    for (const p of S.players) if (p.x > BOSS.wall) { p.x = BOSS.wall; p.vx = Math.min(0, p.vx); }
-    if (B.dead > 0) {
-      B.dead += dt; S.shake = 0.4;
-      if (Math.random() < 0.5) puff(BOSS.x + rnd(-2, 2), BOSS.ground - rnd(0, 4), pick(['#ff6a2a', '#ffd166', '#fff']), 4);
-      if (B.dead > 2.5) launch();
-      return;
+  function quakeInfo(p, near) {
+    const Q = S.quake, busy = p.carry || nearestItem(p);
+    for (let i = 0; i < 4; i++) {
+      const q = STATIONS[i]; if (Q.up[i] || !q.hold || !near(q.at, q.r)) continue;
+      if (p.role.id === q.role) return { label: q.act, hold: q.hold, act: () => stationDone(S.orders.find((o) => o.st === i)) };
+      if (!busy) return { label: `Hanya ${ROLES.find((v) => v.id === q.role).name} boleh hidupkan`, act: () => sfx('bump', 0.3) };
     }
-    if (B.intro > 0) { B.intro -= dt; S.shake = Math.max(S.shake, 0.2); return; }
-    B.mark = Math.max(0, B.mark - dt);
-    B.phase = B.hp <= B.max / 2 ? 2 : 1;
-    if ((B.next -= dt) <= 0) {
-      const kinds = ['wave', 'rocks', 'spit'];
-      const k = pick(kinds); bossAttack(k);
-      if (B.phase === 2) bossAttack(pick(kinds.filter((q) => q !== k)));
-      B.next = B.phase === 2 ? 4 : 5;
+    if (near(CORE, 1.1)) {
+      if (!coreReady()) { if (!busy) return { label: 'Butang teras belum sedia', act: () => sfx('bump', 0.3) }; }
+      else { const away = S.players.find((v) => !inBase(v)); return away ? { label: `${away.role.name} belum balik ke pangkalan`, act: () => sfx('bump', 0.3) } : { label: 'Tekan butang teras', act: win }; }
     }
-    for (const w of B.waves) {
-      w.x -= 7 * dt;
-      for (const p of S.players) {
-        if (p !== me && onFloor(p) && w.x > p.x && w.x - p.x < 1.6) { p.vy = -Math.sqrt(2 * GRAV * 1.5); p.ground = false; p.springT = 0.4; }
-        if (Math.abs(p.x - w.x) < 0.45 && p.y > BOSS.ground - 0.55 && w.x < BOSS.wall + 0.2) bossHit(p, 'Kena gelombang! Lompat bila gelombang datang.');
+    if (Math.abs(p.y - SHIP.y) < 0.3) {
+      let k = -1; Q.roof.forEach((ok, i) => { if (!ok && Math.abs(roofX(i) - p.x) < 0.7 && (k < 0 || Math.abs(roofX(i) - p.x) < Math.abs(roofX(k) - p.x))) k = i; });
+      if (k >= 0) return { label: `Baiki bumbung (${roofLeft()} lagi)`, hold: ROOF_HOLD, act: () => { Q.roof[k] = true; sfx('gem', 0.6); puff(roofX(k), SHIP.y - 2.5, '#ffe066', 14); roofOrder(); } };
+    }
+    return null;
+  }
+  function updateQuake(dt, me) {
+    const Q = S.quake;
+    if (Q.intro > 0) { Q.intro -= dt; S.shake = Math.max(S.shake, 0.2); return; }
+    Q.t -= dt;
+    // Batu jatuh dekat watak yang dikawal, hanya di permukaan dan bukan di Menara Pandu. Kru yang menunggu tak pernah dihempap.
+    if ((Q.next -= dt) <= 0) {
+      Q.next = Q.t < 30 ? 3 : 4; S.shake = Math.max(S.shake, 0.25);
+      for (let i = 0; i < 2; i++) {
+        const x = me.x + (i ? rnd(4, 8) * (Math.random() < 0.5 ? -1 : 1) : rnd(-3, 3)), y = me.y - 9;
+        let open = me.y < 21 && !me.climb && Math.abs(me.x - PERCH.x) > 1.6 && x > 1 && x < LW - 1;   // tak adil di tangga: Pemanjat tak boleh mengelak
+        for (let v = Math.max(0, Math.floor(y)); open && v < Math.floor(me.y - 2); v++) if (solidTile(tileAt(Math.floor(x), v))) open = false;
+        if (open) Q.rocks.push({ x, y: y - i * 2 });
       }
     }
-    B.waves = B.waves.filter((w) => w.x > 47);
-    for (const r of B.rocks) {
-      r.t -= dt; if (r.t > 0) continue;
-      puff(r.x, BOSS.ground - 0.2, '#9a8f86', 12); sfx('bump', 0.5);
-      const hit = S.players.filter((p) => Math.abs(p.x - r.x) < 0.8 && p.y > BOSS.ground - 1.6);
-      hit.forEach((p) => bossHit(p, 'Dihempap batu! Elak bayang di tanah.'));
+    for (const k of Q.rocks) {
+      k.y += 8 * dt;
+      const c = tileAt(Math.floor(k.x), Math.floor(k.y));
+      if (Math.abs(me.x - k.x) < 0.75 && k.y > me.y - 1.5 && k.y < me.y + 0.6 && me.hitT <= 0) {
+        k.gone = true; Q.t -= 3; me.hitT = 1.2; me.vy = -6; me.vx = Math.sign(me.x - k.x || 1) * 4; me.ground = me.climb = false;
+        sfx('hurt', 0.5); toast('Dihempap batu! Masa -3 saat');
+      } else if (k.y > LH || solidTile(c) || c === '=') { k.gone = true; sfx('bump', 0.25); }
+      if (k.gone) puff(k.x, k.y - 0.2, '#9a8f86', 10);
     }
-    B.rocks = B.rocks.filter((r) => r.t > 0);
-    for (const q of B.puddles) {
-      if (q.arm > 0) { q.arm -= dt; continue; }
-      B.hull -= 0.1 * dt; B.log = B.log || {}; B.log.lava = (B.log.lava || 0) + 0.1 * dt;
-      for (const p of S.players) if (onFloor(p) && Math.abs(p.x - q.x) < 0.75) {
-        if (p.role.id === 'penyelam') { q.gone = true; puff(q.x, BOSS.ground - 0.3, '#dff4ff', 14); sfx('magic', 0.4); }
-        else bossHit(p, 'Lopak lava! Hanya Penyelam boleh padamkan.');
-      }
-    }
-    B.puddles = B.puddles.filter((q) => !q.gone);
-    for (const sh of B.shots) {
-      sh.t += dt; if (sh.t < 0.7) continue;
-      const dmg = sh.marked ? 20 : 7; B.hp = Math.max(0, B.hp - dmg); sh.done = true;
-      puff(BOSS.x - 0.5, BOSS.ground - 1.4, '#ffd166', 22); S.shake = 0.5; sfx('disappear', 0.7);
-      toast(sh.marked ? `Kena titik lemah! -${dmg}` : `Tembakan biasa -${dmg}. Pemanjat tandakan titik lemah untuk -20!`);
-      if (B.hp <= 0) { B.dead = 0.01; B.waves = []; B.rocks = []; B.puddles = []; toast('RAKSASA TERAS TUMBANG! Planet selamat!'); sfx('magic', 0.9); }
-    }
-    B.shots = B.shots.filter((sh) => !sh.done);
-    if (B.hull <= 0) { B.hull = 0; end(); }
+    Q.rocks = Q.rocks.filter((k) => !k.gone);
+    if (Q.t <= 0) { Q.t = 0; end(); }
   }
-
   // Satu arahan paling penting sekarang: [role, apa perlu dibuat]
-  function bossStep() {
-    const B = S.boss; if (!B || B.dead > 0 || B.intro > 0 || S.over || S.won) return null;
-    const fire = B.ammo > 0 && B.mark > 0;
-    if (!fire && B.puddles.length >= 3) return ['penyelam', 'pijak lopak lava'];
-    if (B.ammo < 1) return ['kuat', S.players[2].carry && S.players[2].carry.bomb ? 'muat bom ke meriam' : 'ambil bom untuk meriam'];
-    if (!fire) return ['pemanjat', isTouch() ? 'naik Menara Pandu, tahan Guna' : 'naik Menara Pandu, tahan E'];
-    return ['jurutera', 'tembak dari panel enjin!'];
+  function quakeStep() {
+    const Q = S.quake; if (!Q || Q.intro > 0 || S.over || S.won) return null;
+    const me = P(), mine = STATIONS.findIndex((q) => q.role === me.role.id), text = (i) => {
+      if (STATIONS[i].role !== 'kuat') return STATIONS[i].step;
+      return S.players[2].carry && S.players[2].carry.kind === 'weight' ? 'letak pemberat atas suis berat' : 'ambil pemberat di kanan panel';
+    };
+    if (!Q.up[mine]) return [me.role.id, text(mine)];
+    if (!inBase(me)) return [me.role.id, 'balik ke pangkalan'];
+    const i = Q.up.indexOf(false); if (i >= 0) return [STATIONS[i].role, text(i)];
+    if (roofLeft()) return [me.role.id, `baiki bumbung (${roofLeft()} lagi)`];
+    const away = S.players.find((p) => !inBase(p)); if (away) return [away.role.id, 'balik ke pangkalan'];
+    return [me.role.id, 'tekan butang teras!'];
   }
-
-  function launch() {
-    S.won = true; S.launchT = 0; S.shake = 1;
-    sfx('magic', 0.8);
+  function win() {
+    S.won = true; S.launchT = 0; S.shake = 0; S.orders = []; S.quake.rocks = [];
+    toast('PLANET PULIH! Gempa berhenti.'); sfx('magic', 0.9);
   }
 
   // ---------- Kemas kini ----------
@@ -702,7 +687,7 @@
     S.fx = S.fx.filter((f) => f.t > 0);
     if (S.won) {
       S.launchT += dt;
-      if (Math.random() < 0.3) puff(rnd(SHIP.x0, BOSS.wall), SHIP.y - rnd(4, 8), pick(['#ffe066', '#ff8ad8', '#7fd3ff', '#7dffa8']), 14);
+      if (Math.random() < 0.3) puff(rnd(SHIP.x0, 70), SHIP.y - rnd(4, 8), pick(['#ffe066', '#ff8ad8', '#7fd3ff', '#7dffa8']), 14);
       if (S.launchT > 3.2) end();
       pressed.clear(); return;
     }
@@ -754,17 +739,8 @@
       else pl.hold = 0;
     }
     if (S.won) { pressed.clear(); return; }
-    if (S.boss) { updateBoss(dt, me); followCam(me, dt); pressed.clear(); return; }
 
-    for (const o of [...S.orders]) { o.t -= dt; if (o.t <= 0) failOrder(o); }
-    if (S.time >= S.nextOrder && S.orders.length < 4) { newOrder(); S.nextOrder = S.time + (S.orders.length < 3 ? 5 : 20); }
-
-    if (!S.crisis && S.time >= S.nextCrisis && S.time < ROUND - 30) startCrisis();
-    if (S.crisis) {
-      S.crisis.t -= dt;
-      if (!S.crisis.penalised && S.crisis.t <= 0) { S.crisis.penalised = true; S.crisis.tick = 10; loseShield('Bencana tak diatasi'); sfx('hurt', 0.6); }
-      else if (S.crisis.penalised && (S.crisis.tick -= dt) <= 0) { S.crisis.tick = 10; loseShield('Bencana masih berlaku'); sfx('hurt', 0.4); }
-    }
+    if (S.quake) { updateQuake(dt, me); if (S.over) { pressed.clear(); return; } } else updateTasks(dt);
 
     // Musuh
     for (const e of S.enemies) {
@@ -785,14 +761,21 @@
     }
 
     followCam(me, dt);
-    if (S.time >= ROUND) startBoss();
+    if (S.time >= ROUND) startQuake();
     pressed.clear();
   }
+  function updateTasks(dt) {
+    for (const o of [...S.orders]) { o.t -= dt; if (o.t <= 0) failOrder(o); }
+    if (S.time >= S.nextOrder && S.orders.length < 4) { newOrder(); S.nextOrder = S.time + (S.orders.length < 3 ? 5 : 20); }
+    if (!S.crisis && S.time >= S.nextCrisis && S.time < ROUND - 30) startCrisis();
+    if (!S.crisis) return;
+    S.crisis.t -= dt;
+    if (!S.crisis.penalised && S.crisis.t <= 0) { S.crisis.penalised = true; S.crisis.tick = 10; loseTime('Bencana tak diatasi'); sfx('hurt', 0.6); }
+    else if (S.crisis.penalised && (S.crisis.tick -= dt) <= 0) { S.crisis.tick = 10; loseTime('Bencana masih berlaku'); sfx('hurt', 0.4); }
+  }
   function followCam(me, dt) {
-    // Semasa boss, kamera dikunci dekat arena supaya boss sentiasa nampak
-    const fx = S.boss && me.x > 46 && me.y < BOSS.ground + 2 ? Math.max(57, Math.min(66, me.x + 6)) : me.x;
-    const tx = Math.max(VW / 2 / TS, Math.min(LW - VW / 2 / TS, fx));
-    const ty = Math.max(VH / 2 / TS, Math.min(LH - VH / 2 / TS, me.y - 1));
+    const tx = Math.max(VW / 2 / TS, Math.min(LW - VW / 2 / TS, me.x));
+    const ty = Math.max(VH / 2 / TS, Math.min(LH - VH / 2 / TS, me.y - (S.quake && inBase(me) ? 2.4 : 1)));   // gempa: bendera nampak di bawah arahan
     S.cam.x += (tx - S.cam.x) * Math.min(1, dt * 7); S.cam.y += (ty - S.cam.y) * Math.min(1, dt * 7);
   }
 
@@ -853,7 +836,7 @@
       p.vy = -Math.sqrt(2 * GRAV * SPRING_H); p.ground = false; p.springT = 0.5; sfx('jump', 0.5);
     }
     p.checkT -= dt;
-    if (p.checkT > 0 || S.boss) return;
+    if (p.checkT > 0) return;
     p.checkT = 0.4;
     if (p.swim) { if (!S.enemies.some((e) => SWIM[e.kind] && dist(p.x, p.y, e.x, e.y) < 3)) p.check = { x: p.x, y: p.y }; return; }
     if (!p.ground) return;
@@ -980,18 +963,17 @@
   }
   function drawSeams() { for (const [n, x, y, s] of SEAMS) spr(n, sx(x - s / 2), sy(y - s), TS * s, TS * s); }
   function drawShip() {
-    // Pangkalan kru: dibina sepenuhnya dari sprite Kenney. Bumbung = 6 slot bahagian meriam (kuning bila dipasang).
-    const c0 = Math.floor(SHIP.door) - 3, cd = Math.floor(SHIP.door), G = SHIP.y;
+    // Pangkalan kru: dibina sepenuhnya dari sprite Kenney. Bumbung = 6 slot bahagian teras (kuning bila dipasang).
+    // Empat tiang bendera = empat stesen gempa akhir; bendera naik bila stesen hidup.
+    const Q = S.quake, c0 = Math.floor(SHIP.door) - 3, cd = Math.floor(SHIP.door), G = SHIP.y;
     for (let k = 0; k < 6; k++) {
       const x = c0 + k;
-      spr(k < S.parts ? 'block_yellow' : 'block_strong_empty', sx(x), sy(G - 3), TS, TS);
+      spr((Q ? Q.roof[k] : k < S.parts) ? 'block_yellow' : Q ? frame(5, 'block_strong_danger_active', 'block_strong_danger') : 'block_strong_empty', sx(x), sy(G - 3), TS, TS);
       for (const r of [2, 1]) if (x !== cd) spr('bricks_grey', sx(x), sy(G - r), TS, TS);
     }
     spr('door_open_top', sx(cd), sy(G - 2), TS, TS); spr('door_open', sx(cd), sy(G - 1), TS, TS);
-    spr(frame(3, 'flag_blue_a', 'flag_blue_b'), sx(c0), sy(G - 4), TS, TS);
-    spr(S.boss && S.boss.dead <= 0 ? frame(4, 'torch_on_a', 'torch_on_b') : 'torch_off', sx(c0 + 5), sy(G - 4), TS, TS);
-    if (S.boss && S.boss.hull < S.boss.hullMax * 0.5 && Math.random() < 0.12) puff(SHIP.door + rnd(-3, 3), G - 3.2, 'rgba(90,90,100,0.8)', 1);
-    label(`PANGKALAN ${S.parts}/${PARTS_NEED}`, SHIP.door, G - 4.4, '#fff', 0.42);
+    ['yellow', 'green', 'red', 'blue'].forEach((f, i) => spr(Q && Q.up[i] ? frame(3, `flag_${f}_a`, `flag_${f}_b`) : 'flag_off', sx(c0 + [0, 1, 4, 5][i]), sy(G - 4), TS, TS));
+    if (!Q) label(`PANGKALAN ${S.parts}/${PARTS_NEED}`, SHIP.door, G - 4.4, '#fff', 0.42);
   }
   function draw() {
     camX = S.cam.x + (S.shake > 0 ? (Math.random() - 0.5) * 0.15 : 0);
@@ -1047,7 +1029,7 @@
     }
     drawSeams();
     drawStations();
-    drawBoss();
+    drawCore();
     for (const it of S.items) if (!it.gone && !S.players.some((q) => q.carry === it)) drawItem(it);
     for (const e of S.enemies) {
       const fr = enemyFrames(e.kind)[Math.floor(e.t * 6) % 2];
@@ -1081,36 +1063,16 @@
   const NAMES = [[12, 8.5, 'PADANG SALJI'], [38, 9.5, 'GURUN'], [70, 13, 'PADANG'], [93, 5.5, 'HUTAN UNGU'], [112, 6.5, 'GUNUNG BERAPI'],
     [11.5, 16.5, 'REKAHAN AIS'], [35, 16.8, 'LUBANG PASIR'], [5, 28.5, 'GUA AIS'], [32, 28.5, 'LOMBONG'], [72.5, 19.2, 'ACI TENGAH'], [60, 30, 'BILIK PURBA'],
     [111, 28.5, 'GUA LAVA'], [8, 37.5, 'TASIK BAWAH TANAH'], [60, 38.5, 'GUA KRISTAL'], [88, 31.5, 'LEKUK BANJIR'], [96.8, 36, 'HARTA'], [112, 37.5, 'LAUTAN LAVA']];
-  function drawBoss() {
-    // Meriam di bumbung hujung kapal dan Menara Pandu (sentiasa nampak supaya pemain kenal sebelum boss)
-    const cx = LOADER.x, by = BOSS.ground;
-    spr('block_strong_empty', sx(cx - 0.5), sy(by - 1), TS, TS); spr('block_strong_danger', sx(cx - 0.5), sy(by - 2), TS, TS);
-    label('MERIAM', cx, by - 2.3, '#fff'); label('MENARA PANDU', PERCH.x, PERCH.y - 1.9, '#fff');
-    const B = S.boss; if (!B) return;
-    for (let i = 0; i < 3; i++) spr(i < B.ammo ? 'bomb' : 'block_empty', sx(cx - 1.05 + i * 0.7), sy(by - 3.25), TS * 0.6, TS * 0.6, false, i < B.ammo ? 1 : 0.5);
-    for (const q of B.puddles) spr(frame(3, 'lava_top', 'lava_top_low'), sx(q.x - 0.75), sy(by - (q.arm > 0 ? 0.2 : 0.45)), TS * 1.5, TS * 0.5, false, q.arm > 0 ? 0.5 : 1);
-    for (const r of B.rocks) {
-      const k = Math.max(0, 1 - r.t / 1.4);
-      ctx.fillStyle = `rgba(20,10,30,${0.25 + 0.4 * k})`; ctx.beginPath(); ctx.ellipse(sx(r.x), sy(by), TS * (0.35 + 0.4 * k), TS * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-      spr('rock', sx(r.x - 0.5), sy(by - 1 - r.t * 9), TS, TS);
-    }
-    for (const w of B.waves) if (w.x < BOSS.wall + 0.5) {
-      ctx.fillStyle = 'rgba(255,120,40,0.85)'; ctx.beginPath(); ctx.ellipse(sx(w.x), sy(by), TS * 0.45, TS * 0.55, 0, Math.PI, 0); ctx.fill();
-      spr('fireball', sx(w.x - 0.35), sy(by - 0.8), TS * 0.7, TS * 0.7);
-    }
-    const rise = B.intro > 0 ? B.intro / 3.5 : 0, w = BOSS.w, h = BOSS.h;
-    const top = by - h + rise * (h + 1), squash = B.dead > 0 ? Math.min(1, B.dead / 1.5) : 0;
-    const name = B.dead > 0 ? 'slime_fire_flat' : B.phase === 2 ? frame(6, 'slime_fire_walk_a', 'slime_fire_walk_b') : frame(3, 'slime_fire_walk_a', 'slime_fire_walk_b');
-    spr(name, sx(BOSS.x - w / 2), sy(top + squash * h * 0.6), w * TS, h * TS * (1 - squash * 0.6), false, B.dead > 0 ? Math.max(0, 1 - B.dead / 2.5) : 1);
-    if (B.mark > 0 && B.dead <= 0) {
-      const r = TS * (0.7 + 0.12 * Math.sin(S.time * 8));
-      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx(BOSS.x - 0.5), sy(top + h * 0.45), r, 0, Math.PI * 2); ctx.stroke();
-      spr('star', sx(BOSS.x - 0.75), sy(top + h * 0.45 - 0.25), TS * 0.5, TS * 0.5);
-    }
-    for (const sh of B.shots) {
-      const k = sh.t / 0.7, x = cx + 0.5 + (BOSS.x - 0.5 - cx - 0.5) * k, y = by - 1.6 + (top + h * 0.45 - by + 1.6) * k - Math.sin(k * Math.PI) * 2.5;
-      spr('fireball', sx(x - 0.4), sy(y - 0.4), TS * 0.8, TS * 0.8);
-    }
+  function drawCore() {
+    // Butang teras dan suar Menara Pandu sentiasa nampak, supaya pemain kenal sebelum gempa akhir
+    const Q = S.quake, ready = Q && coreReady();
+    spr('block_strong_empty', sx(CORE.x - 0.5), sy(CORE.y - 1), TS, TS);
+    spr(S.won ? 'switch_yellow_pressed' : 'switch_yellow', sx(CORE.x - 0.5), sy(CORE.y - 2), TS, TS, false, ready ? 1 : 0.5);
+    label(S.won ? 'PULIH' : 'TERAS', CORE.x, CORE.y - 2, ready ? '#ffe066' : '#fff');
+    spr(Q && Q.up[0] ? frame(6, 'torch_on_a', 'torch_on_b') : 'torch_off', sx(PERCH.x - 0.5), sy(PERCH.y - 1), TS, TS); label('MENARA PANDU', PERCH.x, PERCH.y - 1.7, '#fff');
+    if (!Q) return;
+    label('SUIS BERAT', PLATE.x, PLATE.y - 1.2, Q.up[2] ? '#7dffa8' : '#fff');
+    for (const k of Q.rocks) spr('rock', sx(k.x - 0.5), sy(k.y - 0.9), TS, TS);
   }
   function drawStations() {
     for (const d of DISPENSERS) label('BOM', d.x, d.y - 1.3, '#fff');
@@ -1125,8 +1087,9 @@
       label(close ? leverName(l).split(' ')[0] : String(l.n), l.x, l.y - 1.15, need ? '#ffe066' : eng ? '#3fc98a' : '#fff');
     }
     const broken = !panelOk();
-    spr(broken ? frame(8, 'block_strong_danger_active', 'block_strong_danger') : 'block_strong_danger', sx(PANEL.x - 0.5), sy(PANEL.y - 1), TS, TS);
-    label(broken ? 'ENJIN ROSAK' : 'PANEL ENJIN', PANEL.x, PANEL.y - 1.2, broken ? '#ff6b6b' : '#fff');
+    const off = broken || (S.quake && !S.quake.up[1]);
+    spr(broken ? frame(8, 'block_strong_danger_active', 'block_strong_danger') : 'block_strong_empty', sx(PANEL.x - 0.5), sy(PANEL.y - 1), TS, TS); spr(off ? 'lever_left' : 'lever_right', sx(PANEL.x - 0.5), sy(PANEL.y - 2), TS, TS);
+    label(broken ? 'ENJIN ROSAK' : 'PANEL ENJIN', PANEL.x, PANEL.y - 2.15, broken ? '#ff6b6b' : '#fff');
     for (const m of MACHINES) {
       const o = S.orders.find((q) => q.machine === m), l = leverFor(m.id);
       const live = o && l.on && panelOk();
@@ -1141,7 +1104,7 @@
   }
   // Dilukis selepas air dan kegelapan supaya sentiasa jelas
   function drawValve() {
-    spr(flooded() ? frame(3, 'switch_blue', 'switch_blue_pressed') : 'switch_blue', sx(VALVE.x - 0.5), sy(VALVE.y - 1), TS, TS);
+    spr(S.quake && S.quake.up[3] ? 'switch_blue_pressed' : flooded() ? frame(3, 'switch_blue', 'switch_blue_pressed') : 'switch_blue', sx(VALVE.x - 0.5), sy(VALVE.y - 1), TS, TS);
     label('INJAP', VALVE.x, VALVE.y - 1.2, '#fff');
   }
   function drawItem(it) {
@@ -1200,23 +1163,15 @@
   }
   function targets() {
     const out = [];
-    const B = S.boss;
-    if (B && B.dead <= 0) {   // tunjuk stesen role yang sedang dikawal
-      const r = P().role.id, c = '#ffe066';
-      if (r === 'kuat') {
-        if (P().carry && P().carry.bomb) out.push({ x: LOADER.x, y: LOADER.y - 0.5, icon: 'block_strong_danger', col: c });
-        else { const d = DISPENSERS.reduce((a, q) => (dist(P().x, P().y, q.x, q.y) < dist(P().x, P().y, a.x, a.y) ? q : a)); out.push({ x: d.x, y: d.y - 0.5, icon: 'bomb', col: c }); }
-      }
-      if (r === 'pemanjat') out.push({ x: PERCH.x, y: PERCH.y - 0.5, icon: 'star', col: c });
-      if (r === 'jurutera') out.push({ x: PANEL.x, y: PANEL.y - 0.5, icon: 'block_strong_danger', col: c });
-      if (r === 'penyelam') for (const q of B.puddles) out.push({ x: q.x, y: BOSS.ground - 0.5, icon: 'lava_top', col: '#ff8a4a' });
-      return out;
-    }
     for (const o of S.orders) {
       if (o.item && !o.item.gone) {
         const held = S.players.find((p) => p.carry === o.item);
         const nc = held && (gateShut() && held.x > 9 && held.x < 47 && held.y > 22 ? CHUTES.slice(0, 1) : CHUTES).reduce((a, c) => (dist(held.x, held.y, c.x, c.y) < dist(held.x, held.y, a.x, a.y) ? c : a));
         out.push(held ? { x: nc.x, y: nc.y - 0.5, icon: 'block_strong_coin', col: '#ffe066' } : { x: o.item.x, y: o.item.y - 0.5, icon: o.item.kind, col: '#ffe066' });
+      }
+      if (o.type === 'stesen') {   // Si Kuat tanpa pemberat: tunjuk pemberat dahulu
+        const w = o.st === 2 && !S.players[2].carry && S.items.find((it) => it.kind === 'weight');
+        out.push({ x: (w || o.at).x, y: (w || o.at).y - 0.5, icon: w ? 'weight' : o.icon, col: !o.who.length || o.who.includes(P().role.id) ? '#ffe066' : '#c9c4d6' }); continue;
       }
       if (o.torch) out.push({ x: o.torch.x, y: o.torch.y - 0.5, icon: 'torch_off', col: '#ffb347' });
       if (o.machine) out.push({ x: o.machine.x, y: o.machine.y - 0.5, icon: 'block_exclamation', col: '#7dffa8' });
@@ -1225,7 +1180,7 @@
     if (S.crisis) {
       const k = S.crisis.k;
       const at = k === 'banjir' ? VALVE : k === 'gelap' ? LAMP : k === 'panel' ? PANEL : { x: (SHAFT_BLOCK[0] + SHAFT_BLOCK[2] + 1) / 2, y: SHAFT_BLOCK[3] + 1 };
-      out.push({ x: at.x, y: at.y - 0.5, icon: k === 'banjir' ? 'switch_blue' : k === 'gelap' ? 'torch_off' : k === 'panel' ? 'block_strong_danger' : 'bricks_brown', col: '#ff5d5d', crisis: true });
+      out.push({ x: at.x, y: at.y - 0.5, icon: k === 'banjir' ? 'switch_blue' : k === 'gelap' ? 'torch_off' : k === 'panel' ? 'lever_left' : 'bricks_brown', col: '#ff5d5d', crisis: true });
     }
     return out;
   }
@@ -1319,7 +1274,7 @@
   function updateArea(name) {
     const el = document.getElementById('area');
     if (area.t > 0 && (area.t -= 0.1) <= 0) el.classList.remove('on');
-    if (S.boss) { el.classList.remove('on'); return; }
+    if (S.quake) { el.classList.remove('on'); return; }
     if (name !== area.cand) { area.cand = name; area.n = 0; }
     if (++area.n !== 3 || name === area.shown || S.time - (area.seen[name] ?? -99) < 8) return;   // elak berkelip di sempadan
     area.shown = name; area.seen[name] = S.time; area.t = 2;
@@ -1335,32 +1290,13 @@
       p.card.classList.toggle('on', i === S.cur);
       p.card.querySelector('.cr').textContent = zoneName(p.x, p.y - 0.5) + (p.carry ? ' · bawa ' + ITEM_NAME[p.carry.kind] : '');
     });
-    const B = S.boss, bb = document.getElementById('bossbar');
-    bb.hidden = !B;
-    const box = document.getElementById('orders');
-    if (B) {
-      bb.querySelector('u').style.width = (B.hp / B.max * 100) + '%';
-      bb.querySelector('span').textContent = B.dead > 0 ? 'Tumbang!' : B.intro > 0 ? 'Bangun...' : `${Math.ceil(B.hp)}/${B.max}${B.phase === 2 ? ' · MENGAMUK' : ''}`;
-      const jobs = [
-        ['kuat', 'bomb', 'Si Kuat: bawa bom ke meriam', `Peluru ${B.ammo}/3`],
-        ['pemanjat', 'star', `Pemanjat: panjat Menara Pandu, tahan ${isTouch() ? 'Guna' : 'E'}`, B.mark > 0 ? `Ditanda ${Math.ceil(B.mark)}s` : 'Belum ditanda'],
-        ['jurutera', 'block_strong_danger', 'Jurutera: tembak dari panel enjin', B.ammo && B.mark > 0 ? 'SEDIA!' : 'Tunggu'],
-        ['penyelam', 'water', 'Penyelam: pijak lopak lava', `${B.puddles.length} lopak`],
-      ];
-      const k2 = 'boss|' + me.role.id + '|' + jobs.map((j) => j[3]).join();
-      if (k2 !== orderKey) {
-        orderKey = k2;
-        box.innerHTML = jobs.map(([r, ic, t, st]) => `<li data-who="${r}" class="job ${r === me.role.id ? 'part' : ''}"><span class="ic" data-s="${ic}"></span><div><b>${esc(t)}</b><small>${esc(st)}</small></div></li>`).join('');
-        paintIcons(box);
-      }
-    }
+    const Q = S.quake, box = document.getElementById('orders');
     const key = S.orders.map((o) => o.id).join() + '|' + me.role.id;
     const faces = (o) => o.who.map((id) => `<span class="ic face" data-z="20" data-s="hud_player_${ROLES.find((q) => q.id === id).col}"></span>`).join('');
     const roleChip = (o) => o.who.length ? o.who.map((id) => { const r = ROLES.find((q) => q.id === id); return `<span class="who" style="--c:${r.hex}">${r.name}</span>`; }).join('') : '<span class="who any">Semua</span>';
-    if (!B) {
     if (key !== orderKey) {
       orderKey = key;
-      box.innerHTML = S.orders.length ? S.orders.map((o) => `<li data-id="${o.id}" data-who="${o.who.join()}" class="${o.type === 'hantar' ? 'part' : ''} ${!o.who.length || o.who.includes(me.role.id) ? 'mine' : ''}"><span class="ic" data-s="${o.icon}"></span><div><b>${esc(o.text)}</b><small>${esc(o.hint)}</small><p>${roleChip(o)}</p><i><u></u></i></div><em>${esc(o.reward)}</em>${faces(o)}</li>`).join('')
+      box.innerHTML = S.orders.length ? S.orders.map((o) => `<li data-id="${o.id}" data-who="${o.who.join()}" class="${o.type === 'hantar' || o.core ? 'part' : ''} ${o.type === 'stesen' ? 'stesen' : ''} ${!o.who.length || o.who.includes(me.role.id) ? 'mine' : ''}"><span class="ic" data-s="${o.icon}"></span><div><b>${esc(o.text)}</b><small>${esc(o.hint)}</small><p>${roleChip(o)}</p><i><u></u></i></div><em>${esc(o.reward)}</em>${faces(o)}</li>`).join('')
         : '<li class="empty">Tugasan baru akan masuk...</li>';
       paintIcons(box);
     }
@@ -1371,8 +1307,7 @@
       li.classList.toggle('new', S.time - o.seenAt < 5);   // telefon: nama tugasan 5 saat, kemudian ikon sahaja
       li.classList.toggle('late', o.t < 20);
     }
-    }
-    const st = bossStep(), sb = document.getElementById('step');
+    const st = quakeStep(), sb = document.getElementById('step');
     sb.hidden = !st;
     if (st) {
       const [id, text] = st, mine = id === me.role.id, r = ROLES.find((q) => q.id === id), txt = mine ? text[0].toUpperCase() + text.slice(1) : `${r.name}: ${text}`;
@@ -1382,7 +1317,7 @@
     }
     const pz = document.getElementById('pause'); pz.textContent = bigMap ? 'Sambung' : isTouch() ? 'II' : 'Jeda'; pz.setAttribute('aria-label', bigMap ? 'Sambung' : 'Jeda');
     const w = document.getElementById('wires');
-    w.hidden = !!B || me.role.id !== 'jurutera'; document.getElementById('score').hidden = !!B;
+    w.hidden = !!Q || me.role.id !== 'jurutera'; document.getElementById('score').hidden = !!Q;
     w.classList.toggle('other', me.role.id !== 'jurutera');
     if (me.role.id === 'jurutera') {
       const name = (t) => t === 'harta' ? 'Pintu Bilik Harta' : MACHINES.find((m) => m.id === t).name;
@@ -1395,13 +1330,13 @@
       cb.innerHTML = `<b>${c.title}</b><span>${c.task}</span>${S.crisis.penalised ? '<em>-10/10s</em>' : `<em>${Math.ceil(S.crisis.t)}s</em>`}`;
       cb.classList.toggle('mine', me.role.id === c.role);
     } else cb.hidden = true;
-    const left = Math.max(0, Math.ceil(ROUND - S.time));
-    document.getElementById('time').textContent = B ? 'BOSS' : `Boss ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    document.getElementById('score').textContent = B ? '' : `Pangkalan ${100 + S.prep.shield} · Peluru ${Math.min(3, S.prep.ammo)}/3 · Boss −${S.prep.weak} HP`;
-    document.getElementById('parts').innerHTML = B ? `Pangkalan <b>${Math.max(0, Math.ceil(B.hull / B.hullMax * 100))}%</b>` : `Meriam <b>${S.parts}/${PARTS_NEED}</b>`;
+    const clock = (t) => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }, tm = document.getElementById('time');
+    tm.textContent = Q ? `Masa ${clock(Q.t)}` : `Gempa ${clock(ROUND - S.time)}`; tm.classList.toggle('late', !!Q && !S.won && Q.t < 20);
+    document.getElementById('score').textContent = `Masa gempa akhir ${clock(QUAKE + S.bonus)} (${S.bonus < 0 ? '−' : '+'}${Math.abs(S.bonus)} saat)`;
+    document.getElementById('parts').innerHTML = Q ? `Stesen <b>${Q.up.filter(Boolean).length}/4</b>` : `Teras <b>${S.parts}/${PARTS_NEED}</b>`;
     const info = interactInfo(me);
     const pr = document.getElementById('prompt');
-    const bG = document.getElementById('bE'); bG.classList.toggle('on', !!info && !/^(Hanya|Terlalu)/.test(info.label)); bG.textContent = info && info.hold ? 'Tahan' : 'Guna';
+    const bG = document.getElementById('bE'); bG.classList.toggle('on', !!info && !/^(Hanya|Terlalu)|belum (sedia|balik)/.test(info.label)); bG.textContent = info && info.hold ? 'Tahan' : 'Guna';
     document.getElementById('bQ').hidden = !me.carry;
     pr.hidden = !info && (!me.carry || isTouch());
     pr.textContent = isTouch() ? (info ? info.label : '') : info ? `E${info.hold ? ' (tahan)' : ''}: ${info.label}${me.carry ? '   ·   Q: Baling' : ''}` : (me.carry ? 'Q: Baling' : '');
@@ -1410,15 +1345,14 @@
   function end() {
     if (S.over) return; S.over = true; sfx('magic', 0.7);
     const el = document.getElementById('screen-end');
-    const B = S.boss, hp = B ? Math.max(0, Math.ceil(B.hull / B.hullMax * 100)) : 0;
-    const stats = `Bahagian meriam: ${S.parts}/${PARTS_NEED} · Tugasan siap: ${S.done} · Bencana diatasi: ${S.crisesFixed}.`;
+    const Q = S.quake, left = Math.ceil(Q.t), stats = `Bahagian teras: ${S.parts}/${PARTS_NEED} · Tugasan siap: ${S.done} · Bencana diatasi: ${S.crisesFixed}.`;
     if (S.won) {
-      const st = hp >= 70 ? 3 : hp >= 35 ? 2 : 1;
-      el.querySelector('h2').textContent = `${'★'.repeat(st)}${'☆'.repeat(3 - st)}  Raksasa Teras tumbang!`;
-      el.querySelector('p').textContent = `Pangkalan selamat dengan ${hp}% kekuatan. ${stats} 3 bintang: menang dengan pangkalan 70% atau lebih.`;
+      const st = left >= 30 ? 3 : left >= 12 ? 2 : 1;
+      el.querySelector('h2').textContent = `${'★'.repeat(st)}${'☆'.repeat(3 - st)}  Planet pulih!`;
+      el.querySelector('p').textContent = `Teras dihidupkan dengan ${left} saat berbaki. ${stats} 3 bintang: 30 saat atau lebih berbaki.`;
     } else {
-      el.querySelector('h2').textContent = 'Pangkalan musnah';
-      el.querySelector('p').textContent = `Raksasa Teras masih ada ${B ? Math.ceil(B.hp) : '?'} nyawa. ${stats} Lebih banyak bahagian meriam dan tugasan = boss lebih lemah, pangkalan lebih kuat.`;
+      el.querySelector('h2').textContent = 'Masa habis, planet runtuh';
+      el.querySelector('p').textContent = `Stesen hidup: ${Q.up.filter(Boolean).length}/4${roofLeft() ? `, bumbung rosak: ${roofLeft()}` : ''}. ${stats} Lebih banyak bahagian teras = kurang bumbung rosak. Lebih banyak tugasan = lebih banyak masa.`;
     }
     el.hidden = false;
   }
@@ -1453,7 +1387,7 @@
     if (!(li && goRole((li.dataset.who || '').split(',').filter(Boolean))) && isTouch()) setMap(!bigMap);
   });
   document.getElementById('crisis').addEventListener('click', () => { if (S && S.crisis) goRole([CRISES[S.crisis.k].role]); });
-  document.getElementById('step').addEventListener('click', () => { const st = S && bossStep(); if (st) goRole([st[0]]); });
+  document.getElementById('step').addEventListener('click', () => { const st = S && quakeStep(); if (st) goRole([st[0]]); });
   document.getElementById('pause').addEventListener('click', (e) => { setMap(!bigMap); e.currentTarget.blur(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setMap(true); });
   document.getElementById('mapBtn').addEventListener('click', (e) => { setMap(!bigMap, true); e.currentTarget.blur(); });
@@ -1466,7 +1400,7 @@
     document.body.classList.add('playing');
     document.getElementById('screen-start').hidden = true;
     document.getElementById('screen-end').hidden = true;
-    toast(isTouch() ? 'Tekan tugasan untuk tukar ke watak yang sesuai.' : 'Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · M peta · P jeda');
+    toast(isTouch() ? 'Tekan tugasan untuk tukar ke watak yang sesuai.' : 'Kumpul 6 bahagian teras sebelum gempa akhir. 1–4 tukar watak · M peta · P jeda');
   }
   document.getElementById('howBtn').addEventListener('click', (e) => {
     const h = document.getElementById('how'); h.hidden = !h.hidden; e.currentTarget.setAttribute('aria-expanded', String(!h.hidden));
@@ -1505,6 +1439,6 @@
     toggleMap: () => setMap(!bigMap),
     // Untuk bot ujian
     solidTile, flooded: () => S && flooded(), vaultOpen: () => S && vaultOpen(), leverFor: (t) => leverFor(t), shaftBlocked,
-    startBoss, fireCannon,
-    consts: { PERCH, LOADER, BOSS, CHUTE, CHUTES, DISPENSERS, LEVERS_X, MACHINES, VALVE, LAMP, PANEL, DISPENSER, SHAFT_BLOCK, CRISES, ROUND } };
+    startQuake,
+    consts: { PERCH, CORE, PLATE, STATIONS, QUAKE, CHUTE, CHUTES, DISPENSERS, LEVERS_X, MACHINES, VALVE, LAMP, PANEL, DISPENSER, SHAFT_BLOCK, CRISES, ROUND } };
 })();

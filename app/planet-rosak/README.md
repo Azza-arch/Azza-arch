@@ -2,7 +2,7 @@
 
 Prototaip platformer co-op tanpa pengkhianat: gabungan rasa dunia luas berbiom dengan senarai tugasan dan bencana. Semua pemain satu pasukan.
 
-Kapal terhempas di planet asing. Empat kru perlu kumpul **6 bahagian kapal** yang bertaburan di permukaan dan ruang bawah tanah, kemudian terbangkan kapal dalam **8 minit**. Setiap round, tempat bahagian, wayar tuas dan susunan bencana berubah.
+Kapal terhempas di planet asing. Empat kru ada **8 minit** untuk kumpul **6 bahagian teras** yang bertaburan di permukaan dan ruang bawah tanah, kemudian hidupkan semula planet semasa **gempa akhir**. Setiap round, tempat bahagian, wayar tuas dan susunan bencana berubah.
 
 ## Peta (124 × 46 jubin)
 
@@ -65,12 +65,12 @@ Semasa Gua Banjir, Lekuk Banjir penuh air dan memutuskan laluan bawah tanah ke G
 
 | Bencana | Siapa baiki | Apa perlu dibuat |
 | --- | --- | --- |
-| Gua Banjir | Penyelam | Putar injap di dasar tasik |
+| Gua Banjir | Penyelam | Putar injap di Terowong Bawah Air (hujung timur tasik) |
 | Gerhana | Pemanjat | Nyalakan lampu di puncak Menara Suar |
 | Enjin Rosak | Jurutera | Baiki panel di tepi kapal (semua tuas mati sehingga dibaiki) |
 | Gempa Bumi | Si Kuat | Letupkan bata yang menutup Aci Tengah, dari atas atau dari bawah |
 
-Bencana yang dibaiki dalam 45 saat: perisai pangkalan +5. Selepas 45 saat: −5, kemudian −5 lagi setiap 10 saat sehingga dibaiki (perisai tak kurang dari −30). Tiada lagi sistem mata.
+Bencana yang dibaiki dalam 45 saat: masa gempa akhir +5 saat. Selepas 45 saat: −5, kemudian −5 lagi setiap 10 saat sehingga dibaiki.
 
 ## Kawalan
 
@@ -109,36 +109,35 @@ Bilik Harta pula perlu Jurutera buka pintunya dengan tuas dari luar.
 - Kalau checkpoint sudah banjir atau tertutup bata, watak kembali ke checkpoint kering terakhir, kemudian pangkalan.
 
 
-## Fasa kumpul dan pertarungan boss
+## Fasa kumpul dan gempa akhir
 
-**Fasa kumpul (8 minit).** Kumpul 6 bahagian meriam. Setiap bahagian yang tiada menambah 20 nyawa boss. Tugasan lain memberi persediaan:
+**Fasa kumpul (8 minit).** Kumpul 6 bahagian teras. Tugasan lain menambah masa untuk gempa akhir:
 
-| Tugasan | Kesan dalam pertarungan boss |
+| Tugasan | Tambahan masa |
 | --- | --- |
-| Suar | Perisai kapal +5 |
-| Mesin | Peluru meriam +1 (maksimum 3) |
-| Suis | Boss −8 nyawa |
+| Suar | +5 saat |
+| Mesin | +8 saat |
+| Suis | +8 saat |
 
-Boss bangun bila 6 bahagian lengkap atau bila masa tamat. Tiada lagi kalah serta-merta.
+Tambahan dan penalti dihadkan antara −30 dan +40 saat.
 
-**Raksasa Teras.** Boss menyerang dari titi Aci Tengah. Setiap role ada satu kerja:
+**Gempa akhir (90 saat + tambahan).** Bermula bila 6 bahagian lengkap atau bila 8 minit tamat. Semua kru dibawa balik ke pangkalan, dan gempa merekahkan bata Lombong supaya ada jalan terus ke tasik.
 
-| Role | Kerja |
+| Role | Stesen |
 | --- | --- |
-| Si Kuat | Bawa bom dari peti ke meriam di hujung kapal (maksimum 3) |
-| Pemanjat | Panjat Menara Pandu dan tahan E untuk tanda titik lemah selama 15 saat |
-| Jurutera | Tembak dari panel enjin: 20 kerosakan kalau titik lemah ditanda, 7 kalau tidak |
-| Penyelam | Pijak lopak lava untuk padamkannya. Lopak membakar kapal sedikit demi sedikit |
+| Pemanjat | Nyalakan suar di puncak Menara Pandu |
+| Jurutera | Hidupkan panel enjin |
+| Si Kuat | Bawa pemberat ke suis berat |
+| Penyelam | Buka injap di Terowong Bawah Air |
 
-Serangan boss:
-- **Gelombang di tanah:** lompat untuk elak.
-- **Batu jatuh:** elak bayang di tanah.
-- **Lopak lava:** Penyelam padamkan, role lain lompat di atasnya.
+- Setiap stesen yang hidup menaikkan satu bendera di pangkalan. Urutan bebas.
+- Setiap bahagian teras yang tak dijumpai jadi satu blok bumbung rosak. Mana-mana watak boleh membaikinya dengan menahan E selama 5 saat di bawah blok itu.
+- Batu jatuh dekat watak yang dikawal (−3 saat kalau kena). Batu tak jatuh di bawah tanah atau di Menara Pandu, dan kru yang menunggu tak dihempap.
+- Bila semua siap dan semua kru berada di pangkalan, tekan butang teras.
 
-Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sendiri untuk elak gelombang. Bila nyawa boss tinggal separuh, boss mengamuk dan menyerang dua kali serentak.
+**Menang** bila butang teras ditekan. **Kalah** bila masa habis. Bintang ikut masa berbaki: 30 saat = 3, 12 saat = 2.
 
-**Menang** bila boss tumbang. **Kalah** bila badan kapal sampai 0%. Bintang dikira dari baki badan kapal.
-
+Boss, meriam dan peluru sudah dibuang.
 
 ## UX
 
@@ -154,18 +153,18 @@ Kru yang terkena akan tertolak dan kapal −5. Kru yang tak dikawal melompat sen
 
 Pek Kenney tiada sprite kapal, dan kapal yang dilukis sendiri nampak lain daripada gaya aset. Jadi kapal diganti dengan pangkalan kru yang dibina sepenuhnya dari sprite Kenney:
 - Dinding bata kelabu dengan pintu.
-- Bumbung 6 blok yang jadi kuning bila bahagian meriam dipasang.
-- Bendera dan suar.
-- Meriam di sebelah pangkalan.
+- Bumbung 6 blok yang jadi kuning bila bahagian teras dipasang.
+- Empat tiang bendera, satu untuk setiap stesen gempa akhir.
+- Butang teras di sebelah pangkalan.
 
-Bila boss tumbang, pangkalan selamat dan bunga api dilancarkan. Kapal tidak lagi berlepas.
+Bila teras dihidupkan, gempa berhenti dan bunga api dilancarkan. Kapal tidak lagi berlepas.
 
 ## Paparan telefon
 
-Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, ikon jeda dan peta, empat ikon watak, joystick, lompat (anak panah) dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
+Semasa main hanya perkara penting dipaparkan: masa, bahagian teras, ikon tugasan, ikon jeda dan peta, empat ikon watak, joystick, lompat (anak panah) dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
 
-Ikon peta membuka popup peta sahaja; peta tidak dipaparkan semasa main. Butang jeda membuka peta bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
+Ikon peta membuka popup peta sahaja; peta tidak dipaparkan semasa main. Butang jeda membuka peta bersama senarai tugasan penuh, masa gempa akhir, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
 
-Muka kecil pada ikon tugasan menunjukkan watak yang boleh membuatnya; tiada muka bermaksud semua boleh. Tekan ikon untuk terus tukar ke watak itu. Jurutera nampak nama mesin di atas tuas bila dekat, dan tuas yang diperlukan berwarna kuning. Semasa boss, satu arahan sahaja dipaparkan pada satu masa; tekan arahan itu untuk tukar watak.
+Muka kecil pada ikon tugasan menunjukkan watak yang boleh membuatnya; tiada muka bermaksud semua boleh. Tekan ikon untuk terus tukar ke watak itu. Jurutera nampak nama mesin di atas tuas bila dekat, dan tuas yang diperlukan berwarna kuning. Semasa gempa akhir, satu arahan sahaja dipaparkan pada satu masa; tekan arahan itu untuk tukar watak.
 
 **Sentiasa landskap.** Main membuka skrin penuh dan mengunci landskap di pelayar yang menyokongnya (Android). Di pelayar lain (iPhone), paparan dipusing 90 darjah selagi telefon dipegang menegak.

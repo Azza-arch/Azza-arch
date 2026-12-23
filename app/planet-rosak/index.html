@@ -60,15 +60,11 @@
     border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px;
     width: min(440px, calc(calc(var(--vw) * 100) - 32px)); }
   #crisis[hidden] { display: none; }
-  #bossbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; width: min(460px, calc(calc(var(--vw) * 100) - 32px));
-    background: #2b2236; color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
-  #bossbar[hidden], #wires[hidden], #score[hidden] { display: none !important; }
-  #bossbar i { height: 14px; background: #4a3d58; border-radius: 7px; overflow: hidden; }
-  #bossbar u { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff6a2a, #ffd166); transition: width 0.3s; }
-  #bossbar span { font-size: 13px; font-weight: 700; }
-  body:not(.playing) #bossbar { display: none !important; }
-  /* Fasa boss: satu arahan pada satu masa. Tekan untuk tukar ke watak itu. */
-  #step { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; align-items: center; cursor: pointer;
+  #wires[hidden], #score[hidden] { display: none !important; }
+  .row #time.late { background: #ff5d5d; color: #fff; }
+  #orders li.stesen i, #orders li.stesen em { display: none; }
+  /* Gempa akhir: satu arahan pada satu masa. Tekan untuk tukar ke watak itu. */
+  #step { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; align-items: center; cursor: pointer;
     background: var(--gold); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 14px 4px 8px; font-size: 18px; max-width: calc(calc(var(--vw) * 100) - 32px); }
   #step[hidden], body:not(.playing) #step { display: none; }
   #step.mine { background: #fff; }
@@ -129,7 +125,7 @@
   #btns #bQ[hidden] { display: none; }
 #bM { display: none; position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
   body.touch.map #bM, body.peta #bM { display: block; }
-  body.peta :is(#side, #team, #crisis, #bossbar, #step, #touch) { display: none !important; }
+  body.peta :is(#side, #team, #crisis, #step, #touch) { display: none !important; }
   body:not(.touch) #side .row { gap: 5px; } body:not(.touch) #side .row :is(button, #time, #parts) { padding-left: 8px; padding-right: 8px; }
   #mapBtn { padding: 5px 10px; } #mapBtn svg { display: block; }
   body.map #mapBtn { display: none; }
@@ -154,7 +150,6 @@
   body.touch:not(.map) #orders li:not(.mine) > .ic:not(.face) { opacity: .5; }
   body.touch:not(.map) #orders .face { display: block; position: absolute; top: -4px; right: -9px; width: 20px; height: 20px; }
   body.touch:not(.map) #orders .face + .face { right: -24px; }
-  body.touch:not(.map) #orders li.job { display: none; }
   body.touch:not(.map) #orders :is(p, em) { display: none; }
   body.touch:not(.map) #orders b { display: none; padding-right: 6px; font-size: 13px; }
   body.touch:not(.map) #orders li.new b { display: block; }
@@ -162,15 +157,12 @@
   body.touch #orders .ic:not(.face) { width: 26px; height: 26px; }
   body.touch #orders { cursor: pointer; }
 
-  body.touch :is(#crisis, #bossbar) { top: 56px; width: auto; max-width: calc(calc(var(--vw) * 100) - 340px); padding: 4px 12px; border-width: 2px; }
+  body.touch #crisis { top: 56px; width: auto; max-width: calc(calc(var(--vw) * 100) - 340px); padding: 4px 12px; border-width: 2px; }
   body.touch #crisis b { font-size: 14px; } body.touch #crisis span { font-size: 12px; } body.touch #crisis em { font-size: 18px; }
-  body.touch #bossbar { width: 300px; } body.touch #bossbar b { font-size: 12px; }
   body.touch #area { top: 56px; font-size: 15px; padding: 3px 14px; opacity: 0; }
   body.touch #area.on { opacity: .9; }
-  body.touch #step { font-size: 16px; padding: 3px 12px 3px 6px; border-width: 2px; max-width: calc(calc(var(--vw) * 100) - 200px); }
-  /* Fasa boss: nyawa boss di atas, arahan di bawahnya */
-  body.touch #bossbar { top: 10px; left: calc(var(--sl) + 274px); right: calc(var(--sr) + 200px); width: auto; max-width: none; transform: none; grid-template-columns: 1fr auto; }
-  body.touch:not(.map) #bossbar b { display: none; } body.touch #step { top: 46px; }
+  body.touch #step { font-size: 15px; line-height: 1.2; padding: 3px 12px 3px 6px; border-width: 2px; width: max-content; max-width: calc(calc(var(--vw) * 100) - 340px); }
+  body.touch #step { top: 56px; }
   body.touch:not(.map) #crisis:not([hidden]) ~ #side #orders li.new b { display: none; }
   body.touch #crisis:not([hidden]) ~ #area { display: none; }
   body.touch #prompt { bottom: var(--sb); font-size: 14px; padding: 6px 12px; max-width: calc(calc(var(--vw) * 100) - 340px); white-space: normal; text-align: center; }
@@ -179,8 +171,7 @@
   /* Paparan peta pada telefon: peta di kanan, semua butiran di kiri. Tekan mana-mana untuk tutup. */
   body.touch.map #pause { background: var(--gold); order: -1; }
   body.touch.map :is(#team, #stick, #bJ, #bE, #bQ, #prompt, #toast, #area, #step) { display: none !important; }
-  body.touch.map #bossbar { width: 300px; grid-template-columns: auto 1fr auto; }
-  body.touch.map :is(#crisis, #bossbar) { left: auto; right: var(--sr); top: 8px; transform: none; animation: none; }
+  body.touch.map #crisis { left: auto; right: var(--sr); top: 8px; transform: none; animation: none; }
   body.touch.map #side { z-index: 4; width: calc(var(--vw) * 34); max-height: calc(calc(var(--vh) * 100) - 16px); overflow: auto; justify-items: stretch; touch-action: pan-y; }
   body.touch.map #wires { position: fixed; right: var(--sr); bottom: 10px; width: calc(var(--vw) * 60); grid-template-columns: 1fr 1fr; font-size: 12px; pointer-events: none; }
   body.touch.map #wires b { grid-column: 1 / -1; }
@@ -192,7 +183,7 @@
     body.short #stick { width: 96px; height: 96px; } body.short #knob { left: 25px; top: 25px; width: 42px; height: 42px; }
     body.touch.short #side { gap: 4px; }
     body.touch.short:not(.map) #orders { gap: 3px; } body.touch.short:not(.map) #orders li { padding: 3px 5px 5px; }
-    body.touch.short:not(.map) #orders .ic:not(.face) { width: 20px; height: 20px; }
+    body.touch.short #orders .ic:not(.face) { width: 20px; height: 20px; }
     body.touch.short.map #orders { gap: 4px; } body.touch.short.map #orders li { padding: 3px 6px; } body.touch.short.map #side .row button { padding: 5px 10px; }
   
   .screen { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
@@ -231,10 +222,9 @@
 
 <div id="team"></div>
 <div id="crisis" hidden></div>
-<div id="bossbar" hidden><b>RAKSASA TERAS</b><i><u></u></i><span></span></div>
 <div id="step" hidden><span class="ic"></span><b></b></div>
 <div id="side">
-  <div class="row"><span id="time">8:00</span><span id="parts">Meriam 0/6</span><button id="pause">Jeda</button><button id="mapBtn" aria-label="Buka peta"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg></button><span id="score"></span><button id="mute">Bunyi</button><button id="restart">Ulang</button></div>
+  <div class="row"><span id="time">8:00</span><span id="parts">Teras 0/6</span><button id="pause">Jeda</button><button id="mapBtn" aria-label="Buka peta"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/></svg></button><span id="score"></span><button id="mute">Bunyi</button><button id="restart">Ulang</button></div>
   <ul id="orders"></ul>
   <div id="wires"></div>
 </div>
@@ -256,17 +246,17 @@
 <div class="screen" id="screen-start">
   <div class="box">
     <h1>Planet Rosak</h1>
-    <p>Kumpul bahagian meriam, kemudian tumbangkan Raksasa Teras. Kamu kawal empat kru, seorang pada satu masa.</p>
+    <p>Kumpul bahagian teras, kemudian hidupkan semula planet semasa gempa akhir. Kamu kawal empat kru, seorang pada satu masa.</p>
     <ul id="roles"></ul>
     <div class="acts"><button class="go" data-start>Main</button><button class="go alt" id="howBtn" aria-expanded="false" aria-controls="how">Cara main</button></div>
     <div id="how" hidden>
       <ol class="how">
-        <li>Bawa bahagian meriam ke pintu pangkalan dalam 8 minit. Setiap bahagian yang tiada menguatkan boss.</li>
-        <li>Tugasan lain menambah perisai, peluru, atau melemahkan boss.</li>
-        <li>Bencana hanya boleh dibaiki oleh satu watak. Kalau lambat, perisai pangkalan berkurang.</li>
+        <li>Bawa bahagian teras ke pintu pangkalan dalam 8 minit. Setiap bahagian yang tiada jadi satu bumbung rosak semasa gempa akhir.</li>
+        <li>Tugasan lain menambah masa untuk gempa akhir.</li>
+        <li>Bencana hanya boleh dibaiki oleh satu watak. Kalau lambat, masa gempa akhir berkurang.</li>
         <li>Tekan tugasan untuk terus tukar ke watak yang boleh membuatnya.</li>
         <li>Jurutera nampak nama mesin di atas tuas bila berdiri dekat.</li>
-        <li>Bila boss bangun, ikut arahan besar di atas skrin.</li>
+        <li>Gempa akhir: setiap watak hidupkan satu stesen, semua balik ke pangkalan, kemudian tekan butang teras.</li>
       </ol>
       <div class="keys forkeys">
         <kbd>A</kbd> <kbd>D</kbd> jalan, <kbd>W</kbd> atau <kbd>Space</kbd> lompat, <kbd>W</kbd> <kbd>S</kbd> panjat, selam dan turun platform<br>
