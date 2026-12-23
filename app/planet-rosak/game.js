@@ -899,6 +899,8 @@
     // Platform atas menara bata guna jubin penuh, supaya tiada jurang antara platform dan bata
     let a = x, z = x; while ('=H'.includes(tileAt(a - 1, y))) a--; while ('=H'.includes(tileAt(z + 1, y))) z++;
     let full = !open; for (let i = a; i <= z; i++) if (tileAt(i, y + 1) === 'Y') full = true;
+    // Pelantar bersambung tangga: kayu di semua petak, termasuk puncak tangga, supaya ia satu lantai
+    if (!full) for (let i = a; i <= z; i++) if (tileAt(i, y) === 'H') return 'bridge';
     if (l && r) return `terrain_${b}_${full ? 'block' : 'cloud'}`;   // platform 1 jubin: kedua-dua hujung bertutup
     return `terrain_${b}_${full ? 'horizontal' : 'cloud'}_${l ? 'left' : r ? 'right' : 'middle'}`;
   }
@@ -923,7 +925,7 @@
   // [sprite, x tengah, y tapak, saiz]. Batu dilukis dari atas ke bawah supaya setiap satu menutup tapak batu di atasnya.
   const rockSeam = (x) => [20.95, 21.5, 22, 22.5, 23].map((y, i) => ['rock', x + [0, 0.12, -0.1, 0.1, -0.05][i], y, [1.1, 1.2, 1.15, 1.2, 1.25][i]]);
   const SEAMS = [
-    ...rockSeam(25), ['bush', 25.3, 20, 1], ...rockSeam(48), ['bush', 48.3, 20, 1], ...rockSeam(77), ['bush', 76.8, 20, 1],
+    ...rockSeam(25), ['bush', 25.3, 20, 1], ...rockSeam(48), ...rockSeam(77), ['bush', 76.8, 20, 1],
     ['rock', 99, 21, 1.2], ['grass_purple', 98.5, 20, 1], ['rock', 99.1, 20, 0.9],
   ];
   // Struktur lombong (mercu tanda Gurun): menara takal di atas Lubang Pasir, dan rangka kayu gelap dalam gua sebagai latar
@@ -1006,7 +1008,7 @@
       else if (c === 'B') spr('bricks_brown', px, py, TS, TS);
       else if (c === 'Z') spr('bricks_grey', px, py, TS, TS);
       else if (c === 'Y') { spr('bricks_grey', px, py, TS, TS); ctx.fillStyle = 'rgba(38,30,62,0.55)'; ctx.fillRect(px, py, TS, TS); }
-      else if (c === 'H') { const up = tileAt(x, y - 1); spr(up !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' && !landAt(x, y + 1) ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); }
+      else if (c === 'H') { const up = tileAt(x, y - 1), deck = up !== 'H' && (tileAt(x - 1, y) === '=' || tileAt(x + 1, y) === '='); spr(up !== 'H' && !deck ? 'ladder_top' : tileAt(x, y + 1) !== 'H' && !landAt(x, y + 1) ? 'ladder_bottom' : 'ladder_middle', px, py, TS, TS); if (deck) spr('bridge', px, py, TS, TS); }
       else if (c === '^') spr('spikes', px, py, TS, TS);
       else if (c === 'S') spr(S.players.some((p) => p.springT > 0.3 && Math.abs(p.x - x - 0.5) < 1.5 && p.y < y + 1) ? 'spring_out' : 'spring', px, py, TS, TS);
       else if (c === 'L') spr(tileAt(x, y - 1) !== 'L' ? frame(2, 'lava_top', 'lava_top_low') : 'lava', px, py, TS, TS);
