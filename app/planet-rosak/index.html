@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --ink: #26203a; --mute: #5d5675; --panel: rgba(255,255,255,.93); --gold: #ffc83d; --red: #ff5d5d; }
+  :root { --vw: 1vw; --vh: 1vh; color-scheme: light; --ink: #26203a; --mute: #5d5675; --panel: rgba(255,255,255,.93); --gold: #ffc83d; --red: #ff5d5d; }
   * { box-sizing: border-box; min-width: 0; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2c2440; color: var(--ink);
     font-family: Fredoka, system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
@@ -58,9 +58,9 @@
 
   #crisis { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; background: var(--red); color: #fff;
     border: 3px solid var(--ink); border-radius: 12px; padding: 6px 14px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px;
-    width: min(440px, calc(100vw - 32px)); }
+    width: min(440px, calc(calc(var(--vw) * 100) - 32px)); }
   #crisis[hidden] { display: none; }
-  #bossbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; width: min(460px, calc(100vw - 32px));
+  #bossbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; width: min(460px, calc(calc(var(--vw) * 100) - 32px));
     background: #2b2236; color: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
   #bossbar[hidden], #wires[hidden], #score[hidden] { display: none !important; }
   #bossbar i { height: 14px; background: #4a3d58; border-radius: 7px; overflow: hidden; }
@@ -69,7 +69,7 @@
   body:not(.playing) #bossbar { display: none !important; }
   /* Fasa boss: satu arahan pada satu masa. Tekan untuk tukar ke watak itu. */
   #step { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; align-items: center; cursor: pointer;
-    background: var(--gold); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 14px 4px 8px; font-size: 18px; max-width: calc(100vw - 32px); }
+    background: var(--gold); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 14px 4px 8px; font-size: 18px; max-width: calc(calc(var(--vw) * 100) - 32px); }
   #step[hidden], body:not(.playing) #step { display: none; }
   #step.mine { background: #fff; }
   #orders li[data-who]:not([data-who=""]) { cursor: pointer; }
@@ -82,10 +82,10 @@
   @keyframes pulse { to { transform: translateX(-50%) scale(1.04); } }
 
   #prompt { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2; background: var(--ink); color: #fff;
-    border-radius: 10px; padding: 8px 16px; font-size: 17px; font-weight: 500; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
+    border-radius: 10px; padding: 8px 16px; font-size: 17px; font-weight: 500; white-space: nowrap; max-width: calc(calc(var(--vw) * 100) - 32px); overflow: hidden; text-overflow: ellipsis; }
   #toast { position: fixed; left: 50%; bottom: 74px; transform: translate(-50%, 8px); z-index: 3; opacity: 0; background: #fff;
     border: 3px solid var(--ink); border-radius: 10px; padding: 6px 14px; font-size: 16px; font-weight: 500; text-align: center;
-    max-width: min(460px, calc(100vw - 32px)); pointer-events: none; transition: opacity .2s, transform .2s; }
+    max-width: min(460px, calc(calc(var(--vw) * 100) - 32px)); pointer-events: none; transition: opacity .2s, transform .2s; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
   #area { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 2; pointer-events: none; opacity: 0; transition: opacity 0.35s;
     background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; padding: 6px 20px; border-radius: 999px; white-space: nowrap; }
@@ -97,7 +97,7 @@
     .card .ic { grid-row: auto; width: 26px; height: 26px; }
     .card .nm { font-size: 12px; }
     .card .cr { display: none; }
-    #side { top: auto; bottom: 170px; right: 10px; width: min(280px, calc(100vw - 20px)); }
+    #side { top: auto; bottom: 170px; right: 10px; width: min(280px, calc(calc(var(--vw) * 100) - 20px)); }
     body:not(.touch) #side { bottom: 10px; }
     #orders li { padding: 4px 6px; grid-template-columns: 26px 1fr auto; }
     #orders .ic { width: 26px; height: 26px; }
@@ -111,9 +111,12 @@
 
   body.map :is(#toast, #area, #prompt) { display: none !important; }
   /* Telefon: semasa main hanya perkara penting dipaparkan. Butiran lain ada dalam paparan peta (body.map). */
+  /* Telefon dipegang menegak: seluruh permainan dipusing 90 darjah supaya sentiasa landskap */
+  body.rot { position: fixed; left: 100vw; top: 0; width: calc(var(--vw) * 100); height: calc(var(--vh) * 100); transform-origin: 0 0; transform: rotate(90deg); }
   #touch { display: none; }
   body.touch.playing #touch { display: block; }
   body.touch { --sl: max(10px, env(safe-area-inset-left)); --sr: max(10px, env(safe-area-inset-right)); --sb: max(12px, env(safe-area-inset-bottom)); }
+  body.touch.rot { --sl: max(10px, env(safe-area-inset-top)); --sr: max(10px, env(safe-area-inset-bottom)); --sb: max(12px, env(safe-area-inset-left)); }
   #stick { position: fixed; left: calc(var(--sl) + 8px); bottom: var(--sb); width: 112px; height: 112px; border-radius: 50%; z-index: 3;
     background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.45); touch-action: none; }
   #knob { position: absolute; left: 32px; top: 32px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.6); }
@@ -123,7 +126,7 @@
   #btns #bE.on { opacity: 1; box-shadow: 0 0 0 4px var(--gold); }
   #btns #bQ { right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 88px); width: 58px; height: 58px; }
   #btns #bQ[hidden] { display: none; }
-  #btns #bM { left: 50%; top: 8px; transform: translateX(-50%); width: min(20vw, 200px); height: calc(min(20vw, 200px) * 46 / 124); border: 0; border-radius: 6px; background: none; }
+  #btns #bM { left: 50%; top: 8px; transform: translateX(-50%); width: min(calc(var(--vw) * 20), 200px); height: calc(min(calc(var(--vw) * 20), 200px) * 46 / 124); border: 0; border-radius: 6px; background: none; }
 
   body.touch #team { left: auto; right: var(--sr); top: 8px; width: auto; flex-direction: row; gap: 4px; }
   body.touch .card { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border-color: transparent; background: rgba(255,255,255,.6); box-shadow: none; }
@@ -153,20 +156,20 @@
   body.touch #orders .ic:not(.face) { width: 26px; height: 26px; }
   body.touch #orders { cursor: pointer; }
 
-  body.touch :is(#crisis, #bossbar) { top: calc(20px + min(20vw, 200px) * 46 / 124); width: auto; max-width: calc(100vw - 340px); padding: 4px 12px; border-width: 2px; }
+  body.touch :is(#crisis, #bossbar) { top: calc(20px + min(calc(var(--vw) * 20), 200px) * 46 / 124); width: auto; max-width: calc(calc(var(--vw) * 100) - 340px); padding: 4px 12px; border-width: 2px; }
   body.touch #crisis b { font-size: 14px; } body.touch #crisis span { font-size: 12px; } body.touch #crisis em { font-size: 18px; }
   body.touch #bossbar { width: 300px; } body.touch #bossbar b { font-size: 12px; }
-  body.touch #area { top: calc(20px + min(20vw, 200px) * 46 / 124); font-size: 15px; padding: 3px 14px; opacity: 0; }
+  body.touch #area { top: calc(20px + min(calc(var(--vw) * 20), 200px) * 46 / 124); font-size: 15px; padding: 3px 14px; opacity: 0; }
   body.touch #area.on { opacity: .9; }
-  body.touch #step { font-size: 16px; padding: 3px 12px 3px 6px; border-width: 2px; max-width: calc(100vw - 200px); }
+  body.touch #step { font-size: 16px; padding: 3px 12px 3px 6px; border-width: 2px; max-width: calc(calc(var(--vw) * 100) - 200px); }
   /* Fasa boss: peta kecil tak diperlukan, jadi nyawa boss dan arahan ambil tempatnya */
   body.touch #bossbar { top: 10px; left: calc(var(--sl) + 240px); right: calc(var(--sr) + 200px); width: auto; max-width: none; transform: none; grid-template-columns: 1fr auto; }
   body.touch:not(.map) #bossbar b { display: none; } body.touch #step { top: 46px; }
   body.touch:not(.map) #bossbar:not([hidden]) ~ #touch #bM { display: none; }
   body.touch:not(.map) #crisis:not([hidden]) ~ #side #orders li.new b { display: none; }
   body.touch #crisis:not([hidden]) ~ #area { display: none; }
-  body.touch #prompt { bottom: var(--sb); font-size: 14px; padding: 6px 12px; max-width: calc(100vw - 340px); white-space: normal; text-align: center; }
-  body.touch #toast { bottom: calc(var(--sb) + 48px); font-size: 13px; padding: 4px 12px; border-width: 2px; max-width: calc(100vw - 340px); }
+  body.touch #prompt { bottom: var(--sb); font-size: 14px; padding: 6px 12px; max-width: calc(calc(var(--vw) * 100) - 340px); white-space: normal; text-align: center; }
+  body.touch #toast { bottom: calc(var(--sb) + 48px); font-size: 13px; padding: 4px 12px; border-width: 2px; max-width: calc(calc(var(--vw) * 100) - 340px); }
 
   /* Paparan peta pada telefon: peta di kanan, semua butiran di kiri. Tekan mana-mana untuk tutup. */
   body.touch.map #pause { background: var(--gold); order: -1; }
@@ -174,35 +177,20 @@
   body.touch.map #bossbar { width: 300px; grid-template-columns: auto 1fr auto; }
   body.touch.map #btns #bM { inset: 0; transform: none; width: 100%; height: 100%; }
   body.touch.map :is(#crisis, #bossbar) { left: auto; right: var(--sr); top: 8px; transform: none; animation: none; }
-  body.touch.map #side { z-index: 4; width: 34vw; max-height: calc(100vh - 16px); overflow: auto; justify-items: stretch; touch-action: pan-y; }
-  body.touch.map #wires { position: fixed; right: var(--sr); bottom: 10px; width: 60vw; grid-template-columns: 1fr 1fr; font-size: 12px; pointer-events: none; }
+  body.touch.map #side { z-index: 4; width: calc(var(--vw) * 34); max-height: calc(calc(var(--vh) * 100) - 16px); overflow: auto; justify-items: stretch; touch-action: pan-y; }
+  body.touch.map #wires { position: fixed; right: var(--sr); bottom: 10px; width: calc(var(--vw) * 60); grid-template-columns: 1fr 1fr; font-size: 12px; pointer-events: none; }
   body.touch.map #wires b { grid-column: 1 / -1; }
   body.touch.map #side .row { flex-wrap: wrap; }
   body.touch.map #side .row button { order: 10; padding: 8px 12px; margin: 0; }
   body.touch.map #orders p { margin-top: 2px; }
 
-  @media (max-height: 340px) {   /* telefon melintang dengan bar pelayar */
-    #stick { width: 96px; height: 96px; } #knob { left: 25px; top: 25px; width: 42px; height: 42px; }
-    body.touch #side { gap: 4px; }
-    body.touch:not(.map) #orders { gap: 3px; } body.touch:not(.map) #orders li { padding: 3px 5px 5px; }
-    body.touch:not(.map) #orders .ic:not(.face) { width: 20px; height: 20px; }
-    body.touch.map #orders { gap: 4px; } body.touch.map #orders li { padding: 3px 6px; } body.touch.map #side .row button { padding: 5px 10px; }
-  }
-  @media (orientation: portrait) {
-    #btns #bM { left: auto; right: 10px; transform: none; width: 34vw; height: calc(34vw * 46 / 124); }
-    body.touch #team { top: calc(16px + 34vw * 46 / 124); }
-    body.touch :is(#crisis, #bossbar, #area) { left: auto; right: 10px; transform: none; animation: none; top: calc(70px + 34vw * 46 / 124); max-width: calc(100vw - 160px); }
-    body.touch #crisis b, body.touch #crisis span { white-space: normal; }
-    body.touch:not(.map) #bossbar { width: 190px; }
-    body.touch:not(.map) #orders li.new b { max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.touch #step { left: 10px; right: 10px; transform: none; max-width: none; top: calc(130px + 34vw * 46 / 124); justify-content: center; }
-    body.touch :is(#prompt, #toast) { max-width: calc(100vw - 24px); }
-    body.touch #prompt { bottom: calc(var(--sb) + 160px); } body.touch #toast { bottom: calc(var(--sb) + 206px); }
-    body.touch.map #side { width: calc(100vw - 20px); max-height: 60vh; }
-    body.touch.map #wires { position: static; width: auto; }
-    body.touch.map :is(#crisis, #bossbar) { top: auto; bottom: var(--sb); max-width: calc(100vw - 20px); }
-  }
-
+     /* telefon melintang dengan bar pelayar */
+    body.short #stick { width: 96px; height: 96px; } body.short #knob { left: 25px; top: 25px; width: 42px; height: 42px; }
+    body.touch.short #side { gap: 4px; }
+    body.touch.short:not(.map) #orders { gap: 3px; } body.touch.short:not(.map) #orders li { padding: 3px 5px 5px; }
+    body.touch.short:not(.map) #orders .ic:not(.face) { width: 20px; height: 20px; }
+    body.touch.short.map #orders { gap: 4px; } body.touch.short.map #orders li { padding: 3px 6px; } body.touch.short.map #side .row button { padding: 5px 10px; }
+  
   .screen { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
     background: rgba(38,32,58,.55); overflow: auto; touch-action: auto; }
   .screen[hidden] { display: none; }
@@ -223,15 +211,14 @@
   #how { margin-top: 14px; } #how[hidden] { display: none; }
   .fortouch, body.touch .forkeys { display: none; } body.touch .fortouch { display: block; }
   #screen-start .box h1 { font-size: 38px; }
-  @media (max-height: 420px) {
-    .screen { padding: 8px; } #screen-start .box { padding: 12px 16px; }
-    #screen-start .box h1 { font-size: 26px; } #screen-start .box p { font-size: 14px; line-height: 1.3; margin: 4px 0 8px; }
-    #screen-start #roles { gap: 6px; margin-bottom: 8px; } #screen-start #roles li { padding: 4px 8px; }
-    #screen-start #roles b { font-size: 15px; } #screen-start #roles span:not(.ic) { font-size: 12px; }
-    #screen-start .go { padding: 8px; font-size: 19px; } #screen-start .go.alt { font-size: 16px; }
-  }
+      body.low .screen { padding: 8px; } body.low #screen-start .box { padding: 12px 16px; }
+    body.low #screen-start .box h1 { font-size: 26px; } body.low #screen-start .box p { font-size: 14px; line-height: 1.3; margin: 4px 0 8px; }
+    body.low #screen-start #roles { gap: 6px; margin-bottom: 8px; } body.low #screen-start #roles li { padding: 4px 8px; }
+    body.low #screen-start #roles b { font-size: 15px; } body.low #screen-start #roles span:not(.ic) { font-size: 12px; }
+    body.low #screen-start .go { padding: 8px; font-size: 19px; } body.low #screen-start .go.alt { font-size: 16px; }
+  
   .credit { font-size: 13px; color: var(--mute); text-align: center; margin-top: 10px; }
-  @media (max-width: 560px) { #roles { grid-template-columns: 1fr; } .box h1 { font-size: 34px; } }
+  @media (max-width: 560px) { body:not(.rot) #roles { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { #toast, #area { transition: none; } #crisis.mine { animation: none; } }
 </style>
 </head>

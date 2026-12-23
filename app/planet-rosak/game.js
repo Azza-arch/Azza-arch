@@ -30,13 +30,28 @@
   const ctx = cv.getContext('2d');
   const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
   let VW = 0, VH = 0, TS = 40, DPR = 1;
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  const isTouch = () => document.body.classList.contains('touch');
+  let rot = false;   // telefon dipegang menegak: paparan dipusing 90 darjah supaya sentiasa landskap
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
-    VW = Math.floor(innerWidth * DPR); VH = Math.floor(innerHeight * DPR);
+    rot = isTouch() && innerHeight > innerWidth;
+    const w = rot ? innerHeight : innerWidth, h = rot ? innerWidth : innerHeight, root = document.documentElement.style;
+    root.setProperty('--vw', w / 100 + 'px'); root.setProperty('--vh', h / 100 + 'px');
+    for (const [c, on] of [['rot', rot], ['short', h <= 340], ['low', h <= 420]]) document.body.classList.toggle(c, on);
+    VW = Math.floor(w * DPR); VH = Math.floor(h * DPR);
     cv.width = VW; cv.height = VH; dark.width = VW; dark.height = VH;
     TS = Math.round(Math.max(24 * DPR, Math.min(VH / 14, VW / 19)));
   }
   addEventListener('resize', resize); resize();
+  // Skrin penuh dan kunci landskap di mana pelayar benarkan (Android). Kalau tidak (iPhone), pusingan di atas mengambil alih.
+  async function goLandscape() {
+    if (!isTouch()) return;
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape');
+    } catch (e) { /* tak disokong */ }
+  }
 
   // ---------- Peta ----------
   // Peta dilukis dengan tangan, satu aksara satu jubin. Hab kapal di tengah, lima poket biom di sekeliling,
@@ -456,8 +471,6 @@
   // ---------- Input ----------
   const keys = new Set(), pressed = new Set();
   const stick = { x: 0, y: 0 };
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
-  const isTouch = () => document.body.classList.contains('touch');
   let touchJump = false, touchE = false;
   addEventListener('keydown', (e) => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
@@ -1249,10 +1262,9 @@
   function drawMinimap() {
     const touch = isTouch();
     document.body.classList.toggle('map', bigMap);
-    const tall = VH > VW;   // telefon menegak
-    const mw = bigMap ? Math.min(VW * (touch && !tall ? 0.61 : 0.9), 1300 * DPR) : touch ? (tall ? VW * 0.34 : Math.min(VW * 0.2, 200 * DPR)) : Math.min(VW * 0.32, 420 * DPR), k = mw / LW, mh = LH * k;
-    const mx = bigMap ? (touch && !tall ? VW - mw - 14 * DPR : (VW - mw) / 2) : touch ? (tall ? VW - mw - 10 * DPR : (VW - mw) / 2) : 10 * DPR;
-    const my = bigMap ? (touch && tall ? VH * 0.92 - mh - 40 * DPR : (VH - mh) / 2) : touch ? 8 * DPR : VH - mh - 10 * DPR;
+    const mw = bigMap ? Math.min(VW * (touch ? 0.61 : 0.9), 1300 * DPR) : touch ? Math.min(VW * 0.2, 200 * DPR) : Math.min(VW * 0.32, 420 * DPR), k = mw / LW, mh = LH * k;
+    const mx = bigMap ? (touch ? VW - mw - 14 * DPR : (VW - mw) / 2) : touch ? (VW - mw) / 2 : 10 * DPR;
+    const my = bigMap ? (VH - mh) / 2 : touch ? 8 * DPR : VH - mh - 10 * DPR;
     if (!mini || mini.width !== Math.ceil(mw)) { mini = document.createElement('canvas'); mini.width = Math.ceil(mw); mini.height = Math.ceil(mh); }
     if (touch && S.boss && !bigMap) return;
     const g = mini.getContext('2d');
@@ -1419,7 +1431,7 @@
   const stop = (e) => { if (e.pointerId === sid) stopStick(); };
   stickEl.addEventListener('pointerup', stop); stickEl.addEventListener('pointercancel', stop);
   function mv(e) {
-    const R = stickEl.offsetWidth / 2; let dx = e.clientX - sc.x, dy = e.clientY - sc.y; const d = Math.hypot(dx, dy);
+    const R = stickEl.offsetWidth / 2; let dx = e.clientX - sc.x, dy = e.clientY - sc.y; if (rot) [dx, dy] = [dy, -dx]; const d = Math.hypot(dx, dy);
     if (d > R) { dx = dx / d * R; dy = dy / d * R; }
     stick.x = dx / R; stick.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`;
   }
@@ -1458,7 +1470,7 @@
     const h = document.getElementById('how'); h.hidden = !h.hidden; e.currentTarget.setAttribute('aria-expanded', String(!h.hidden));
     if (!h.hidden) h.scrollIntoView({ block: 'nearest' });
   });
-  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', start));
+  document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => { goLandscape(); start(); }));
   document.getElementById('restart').addEventListener('click', () => { if (S && S.started) start(); });
   document.getElementById('mute').addEventListener('click', (e) => { muted = !muted; e.currentTarget.textContent = muted ? 'Bunyi: tutup' : 'Bunyi: buka'; });
 

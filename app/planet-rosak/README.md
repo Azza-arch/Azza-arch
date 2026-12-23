@@ -166,3 +166,5 @@ Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasa
 Tekan peta kecil atau ikon tugasan untuk peta besar bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
 
 Muka kecil pada ikon tugasan menunjukkan watak yang boleh membuatnya; tiada muka bermaksud semua boleh. Tekan ikon untuk terus tukar ke watak itu. Jurutera nampak nama mesin di atas tuas bila dekat, dan tuas yang diperlukan berwarna kuning. Semasa boss, satu arahan sahaja dipaparkan pada satu masa; tekan arahan itu untuk tukar watak.
+
+**Sentiasa landskap.** Main membuka skrin penuh dan mengunci landskap di pelayar yang menyokongnya (Android). Di pelayar lain (iPhone), paparan dipusing 90 darjah selagi telefon dipegang menegak.
