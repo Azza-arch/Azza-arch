@@ -161,7 +161,7 @@ Bila boss tumbang, pangkalan selamat dan bunga api dilancarkan. Kapal tidak lagi
 
 ## Paparan telefon
 
-Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, peta kecil, empat ikon watak, joystick, Lompat dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
+Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, peta kecil, empat ikon watak, joystick, lompat (anak panah) dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
 
 Tekan peta kecil atau ikon tugasan untuk peta besar bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Masa berhenti semasa peta dibuka, dan permainan menjeda sendiri bila tab atau aplikasi ditinggalkan.
 
