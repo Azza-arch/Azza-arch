@@ -450,6 +450,8 @@
   // ---------- Input ----------
   const keys = new Set(), pressed = new Set();
   const stick = { x: 0, y: 0 };
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  const isTouch = () => document.body.classList.contains('touch');
   let touchJump = false, touchE = false;
   addEventListener('keydown', (e) => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
@@ -1198,13 +1200,16 @@
   function drawMarkers() {
     const pad = TS * 0.8;
     const list = targets();
-    S.players.forEach((p, i) => { if (i !== S.cur) list.push({ x: p.x, y: p.y - 0.8, icon: 'hud_player_' + p.role.col, col: p.role.hex, player: true }); });
+    const touch = isTouch(), top = touch ? 100 * DPR : pad;   // telefon: penanda tak masuk bawah HUD, dan watak lain cukup di peta kecil
+    if (!touch) S.players.forEach((p, i) => { if (i !== S.cur) list.push({ x: p.x, y: p.y - 0.8, icon: 'hud_player_' + p.role.col, col: p.role.hex, player: true }); });
     for (const m of list) {
       let x = sx(m.x), y = sy(m.y);
       if (x > pad && x < VW - pad && y > pad && y < VH - pad) continue;
       const cx = VW / 2, cy = VH / 2, dx = x - cx, dy = y - cy;
       const k = Math.min((VW / 2 - pad) / Math.abs(dx || 1), (VH / 2 - pad) / Math.abs(dy || 1));
-      x = cx + dx * k; y = cy + dy * k;
+      x = cx + dx * k; y = Math.max(top, cy + dy * k);
+      if (touch && y > VH - 160 * DPR && (x < 150 * DPR || x > VW - 180 * DPR)) y = VH - 160 * DPR;
+      if (touch && y < VH - 130 * DPR) x = Math.max(x, 78 * DPR);   // lajur ikon tugasan di kiri
       ctx.fillStyle = m.crisis && Math.floor(S.time * 4) % 2 ? '#ffdede' : 'rgba(255,255,255,0.92)'; ctx.strokeStyle = m.col; ctx.lineWidth = TS * 0.08;
       ctx.beginPath(); ctx.arc(x, y, TS * 0.45, 0, 7); ctx.fill(); ctx.stroke();
       const a = Math.atan2(dy, dx); ctx.fillStyle = m.col; ctx.beginPath();
@@ -1217,10 +1222,12 @@
   }
   let mini = null, bigMap = false;
   function drawMinimap() {
-    const touch = document.body.classList.contains('touch');
-    const mw = bigMap ? Math.min(VW * 0.9, 1300 * DPR) : Math.min(VW * (touch ? 0.28 : 0.32), 420 * DPR), k = mw / LW, mh = LH * k;
-    const mx = bigMap ? (VW - mw) / 2 : touch ? VW - mw - 10 * DPR : 10 * DPR;
-    const my = bigMap ? (VH - mh) / 2 : touch ? 58 * DPR : VH - mh - 10 * DPR;
+    const touch = isTouch();
+    document.body.classList.toggle('map', bigMap);
+    const tall = VH > VW;   // telefon menegak
+    const mw = bigMap ? Math.min(VW * (touch && !tall ? 0.61 : 0.9), 1300 * DPR) : touch ? (tall ? VW * 0.34 : Math.min(VW * 0.2, 200 * DPR)) : Math.min(VW * 0.32, 420 * DPR), k = mw / LW, mh = LH * k;
+    const mx = bigMap ? (touch && !tall ? VW - mw - 14 * DPR : (VW - mw) / 2) : touch ? (tall ? VW - mw - 10 * DPR : (VW - mw) / 2) : 10 * DPR;
+    const my = bigMap ? (touch && tall ? VH * 0.92 - mh - 40 * DPR : (VH - mh) / 2) : touch ? 8 * DPR : VH - mh - 10 * DPR;
     if (!mini || mini.width !== Math.ceil(mw)) { mini = document.createElement('canvas'); mini.width = Math.ceil(mw); mini.height = Math.ceil(mh); }
     const g = mini.getContext('2d');
     g.clearRect(0, 0, mini.width, mini.height);
@@ -1238,9 +1245,10 @@
       if (i === S.cur) { g.strokeStyle = '#fff'; g.lineWidth = DPR; g.stroke(); }
     });
     if (bigMap) {
-      g.font = `600 ${Math.round(11 * DPR)}px Fredoka, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff';
-      for (const [x, y, t] of NAMES) g.fillText(t, x * k, (y + 0.5) * k);
+      g.font = `600 ${Math.round((touch ? 8.5 : 11) * DPR)}px Fredoka, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#fff';
+      for (const [x, y, t] of NAMES) { const h = g.measureText(t).width / 2 + 3 * DPR; g.fillText(t, Math.max(h, Math.min(mini.width - h, x * k)), (y + 0.5) * k); }
     }
+    if (bigMap && touch) { ctx.fillStyle = 'rgba(38,32,58,0.7)'; ctx.fillRect(0, 0, VW, VH); }
     ctx.drawImage(mini, mx, my);
   }
 
@@ -1302,7 +1310,7 @@
       const k2 = 'boss|' + me.role.id + '|' + jobs.map((j) => j[3]).join();
       if (k2 !== orderKey) {
         orderKey = k2;
-        box.innerHTML = jobs.map(([r, ic, t, st]) => `<li class="${r === me.role.id ? 'part' : ''}"><span class="ic" data-s="${ic}"></span><div><b>${esc(t)}</b><small>${esc(st)}</small></div></li>`).join('');
+        box.innerHTML = jobs.map(([r, ic, t, st]) => `<li class="job ${r === me.role.id ? 'part' : ''}"><span class="ic" data-s="${ic}"></span><div><b>${esc(t)}</b><small>${esc(st)}</small></div></li>`).join('');
         paintIcons(box);
       }
     }
@@ -1318,6 +1326,8 @@
     for (const o of S.orders) {
       const li = box.querySelector(`[data-id="${o.id}"]`); if (!li) continue;
       li.querySelector('u').style.width = Math.max(0, o.t / o.max * 100) + '%';
+      if (o.seenAt === undefined) o.seenAt = S.time;
+      li.classList.toggle('new', S.time - o.seenAt < 5);   // telefon: nama tugasan 5 saat, kemudian ikon sahaja
       li.classList.toggle('late', o.t < 20);
     }
     }
@@ -1341,8 +1351,10 @@
     document.getElementById('parts').innerHTML = B ? `Pangkalan <b>${Math.max(0, Math.ceil(B.hull / B.hullMax * 100))}%</b>` : `Meriam <b>${S.parts}/${PARTS_NEED}</b>`;
     const info = interactInfo(me);
     const pr = document.getElementById('prompt');
-    pr.hidden = !info && !me.carry;
-    pr.textContent = info ? `E${info.hold ? ' (tahan)' : ''}: ${info.label}${me.carry ? '   ·   Q: Baling' : ''}` : (me.carry ? 'Q: Baling' : '');
+    const bG = document.getElementById('bE'); bG.classList.toggle('on', !!info && !/^(Hanya|Terlalu)/.test(info.label)); bG.textContent = info && info.hold ? 'Tahan' : 'Guna';
+    document.getElementById('bQ').hidden = !me.carry;
+    pr.hidden = !info && (!me.carry || isTouch());
+    pr.textContent = isTouch() ? (info ? info.label : '') : info ? `E${info.hold ? ' (tahan)' : ''}: ${info.label}${me.carry ? '   ·   Q: Baling' : ''}` : (me.carry ? 'Q: Baling' : '');
   }
 
   function end() {
@@ -1362,7 +1374,6 @@
   }
 
   // ---------- Sentuh ----------
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   const stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
   let sid = null, sc = { x: 0, y: 0 };
   stickEl.addEventListener('pointerdown', (e) => { sid = e.pointerId; stickEl.setPointerCapture(sid); const r = stickEl.getBoundingClientRect(); sc = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; mv(e); });
@@ -1381,7 +1392,7 @@
   bE.addEventListener('pointerdown', (e) => { e.preventDefault(); touchE = true; pressed.add('KeyE'); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => bE.addEventListener(ev, () => { touchE = false; }));
   document.getElementById('bQ').addEventListener('pointerdown', (e) => { e.preventDefault(); pressed.add('KeyQ'); });
-  document.getElementById('bT').addEventListener('pointerdown', (e) => { e.preventDefault(); pressed.add('Tab'); });
+  document.getElementById('orders').addEventListener('click', () => { if (isTouch()) bigMap = true; });
   document.getElementById('bM').addEventListener('pointerdown', (e) => { e.preventDefault(); bigMap = !bigMap; });
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && S && S.started) bigMap = !bigMap; });
 
@@ -1391,7 +1402,7 @@
     document.body.classList.add('playing');
     document.getElementById('screen-start').hidden = true;
     document.getElementById('screen-end').hidden = true;
-    toast('Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · M peta besar');
+    toast(isTouch() ? 'Tekan ikon watak untuk tukar. Tekan peta untuk senarai tugasan.' : 'Kumpul 6 bahagian meriam sebelum boss bangun. 1–4 tukar watak · M peta besar');
   }
   document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', start));
   document.getElementById('restart').addEventListener('click', () => { if (S && S.started) start(); });

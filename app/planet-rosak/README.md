@@ -158,3 +158,9 @@ Pek Kenney tiada sprite kapal, dan kapal yang dilukis sendiri nampak lain daripa
 - Meriam di sebelah pangkalan.
 
 Bila boss tumbang, pangkalan selamat dan bunga api dilancarkan. Kapal tidak lagi berlepas.
+
+## Paparan telefon
+
+Semasa main hanya perkara penting dipaparkan: masa, bahagian meriam, ikon tugasan, peta kecil, empat ikon watak, joystick, Lompat dan Guna. Baling muncul bila watak membawa barang. Nama tugasan baharu dipaparkan 5 saat, kemudian tinggal ikon.
+
+Tekan peta kecil atau ikon tugasan untuk peta besar bersama senarai tugasan penuh, persediaan, wayar tuas (Jurutera), Bunyi dan Ulang. Tekan mana-mana untuk tutup. Permainan terus berjalan semasa peta dibuka.
