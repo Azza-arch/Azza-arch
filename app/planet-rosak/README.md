@@ -13,7 +13,7 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 | Poket | Permukaan | Laluan menegak | Bawah tanah |
 | --- | --- | --- | --- |
 | Padang Salji | Tebing dengan Penjana Salji, beting ais (Pemanjat) | Rekahan Ais: laluan turun sahaja, semua role (platform terakhir 6 jubin dari lantai, jadi tak boleh naik semula di sini) | Gua Ais (lantai ais licin), Tasik Bawah Tanah dengan batu loncatan |
-| Gurun | Bukit pasir, mesa dengan Pam Gurun, puncak batu (Pemanjat) | Lubang Pasir: terjun turun, naik semula dengan dua spring | Lombong: bata menimbus kristal |
+| Gurun | Bukit pasir, mesa dengan Pam Gurun, puncak batu (Pemanjat) | Lubang Pasir di bawah menara takal: platform kayu di kiri, terjun di kanan | Lombong dua tingkat: bom pecahkan lantai dan pintu bata |
 | Padang (hab) | Kapal, panel enjin, peti bom, pemberat | Aci Tengah: platform sehala sampai ke dasar | Bilik Purba (tuas, Lif Kargo, peti bom kedua), Gua Kristal |
 | Hutan Ungu | Bukit dengan Menara Suar (tangga untuk Pemanjat) | Lekuk menurun dari Bilik Purba | Lekuk Banjir, Bilik Harta (pintu bertuas) |
 | Gunung Berapi | Lereng bertangga, kawah lava, tebing timur | Lubang Lava: terjun untuk semua, tangga untuk Pemanjat | Gua Lava dan tasik lava dengan pulau |
@@ -22,20 +22,26 @@ Kapal di tengah. Di sekelilingnya ada lima poket biom, dan setiap poket ada ruan
 
 **Tile bersambung:** bukit diisi penuh dengan tanah biom, tanpa teras batu kelabu. Anak tangga di permukaan 2 jubin lebar supaya tak bergerigi. Platform dalam aci melekat ke dinding dan disusun selang-seli kiri dan kanan. Anak tangga bawah tanah ialah blok batu yang naik dari lantai, dan pulau lava ialah tiang batu.
 
-**Musuh:** 7 sahaja, ditempatkan jauh dari objektif, tempat mendarat dan tangga.
+**Musuh:** 9 sahaja, ditempatkan jauh dari objektif, tempat mendarat dan tangga.
 
 **Gelung, bukan jalan mati:** pemain boleh turun melalui satu laluan dan pulang melalui laluan lain.
 
 | Laluan | Turun | Naik |
 | --- | --- | --- |
 | Rekahan Ais | Semua | Tiada |
-| Lubang Pasir | Semua | Semua, dengan dua spring |
+| Lubang Pasir | Semua: platform (perlahan, selamat) atau terjun (laju, ada lebah) | Semua: platform, atau spring dari lantai Lombong |
 | Aci Tengah | Semua | Semua |
 | Lubang Lava | Semua | Pemanjat |
 
 Hutan Ungu tiada laluan turun sendiri: masuk ke Lekuk Banjir dari Bilik Purba atau Gua Lava.
 
-**Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di Gua Kristal.
+**Jalan pintas Penyelam:** Terowong Bawah Air dari Tasik Bawah Tanah terus ke kolam di tingkat bawah Lombong.
+
+**Jalan pintas Lombong:** pintu bata antara Lombong dan Bilik Purba terbuka bila bahagian Gurun dihantar, bila Si Kuat meletupkannya, atau bila gempa berlaku. Dari situ terus ke Lif Kargo.
+
+**Belajar bom di Lombong (tiga langkah):** bata lantai dekat peti bom (selamat) -> bata lantai yang dijaga slime, membuka tingkat bawah -> pintu bata selepas lubang duri.
+
+**Tempat bahagian:** rawak, tetapi lima bahagian pertama datang dari lima lajur berbeza. Bahagian keenam rawak buat sementara, sehingga Bilik Purba dibina semula.
 
 Semasa Gua Banjir, Lekuk Banjir penuh air dan memutuskan laluan bawah tanah ke Gunung Berapi untuk semua kecuali Penyelam.
 
