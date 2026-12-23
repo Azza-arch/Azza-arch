@@ -38,3 +38,6 @@ Kosongkan cache paparan: `php artisan view:clear` (dan `php artisan cache:clear`
 
 ---
 **Kemas kini:** guna `kod-paparan-v7.zip`. Ia termasuk semua isi v6, ditambah carian dan bullet ".- ". Arahan penuh ada dalam `my-warisan-import/ARAHAN-PASANG-2026-12-23.md`.
+
+---
+**v8 (23/12):** v7 + sorok 6 profil pengarang yang tiada dalam tab Ulama doc (perlu `patch-sorok-2026-12-23/patch-sorok-ulama.sql`). Fail tambahan berbanding v7: `app/Support/UlamaTersembunyi.php` (baharu), `UlamaShow.php`, `SultanShow.php`, `ManuskripShow.php`, `ulama-dashboard.blade.php`, `public-manuskrip-landing.blade.php`, serta `Carian.php` dan `manuskrip-show.blade.php` yang dikemas kini.
