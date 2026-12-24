@@ -6,7 +6,7 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 |---|---|---|---|
 | 0-3 min | Lombong | Teras 1. Belajar bom dan tangga | Siap |
 | 3-7 min | Sayap Timur | Teras 2. Duri, siling bata sebagai jalan pintas | Siap |
-| 7-11 min | Tasik Bawah Tanah | Jumpa Penyelam, teras 3 | Langkah 2 |
+| 7-11 min | Tasik Bawah Tanah | Selamatkan Penyelam, berenang, injap air sejuk, teras 3 | Siap |
 | 11-15 min | Bilik Mesin | Jumpa Jurutera, teras 4 | Langkah 3 |
 | 15-20 min | Gua Purba | Teras 5 dan larian terakhir merentas map | Gua siap, larian terakhir Langkah 4 |
 
