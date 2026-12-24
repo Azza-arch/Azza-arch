@@ -62,17 +62,17 @@
     '########..........X...........==..t.m........g...ssss###',
     '########...m.t...XX..D..t........X...ss..t.......ssss###',
     '###########ssssssssssssssssBBBssssssssssssss.....ssss###',
-    '###sssssssssssssssssssssssssssssssssssssssss===..ssss###',
-    '###ssssssss##############sssssss############.....ssss###',
-    '###ssssssss##############sssssss############..===ssss###',
+    '###ssssssssssssssssssssssssBBBssssssssssssss===..ssss###',
+    '###ssssssss##############ssBBBss############.....ssss###',
+    '###ssssssss##############ssBBBss############..===ssss###',
     '###ssssssssssssssssssssssssBBBssssssssssssss.....ssss###',
     '###sss..............sssss.....................===ssss###',
-    '###sss..............y............................ssss###',
+    '###sss........y..................................ssss###',
     '###sss.........X.........................X....===ssss###',
-    '###sss......t..XX........t...q........DtXX....t..ssss###',
+    '###sss......t..XX........t.....D......qtXX....t..ssss###',
     '###sss.....ssssssssssBBBssssssssssggsssssssssssssssss###',
-    '###sss.g...########sssssss########^^###########ssssss###',
-    '###sss..===ssssssssssssssssssssss####ssssssssssssssss###',
+    '###sss.g...########ssBBBss########^^###########ssssss###',
+    '###sss..===ssssssssssBBBsssssssss####ssssssssssssssss###',
     '###sss......sssss......................ssssssssssssss###',
     '###sss..===............................sss......sssss###',
     '###sss.............................C...sss......sssss###',
@@ -218,18 +218,19 @@
     if (p.held) return ['Lepas', () => release(p.held, 0, -3)];
     if (p.role.id === 'panjat') {
       const n = ladderNear(p); if (n) return ['Ambil tangga', () => { for (let y = n.y0; y <= n.y1; y++) if (L[y][n.x] === 'H') L[y][n.x] = '.'; S.ladders.splice(S.ladders.indexOf(n), 1); sfx('select', 0.4); }];
-      const s = ladderSpot(p); if (s && S.ladders.length < LADDERS) return ['Pasang tangga', () => { S.ladders.push({ ...s, y1: s.y0 }); growLadders(); sfx('magic', 0.4); kick(0.1); tip('tangga', 'Si Kuat boleh naik tangga ini sambil angkat teras.'); }];
+      const s = ladderSpot(p); if (s && S.ladders.length < LADDERS) return ['Pasang tangga', () => { S.ladders.push({ ...s, y1: s.y0 }); growLadders(); sfx('magic', 0.4); kick(0.1); }];
       return null;
     }
     if (p.carry) {
       const [mx, my] = aim();
-      if (my > 0.5) return ['Letak', () => { const it = p.carry; release(p, 0, 0); it.x = p.x + p.face * 0.75; it.y = p.y - 0.05; if (hits(it.x, it.y, 0.3, 0.6)) it.x = p.x; it.vy = 0; if (it.role) { it.x = p.x; it.y = p.y; } sfx('bump', 0.3); }];
+      const onBrick = p.carry.k === 'bomb' && p.ground && my >= 0 && tileAt(Math.floor(p.x), Math.floor(p.y + 0.1)) === 'B';
+      if (my > 0.5 || onBrick) return ['Letak', () => { const it = p.carry; release(p, 0, 0); it.x = p.x + (onBrick ? 0 : p.face * 0.75); it.y = p.y - 0.05; if (hits(it.x, it.y, 0.3, 0.6)) it.x = p.x; it.vy = 0; if (it.role) { it.x = p.x; it.y = p.y; } sfx('bump', 0.3); }];
       const w = p.carry.k === 'core' ? 0.72 : 1, up = my < -0.5;
       return ['Baling', () => { release(p, up ? mx * 3 : p.face * 8.5 * w + p.vx * 0.4, (up ? -19.5 : -9.5) * w); p.sq = -0.25; sfx('throw', 0.6); buzz(15); if (p.lastFriend) { p.lastFriend = false; S.cur = 1; hud(); } }];
     }
     const front = (x, y, r) => dist(p.x + p.face * 0.6, p.y - 0.6, x, y) < r;
     let it = null, bd = 1.35; for (const o of S.items) if (!o.gone && o.k !== 'heart') { const d = dist(p.x + p.face * 0.3, p.y - 0.4, o.x, o.y - 0.4); if (d < bd) { bd = d; it = o; } }
-    if (it) return [it.k === 'core' ? 'Angkat teras' : 'Ambil bom', () => { p.carry = it; p.sq = 0.25; sfx('select', 0.5); if (it.k === 'core') grabCore(); else tip('bom', isTouch() ? 'Baling ke depan, atau tolak kayu ke atas untuk baling tinggi.' : 'E untuk baling. Tahan W untuk baling tinggi, S untuk letak.'); }];
+    if (it) return [it.k === 'core' ? 'Angkat teras' : 'Ambil bom', () => { p.carry = it; p.sq = 0.25; sfx('select', 0.5); if (it.k === 'core') grabCore(); }];
     const foe = S.foes.find((f) => !f.dead && front(f.x, f.y - 0.4, 1.15));
     const bx = Math.floor(p.x + p.face * 0.85), by = [1, 0, 2].map((k) => Math.floor(p.y - 0.5) - k + (k === 1 ? 1 : 0)).find((y) => tileAt(bx, y) === 'X');
     if (!foe && by === undefined) { const q = panjat(); if (!q.held && dist(p.x, p.y, q.x, q.y) < 1.2) return ['Angkat rakan', () => { p.carry = q; q.held = p; p.lastFriend = true; p.sq = 0.25; q.climb = q.cling = false; sfx('select', 0.5); tip('rakan', isTouch() ? 'Tolak kayu ke atas dan tekan Baling: Pemanjat boleh sampai ke tebing tinggi.' : 'Tahan W dan tekan E untuk baling Pemanjat ke tebing tinggi.'); }]; }
@@ -249,7 +250,7 @@
     for (const p of S.players) p.role = ROLE[p.role]; S.cur = 0; S.cam = { x: kuat().x, y: kuat().y }; $('s-fail').hidden = true; hud(); say('Angkat teras bila laluan sudah sedia.');
   }
   function fail(t, w) { if (S.over) return; S.over = true; $('f-t').textContent = t; $('f-p').textContent = w; const me0 = S; setTimeout(() => { if (S === me0) $('s-fail').hidden = false; }, 500); }
-  function win() {
+  function win() { learned = true;
     S.won = 0.01; S.winT = S.t; const c = core(); kuat().carry = null; c.gone = true; sfx('gem', 0.8, 0.8); buzz([40, 40, 90]); $('say').classList.remove('on');
     for (const t of S.torches) t.lit = true;
   }
@@ -342,7 +343,7 @@
     }
     if (it.k === 'heart' && !it.gone) for (const p of S.players) if (dist(p.x, p.y - 0.6, it.x, it.y - 0.3) < 0.9 && p.hp < 3) { p.hp++; it.gone = true; sfx('gem', 0.4); hud(); return; }
     if (it.lit > 0) { it.lit -= dt; if (it.lit <= 0) { if (h) h.carry = null; boom(it); } }
-    if (it.k === 'core' && it.y < TOP + 0.2 && it.x > 20 && it.x < 38 && !S.won) win();
+    if (it.k === 'core' && (h ? h.ground && h.y < TOP + 0.1 : it.y < TOP + 0.2) && it.x > 20 && it.x < 38 && !S.won) win();
   }
   function foes(dt) {
     for (const f of S.foes) {
@@ -352,7 +353,8 @@
       f.x += f.dir * f.sp * dt; if (f.x < f.x0) { f.x = f.x0; f.dir = 1; } if (f.x > f.x1) { f.x = f.x1; f.dir = -1; }
       if (f.k === 'fly') f.y = f.by + Math.sin(f.t * 2.4) * 0.9;
       else if (!solid(tileAt(Math.floor(f.x), Math.floor(f.y + 0.1)))) { f.y += 9 * dt; if (solid(tileAt(Math.floor(f.x), Math.floor(f.y + 0.1)))) { f.y = Math.floor(f.y + 0.1); f.by = f.y; range(f); } continue; }
-      for (const p of S.players) if (!p.held && Math.abs(p.x - f.x) < 0.72 && p.y > f.y - 0.75 && p.y - 1.25 < f.y - 0.1) {
+      // Watak yang sedang ditinggalkan tak diserang, supaya pemain boleh bertukar dengan tenang
+      for (const p of S.players) if (p === me() && !p.held && Math.abs(p.x - f.x) < 0.72 && p.y > f.y - 0.75 && p.y - 1.25 < f.y - 0.1) {
         if (p.vy > 2 && p.y < f.y - 0.15 && f.k !== 'slime_spike') { killFoe(f, p.face); p.vy = -11; p.sq = -0.2; S.stop = 0.04; }
         else if (p.punch <= 0) hurt(p, Math.sign(p.x - f.x) || 1, f.k === 'slime_spike' ? 'Slime berduri tak boleh dipijak. Si Kuat boleh tumbuk' : 'Pijak dari atas, atau Si Kuat tumbuk');
       }
@@ -362,12 +364,13 @@
   // Lava naik selepas teras diangkat, makin laju tetapi tak pernah lebih laju daripada laluan yang disediakan
   const lavaSpeed = () => S.escT < 11 ? 0.22 : Math.min(0.6, 0.41 + (S.escT - 11) * 0.004);
   function escape(dt) {
-    if (!S.esc) return; S.escT += dt; if (S.lava > TOP + 1.2) S.lava -= lavaSpeed() * dt;
+    if (!S.esc) return; S.escT += dt; const gap = S.lava - kuat().y, chase = kuat().climb ? Math.max(0, gap - 3.5) * 1.6 : Math.max(0, gap - 8.5) * 0.3;   // meluru bila jauh, supaya lava sentiasa nampak di bawah kaki
+    if (S.lava > TOP + 1.2) S.lava -= (lavaSpeed() + Math.min(2.3, chase)) * dt;
     if (Math.random() < dt * 5) S.shake[0] += rnd(-0.05, 0.05);
     if (Math.random() < dt * 14) S.fx.push({ n: 'fireball', x: S.cam.x + rnd(-14, 14), y: S.lava, vx: rnd(-1, 1), vy: -rnd(4, 9), t: 0.8, r: 0.35, s: 3, a: 0, lava: 1 });
     // Batu jatuh dari siling, dengan habuk sebagai amaran
     S.rockT -= dt; const p = me();
-    if (S.rockT <= 0) { S.rockT = rnd(3.2, 5.2); const x = Math.floor(p.x + rnd(-1, 5) * p.face); let y = Math.floor(p.y - 1); while (y > 0 && !solid(tileAt(x, y))) y--; if (y > TOP && p.y - y < 9 && p.y - y > 2) { S.rocks.push({ x: x + 0.5, y: y + 1.9, w: 0.95, vy: 0 }); } }
+    if (S.rockT <= 0 && !p.climb) { S.rockT = rnd(3.2, 5.2); const x = Math.floor(p.x + rnd(-1, 5) * p.face); let y = Math.floor(p.y - 1); while (y > 0 && !solid(tileAt(x, y))) y--; if (y > TOP && p.y - y < 9 && p.y - y > 2) { S.rocks.push({ x: x + 0.5, y: y + 1.9, w: 0.95, vy: 0 }); } }
     for (const r of S.rocks) {
       if (r.w > 0) { r.w -= dt; if (Math.random() < 0.4) bits('brick_grey', r.x + rnd(-0.3, 0.3), r.y - 0.9, 1, 1, 0); continue; }
       r.vy += 26 * dt; r.y += r.vy * dt;
@@ -376,15 +379,41 @@
     }
     S.rocks = S.rocks.filter((r) => !r.gone && r.y < LH);
   }
+  // Permulaan berpandu: satu arahan pada satu masa, ikut keadaan lombong, jadi pemain boleh ambil jalan sendiri
+  let learned = false;
+  function guide() {
+    S.aim = null; if (learned || S.esc || S.won || S.sayT > 0) return; const g = nextStep(); if (!g) return;
+    const [m, x, y] = g, p = me(), dx = x - p.x, dy = y - p.y, a = Math.abs(dx) < 3 ? (dy > 2 ? '\u2193 ' : dy < -3 ? '\u2191 ' : '') : dx < 0 ? '\u2190 ' : '\u2192 '; S.aim = [x, y];
+    if ($('say').textContent !== a + m) $('say').textContent = a + m; $('say').classList.add('on');
+  }
+  function nextStep() {
+    const k = kuat(), q = panjat(), t = isTouch(), onK = S.cur === 0, deep = Math.max(S.deep || 0, k.y); S.deep = deep;
+    const swapTo = (n) => t ? `Tekan muka ${n} di atas untuk tukar watak` : `Tekan Tab untuk tukar ke ${n}`, use = t ? 'tekan' : 'tekan E:';
+    const bomb = (bx, tx, y) => S.items.some((i) => i.k === 'bomb' && i.lit) ? ['Bom dah menyala. Lari!', k.x, k.y] : k.carry && k.carry.k === 'bomb' ? [`Berdiri atas bata dan ${use} Letak`, tx, y] : [`Pergi ke bom dan ${use} Ambil bom`, bx, y];
+    const low = S.ladders.some((l) => l.y0 > 29), core1 = core();
+    if (deep < 34.5) {
+      if (deep < 20) return onK ? [t ? 'Tolak kayu bulat dan terjun ke dalam lubang' : 'Tekan D dan terjun ke dalam lubang. Space untuk lompat', 28.5, 22] : [swapTo('Si Kuat'), q.x, q.y];
+      if (deep < 30 && tileAt(28, 23) === 'B') return onK ? bomb(21.5, 28.5, 23) : [swapTo('Si Kuat'), q.x, q.y];
+      if (deep < 30) return onK ? ['Lantai dah pecah. Terjun ke bawah', 28.5, 27] : [swapTo('Si Kuat'), q.x, q.y];
+      if (tileAt(22, 32) === 'B') return onK ? bomb(31.5, 22.5, 32) : [swapTo('Si Kuat'), q.x, q.y];
+      if (!S.ladders.length) return onK ? [`Jalan dah siap, tapi Si Kuat perlu tangga untuk naik. ${swapTo('Pemanjat')}`, k.x, k.y] : [`Berdiri di tepi lubang dan ${use} Pasang tangga`, 26.5, 13];
+      if (!low && !onK) return q.y < 30 ? [`${t ? 'Tolak kayu ke bawah' : 'Tahan S'} untuk turun tangga`, S.ladders[0].x + 0.5, 32] : [`Pasang satu lagi tangga di lubang ini`, 24.5, 32];
+      if (!low) return [`${swapTo('Pemanjat')}. Satu lagi tangga diperlukan`, k.x, k.y];
+      if (!onK) return (q.y > 13.05 || q.climb) ? ['Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
+      return ['Terjun ke dasar dan cari teras', 22.5, 36];
+    }
+    if (!onK) return (q.y > 13.05 || q.climb) && S.ladders.length ? ['Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
+    return core1 ? [`Naik ke atas batu dan ${use} Angkat teras. Lepas tu lava naik, terus lari!`, core1.x, core1.y] : null;
+  }
   function tips() {
     const p = me(); if (S.t < 0.5) return;
-    if (S.t < 1) tip('mula', isTouch() ? 'Tekan muka di atas untuk tukar watak.' : 'A D gerak, Space lompat, E guna, Tab tukar watak.', 4);
-    if (p.role.id === 'panjat' && p.y > 14) tip('pj', 'Pemanjat boleh memanjat dinding pasir: tolak ke dinding sambil tahan lompat.', 4);
-    if (!S.esc && p.y > 34 && dist(p.x, p.y, core().x, core().y) < 8) tip('teras', S.ladders.length ? 'Itu terasnya. Bila diangkat, lava naik.' : 'Bila teras diangkat, lava naik. Sudah ada jalan pulang?', 4.5);
+    guide();
+    if (learned && p.role.id === 'panjat' && p.y > 14) tip('pj', 'Pemanjat boleh memanjat dinding pasir: tolak ke dinding sambil tahan lompat.', 4);
+    if (learned && !S.esc && p.y > 34 && dist(p.x, p.y, core().x, core().y) < 8) tip('teras', S.ladders.length ? 'Itu terasnya. Bila diangkat, lava naik.' : 'Bila teras diangkat, lava naik. Sudah ada jalan pulang?', 4.5);
   }
   function camera(dt) {
     const p = me(), hw = VW / 2 / TS, hh = VH / 2 / TS; S.look = (S.look || 0) + (p.face * 2 * (Math.abs(p.vx) > 1 ? 1 : 0.5) - (S.look || 0)) * Math.min(1, dt * 1.8);
-    const ty = p.y - 1.2 + clamp(p.vy * 0.12, 0, 2) + (S.esc ? 0.8 : 0) + (p.climb && aim()[1] > 0 ? 1.5 : 0);
+    const ty = p.y - 1.2 + clamp(p.vy * 0.12, 0, 2) + (S.esc ? (p.climb ? 2.6 : 1) : 0) + (p.climb && aim()[1] > 0 ? 1.5 : 0);
     const k = Math.min(1, dt * 6); S.cam.x += (clamp(p.x + S.look, hw, LW - hw) - S.cam.x) * k; S.cam.y += (clamp(ty, hh - 6, LH - hh) - S.cam.y) * k;
   }
   // Teras naik ke menara takal, lava surut, dan gurun hidup semula
@@ -501,6 +530,7 @@
     for (const f of S.fx) { ctx.save(); ctx.globalAlpha = clamp(f.t * 3, 0, 1); ctx.translate(sx(f.x), sy(f.y)); ctx.rotate(f.a); const z = TS * f.r; spr(f.n, -z / 2, -z / 2, z, z); ctx.restore(); }
     shade(cy, heal);
     if (S.esc) { const d = S.lava - me().y; if (d < 9) { const g = ctx.createLinearGradient(0, VH, 0, VH * 0.55); g.addColorStop(0, `rgba(255,96,20,${clamp(0.6 - d * 0.06, 0.05, 0.6)})`); g.addColorStop(1, 'rgba(255,96,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, VH * 0.5, VW, VH * 0.5); } }
+    if (S.aim && !S.over) glow(S.aim[0], S.aim[1] - 0.6, 1.5 + Math.sin(S.t * 5) * 0.25, '255,226,120', 0.55);
     arrow();
   }
   function shade(cy, heal) {
