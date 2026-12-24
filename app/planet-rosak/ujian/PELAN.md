@@ -12,7 +12,7 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 
 Bahan tanah: gurun dan lombong pasir, tasik, Bilik Mesin dan Gua Purba batu. Sambungan antara dua bahan tiada garis. Lantai keras dalam kawasan pasir ialah bata kelabu: bata coklat boleh dibom, bata kelabu tak boleh.
 
-Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terakhir. Mesin planet perlu keempat-empat watak, jadi Penyelam dan Jurutera diselamatkan sejurus selepas Teras 2 (bot: minit 6 hingga 8, dahulu sekitar 13). Pusingan yang disimpan sebelum perubahan ini kekal pada susunan lama. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
+Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terakhir. Mesin planet perlu keempat-empat watak, jadi Penyelam dan Jurutera diselamatkan sejurus selepas Teras 2 (bot: minit 6 hingga 9, dahulu sekitar 13). Pusingan yang disimpan sebelum perubahan ini kekal pada susunan lama. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
 
 | Selepas | Kerja | Cara main | Hasil |
 |---|---|---|---|
@@ -39,6 +39,7 @@ Peraturan utama:
 Setiap pusingan berbeza:
 
 - Teras Lombong ada tiga tempat, Teras Timur dan Teras Tasik dua tempat. Dalam pusingan pertama, Teras Lombong kekal di ruang teras supaya panduan betul.
+- Satu anak panah sahaja pada satu masa: kerja yang belum siap, kunci seterusnya atau teras seterusnya. Sasaran yang belum boleh dicapai tak ditunjuk.
 - Selepas setiap teras ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
 - Teras Purba terkunci sehingga empat teras lain selamat dan lif hidup. Bila diangkat, aci utama runtuh dan jalan keluar ialah lif di hujung kanan.
 
@@ -52,7 +53,7 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 22.0 hingga 26.5 minit (empat larian tamat). Gaya mahir: 16.4 hingga 19.0 minit (empat larian tamat). Lima larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
+- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 19.9 hingga 22.5 minit (lima larian tamat). Gaya mahir: 18.6 dan 22.6 minit (dua larian tamat). Tiga larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya. Batu hidup pun sama; kalau masih tersangkut dalam duri, ia balik sendiri ke tempat asal.
 
 Rahsia (lima, +5 permata bagi setiap satu kali pertama, kekal dalam peranti):
