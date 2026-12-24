@@ -7,23 +7,23 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 | 0-3 min | Lombong | Teras 1. Belajar bom dan tangga. Tiga kunci sebelum teras boleh diangkat | Siap |
 | 3-7 min | Sayap Timur | Teras 2. Duri, siling bata sebagai jalan pintas | Siap |
 | 7-11 min | Tasik Bawah Tanah | Selamatkan Penyelam, berenang, injap air sejuk, teras 3 | Siap |
-| 11-15 min | Bilik Mesin | Terowong ke sel Jurutera, lif, dua suis serentak, teras 4 | Siap |
+| 11-15 min | Bilik Mesin | Lif, dua suis serentak, teras 4 | Siap |
 | 15-20 min | Gua Purba | Teras 5 dan larian terakhir merentas map | Siap |
 
 Bahan tanah: gurun dan lombong pasir, tasik, Bilik Mesin dan Gua Purba batu. Sambungan antara dua bahan tiada garis. Lantai keras dalam kawasan pasir ialah bata kelabu: bata coklat boleh dibom, bata kelabu tak boleh.
 
-Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terakhir. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
+Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terakhir. Mesin planet perlu keempat-empat watak, jadi Penyelam dan Jurutera diselamatkan sejurus selepas Teras 2 (bot: minit 6 hingga 8, dahulu sekitar 13). Pusingan yang disimpan sebelum perubahan ini kekal pada susunan lama. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
 
 | Selepas | Kerja | Cara main | Hasil |
 |---|---|---|---|
 | Teras 1 | Suar planet | Ambil api di dasar, bawa dari obor ke obor sebelum padam (12 saat), nyalakan sepuluh obor dan suar | Lombong terang, suar menyala |
 | Teras 1 | Bendera isyarat | Tengok urutan warna, kemudian naikkan bendera ikut urutan sama. Empat pusingan: 3, 4, 5 dan 6 bendera | Empat bendera berkibar di gurun timur |
-| Teras 2 | Haiwan tersesat | Lima haiwan ikut di belakang seperti anak itik. Kalau cedera, yang terakhir lari | Haiwan tinggal di permukaan |
+| Teras 2 | Mesin planet | Empat watak di empat suis serentak, setiap seorang di tempat yang hanya dia sesuai | Mesin hidup |
 | Teras 2 | Hujan cahaya | Tangkap 24 cahaya yang jatuh. Tanah berkilau merah bermakna batu akan jatuh di situ | Sedia untuk teras 3 |
 | Teras 3 | Benih | Radar makin laju bila dekat, gali, kemudian tanam empat pokok | Pokok tumbuh |
 | Teras 3 | Bara dalam tasik | Penyelam padamkan 16 bara dengan Pecut. Sentuh tanpa Pecut hanya menolak | Sedia untuk teras 4 |
+| Teras 4 | Haiwan tersesat | Lima haiwan ikut di belakang seperti anak itik. Kalau cedera, yang terakhir lari | Haiwan tinggal di permukaan |
 | Teras 4 | Litar | Jurutera tarik lima tuas. Setiap tuas menukar lampunya dan lampu jiran. Empat litar | Lampu dewan mesin menyala |
-| Teras 4 | Mesin planet | Empat watak di empat suis serentak, setiap seorang di tempat yang hanya dia sesuai | Mesin hidup |
 | Teras 4 | Batu hidup | Si Kuat bawa balik tiga batu dari tiga kawasan ke rumahnya. Satu di sebalik dinding bata | Teras Purba terbuka |
 
 Peraturan utama:
@@ -49,8 +49,18 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja, tahap biasa) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 20.4 hingga 22.2 minit (empat larian tamat). Gaya mahir: 17.1 hingga 20.9 minit (tiga larian tamat). Empat larian lain tak tamat kerana bot tersangkut. Belum diukur dengan orang sebenar.
+- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja, tahap biasa) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 22.0 hingga 26.5 minit (empat larian tamat). Gaya mahir: 16.4 hingga 19.0 minit (empat larian tamat). Lima larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya. Batu hidup pun sama; kalau masih tersangkut dalam duri, ia balik sendiri ke tempat asal.
+
+Rahsia (lima, +5 permata bagi setiap satu kali pertama, kekal dalam peranti):
+
+- Angkasawan kelima tersembunyi dalam bukit pasir. Bom batanya; selepas itu dia berkhemah di permukaan.
+- Biarkan watak diam 20 saat di atas tanah: semua orang menari.
+- Tunduk di sebelah haiwan yang sudah diselamatkan.
+- Si Kuat tumbuk pokok yang sudah ditanam.
+- Ketuk tajuk "Lombong Lama" lima kali di skrin mula.
+
+Tiada petunjuk dalam permainan. Skrin lencana hanya tunjuk kiraan selepas rahsia pertama dijumpai.
 
 Rakan:
 
