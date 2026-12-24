@@ -77,10 +77,10 @@
     '###ssssssssssss...g.sssssss.....ssssssssssssssssss#####ssssBBBssss###################################...####',
     '###########ss#########sssss...==ssssssssssssssssss#...G....BBB....G....##############################.....##',
     '###........ss#########sssss.....ssssssssssssssssss#g..G....BBB....G...g######.......#.......#.............##',
-    '###........ssssssssssssssss...==ssssssssssssssssss#####===.....===###########......g#.......#.............##',
-    '###..ggg...ssssssssssssssss.....sssssssssssssssssssssss.................#####.....==#.......#............g##',
+    '###........ssssssssssssssss...==ssssssssssssssssss#####===.....===###########.....g.#.......#.............##',
+    '###..ggg...ssssssssssssssss.....sssssssssssssssssssssss.................#####....==.#.......#............g##',
     '########....sssss.............==...ssssssss......ss.......=====.........#####.......#.......#...........####',
-    '########................................y........ss...y..............E......G==..==.G...M...G...........####',
+    '########................................y........ss...y..............E......G.====..G...M...G...........####',
     '###..g.B..........X...........==..t.m........g....X........===gg...t###g..t.G..t..bgGgt###tgG...b.t.....####',
     '###...gB.....t...XX..D..t........X...ss..t........X.tgm...g.m......##################################...####',
     '###########ssssssssssssssssBBBssssssssssssss=====sssssss..ssss..ssssssss#############################...####',
@@ -170,7 +170,7 @@
   const jenis = (k) => MANGGA[k.a][k.id], KUNCI3 = MANGGA.C;
   // Pintu berjangka di Sayap Timur, dan pagar tasik yang dibuka oleh injap. dalam = julat x di sebalik pintu
   const GERBANG = [{ x: 54, y0: 15, y1: 16, dalam: [51, 55.45], sx: 65.5, sy: 23 }, { x: 66, y0: 15, y1: 16, dalam: [65.55, 71], sx: 53.4, sy: 23 }, { x: 56, y0: 35, y1: 36, injap: 1 }, { x: 56, y0: 41, y1: 42, injap: 1 }];
-  const WARNA = [['merah', 'red', 77.8, 20], ['kuning', 'yellow', 79.1, 22], ['hijau', 'green', 82.6, 18]], BAIKI = 5;
+  const WARNA = [['merah', 'red', 78.6, 20], ['kuning', 'yellow', 79.1, 22], ['hijau', 'green', 81.5, 18]], BAIKI = 5;
   const PAGAR = { x: 5, y0: 30, y1: 31, px: 19.5, py: 32 };
   const MALA = {
     gempa: ['rock', 'Gempa bumi', 'Batu jatuh dari siling sepanjang masa. Habuk ialah amaran.'], gelap: ['torch_off', 'Gelap gelita', 'Semua obor padam. Nyalakan semula sambil turun.'],
@@ -648,7 +648,8 @@
     if (h) { it.x = h.x; it.y = h.y - 1.35; it.vx = it.vy = 0; }
     else if (it.k === 'core' && !it.up) { it.vx = it.vy = 0; }   // teras yang belum diangkat melekat pada alasnya
     else {
-      it.bounce = true; const w = inLake(it.x, it.y); it.vy = w ? Math.min(it.vy + 6 * dt, 1.6) : Math.min(it.vy + GRAV * dt, 18); if (w) { it.vx *= 0.96; if (it.k === 'core' && it.x > 71.4) it.vx = -1; } const v = it.vy; move(it, dt, 0.32, 0.62); if (it.ground) { it.vx *= Math.pow(0.004, dt); if (v > 7 && it.k === 'core') { sfx('bump', 0.5, 0.6); kick(0.12); } }
+      it.bounce = true; const w = inLake(it.x, it.y); it.vy = w ? Math.min(it.vy + 6 * dt, 1.6) : Math.min(it.vy + GRAV * dt, 18); if (w) { it.vx *= 0.96; if (it.k === 'core' && it.x > 71.4) it.vx = -1; } const v = it.vy; move(it, dt, 0.32, 0.62); if (it.ground && it.k === 'core' && tileAt(Math.floor(it.x), Math.floor(it.y - 0.1)) === '^') { it.vy = -13.5; it.vx = 4 * (Math.sign(kuat().x - it.x) || -1); it.ground = false; sfx('bump', 0.4, 1.3); }   // duri melambung teras keluar, ke arah Si Kuat
+      if (it.ground) { it.vx *= Math.pow(0.004, dt); if (v > 7 && it.k === 'core') { sfx('bump', 0.5, 0.6); kick(0.12); } }
       if (Math.hypot(it.vx, it.vy) > 5) {   // barang dibaling memecahkan peti dan menjatuhkan musuh
         const cx = Math.floor(it.x + Math.sign(it.vx) * 0.5), cy = Math.floor(it.y - 0.3); if (tileAt(cx, cy) === 'X') { breakTile(cx, cy); sfx('bump', 0.5); }
         for (const f of S.foes) if (!f.dead && dist(f.x, f.y - 0.4, it.x, it.y - 0.3) < 0.9) killFoe(f, Math.sign(it.vx) || 1);

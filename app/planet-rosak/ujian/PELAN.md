@@ -33,7 +33,8 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Bot yang tahu map perlu lebih kurang 48 hingga 87 saat tambahan di Lombong dan 20 hingga 35 saat bagi Sayap Timur, Tasik dan Bilik Mesin. Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
+- Satu pusingan penuh dengan 15 kunci dan lima teras: bot yang hafal map ambil 6 minit 5 hingga 12 saat (tiga daripada tiga larian berjaya, kunci di tempat tetap, tahap biasa). Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
+- Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya.
 
 Rakan:
 
