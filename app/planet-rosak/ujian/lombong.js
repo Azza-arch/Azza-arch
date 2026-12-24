@@ -506,7 +506,7 @@
     let i = p.ik.i - S.jb; if (i < 0) { p.ik = null; return false; }
     const n = S.players.filter((o) => o !== q && o.ik && S.players.indexOf(o) < S.players.indexOf(p)).length, jarak = 1.8 + n * 1.3, ox = p.x, oy = p.y;
     if (p.ik.m) {
-      const s = T[i]; if (z.d - s.d < jarak) return false; const d = s.x - p.x, v = p.role.speed * dt; p.x = Math.abs(d) <= v ? s.x : p.x + Math.sign(d) * v; if (p.x === s.x) { p.ik.m = false; p.y = s.y; }
+      const s = T[i]; if (!p.ground || Math.abs(s.y - p.y) > 0.25 || hits(p.x + Math.sign(s.x - p.x) * p.role.speed * dt, p.y, 0.3, 1.2)) { p.ik = null; return false; } if (z.d - s.d < jarak) return false; const d = s.x - p.x, v = p.role.speed * dt; p.x = Math.abs(d) <= v ? s.x : p.x + Math.sign(d) * v; if (p.x === s.x) { p.ik.m = false; p.y = s.y; }
     } else for (let k = 0; k < 2; k++) {
       const a = T[i], s = T[i + 1]; if (!s) break;
       if (a.g || a.c || a.w) { if (z.d - a.d < jarak) break; const b = sampai(p, a, T, i + 1); if (b === null) break; if (!b) { p.ik = null; break; } }
