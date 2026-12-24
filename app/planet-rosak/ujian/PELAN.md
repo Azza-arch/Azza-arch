@@ -49,7 +49,7 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja, tahap biasa) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 22.0 hingga 26.5 minit (empat larian tamat). Gaya mahir: 16.4 hingga 19.0 minit (empat larian tamat). Lima larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
+- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 22.0 hingga 26.5 minit (empat larian tamat). Gaya mahir: 16.4 hingga 19.0 minit (empat larian tamat). Lima larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya. Batu hidup pun sama; kalau masih tersangkut dalam duri, ia balik sendiri ke tempat asal.
 
 Rahsia (lima, +5 permata bagi setiap satu kali pertama, kekal dalam peranti):
@@ -70,6 +70,6 @@ Rakan:
 Kemajuan (disimpan dalam peranti sahaja):
 
 - Pusingan disimpan bila teras selamat, rakan diselamatkan, jeda, atau aplikasi ditutup. Kalau keluar semasa lari, pusingan bersambung sebelum teras itu diangkat.
-- Permata tak pernah hilang. Hadiah teras (6, 10 atau 16 permata ikut tahap) dibayar untuk setiap teras yang sampai ke atas, walaupun lombong runtuh kemudian.
+- Permata tak pernah hilang. Hadiah teras (10 permata) dibayar untuk setiap teras yang sampai ke atas, walaupun lombong runtuh kemudian.
 - Bengkel: enam barang kekal, 335 permata semuanya. Lencana: lapan, 15 permata setiap satu.
-- Tahap: Santai, Biasa, Susah. Beza pada kelajuan lava, hati dan bilangan retak.
+- Tiada pilihan tahap. Semua orang main aturan yang sama: 3 hati, 3 retak, 10 permata setiap teras. Simpanan lama daripada mana-mana tahap masih boleh dibuka. Lencana Berani kini untuk yang menang walau planet retak dua kali.
