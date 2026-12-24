@@ -845,6 +845,7 @@
   function mineBack(x0, x1, y0, y1) {
     ctx.fillStyle = '#3a1f26'; ctx.fillRect(0, sy(TOP), VW, Math.max(0, VH - sy(TOP)));
     ctx.globalAlpha = 0.5; for (let y = Math.max(TOP, y0); y <= y1; y++) for (let x = x0; x <= x1; x++) if (!land(x, y)) tspr('terrain_sand_block_center', x, y, dim); ctx.globalAlpha = 1;
+    for (let x = 46; x < 49; x++) if (!land(x, 12) && land(x, 11)) tspr('terrain_sand_block_center', x, 12, dim);   // poket dalam bukit, supaya langit tak nampak tembus
     for (const [a, b, t, d] of FRAMES) { for (const x of [a, b]) for (let y = t; y <= d; y++) if (!land(x, y)) tspr('rope', x, y, dim); for (let x = a; x <= b; x++) if (!land(x, t)) tspr('bridge', x, t, dim); }
   }
   function headframe() {   // menara takal: mercu tanda, dan tempat teras dihantar
