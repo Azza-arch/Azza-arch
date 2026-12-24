@@ -10,6 +10,8 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 | 11-15 min | Bilik Mesin | Terowong ke sel Jurutera, lif, dua suis serentak, teras 4 | Siap |
 | 15-20 min | Gua Purba | Teras 5 dan larian terakhir merentas map | Siap |
 
+Bahan tanah: gurun dan lombong pasir, tasik, Bilik Mesin dan Gua Purba batu. Sambungan antara dua bahan tiada garis. Lantai keras dalam kawasan pasir ialah bata kelabu: bata coklat boleh dibom, bata kelabu tak boleh.
+
 Selepas setiap teras ada satu kerja membaiki planet, dan setiap satu cara mainnya lain. Teras seterusnya terkunci sehingga kerja itu siap:
 
 | Selepas | Kerja | Cara main | Hasil |
