@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Planet Rosak: ujian Lombong</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --vw: 1vw; --vh: 1vh; color-scheme: light; --ink: #2b1d1a; --gold: #ffc83d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1a1c; color: var(--ink); font-family: Fredoka, system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  body.rot { position: fixed; left: 100vw; top: 0; width: calc(var(--vw) * 100); height: calc(var(--vh) * 100); transform: rotate(90deg); transform-origin: 0 0; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body:not(.playing) .hud { display: none !important; }
+  #crew { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 10px; display: flex; gap: 8px; }
+  #crew button { position: relative; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 12px 4px 5px; border-radius: 26px; background: rgba(30,18,20,.55); color: #fff; opacity: .72; }
+  #crew button.on { opacity: 1; background: #fff; color: var(--ink); box-shadow: 0 0 0 3px var(--c); }
+  #crew b { display: block; font-size: 15px; font-weight: 600; line-height: 1; text-align: left; }
+  .ic { display: inline-block; background-repeat: no-repeat; flex: none; vertical-align: middle; }
+  .hp { display: flex; margin-top: 3px; }
+  #loot { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 8px; align-items: center; }
+  #loot > * { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 13px; border-radius: 24px; background: rgba(30,18,20,.55); color: #fff; font-weight: 600; font-size: 17px; }
+  #menu { min-width: 44px; justify-content: center; }
+  #say { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #fff; font-weight: 500; font-size: 17px; line-height: 1.25; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #say.on { opacity: 1; }
+  #do { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 15px; border-radius: 12px; background: rgba(30,18,20,.82); color: #fff; font-weight: 500; font-size: 16px; pointer-events: none; white-space: nowrap; }
+  #do kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
+  .pad { display: none; }
+  body.touch .pad { display: block; }
+  body.touch #do { display: none; }
+  #stick { position: absolute; left: 0; bottom: 0; width: 42%; height: 62%; touch-action: none; }
+  #ring { position: absolute; width: 124px; height: 124px; left: max(20px, env(safe-area-inset-left)); bottom: 18px; border-radius: 50%; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.5); }
+  #knob { position: absolute; left: 32px; top: 32px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.75); }
+  .act { position: absolute; border-radius: 50%; touch-action: none; font-weight: 600; }
+  #bJ { right: max(18px, env(safe-area-inset-right)); bottom: 18px; width: 92px; height: 92px; background: var(--gold); }
+  #bJ svg { width: 44px; height: 44px; }
+  #bE { right: calc(max(18px, env(safe-area-inset-right)) + 102px); bottom: 14px; width: 82px; height: 82px; background: rgba(255,255,255,.35); color: #fff; font-size: 17px; }
+  #bE.on { background: #fff; color: var(--ink); }
+  .act:active { filter: brightness(.88); }
+  .screen { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; gap: 12px; padding: 20px max(44px, env(safe-area-inset-left)); background: linear-gradient(90deg, rgba(38,18,18,.86) 0 46%, rgba(38,18,18,0) 78%); color: #fff; }
+  .screen h1 { margin: 0; font-size: clamp(34px, calc(var(--vh) * 13), 72px); line-height: .98; font-weight: 700; max-width: 9em; }
+  .screen p { margin: 0; font-size: 18px; line-height: 1.4; max-width: 23em; }
+  .screen button { min-height: 52px; padding: 8px 28px; border-radius: 28px; font-weight: 600; font-size: 19px; background: rgba(255,255,255,.2); color: #fff; }
+  .screen button.go { background: var(--gold); color: var(--ink); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  #stars { display: flex; gap: 8px; align-items: center; font-size: 17px; flex-wrap: wrap; }
+  #stars span { display: flex; align-items: center; gap: 4px; }
+  #stars .no { opacity: .45; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Permainan Planet Rosak"></canvas>
+<div id="crew" class="hud"></div>
+<div id="loot" class="hud"><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
+<div id="say" class="hud" role="status"></div>
+<div id="do" class="hud" hidden></div>
+<div class="pad hud" id="stick"><div id="ring"><div id="knob"></div></div></div>
+<button class="pad hud act" id="bE">Guna</button>
+<button class="pad hud act" id="bJ" aria-label="Lompat"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1d1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+<div class="screen" id="s-start"><h1>Lombong Lama</h1><p>Teras planet tertinggal di dasar lombong. Selama ini ia yang menahan lava. Turun, buka jalan pulang, angkat teras, lari.</p><div class="btns"><button class="go" id="go">Turun ke lombong</button></div></div>
+<div class="screen" id="s-pause" hidden><h1>Berhenti sekejap</h1><p id="help"></p><div class="btns"><button class="go" id="cont">Sambung</button><button id="again">Mula semula</button><button id="mute">Bunyi: buka</button></div></div>
+<div class="screen" id="s-fail" hidden><h1 id="f-t">Lava lebih laju</h1><p id="f-p"></p><div class="btns"><button class="go" id="retry">Cuba lagi</button><button id="again2">Mula semula</button></div></div>
+<div class="screen" id="s-win" hidden><h1>Planet bernafas semula</h1><div id="stars"></div><p id="w-p"></p><div class="btns"><button class="go" id="again3">Main lagi</button></div></div>
+<script src="lombong.js"></script>
+</body>
+</html>

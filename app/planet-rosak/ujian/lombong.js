@@ -1,0 +1,549 @@
+// PLANET ROSAK · prototaip Lombong Lama (ujian cara main, berasingan daripada permainan utama)
+// Dua kru, satu teras. Teras itu yang menahan lava: bila ia diangkat, lava naik.
+// Jadi seluruh permainan ialah menyediakan jalan pulang dahulu, kemudian lari melaluinya.
+// Aset: Kenney New Platformer Pack dan Background Elements Remastered (CC0).
+'use strict';
+(() => {
+  const ASSET = window.PR_ASSETS || {};
+  const img = (k, f) => { const i = new Image(); i.src = ASSET[k] || f; return i; };
+  const atlas = img('atlas', '../assets/atlas.png'), far = img('latar', 'latar.png');
+  let A = ASSET.map || null, F = ASSET.latarMap || null;
+  if (!A) fetch('../assets/atlas.json').then((r) => r.json()).then((j) => { A = j; });
+  if (!F) fetch('latar.json').then((r) => r.json()).then((j) => { F = j; });
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Bunyi ----------
+  const SFX = {}; let muted = false;
+  for (const n of ['jump', 'coin', 'hurt', 'magic', 'select', 'throw', 'bump', 'gem', 'disappear']) { const a = new Audio(); a.preload = 'auto'; a.src = (ASSET.sfx && ASSET.sfx[n]) || `../assets/sfx_${n}.ogg`; SFX[n] = a; }
+  function sfx(n, v = 0.5, rate = 1) { if (muted) return; try { const a = SFX[n].cloneNode(); a.volume = v; a.playbackRate = rate; a.play().catch(() => {}); } catch (e) { /* tiada audio */ } }
+  const buzz = (ms) => { try { if (!muted && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* tak disokong */ } };
+
+  // ---------- Kanvas ----------
+  const cv = $('game'), ctx = cv.getContext('2d'), dark = document.createElement('canvas'), dctx = dark.getContext('2d');
+  let VW = 0, VH = 0, TS = 40, DPR = 1, rot = false;
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  const isTouch = () => document.body.classList.contains('touch');
+  function resize() {
+    DPR = Math.min(2, devicePixelRatio || 1); rot = isTouch() && innerHeight > innerWidth;
+    const w = rot ? innerHeight : innerWidth, h = rot ? innerWidth : innerHeight, r = document.documentElement.style;
+    r.setProperty('--vw', w / 100 + 'px'); r.setProperty('--vh', h / 100 + 'px'); document.body.classList.toggle('rot', rot);
+    VW = Math.floor(w * DPR); VH = Math.floor(h * DPR); cv.width = VW; cv.height = VH; dark.width = Math.ceil(VW / 4); dark.height = Math.ceil(VH / 4);
+    TS = Math.round(Math.max(24 * DPR, Math.min(VH / 12, VW / 19)));
+  }
+  addEventListener('resize', resize); resize();
+  async function goLandscape() { if (!isTouch()) return; try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* tak disokong */ } }
+
+  // ---------- Peta ----------
+  // s pasir (boleh dibom)  # batu keras (tak pecah, licin)  B bata (boleh dibom)  X peti (boleh ditumbuk)
+  // = platform kayu  H tangga (dipasang Pemanjat)  ^ duri  t obor  D peti bom  g permata  C teras  K P kru
+  // m tikus  q slime berduri  y lalat  f slime api
+  const MAP = [
+    '........................................................',
+    '........................................................',
+    '........................................................',
+    '........................................................',
+    '........................................................',
+    '........................................................',
+    '........................................................',
+    '.....................................................###',
+    '####.................................................###',
+    '####............................................g....###',
+    '####.ss......................................ssssss..###',
+    '####sssss.................................ssssssssss.###',
+    '####ssssst...X....D.P.K................ssssssssssssss###',
+    '###ssssssssssssssssssssssss.....sssssssssssssssssssss###',
+    '###ssssssssssssssssssssssss.....sssssssssssssssssssss###',
+    '###########ssss.....sssssss...==sssssssssssssssssssss###',
+    '###........ssss.gXg.sssssss.....sssssssssssssssssssss###',
+    '###........ssssssssssssssss...==sssssssssssssssssssss###',
+    '###.ggg....ssssssssssssssss.....sssssssssssssssssssss###',
+    '########....sssss.............==...ssssssss......ssss###',
+    '########................................y........ssss###',
+    '########..........X...........==..t.m........g...ssss###',
+    '########...m.t...XX..D..t........X...ss..t.......ssss###',
+    '###########ssssssssssssssssBBBssssssssssssss.....ssss###',
+    '###sssssssssssssssssssssssssssssssssssssssss===..ssss###',
+    '###ssssssss##############sssssss############.....ssss###',
+    '###ssssssss##############sssssss############..===ssss###',
+    '###ssssssssssssssssssssssssBBBssssssssssssss.....ssss###',
+    '###sss..............sssss.....................===ssss###',
+    '###sss..............y............................ssss###',
+    '###sss.........X.........................X....===ssss###',
+    '###sss......t..XX........t...q........DtXX....t..ssss###',
+    '###sss.....ssssssssssBBBssssssssssggsssssssssssssssss###',
+    '###sss.g...########sssssss########^^###########ssssss###',
+    '###sss..===ssssssssssssssssssssss####ssssssssssssssss###',
+    '###sss......sssss......................ssssssssssssss###',
+    '###sss..===............................sss......sssss###',
+    '###sss.............................C...sss......sssss###',
+    '###sss..===.........X.............##...sss.Xg.ggsssss###',
+    '###sss......t......XX...t...f..t.####..ssssssssssssss###',
+    '###ssssssssssssssssssssssssssssssssssssssssssssssssss###',
+    '########################################################',
+    '########################################################',
+    '########################################################',
+  ];
+  const ORE = [[22, 16], [23, 17], [35, 16], [40, 23], [8, 26], [50, 20], [50, 21], [49, 29], [48, 36], [24, 24], [29, 25], [12, 34]];   // permata tertanam dalam pasir
+  const LW = MAP[0].length, LH = MAP.length, TOP = 13;
+  const HARD = '#', SOLID = '#sBX', SOFT = 'sBX';
+  const KIND = { m: 'mouse', q: 'slime_spike', y: 'fly', f: 'slime_fire' };
+  let L = [], S = null, snap = null;
+  const tileAt = (x, y) => y < 0 ? '.' : (x < 0 || x >= LW || y >= LH) ? '#' : L[y][x];
+  const solid = (c) => SOLID.includes(c);
+  const land = (x, y) => '#s'.includes(tileAt(x, y));
+  const GRAV = 34, LADDERS = 4, REACH = 20, DEEP = 42.6;
+  const ROLE = {
+    kuat: { id: 'kuat', name: 'Si Kuat', col: 'pink', hex: '#ff7ba0', speed: 5, jump: 2.9 },
+    panjat: { id: 'panjat', name: 'Pemanjat', col: 'yellow', hex: '#ffc83d', speed: 6.2, jump: 3.6 },
+  };
+  const rnd = (a, b) => a + Math.random() * (b - a), dist = (a, b, c, d) => Math.hypot(a - c, b - d), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function init() {
+    L = []; const at = {}, torches = [], gems = [], boxes = [], foes = [];
+    for (let y = 0; y < LH; y++) { L.push([]); for (let x = 0; x < LW; x++) {
+      const c = MAP[y][x]; L[y].push('#sBX=^'.includes(c) ? c : '.');
+      if (c === 't') torches.push({ x: x + 0.5, y: y + 1, lit: false });
+      else if (c === 'g') gems.push({ x: x + 0.5, y: y + 0.6, k: ['gem_blue', 'gem_green', 'gem_red'][(x + y) % 3] });
+      else if (c === 'D') boxes.push({ x: x + 0.5, y: y + 1, t: 9 });
+      else if (KIND[c]) foes.push(mkFoe(KIND[c], x + 0.5, y + 1));
+      else if ('KPC'.includes(c)) at[c] = { x: x + 0.5, y: y + 1 };
+    } }
+    for (const [x, y] of ORE) gems.push({ x: x + 0.5, y: y + 0.6, k: 'gem_yellow', ore: true });
+    const mkP = (r, p) => ({ role: r, x: p.x, y: p.y, vx: 0, vy: 0, face: 1, ground: false, coy: 0, buf: 0, hp: 3, hitT: 0, anim: 0, sq: 0, carry: null, climb: false, cling: false, punch: 0, fly: 0, home: { ...p } });
+    S = { t: 0, on: false, over: false, players: [mkP(ROLE.kuat, at.K), mkP(ROLE.panjat, at.P)], cur: 0, cam: { x: at.K.x, y: at.K.y - 2 },
+      items: [mkItem('core', at.C.x, at.C.y)], torches, gems, got: 0, total: gems.length, boxes, foes, ladders: [], fx: [], late: [], rocks: [], rockT: 4,
+      lava: DEEP, esc: false, escT: 0, burnt: false, faint: 0, shake: [0, 0], stop: 0, won: 0, tip: {}, sayT: 0, tries: 0 };
+    for (const f of foes) range(f);
+  }
+  function mkItem(k, x, y, e = {}) { return { k, x, y, vx: 0, vy: 0, lit: 0, ground: false, ...e }; }
+  function mkFoe(k, x, y) { return { k, x, y, by: y, dir: 1, t: Math.random() * 5, sp: k === 'fly' ? 1.8 : k === 'mouse' ? 2 : 1.1, x0: x - 3, x1: x + 3 }; }
+  function range(f) {   // julat ronda: berhenti di dinding dan tepi lantai
+    if (f.k === 'fly') { f.x0 = f.x - 4; f.x1 = f.x + 4; for (const s of [-1, 1]) for (let i = 1; i <= 5; i++) if (solid(tileAt(Math.floor(f.x + s * i), Math.floor(f.y - 0.5)))) { f[s < 0 ? 'x0' : 'x1'] = f.x + s * (i - 1); break; } return; }
+    for (const s of [-1, 1]) { let i = 0; while (i < 6 && !solid(tileAt(Math.floor(f.x + s * (i + 1)), Math.floor(f.y - 0.5))) && solid(tileAt(Math.floor(f.x + s * (i + 1)), Math.floor(f.y + 0.1)))) i++; f[s < 0 ? 'x0' : 'x1'] = f.x + s * i; }
+  }
+  const me = () => S.players[S.cur], kuat = () => S.players[0], panjat = () => S.players[1], core = () => S.items.find((i) => i.k === 'core');
+  function say(m, t = 3.2) { $('say').textContent = m; $('say').classList.add('on'); S.sayT = t; }
+  function tip(k, m, t) { if (!S.tip[k]) { S.tip[k] = 1; say(m, t); } }
+
+  // ---------- Kesan ----------
+  function bits(n, x, y, k, v = 6, up = 6) { for (let i = 0; i < k; i++) S.fx.push({ n, x, y, vx: rnd(-v, v), vy: -rnd(0, up), t: rnd(0.35, 0.8), r: rnd(0.25, 0.6), s: rnd(-6, 6), a: rnd(0, 6) }); if (S.fx.length > 260) S.fx.splice(0, S.fx.length - 260); }
+  function kick(p, x = 0, y = 1) { S.shake = [x * p, y * p]; }
+  const later = (t, f) => S.late.push({ t, f });
+
+  // ---------- Fizik ----------
+  function hits(x, y, hw, h, from) {
+    const x0 = Math.floor(x - hw), x1 = Math.floor(x + hw - 1e-6), y0 = Math.floor(y - h), y1 = Math.floor(y - 1e-6);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const c = tileAt(tx, ty); if (solid(c)) return true;
+      if (from !== undefined && from <= ty + 1e-3 && (c === '=' || (c === 'H' && tileAt(tx, ty - 1) !== 'H'))) return true;
+    }
+    return false;
+  }
+  function move(b, dt, hw, h, drop) {
+    let nx = b.x + b.vx * dt; b.wall = 0;
+    if (hits(nx, b.y, hw, h)) { const st = Math.sign(b.vx) * 0.02; nx = b.x; while (st && !hits(nx + st, b.y, hw, h) && Math.abs(nx - b.x) < Math.abs(b.vx * dt)) nx += st; b.wall = Math.sign(b.vx); if (b.bounce) b.vx *= -0.35; else b.vx = 0; }
+    b.x = nx;
+    const py = b.y, one = b.vy > 0 && !drop ? py : undefined; let ny = b.y + b.vy * dt; b.ground = false;
+    if (hits(b.x, ny, hw, h, one)) {
+      const st = Math.sign(b.vy) * 0.02; ny = b.y; while (st && !hits(b.x, ny + st, hw, h, one) && Math.abs(ny - b.y) < Math.abs(b.vy * dt) + 0.02) ny += st;
+      if (b.vy > 0) { b.ground = true; b.land = b.vy; } b.vy = b.bounce && b.vy > 6 ? -b.vy * 0.25 : 0;
+    }
+    b.y = ny;
+  }
+  const isH = (x, y) => tileAt(Math.floor(x), Math.floor(y)) === 'H';
+
+  // ---------- Tanah berubah ----------
+  function breakTile(x, y) {
+    const c = tileAt(x, y); if (!SOFT.includes(c) || x < 1 || x > LW - 2) return;
+    L[y][x] = '.'; bits(c === 'X' ? 'brick_brown_diagonal' : 'brick_brown', x + 0.5, y + 0.5, c === 's' ? 2 : 4);
+    if (c === 'X') spill(x, y);
+    for (const g of S.gems) if (g.ore && Math.floor(g.x) === x && Math.floor(g.y) === y) { g.ore = false; g.free = 0.35; }
+  }
+  function spill(x, y) {   // isi peti rawak
+    const r = Math.random(), cx = x + 0.5, cy = y + 0.8;
+    if (r < 0.5) S.gems.push({ x: cx, y: cy, k: 'gem_green', free: 0.25, extra: true });
+    else if (r < 0.64) { S.gems.push({ x: cx - 0.3, y: cy, k: 'gem_red', free: 0.25, extra: true }, { x: cx + 0.3, y: cy, k: 'gem_red', free: 0.25, extra: true }); }
+    else if (r < 0.8) S.items.push(mkItem('heart', cx, y + 1));
+    else if (r < 0.92) { S.items.push(mkItem('bomb', cx, y + 1, { lit: 1.6 })); tip('peti', 'Peti ini ada bom hidup. Lari!', 2); }
+    else S.gems.push({ x: cx, y: cy, k: 'gem_blue', free: 0.25, extra: true });
+  }
+  function growLadders() {   // tangga memanjang sendiri bila lantai di bawahnya pecah
+    for (const l of S.ladders) { let y = l.y0; while (y <= l.y0 + REACH && (tileAt(l.x, y) === '.' || tileAt(l.x, y) === 'H' || tileAt(l.x, y) === '=')) { if (L[y][l.x] !== '=') L[y][l.x] = 'H'; y++; } l.y1 = y - 1; }
+  }
+  function boom(it) {
+    it.gone = true; sfx('disappear', 0.8, rnd(0.8, 1)); buzz(70); S.stop = 0.07;
+    const cx = it.x, cy = it.y - 0.4; kick(0.5, Math.sign(me().x - cx) || 1, 1);
+    bits('fireball', cx, cy, 12, 9, 9); bits('brick_grey', cx, cy, 6, 8, 9);
+    for (let y = Math.floor(cy - 3); y <= cy + 3; y++) for (let x = Math.floor(cx - 3); x <= cx + 3; x++) if (dist(x + 0.5, y + 0.5, cx, cy) < 2.45) breakTile(x, y);
+    // bata pecah bersambung, supaya lantai bertanda bata terbuka sekali gus
+    const q = []; for (let y = Math.floor(cy - 3); y <= cy + 3; y++) for (let x = Math.floor(cx - 3); x <= cx + 3; x++) if (tileAt(x, y) === 'B') q.push([x, y]);
+    while (q.length) { const [x, y] = q.pop(); if (tileAt(x, y) !== 'B') continue; breakTile(x, y); q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+    growLadders();
+    for (const o of S.items) if (o !== it && !o.gone && dist(o.x, o.y, cx, cy) < 3) { if (o.k === 'bomb') { if (!o.lit || o.lit > 0.18) o.lit = 0.18; } else if (o.k === 'core' && !held(o)) { o.vx = Math.sign(o.x - cx || 1) * 6; o.vy = -9; } }
+    for (const f of S.foes) if (!f.dead && dist(f.x, f.y - 0.4, cx, cy) < 2.6) killFoe(f, Math.sign(f.x - cx) || 1);
+    for (const p of S.players) if (dist(p.x, p.y - 0.7, cx, cy) < 2.1) hurt(p, Math.sign(p.x - cx) || 1, 'Jauhkan diri dari bom');
+  }
+  const held = (it) => S.players.some((p) => p.carry === it);
+  function killFoe(f, d) { f.dead = 1.2; f.vx = d * 7; f.vy = -9; sfx('bump', 0.6); bits('star', f.x, f.y - 0.5, 3); }
+
+  function hurt(p, d, why, soft) {   // soft: terhentak sahaja, tanpa hilang nyawa
+    if (p.hitT > 0 || S.won || S.over) return;
+    if (!soft) p.hp--; p.hitT = 1.3; p.vx = d * 7; p.vy = -8; p.climb = p.cling = false; sfx('hurt', 0.5); if (p === me()) { kick(0.25, d, 0.3); buzz(35); S.stop = 0.05; }
+    if (p.carry) release(p, d * 3, -6);
+    if (p.hp <= 0) {
+      if (S.esc && p === kuat()) return fail('Si Kuat tumbang', 'Kena tiga kali semasa lari. Bersihkan musuh di laluan pulang dahulu.');
+      bits('brick_grey', p.x, p.y - 0.7, 8); p.hp = 3; p.x = p.home.x; p.y = p.home.y; p.vx = p.vy = 0; S.faint++;
+      say(`${p.role.name} pengsan dan dibawa balik ke atas.`);
+    } else if (why && p === me()) tip('h' + why, why, 2);
+  }
+  function release(p, vx, vy) { const it = p.carry; p.carry = null; if (!it) return; if (it.role) { it.held = null; it.fly = 0.9; } it.x = p.x; it.y = p.y - 1.45; if (hits(it.x, it.y, 0.3, 0.6)) it.y = p.y - 0.1; if (it.role && hits(it.x, it.y, 0.38, 1.35)) it.y = p.y; it.vx = vx; it.vy = vy; if (it.k === 'bomb' && !it.lit) it.lit = 1.7; }
+
+  // ---------- Tindakan ----------
+  function ladderSpot(p) {
+    if (!p.ground) return null; const f = Math.floor(p.y + 0.05), px = Math.floor(p.x);
+    // Tangga dilontar ke lajur paling dalam dalam jangkauan, kerana kawah bom cetek di tepinya
+    for (const d of [p.face, -p.face]) {
+      let best = null;
+      for (let i = 0; i <= 3; i++) {
+        const c = px + d * i; if (solid(tileAt(c, f - 1))) break; if (tileAt(c, f - 1) !== '.' || tileAt(c, f) !== '.') continue;
+        let n = 1; while (n < REACH && '.=H'.includes(tileAt(c, f + n))) n++;
+        if (n >= 2 && (!best || n > best.n)) best = { x: c, y0: f - 1, n };
+      }
+      if (best) return { x: best.x, y0: best.y0 };
+    }
+    return null;
+  }
+  const ladderNear = (p) => S.ladders.find((l) => Math.abs(l.x + 0.5 - p.x) < 1.1 && p.ground && (Math.abs(p.y - 1 - l.y0) < 0.6 || Math.abs(p.y - 1 - l.y1) < 0.6));
+  function action(p) {   // [label, buat]
+    if (p.held) return ['Lepas', () => release(p.held, 0, -3)];
+    if (p.role.id === 'panjat') {
+      const n = ladderNear(p); if (n) return ['Ambil tangga', () => { for (let y = n.y0; y <= n.y1; y++) if (L[y][n.x] === 'H') L[y][n.x] = '.'; S.ladders.splice(S.ladders.indexOf(n), 1); sfx('select', 0.4); }];
+      const s = ladderSpot(p); if (s && S.ladders.length < LADDERS) return ['Pasang tangga', () => { S.ladders.push({ ...s, y1: s.y0 }); growLadders(); sfx('magic', 0.4); kick(0.1); tip('tangga', 'Si Kuat boleh naik tangga ini sambil angkat teras.'); }];
+      return null;
+    }
+    if (p.carry) {
+      const [mx, my] = aim();
+      if (my > 0.5) return ['Letak', () => { const it = p.carry; release(p, 0, 0); it.x = p.x + p.face * 0.75; it.y = p.y - 0.05; if (hits(it.x, it.y, 0.3, 0.6)) it.x = p.x; it.vy = 0; if (it.role) { it.x = p.x; it.y = p.y; } sfx('bump', 0.3); }];
+      const w = p.carry.k === 'core' ? 0.72 : 1, up = my < -0.5;
+      return ['Baling', () => { release(p, up ? mx * 3 : p.face * 8.5 * w + p.vx * 0.4, (up ? -19.5 : -9.5) * w); p.sq = -0.25; sfx('throw', 0.6); buzz(15); if (p.lastFriend) { p.lastFriend = false; S.cur = 1; hud(); } }];
+    }
+    const front = (x, y, r) => dist(p.x + p.face * 0.6, p.y - 0.6, x, y) < r;
+    let it = null, bd = 1.35; for (const o of S.items) if (!o.gone && o.k !== 'heart') { const d = dist(p.x + p.face * 0.3, p.y - 0.4, o.x, o.y - 0.4); if (d < bd) { bd = d; it = o; } }
+    if (it) return [it.k === 'core' ? 'Angkat teras' : 'Ambil bom', () => { p.carry = it; p.sq = 0.25; sfx('select', 0.5); if (it.k === 'core') grabCore(); else tip('bom', isTouch() ? 'Baling ke depan, atau tolak kayu ke atas untuk baling tinggi.' : 'E untuk baling. Tahan W untuk baling tinggi, S untuk letak.'); }];
+    const foe = S.foes.find((f) => !f.dead && front(f.x, f.y - 0.4, 1.15));
+    const bx = Math.floor(p.x + p.face * 0.85), by = [1, 0, 2].map((k) => Math.floor(p.y - 0.5) - k + (k === 1 ? 1 : 0)).find((y) => tileAt(bx, y) === 'X');
+    if (!foe && by === undefined) { const q = panjat(); if (!q.held && dist(p.x, p.y, q.x, q.y) < 1.2) return ['Angkat rakan', () => { p.carry = q; q.held = p; p.lastFriend = true; p.sq = 0.25; q.climb = q.cling = false; sfx('select', 0.5); tip('rakan', isTouch() ? 'Tolak kayu ke atas dan tekan Baling: Pemanjat boleh sampai ke tebing tinggi.' : 'Tahan W dan tekan E untuk baling Pemanjat ke tebing tinggi.'); }]; }
+    return ['Tumbuk', () => { p.punch = 0.22; p.vx += p.face * 3; sfx('throw', 0.35, 1.3);
+      if (foe) { killFoe(foe, p.face); S.stop = 0.06; kick(0.15, p.face, 0); buzz(20); }
+      if (by !== undefined) { breakTile(bx, by); growLadders(); S.stop = 0.05; kick(0.12, p.face, 0); sfx('bump', 0.6); buzz(20); } }, !foe && by === undefined];
+  }
+  function grabCore() {
+    if (S.esc) return;
+    // Keadaan disimpan dalam ingatan sahaja, supaya "Cuba lagi" bermula tepat sebelum teras diangkat dan persiapan tak hilang.
+    const k = kuat(), c = core(); k.carry = null;
+    snap = JSON.stringify({ L: L.map((r) => r.join('')), S: { ...S, fx: [], late: [], rocks: [], players: S.players.map((p) => ({ ...p, role: p.role.id, carry: null, held: null })) } });
+    k.carry = c; S.esc = true; S.escT = 0; sfx('magic', 0.7, 0.6); kick(0.6); buzz(200); say('Lava naik. Lari ke atas!', 3);
+  }
+  function restore() {
+    const o = JSON.parse(snap), tries = S.tries + 1, tips = S.tip; L = o.L.map((r) => r.split('')); S = o.S; S.tries = tries; S.tip = tips;
+    for (const p of S.players) p.role = ROLE[p.role]; S.cur = 0; S.cam = { x: kuat().x, y: kuat().y }; $('s-fail').hidden = true; hud(); say('Angkat teras bila laluan sudah sedia.');
+  }
+  function fail(t, w) { if (S.over) return; S.over = true; $('f-t').textContent = t; $('f-p').textContent = w; const me0 = S; setTimeout(() => { if (S === me0) $('s-fail').hidden = false; }, 500); }
+  function win() {
+    S.won = 0.01; S.winT = S.t; const c = core(); kuat().carry = null; c.gone = true; sfx('gem', 0.8, 0.8); buzz([40, 40, 90]); $('say').classList.remove('on');
+    for (const t of S.torches) t.lit = true;
+  }
+
+  // ---------- Input ----------
+  const keys = new Set(), hit = new Set(), stick = { x: 0, y: 0 }; let tJ = false;
+  const down = (...c) => c.some((k) => keys.has(k)), tap = (...c) => c.some((k) => hit.has(k));
+  function aim() { let x = 0, y = 0; if (down('KeyA', 'ArrowLeft')) x--; if (down('KeyD', 'ArrowRight')) x++; if (down('KeyW', 'ArrowUp')) y--; if (down('KeyS', 'ArrowDown')) y++; if (Math.abs(stick.x) > 0.28) x += Math.sign(stick.x); if (Math.abs(stick.y) > 0.5) y += Math.sign(stick.y); return [clamp(x, -1, 1), clamp(y, -1, 1)]; }
+  addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && S && S.on) e.preventDefault();
+    if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') return pause($('s-pause').hidden);
+    keys.add(e.code); hit.add(e.code);
+  });
+  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  const st = $('stick'), ring = $('ring'), knob = $('knob'); let sid = null, c0 = null;
+  const pt = (e) => rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+  st.addEventListener('pointerdown', (e) => { e.preventDefault(); sid = e.pointerId; try { st.setPointerCapture(sid); } catch (x) { /* sintetik */ } const [x, y] = pt(e); c0 = [Math.max(70, x), Math.min((rot ? innerWidth : innerHeight) - 70, y)]; ring.style.left = c0[0] - 62 + 'px'; ring.style.bottom = (rot ? innerWidth : innerHeight) - c0[1] - 62 + 'px'; mv(e); });
+  st.addEventListener('pointermove', (e) => { if (e.pointerId === sid) mv(e); });
+  function mv(e) { const [x, y] = pt(e); let dx = (x - c0[0]) / 52, dy = (y - c0[1]) / 52; const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; } stick.x = dx; stick.y = dy; knob.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; }
+  for (const ev of ['pointerup', 'pointercancel']) st.addEventListener(ev, (e) => { if (e.pointerId === sid) { sid = null; stick.x = stick.y = 0; knob.style.transform = ''; } });
+  $('bJ').addEventListener('pointerdown', (e) => { e.preventDefault(); tJ = true; hit.add('Space'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bJ').addEventListener(ev, () => { tJ = false; });
+  $('bE').addEventListener('pointerdown', (e) => { e.preventDefault(); hit.add('KeyE'); });
+  function swap(i) { if (!S.on || S.over || S.won || S.cur === i) return; S.cur = i; sfx('select', 0.3); hud(); }
+
+  // ---------- Kemas kini ----------
+  function update(dt) {
+    if (S.stop > 0) { S.stop -= dt; return; }   // tekanan semasa hentian singkat disimpan untuk bingkai seterusnya
+    S.t += dt; S.shake[0] *= 0.86; S.shake[1] *= 0.86;
+    if (S.sayT > 0 && (S.sayT -= dt) <= 0) $('say').classList.remove('on');
+    for (const l of S.late) if ((l.t -= dt) <= 0) l.f(); S.late = S.late.filter((l) => l.t > 0);
+    for (const f of S.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 20 * dt; f.a += f.s * dt; } S.fx = S.fx.filter((f) => f.t > 0);
+    if (S.won) { hit.clear(); return winStep(dt); }
+    if (tap('Digit1')) swap(0); if (tap('Digit2')) swap(1); if (tap('Tab', 'KeyQ')) swap(1 - S.cur);
+    for (const p of S.players) step(p, dt, p === me());
+    const a = action(me()); if (a && tap('KeyE')) a[1]();
+    for (const it of S.items) stepItem(it, dt); S.items = S.items.filter((i) => !i.gone);
+    for (const b of S.boxes) if (b.y < S.lava && !S.items.some((i) => i.k === 'bomb' && dist(i.x, i.y, b.x, b.y) < 1) && (b.t += dt) > 2.5) { b.t = 0; S.items.push(mkItem('bomb', b.x, b.y)); }
+    for (const g of S.gems) { if (g.free > 0) g.free -= dt; if (g.ore || g.free > 0) continue; for (const p of S.players) if (dist(p.x, p.y - 0.7, g.x, g.y) < 0.95) { g.got = true; S.got++; sfx('coin', 0.5, 1 + Math.min(0.5, S.got * 0.02)); bits('star', g.x, g.y, 3, 3, 5); hud(); } } S.gems = S.gems.filter((g) => !g.got);
+    for (const t of S.torches) if (!t.lit && S.players.some((p) => dist(p.x, p.y, t.x, t.y) < 1.6)) { t.lit = true; sfx('magic', 0.15, 1.5); bits('fireball', t.x, t.y - 0.7, 3, 2, 4); }
+    foes(dt); escape(dt); tips(); camera(dt); hit.clear();
+  }
+  function step(p, dt, on) {
+    p.hitT = Math.max(0, p.hitT - dt); p.punch = Math.max(0, p.punch - dt); p.anim += dt; p.fly = Math.max(0, p.fly - dt); p.sq *= Math.pow(0.0005, dt);
+    if (p.held) { p.x = p.held.x; p.y = p.held.y - 1.3; p.face = p.held.face; p.vx = p.vy = 0; p.ground = false; return; }
+    let [mx, my] = on ? aim() : [0, 0]; const jt = on && tap('Space'), jh = on && (down('Space') || tJ || down('KeyW', 'ArrowUp'));
+    const jtap = jt || (on && tap('KeyW', 'ArrowUp') && !isH(p.x, p.y - 0.3)), r = p.role, hv = p.carry && p.carry.k === 'core';
+    if (p.hitT > 1) mx = 0; if (mx && p.hitT < 1) p.face = mx;
+    const sp = r.speed * (hv ? 0.82 : 1), hJ = hv ? 2.6 : r.jump;
+    // Tangga
+    const lad = isH(p.x, p.y - 0.3) || isH(p.x, p.y + 0.05);
+    if (!p.climb && ((my < 0 && isH(p.x, p.y - 0.3)) || (my > 0 && isH(p.x, p.y + 0.05)))) p.climb = true;
+    if (p.climb && (!lad || (jt && mx) || (my >= 0 && mx && p.ground))) { p.climb = false; if (jt && mx) { p.vy = -7; p.vx = mx * 4; } }
+    if (p.climb) {
+      p.x += (Math.floor(p.x) + 0.5 - p.x) * Math.min(1, dt * 10) * (mx ? 0 : 1); p.vx = mx * 2.6; p.vy = (my || (jh ? -1 : 0)) * (r.id === 'panjat' ? 5.5 : hv ? 2.9 : 3.6);
+      if (p.vy < 0 && !isH(p.x, p.y - 0.25)) { p.vy = -6; p.climb = false; }
+      move(p, dt, 0.38, 1.35, my > 0); p.cling = false; return after(p, dt);
+    }
+    // Pemanjat berpaut pada pasir dan bata; batu kelabu licin
+    const wx = Math.floor(p.x + mx * 0.5), grip = (y) => SOFT.includes(tileAt(wx, Math.floor(y)));
+    p.cling = r.id === 'panjat' && mx !== 0 && !p.ground && (grip(p.y - 0.1) || grip(p.y - 1)) && hits(p.x + mx * 0.06, p.y, 0.38, 1.35) && p.vy > -5;
+    if (p.cling) { p.vy = my < 0 || jh ? -4.6 : 1.2; p.vx = mx; move(p, dt, 0.38, 1.35); if (!hits(p.x + mx * 0.06, p.y, 0.38, 1.35)) { p.vy = -5; p.vx = mx * 4; } return after(p, dt); }
+    const acc = p.ground ? 42 : p.fly > 0 ? 9 : 24; p.vx += (mx * sp - p.vx) * Math.min(1, acc * dt / sp);
+    p.coy = p.ground ? 0.1 : p.coy - dt; p.buf = jtap ? 0.13 : p.buf - dt;
+    if (p.buf > 0 && p.coy > 0) { p.vy = -Math.sqrt(2 * GRAV * hJ); p.buf = p.coy = 0; p.sq = -0.22; sfx('jump', 0.3, r.id === 'kuat' ? 0.8 : 1.1); bits('brick_grey', p.x, p.y, 2, 2, 2); }
+    if (!jh && p.vy < -4 && p.fly <= 0 && on) p.vy += GRAV * 1.6 * dt;
+    p.vy = Math.min(p.vy + GRAV * dt, 19); const air = !p.ground;
+    move(p, dt, 0.38, 1.35, on && my > 0);
+    if (p.ground && air && p.land > 9) { p.sq = Math.min(0.3, p.land / 50); bits('brick_grey', p.x, p.y, p.land > 14 ? 5 : 2, 3, 2); if (p.land > 15 && r.id === 'kuat') { kick(0.12); sfx('bump', 0.3, 0.7); } }
+    after(p, dt);
+  }
+  function after(p) {
+    if (tileAt(Math.floor(p.x), Math.floor(p.y - 0.1)) === '^' && p.y % 1 > 0.45 || (p.ground && tileAt(Math.floor(p.x), Math.floor(p.y - 0.1)) === '^')) { const d = p.hitT <= 0; hurt(p, -p.face, 'Duri! Cari jalan lain atau lompat lebih awal'); if (d) p.vy = -15; }
+    if (p.y > LH) { p.x = p.home.x; p.y = p.home.y; }
+    if (S.esc && p.y - 0.2 > S.lava) {
+      bits('fireball', p.x, S.lava, 10);
+      if (p === kuat()) { sfx('hurt', 0.7, 0.7); fail('Lava lebih laju', S.ladders.length ? 'Laluan awak hampir menjadi. Cari bahagian yang paling lambat dan pendekkannya.' : 'Buka jalan pintas dengan bom, dan minta Pemanjat pasang tangga sebelum teras diangkat.'); }
+      else { S.burnt = true; p.x = p.home.x; p.y = p.home.y; p.vx = p.vy = 0; p.hitT = 1; say('Pemanjat terkena lava dan ditarik naik.'); }
+    }
+  }
+  function stepItem(it, dt) {
+    if (it.gone) return; const h = S.players.find((p) => p.carry === it);
+    if (h) { it.x = h.x; it.y = h.y - 1.35; it.vx = it.vy = 0; }
+    else {
+      it.bounce = true; it.vy = Math.min(it.vy + GRAV * dt, 18); const v = it.vy; move(it, dt, 0.32, 0.62); if (it.ground) { it.vx *= Math.pow(0.004, dt); if (v > 7 && it.k === 'core') { sfx('bump', 0.5, 0.6); kick(0.12); } }
+      if (Math.hypot(it.vx, it.vy) > 5) {   // barang dibaling memecahkan peti dan menjatuhkan musuh
+        const cx = Math.floor(it.x + Math.sign(it.vx) * 0.5), cy = Math.floor(it.y - 0.3); if (tileAt(cx, cy) === 'X') { breakTile(cx, cy); sfx('bump', 0.5); }
+        for (const f of S.foes) if (!f.dead && dist(f.x, f.y - 0.4, it.x, it.y - 0.3) < 0.9) killFoe(f, Math.sign(it.vx) || 1);
+      }
+      if (S.esc && it.y > S.lava + 0.2) { if (it.k === 'core') { it.y = S.lava + 0.2; it.vy = -2; it.vx *= 0.9; } else if (it.k === 'bomb') it.lit = it.lit || 0.1; else it.gone = true; }
+    }
+    if (it.k === 'heart' && !it.gone) for (const p of S.players) if (dist(p.x, p.y - 0.6, it.x, it.y - 0.3) < 0.9 && p.hp < 3) { p.hp++; it.gone = true; sfx('gem', 0.4); hud(); return; }
+    if (it.lit > 0) { it.lit -= dt; if (it.lit <= 0) { if (h) h.carry = null; boom(it); } }
+    if (it.k === 'core' && it.y < TOP + 0.2 && it.x > 20 && it.x < 38 && !S.won) win();
+  }
+  function foes(dt) {
+    for (const f of S.foes) {
+      f.t += dt;
+      if (f.dead) { f.dead -= dt; f.vy += GRAV * dt; f.x += f.vx * dt; f.y += f.vy * dt; continue; }
+      if (S.esc && f.y > S.lava) { f.dead = 0.01; bits('fireball', f.x, f.y, 5); continue; }
+      f.x += f.dir * f.sp * dt; if (f.x < f.x0) { f.x = f.x0; f.dir = 1; } if (f.x > f.x1) { f.x = f.x1; f.dir = -1; }
+      if (f.k === 'fly') f.y = f.by + Math.sin(f.t * 2.4) * 0.9;
+      else if (!solid(tileAt(Math.floor(f.x), Math.floor(f.y + 0.1)))) { f.y += 9 * dt; if (solid(tileAt(Math.floor(f.x), Math.floor(f.y + 0.1)))) { f.y = Math.floor(f.y + 0.1); f.by = f.y; range(f); } continue; }
+      for (const p of S.players) if (!p.held && Math.abs(p.x - f.x) < 0.72 && p.y > f.y - 0.75 && p.y - 1.25 < f.y - 0.1) {
+        if (p.vy > 2 && p.y < f.y - 0.15 && f.k !== 'slime_spike') { killFoe(f, p.face); p.vy = -11; p.sq = -0.2; S.stop = 0.04; }
+        else if (p.punch <= 0) hurt(p, Math.sign(p.x - f.x) || 1, f.k === 'slime_spike' ? 'Slime berduri tak boleh dipijak. Si Kuat boleh tumbuk' : 'Pijak dari atas, atau Si Kuat tumbuk');
+      }
+    }
+    S.foes = S.foes.filter((f) => !(f.dead <= 0) || !f.dead);
+  }
+  // Lava naik selepas teras diangkat, makin laju tetapi tak pernah lebih laju daripada laluan yang disediakan
+  const lavaSpeed = () => S.escT < 11 ? 0.22 : Math.min(0.6, 0.41 + (S.escT - 11) * 0.004);
+  function escape(dt) {
+    if (!S.esc) return; S.escT += dt; if (S.lava > TOP + 1.2) S.lava -= lavaSpeed() * dt;
+    if (Math.random() < dt * 5) S.shake[0] += rnd(-0.05, 0.05);
+    if (Math.random() < dt * 14) S.fx.push({ n: 'fireball', x: S.cam.x + rnd(-14, 14), y: S.lava, vx: rnd(-1, 1), vy: -rnd(4, 9), t: 0.8, r: 0.35, s: 3, a: 0, lava: 1 });
+    // Batu jatuh dari siling, dengan habuk sebagai amaran
+    S.rockT -= dt; const p = me();
+    if (S.rockT <= 0) { S.rockT = rnd(3.2, 5.2); const x = Math.floor(p.x + rnd(-1, 5) * p.face); let y = Math.floor(p.y - 1); while (y > 0 && !solid(tileAt(x, y))) y--; if (y > TOP && p.y - y < 9 && p.y - y > 2) { S.rocks.push({ x: x + 0.5, y: y + 1.9, w: 0.95, vy: 0 }); } }
+    for (const r of S.rocks) {
+      if (r.w > 0) { r.w -= dt; if (Math.random() < 0.4) bits('brick_grey', r.x + rnd(-0.3, 0.3), r.y - 0.9, 1, 1, 0); continue; }
+      r.vy += 26 * dt; r.y += r.vy * dt;
+      for (const q of S.players) if (dist(q.x, q.y - 0.7, r.x, r.y - 0.5) < 0.85) { r.gone = true; hurt(q, Math.sign(q.x - r.x) || 1, 'Habuk dari siling bermakna batu akan jatuh', true); }
+      if (solid(tileAt(Math.floor(r.x), Math.floor(r.y)))) r.gone = true; if (r.gone) { bits('brick_grey', r.x, r.y - 0.4, 6); sfx('bump', 0.4, 0.8); }
+    }
+    S.rocks = S.rocks.filter((r) => !r.gone && r.y < LH);
+  }
+  function tips() {
+    const p = me(); if (S.t < 0.5) return;
+    if (S.t < 1) tip('mula', isTouch() ? 'Tekan muka di atas untuk tukar watak.' : 'A D gerak, Space lompat, E guna, Tab tukar watak.', 4);
+    if (p.role.id === 'panjat' && p.y > 14) tip('pj', 'Pemanjat boleh memanjat dinding pasir: tolak ke dinding sambil tahan lompat.', 4);
+    if (!S.esc && p.y > 34 && dist(p.x, p.y, core().x, core().y) < 8) tip('teras', S.ladders.length ? 'Itu terasnya. Bila diangkat, lava naik.' : 'Bila teras diangkat, lava naik. Sudah ada jalan pulang?', 4.5);
+  }
+  function camera(dt) {
+    const p = me(), hw = VW / 2 / TS, hh = VH / 2 / TS; S.look = (S.look || 0) + (p.face * 2 * (Math.abs(p.vx) > 1 ? 1 : 0.5) - (S.look || 0)) * Math.min(1, dt * 1.8);
+    const ty = p.y - 1.2 + clamp(p.vy * 0.12, 0, 2) + (S.esc ? 0.8 : 0) + (p.climb && aim()[1] > 0 ? 1.5 : 0);
+    const k = Math.min(1, dt * 6); S.cam.x += (clamp(p.x + S.look, hw, LW - hw) - S.cam.x) * k; S.cam.y += (clamp(ty, hh - 6, LH - hh) - S.cam.y) * k;
+  }
+  // Teras naik ke menara takal, lava surut, dan gurun hidup semula
+  function winStep(dt) {
+    S.won += dt; S.esc = false; S.lava = Math.min(DEEP, S.lava + dt * 9); S.rocks = [];
+    const hh = VH / 2 / TS, k = Math.min(1, dt * 2.5); S.cam.x += (29.5 - S.cam.x) * k; S.cam.y += (TOP - hh * 0.62 - S.cam.y) * k;
+    for (const p of S.players) { p.anim += dt; p.vy = Math.min(p.vy + GRAV * dt, 18); p.vx *= 0.9; if (p.held) { p.held = null; } if (p.ground && Math.random() < dt * 2) { p.vy = -9; p.sq = -0.2; } move(p, dt, 0.38, 1.35); }
+    if (S.won < 6 && Math.random() < dt * 9) bits('star', 29.5 + rnd(-9, 9), rnd(6, 11), 2, 3, 4);
+    if (S.won > 5 && !S.over) { S.over = true; end(); }
+  }
+  function end() {
+    const s2 = !S.burnt, s3 = S.got >= Math.ceil(S.total * 0.6), i = (n) => `<i class="ic" data-s="star" data-z="34"></i>${n}`;
+    $('stars').innerHTML = `<span>${i('Teras selamat')}</span><span class="${s2 ? '' : 'no'}">${i('Pemanjat selamat')}</span><span class="${s3 ? '' : 'no'}">${i(`${S.got} permata`)}</span>`;
+    const m = Math.floor(S.winT / 60), s = Math.floor(S.winT % 60);
+    $('w-p').textContent = `Masa ${m}:${String(s).padStart(2, '0')}${S.tries ? `, ${S.tries + 1} cubaan` : ', cubaan pertama'}. ${s3 ? '' : `Ada ${S.total} permata dalam lombong, sebahagiannya tertanam dalam pasir.`}`;
+    icons($('s-win')); $('s-win').hidden = false;
+  }
+
+  // ---------- Lukis ----------
+  let sheet = null, dim = null; const pale = {};
+  function sheets() {
+    // Tepi setiap sprite disalin 1 px keluar supaya jubin yang diskalakan tak bercampur dengan jirannya
+    sheet = document.createElement('canvas'); sheet.width = atlas.naturalWidth + 2; sheet.height = atlas.naturalHeight + 2; const g = sheet.getContext('2d');
+    for (const [x, y, w, h] of Object.values(A)) { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) g.drawImage(atlas, x, y, w, h, x + 1 + a, y + 1 + b, w, h); g.clearRect(x + 1, y + 1, w, h); g.drawImage(atlas, x, y, w, h, x + 1, y + 1, w, h); }
+    dim = document.createElement('canvas'); dim.width = sheet.width; dim.height = sheet.height; const d = dim.getContext('2d'); d.drawImage(sheet, 0, 0); d.globalCompositeOperation = 'source-atop'; d.fillStyle = 'rgba(52,24,30,0.74)'; d.fillRect(0, 0, dim.width, dim.height);
+    // Latar jauh dipudarkan ke warna langit: tanpa garis luar dan pucat bermakna jauh, bergaris luar bermakna boleh disentuh
+    for (const [k, c] of [['sakit', 'rgba(226,150,112,'], ['sihat', 'rgba(170,220,250,']]) for (const [n, a] of [['jauh', 0.62], ['dekat', 0.36]]) { const q = document.createElement('canvas'); q.width = far.naturalWidth; q.height = far.naturalHeight; const h = q.getContext('2d'); h.drawImage(far, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = c + a + ')'; h.fillRect(0, 0, q.width, q.height); pale[k + n] = q; }
+  }
+  let ox = 0, oy = 0; const sx = (x) => ox + Math.round(x * TS), sy = (y) => oy + Math.round(y * TS), fr = (n, a, b) => (Math.floor(S.t * n) % 2 ? a : b);
+  function spr(n, x, y, w, h, flip, src = sheet) {
+    const r = A[n]; if (!r) return;
+    if (flip) { ctx.save(); ctx.translate(Math.round(x + w), Math.round(y)); ctx.scale(-1, 1); ctx.drawImage(src, r[0] + 1, r[1] + 1, r[2], r[3], 0, 0, Math.ceil(w), Math.ceil(h)); ctx.restore(); }
+    else ctx.drawImage(src, r[0] + 1, r[1] + 1, r[2], r[3], Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+  }
+  const tspr = (n, x, y, s = sheet) => spr(n, sx(x), sy(y), TS, TS, false, s);
+  function name(c, x, y) {
+    const b = c === '#' ? 'stone' : 'sand', u = !land(x, y - 1), d = !land(x, y + 1), l = !land(x - 1, y), r = !land(x + 1, y);
+    if (u && d) return `terrain_${b}_${l && r ? 'block' : 'horizontal_' + (l ? 'left' : r ? 'right' : 'middle')}`;
+    if (l && r) return `terrain_${b}_vertical_${u ? 'top' : d ? 'bottom' : 'middle'}`;
+    return `terrain_${b}_block_` + (u ? (l ? 'top_left' : r ? 'top_right' : 'top') : d ? (l ? 'bottom_left' : r ? 'bottom_right' : 'bottom') : l ? 'left' : r ? 'right' : 'center');
+  }
+  const buried = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!land(x + i, y + j)) return false; return true; };
+  // Latar luar: [sprite, x dunia, tapak y, skala, lapisan jauh?]
+  const SKYLINE = [['pyramid', 8, 13.6, 1, 1], ['pyramidMayan', 27, 13.4, 0.9, 1], ['pyramid', 21, 13.6, 0.62, 1], ['pyramid', 40, 13.6, 0.85, 1]];
+  const PLANTS = [['cactus1', 12, 13], ['treeDead', 5.5, 10.2], ['cactus3', 36.5, 13], ['treeDead', 41, 12.4], ['cactus2', 51, 11.2], ['treeDead', 16, 13.1]];
+  const GREEN = ['treePalm', 'treePalm', 'bush1', 'treePalm', 'cactus1', 'bush1'];
+  function fspr(src, n, cx, base, k) { const r = F[n], s = TS / 128 * k; ctx.drawImage(src, r[0], r[1], r[2], r[3], Math.round(cx - r[2] * s / 2), Math.round(base - r[3] * s), Math.ceil(r[2] * s), Math.ceil(r[3] * s)); }
+  function sky(cx, cy, heal) {
+    const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, sy(TOP + 1))), mix = (a, b) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * heal)).join()})`;
+    g.addColorStop(0, mix([160, 92, 98], [126, 200, 245])); g.addColorStop(0.55, mix([226, 150, 112], [176, 224, 250])); g.addColorStop(1, mix([250, 196, 138], [226, 244, 252]));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    if (cy > TOP + VH / TS / 2 + 2) return;
+    const px = (x, p) => VW / 2 + (x - 28 - (cx - 28) * p) * TS, py = (y, p) => oy + y * TS + (cy - 8) * TS * (1 - p) * 0.25 - TS * 1.2 * (1 - p);
+    for (const [k, a] of [['sakit', 1 - heal], ['sihat', heal]]) if (a > 0.01) {
+      ctx.globalAlpha = a; const J = pale[k + 'jauh'], N = pale[k + 'dekat'];
+      fspr(N, 'sun', px(38, 0.05), py(5.4, 0.1), 1);
+      ['cloud4', 'cloud1', 'cloud8', 'cloud3'].forEach((n, i) => fspr(J, n, px(((i * 17 + S.t * (0.12 + i * 0.03)) % 70) - 8, 0.15), py(4.2 + (i % 3) * 1.4, 0.15), 0.8));
+      for (const [n, x, y, z] of SKYLINE) fspr(J, n, px(x, 0.35), py(y, 0.35), z);
+      ctx.globalAlpha = 1;
+    }
+    for (const [i, [n, x, y]] of PLANTS.entries()) { const grow = clamp((S.won - 1 - i * 0.35) / 0.6, 0, 1); if (grow < 1) { ctx.globalAlpha = 1 - grow; fspr(pale.sakitdekat, n, sx(x), sy(y + 0.15), 1); } if (grow > 0) { ctx.globalAlpha = 1; fspr(pale.sihatdekat, GREEN[i], sx(x), sy(y + 0.15), grow); } ctx.globalAlpha = 1; }
+  }
+  // Kerangka lombong di belakang: tiang dan palang kayu setiap beberapa petak, supaya gua nampak pernah digali orang
+  const FRAMES = [[9, 14, 19, 22], [20, 25, 19, 22], [33, 38, 20, 22], [7, 12, 28, 31], [16, 20, 29, 31], [25, 31, 28, 31], [38, 43, 28, 31], [12, 18, 36, 39], [27, 32, 35, 39]];
+  function mineBack(x0, x1, y0, y1) {
+    ctx.fillStyle = '#3a1f26'; ctx.fillRect(0, sy(TOP), VW, Math.max(0, VH - sy(TOP)));
+    ctx.globalAlpha = 0.5; for (let y = Math.max(TOP, y0); y <= y1; y++) for (let x = x0; x <= x1; x++) if (!land(x, y)) tspr('terrain_sand_block_center', x, y, dim); ctx.globalAlpha = 1;
+    for (const [a, b, t, d] of FRAMES) { for (const x of [a, b]) for (let y = t; y <= d; y++) if (!land(x, y)) tspr('rope', x, y, dim); for (let x = a; x <= b; x++) if (!land(x, t)) tspr('bridge', x, t, dim); }
+  }
+  function headframe() {   // menara takal: mercu tanda, dan tempat teras dihantar
+    for (const x of [25, 33]) for (let y = 8; y < TOP; y++) tspr('rope', x, y);
+    for (let x = 25; x <= 33; x++) tspr('bridge_logs', x, 7.6);
+    const lift = S.won ? clamp((S.won - 0.4) / 2.2, 0, 1) : 0, hook = S.won ? 12.4 - lift * 3.6 : 12;
+    for (let y = 7.8; y < hook; y++) tspr('chain', 29, Math.min(y, hook - 1));
+    ctx.save(); ctx.translate(sx(29.5), sy(7.4)); ctx.rotate(S.won ? S.won * 3 * (lift < 1 ? 1 : 0.2) : 0); spr('saw', -TS / 2, -TS / 2, TS, TS); ctx.restore();
+    if (S.won) { glow(29.5, hook + 0.4, 3.4, '255,226,120', 0.75); tspr('star', 29, hook - 0.1); }
+    tspr(S.won > 1.5 ? fr(4, 'flag_green_a', 'flag_green_b') : 'flag_off', 25, 6.6);
+  }
+  function glow(x, y, r, c, a) { const X = sx(x), Y = sy(y), R = r * TS; if (X < -R || X > VW + R || Y < -R || Y > VH + R) return; const g = ctx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(X - R, Y - R, R * 2, R * 2); }
+  const DECOR = [['fence', 14, 12], ['fence_broken', 15, 12], ['sign_right', 24, 12], ['bush', 11, 12], ['rock', 35, 12], ['cactus', 47, 9], ['fence_broken', 43, 10], ['rock', 23, 22], ['rock', 43, 22], ['rock', 8, 31], ['fence_broken', 13, 31], ['mushroom_brown', 27, 39], ['mushroom_red', 17, 39], ['rock', 38, 39], ['mushroom_brown', 45, 38], ['sign_left', 30, 39], ['rock', 6, 18], ['mushroom_red', 19, 16]];
+  function drawP(p, on) {
+    if (p.hitT > 0 && Math.floor(p.hitT * 14) % 2) return; const c = `character_${p.role.col}_`;
+    let f = 'idle'; if (p.climb || p.cling) f = Math.floor(p.y * 2.5) % 2 ? 'climb_a' : 'climb_b'; else if (p.hitT > 0.9) f = 'hit'; else if (p.punch > 0) f = 'walk_a'; else if (!p.ground) f = 'jump'; else if (Math.abs(p.vx) > 0.6) f = Math.floor(p.anim * 9) % 2 ? 'walk_a' : 'walk_b';
+    const w = TS * 2 * (1 + p.sq), h = TS * 2 * (1 - p.sq); spr(c + f, sx(p.x) - w / 2 + (p.punch > 0 ? p.face * TS * 0.25 : 0), sy(p.y) - h, w, h, p.face < 0);
+  }
+  function item(it) {
+    if (it.gone) return; const x = it.x - 0.5, y = it.y - (held(it) ? 0.75 : 0.88);
+    if (it.k === 'core') { glow(it.x, y + 0.5, 2.6 + Math.sin(S.t * 4) * 0.15, '255,226,120', 0.6); tspr('star', x, y); }
+    else if (it.k === 'bomb') tspr(it.lit > 0 && Math.floor(it.lit * (it.lit < 0.7 ? 16 : 7)) % 2 ? 'bomb_active' : 'bomb', x, y); else tspr(it.k, x, y - 0.1);
+  }
+  function draw() {
+    const heal = S.won ? clamp((S.won - 1.2) / 2, 0, 1) : 0, cx = S.cam.x + S.shake[0] * Math.sin(S.t * 60), cy = S.cam.y + S.shake[1] * Math.cos(S.t * 53);
+    ox = Math.round(VW / 2 - cx * TS); oy = Math.round(VH / 2 - cy * TS); ctx.globalAlpha = 1;
+    const x0 = Math.max(0, Math.floor(-ox / TS)), x1 = Math.min(LW - 1, Math.ceil((VW - ox) / TS)), y0 = Math.max(0, Math.floor(-oy / TS)), y1 = Math.min(LH - 1, Math.ceil((VH - oy) / TS));
+    sky(cx, cy, heal); mineBack(x0, x1, y0, y1);
+    for (const [n, x, y] of DECOR) if (x >= x0 && x <= x1 && solid(tileAt(x, y + 1)) && !solid(tileAt(x, y))) tspr(n, x, y);
+    for (const b of S.boxes) { tspr('block_empty', b.x - 0.5, b.y - 1, dim); }
+    for (const t of S.torches) tspr(t.lit ? fr(6, 'torch_on_a', 'torch_on_b') : 'torch_off', t.x - 0.5, t.y - 1);
+    headframe();
+    // Lava satu paras merentasi lombong, dilukis sebelum tanah supaya ia mengisi setiap ruang yang terbuka
+    if (S.lava < DEEP) for (let y = 0; S.lava + y < y1 + 1; y++) for (let x = x0; x <= x1; x++) if (S.lava + y >= y0 - 1 && S.lava > TOP) tspr(y ? 'lava' : fr(2, 'lava_top', 'lava_top_low'), x, S.lava + y - (y ? 0 : 0.02));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const c = L[y][x]; if (c === '.') continue;
+      if (c === 's' || c === '#') { tspr(name(c, x, y), x, y); if (c === '#' && buried(x, y)) { ctx.fillStyle = 'rgba(44,34,52,0.45)'; ctx.fillRect(sx(x), sy(y), TS, TS); } }
+      else if (c === 'H') tspr(tileAt(x, y - 1) !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' ? 'ladder_bottom' : 'ladder_middle', x, y);
+      else tspr({ B: 'bricks_brown', X: 'block_planks', '=': 'bridge', '^': 'spikes' }[c], x, y);
+    }
+    for (const g of S.gems) if (g.ore) { ctx.globalAlpha = 0.9; tspr(g.k, g.x - 0.5, g.y - 0.6); ctx.globalAlpha = 1; } else tspr(g.k, g.x - 0.5, g.y - 0.6 + Math.sin(S.t * 3 + g.x) * 0.06);
+    for (const it of S.items) if (!held(it)) item(it);
+    for (const f of S.foes) { const a = { mouse: ['mouse_walk_a', 'mouse_walk_b'], slime_spike: ['slime_spike_walk_a', 'slime_spike_walk_b'], slime_fire: ['slime_fire_walk_a', 'slime_fire_walk_b'], fly: ['fly_a', 'fly_b'] }[f.k]; if (f.dead) { ctx.save(); ctx.translate(sx(f.x), sy(f.y - 0.5)); ctx.rotate(f.t * 9); spr(a[0], -TS / 2, -TS / 2, TS, TS); ctx.restore(); } else spr(a[Math.floor(f.t * 7) % 2], sx(f.x - 0.5), sy(f.y - 1), TS, TS, f.dir > 0); }
+    for (const r of S.rocks) tspr('rock', r.x - 0.5 + (r.w > 0 ? Math.sin(S.t * 50) * 0.04 : 0), r.y - 1);
+    drawP(S.players[1 - S.cur], false); drawP(me(), true);
+    for (const p of S.players) if (p.carry && !p.carry.role) item(p.carry);
+    for (const f of S.fx) { ctx.save(); ctx.globalAlpha = clamp(f.t * 3, 0, 1); ctx.translate(sx(f.x), sy(f.y)); ctx.rotate(f.a); const z = TS * f.r; spr(f.n, -z / 2, -z / 2, z, z); ctx.restore(); }
+    shade(cy, heal);
+    if (S.esc) { const d = S.lava - me().y; if (d < 9) { const g = ctx.createLinearGradient(0, VH, 0, VH * 0.55); g.addColorStop(0, `rgba(255,96,20,${clamp(0.6 - d * 0.06, 0.05, 0.6)})`); g.addColorStop(1, 'rgba(255,96,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, VH * 0.5, VW, VH * 0.5); } }
+    arrow();
+  }
+  function shade(cy, heal) {
+    const a = clamp((cy - 15) / 7, 0, 1) * 0.62; if (a <= 0) return; const q = 4;
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, dark.width, dark.height); dctx.fillStyle = `rgba(24,8,20,${a})`; dctx.fillRect(0, 0, dark.width, dark.height); dctx.globalCompositeOperation = 'destination-out';
+    const li = (x, y, r, k = 1) => { const X = sx(x) / q, Y = sy(y) / q, R = r * TS / q; if (X < -R || X > dark.width + R || Y < -R || Y > dark.height + R) return; const g = dctx.createRadialGradient(X, Y, R * 0.15, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - R, Y - R, R * 2, R * 2); };
+    for (const p of S.players) li(p.x, p.y - 0.8, 5); for (const t of S.torches) if (t.lit) li(t.x, t.y - 0.7, 4.6 + Math.sin(S.t * 9 + t.x) * 0.12); for (const i of S.items) if (i.k === 'core') li(i.x, i.y, 4.5); li(29.5, TOP, 5);
+    if (S.lava < DEEP) { const Y = sy(S.lava) / q, R = 6 * TS / q, g = dctx.createLinearGradient(0, Y - R, 0, Y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); dctx.fillStyle = g; dctx.fillRect(0, Y - R, dark.width, R); dctx.fillStyle = '#000'; dctx.fillRect(0, Y, dark.width, dark.height); }
+    const Y = sy(TOP + 1) / q; if (Y > 0) dctx.clearRect(0, 0, dark.width, Y);
+    ctx.drawImage(dark, 0, 0, VW, VH);
+    for (const t of S.torches) if (t.lit && t.y > TOP) glow(t.x, t.y - 0.8, 3.4, '255,170,70', 0.2);
+  }
+  // Muka rakan di tepi skrin bila rakan di luar pandangan
+  function arrow() { if (S.won) return; const p = S.players[1 - S.cur], m = TS * 0.9, x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) return; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; }
+
+  // ---------- Paparan ----------
+  function icons(root) { if (!A) return; for (const e of root.querySelectorAll('.ic')) { const r = A[e.dataset.s], z = +e.dataset.z, k = z / r[2]; e.style.cssText = `width:${z}px;height:${z}px;background-image:url(${atlas.src});background-position:${-r[0] * k}px ${-r[1] * k}px;background-size:${atlas.naturalWidth * k}px`; } }
+  function hud() {
+    $('crew').innerHTML = S.players.map((p, i) => `<button data-i="${i}" class="${i === S.cur ? 'on' : ''}" style="--c:${p.role.hex}" aria-label="Tukar ke ${p.role.name}"><i class="ic" data-s="hud_player_${p.role.col}" data-z="38"></i><span><b>${p.role.name}</b><span class="hp">${[0, 1, 2].map((k) => `<i class="ic" data-s="${k < p.hp ? 'hud_heart' : 'hud_heart_empty'}" data-z="18"></i>`).join('')}</span></span></button>`).join('');
+    $('gems').textContent = S.got; $('lad').textContent = LADDERS - S.ladders.length; $('ladd').hidden = S.cur !== 1; icons($('crew'));
+  }
+  $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); swap(+b.dataset.i); } });
+  let shown = '', hpKey = '';
+  function hudTick() {
+    const a = S.over || S.won ? null : action(me()), t = a ? a[0] : '', idle = !a || a[2], k = t + idle; if (k !== shown) { shown = k; $('bE').textContent = t || 'Guna'; $('bE').classList.toggle('on', !idle); $('do').hidden = idle; $('do').innerHTML = `<kbd>E</kbd>${t}`; }
+    const h = S.players.map((p) => p.hp).join() + S.ladders.length; if (h !== hpKey) { hpKey = h; hud(); }
+  }
+  function pause(v) { if (!S.on || S.over || S.won) return; $('s-pause').hidden = !v; keys.clear(); $('help').textContent = isTouch() ? 'Si Kuat: tumbuk, angkat, baling. Pemanjat: panjat pasir, pasang tangga di tepi lubang.' : 'Si Kuat: tumbuk, angkat, baling (tahan W untuk tinggi, S untuk letak). Pemanjat: panjat pasir, pasang tangga di tepi lubang.'; }
+  function start() { init(); S.on = true; for (const s of document.querySelectorAll('.screen')) s.hidden = true; document.body.classList.add('playing'); $('say').classList.remove('on'); hud(); icons(document.body); }
+  $('go').addEventListener('click', () => { goLandscape(); start(); }); for (const b of ['again', 'again2', 'again3']) $(b).addEventListener('click', start);
+  $('cont').addEventListener('click', () => pause(false)); $('menu').addEventListener('click', () => pause(true)); $('retry').addEventListener('click', () => { if (snap) restore(); else start(); });
+  $('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? 'Bunyi: tutup' : 'Bunyi: buka'; }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+  let last = performance.now(), auto = true;
+  function loop(now) {
+    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    if (A && F && atlas.complete && far.complete && far.naturalWidth) {
+      if (!sheet) { sheets(); init(); S.cam = { x: 32, y: 9 }; }
+      if (auto) { if (S.on && !S.over && $('s-pause').hidden) update(dt); else { if (!S.on) S.t += dt; hit.clear(); } }
+      draw(); if (S.on) hudTick();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__lb = { get S() { return S; }, get L() { return L; }, start, update, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, restore, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
+})();
