@@ -213,7 +213,7 @@
       else if (KIND[c]) foes.push(mkFoe(KIND[c], x + 0.5, y + 1));
       else if ('KPCEUTNVMJ'.includes(c)) at[c] = { x: x + 0.5, y: y + 1 };
     } }
-    for (const [x, y] of ORE) gems.push({ x: x + 0.5, y: y + 0.6, k: 'gem_yellow', ore: true });
+    tutupLubang(); for (const [x, y] of ORE) gems.push({ x: x + 0.5, y: y + 0.6, k: 'gem_yellow', ore: true });
     const beli = { ...(o.beli || P.beli) }, maxHati = HATI + (beli.hati ? 1 : 0);
     const mkP = (r, p) => ({ role: r, x: p.x, y: p.y, vx: 0, vy: 0, face: 1, ground: false, coy: 0, buf: 0, hp: maxHati, hitT: 0, anim: 0, sq: 0, carry: null, climb: false, cling: false, punch: 0, fly: 0, home: { ...p }, safe: [p.x, p.y] });
     for (const id of Object.keys(SITES)) { const l = SITES[id], k = o.sites && o.sites[id] !== undefined ? o.sites[id] : id === 'C' && !learned ? 0 : Math.floor(Math.random() * l.length); at[id] = { x: l[k][0], y: l[k][1] }; }
@@ -239,6 +239,8 @@
 
   // ---------- Kesan ----------
   function bits(n, x, y, k, v = 6, up = 6) { for (let i = 0; i < k; i++) S.fx.push({ n, x, y, vx: rnd(-v, v), vy: -rnd(0, up), t: rnd(0.35, 0.8), r: rnd(0.25, 0.6), s: rnd(-6, 6), a: rnd(0, 6) }); if (S.fx.length > 260) S.fx.splice(0, S.fx.length - 260); }
+  const terkubur = (g) => solid(tileAt(Math.floor(g.x), Math.floor(g.y)));   // permata di bawah peti penutup tak nampak dan tak boleh dikutip
+  const PAPAN = [34, 35], tutupLubang = () => { for (const x of PAPAN) if (L[32][x] === '.') L[32][x] = 'X'; }, bukaLubang = () => { for (const x of PAPAN) if (L[32][x] === 'X') { L[32][x] = '.'; bits('brick_brown_diagonal', x + 0.5, 32.5, 4); } };
   function kick(p, x = 0, y = 1) { S.shake = [x * p, y * p]; }
   const later = (t, f) => S.late.push({ t, f });
 
@@ -694,7 +696,7 @@
   // Teras sampai ke atas: selamat, dan permainan terus berjalan sehingga kelima-lima teras selamat.
   function bank(c) {
     for (const p of S.players) if (p.carry === c) p.carry = null; c.gone = true; S.bank++; learned = P.tahu = true; S.esc = false; S.rocks = []; S.hookT = 0; sfx('gem', 0.8, 0.8); buzz([40, 40, 90]); $('say').classList.remove('on'); hud();
-    if (S.bank >= NC) return win(); seterusnya();
+    if (S.bank === 1) bukaLubang(); if (S.bank >= NC) return win(); seterusnya();
   }
   function seterusnya() {   // bencana baru bermula serta-merta, tanpa menghentikan permainan
     const last = S.bank === NC - 1; for (const p of S.players) p.hp = S.maxHati; S.mala = last ? '' : S.plan[(S.bank - 1) % S.plan.length]; hud();
@@ -719,7 +721,7 @@
   function sambung() {
     const d = P.simpan && JSON.parse(JSON.stringify(P.simpan)); if (!d || d.peta !== 3 || d.L.length !== LH || d.L[0].length !== LW) { P.simpan = null; tulis(); return start(); }
     start({ beli: d.beli, plan: d.plan }); L = d.L.map((q) => q.split('')); if (L[10][47] === 's' && L[11][47] === 's') { for (const x of [47, 48]) L[10][x] = 'B'; for (const x of [46, 47, 48, 49]) { L[11][x] = '.'; L[12][x] = x > 46 ? '.' : '='; } }
-    for (const k of d.kunci) k.t = k.t === undefined ? k.t : 0;
+    if (!d.bank) tutupLubang(); for (const k of d.kunci) k.t = k.t === undefined ? k.t : 0;
     for (const k of ['mala', 'bank', 'crack', 't', 'got', 'faint', 'burnt', 'deep', 'tip', 'gems', 'ladders', 'lift', 'kunci']) S[k] = d[k]; S.crack = Math.min(S.crack, RETAK - 1); S.pagar.kekal = d.kekal; S.pagar.open = tileAt(PAGAR.x, PAGAR.y1) !== 'G'; for (const g of S.gerbang) g.open = tileAt(g.x, g.y1) !== 'G';
     S.items = Object.entries(d.teras).map(([id, [x, y]]) => mkItem('core', x, y, { id, home: { x, y } })).concat(d.hati.map(([x, y]) => mkItem('heart', x, y)));
     S.torches.forEach((t, i) => { t.lit = d.lit[i]; }); S.doors.forEach((q, i) => { q.open = d.doors[i]; }); S.levers.forEach((q, i) => { q.on = d.levers[i]; }); S.valve.on = d.valve; S.players.forEach((p, i) => { p.lost = d.lost[i]; });
@@ -780,7 +782,7 @@
     const a = action(me()); if (a && tap('KeyE')) { me().aksi = { n: a[0], t: S.t }; a[1](); } rahsiaStep(dt); kerjaStep(dt);
     for (const it of S.items) stepItem(it, dt); S.items = S.items.filter((i) => !i.gone);
     for (const b of S.boxes) if (b.y < S.lava && !S.items.some((i) => i.k === 'bomb' && dist(i.x, i.y, b.x, b.y) < 1) && (b.t += dt) > 2.5) { b.t = 0; S.items.push(mkItem('bomb', b.x, b.y)); }
-    for (const g of S.gems) { if (g.free > 0) g.free -= dt; if (g.ore || g.free > 0) continue; for (const p of S.players) if (dist(p.x, p.y - 0.7, g.x, g.y) < (S.beli.magnet ? 2.4 : p.ik ? 1.6 : 0.95)) { g.got = true; S.got++; sfx('coin', 0.5, 1 + Math.min(0.5, S.got * 0.02)); bits('star', g.x, g.y, 3, 3, 5); hud(); } } S.gems = S.gems.filter((g) => !g.got);
+    for (const g of S.gems) { if (g.free > 0) g.free -= dt; if (g.ore || g.free > 0 || terkubur(g)) continue; for (const p of S.players) if (dist(p.x, p.y - 0.7, g.x, g.y) < (S.beli.magnet ? 2.4 : p.ik ? 1.6 : 0.95)) { g.got = true; S.got++; sfx('coin', 0.5, 1 + Math.min(0.5, S.got * 0.02)); bits('star', g.x, g.y, 3, 3, 5); hud(); } } S.gems = S.gems.filter((g) => !g.got);
     const relay = S.kerja.on === 'api' ? oborKerja() : []; for (const t of S.torches) if (!t.lit && !relay.includes(t) && S.players.some((p) => dist(p.x, p.y, t.x, t.y) < 1.6)) { t.lit = true; sfx('magic', 0.15, 1.5); bits('fireball', t.x, t.y - 0.7, 3, 2, 4); }
     quake(dt); balls(dt); rescue(); foes(dt); escape(dt); tips(); camera(dt); hit.clear();
   }
@@ -943,7 +945,6 @@
     const k = kuat(), q = panjat(), t = isTouch(), onK = S.cur === 0, deep = Math.max(S.deep || 0, k.y); S.deep = deep;
     const swapTo = (n) => t ? `Tekan muka ${n} di atas untuk tukar watak` : `Tekan Tab untuk tukar ke ${n}`, use = t ? 'tekan' : 'tekan E:';
     const bomb = (bx, tx, y) => S.items.some((i) => i.k === 'bomb' && i.lit) ? (() => { const b = S.items.find((i) => i.k === 'bomb' && i.lit); return ['Bom dah menyala. Lari!', b.x + (b.x < 12 || k.x > b.x ? 6 : -6), k.y]; })() : k.carry && k.carry.k === 'bomb' ? [`Berdiri atas bata dan ${use} Letak`, tx, y] : [`Pergi ke bom dan ${use} Ambil bom`, bx, y];
-    const naikP = () => { const l = S.ladders.find((l) => l.y0 < 14 && l.y1 > (q.y > 24 ? 29 : 20)); return l ? [l.x + 0.5, 9.5] : q.y > 24 ? [46.5, 22.5] : [31, 12.5]; };   // tangga pertama mungkin berhenti di galeri pertama
     const low = S.ladders.some((l) => l.y0 > 29), core1 = core();
     if (deep < 34.5) {
       if (deep < 20) return onK ? [t ? 'Tolak kayu bulat dan terjun ke dalam lubang' : 'Tekan D dan terjun ke dalam lubang. Space untuk lompat', 28.5, 22] : [swapTo('Si Kuat'), q.x, q.y];
@@ -963,10 +964,10 @@
       if (!ada('hijau')) { const sj = S.pagar.on || S.pagar.open; if (!onK) return Math.abs(q.x - PAGAR.px) < 0.75 && bawah ? [`Pagar terbuka! ${swapTo('Si Kuat')}`, k.x, k.y] : q.y < 27.9 || q.climb ? turunT() : ['Berdiri di atas suis hijau', PAGAR.px, 32]; return sj ? ['Pagar terbuka. Masuk dan ambil kunci hijau', 3.8, 32] : [`Seorang perlu berdiri di suis. ${swapTo('Pemanjat')}`, q.x, q.y]; }
       if (!low && !onK) return q.y < 30 ? turunT() : q.y > 33 ? ['Panjat naik semula ke galeri kedua', 21.4, 31] : [`Pasang satu lagi tangga di lubang ini`, q.x < 22 ? 20.2 : 24.5, 32];
       if (!low) return [`${swapTo('Pemanjat')}. Satu lagi tangga diperlukan`, k.x, k.y];
-      if (!onK) return (q.y > 13.05 || q.climb) ? [q.y > 30.5 && q.y < 32.5 && q.x < 21.5 ? 'Lompat melepasi lubang, kemudian naik tangga' : 'Bawa Pemanjat naik semula, supaya selamat daripada lava', ...naikP()] : [swapTo('Si Kuat'), q.x, q.y];
+      if (!onK) return [swapTo('Si Kuat'), k.x, k.y];
       return ['Terjun ke dasar dan cari teras', 22.5, 36];
     }
-    if (!onK) return (q.y > 13.05 || q.climb) && S.ladders.length ? [q.y > 30.5 && q.y < 32.5 && q.x < 21.5 ? 'Lompat melepasi lubang, kemudian naik tangga' : 'Bawa Pemanjat naik semula, supaya selamat daripada lava', ...naikP()] : [swapTo('Si Kuat'), q.x, q.y];
+    if (!onK) return [swapTo('Si Kuat'), k.x, k.y];
     if (core1 && !core1.up && k.y < 33) return k.y < 24 ? ['Terjun semula ke dalam lubang', 28.5, k.y < 14 ? 22 : 31] : ['Terjun ke dasar dan cari teras', 22.5, 36];
     { const n = kunciLagi()[0]; if (n && core1 && core1.id === 'C' && !core1.up) return [jenis(n).di[n.k][2], n.x, n.y]; }
     return core1 && !core1.up ? [`Naik ke atas batu dan ${use} Angkat teras. Lepas tu lava naik, terus lari!`, core1.x, core1.y] : null;
@@ -1218,7 +1219,7 @@
       else if (c === 'H') { const u = S.t - (tanggaBila[x + ',' + y] ?? -99); if (u > 0) kenyal(tileAt(x, y - 1) !== 'H' ? 'ladder_top' : tileAt(x, y + 1) !== 'H' ? 'ladder_bottom' : 'ladder_middle', x, y, lantun(u, 0.2)); }
       else tspr({ B: 'bricks_brown', X: 'block_planks', '=': 'bridge', '^': 'spikes' }[c], x, y);
     }
-    for (const g of S.gems) if (g.ore) { ctx.globalAlpha = 0.9; tspr(g.k, g.x - 0.5, g.y - 0.6); ctx.globalAlpha = 1; } else tspr(g.k, g.x - 0.5, g.y - 0.6 + Math.sin(S.t * 3 + g.x) * 0.06);
+    for (const g of S.gems) if (g.ore) { ctx.globalAlpha = 0.9; tspr(g.k, g.x - 0.5, g.y - 0.6); ctx.globalAlpha = 1; } else if (!terkubur(g)) tspr(g.k, g.x - 0.5, g.y - 0.6 + Math.sin(S.t * 3 + g.x) * 0.06);
     kunciLukis(); kerjaLukis(); limaLukis();
     for (const it of S.items) if (!held(it)) item(it);
     for (const f of S.foes) musuh(f);

@@ -28,6 +28,7 @@ Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terak
 
 Peraturan utama:
 
+- Lubang duri di atas Teras Lombong ditutup peti sehingga teras pertama selamat.
 - Setiap teras yang diangkat membuat lava naik. Selepas teras selamat, lava surut tetapi tinggal lebih tinggi dan mengejar lebih laju.
 - Permainan tak berhenti selepas setiap teras. Ia terus berjalan sehingga kelima-lima teras selamat atau lombong runtuh.
 - Semasa lari, lava meluru sehingga nampak di bawah kaki, kemudian merayap naik. Tiga ketul planet di atas skrin sentiasa menunjukkan berapa kali lagi planet boleh retak.
