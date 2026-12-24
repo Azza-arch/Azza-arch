@@ -147,7 +147,7 @@
   const MANGGA = {
     C: {
       merah: { spr: 'red', di: [[4.6, 23, 'Kunci merah di sebalik dinding bata, di hujung kiri galeri pertama. Guna bom.'], [16.5, 15, 'Kunci merah tertanam di bawah permukaan, dekat peti bom. Bom tanahnya.']] },
-      kuning: { spr: 'yellow', di: [[15.6, 26, 'Kunci kuning di dalam cerobong pasir, galeri kedua. Pemanjat boleh panjat.'], [38.6, 26, 'Kunci kuning di dalam cerobong pasir sebelah kanan, galeri kedua. Pemanjat boleh panjat.']] },
+      kuning: { spr: 'yellow', di: [[15.6, 26, 'Kunci kuning di dalam cerobong pasir, galeri kedua. Pemanjat boleh jalan naik ikut dinding pasir.'], [38.6, 26, 'Kunci kuning di dalam cerobong pasir sebelah kanan, galeri kedua. Pemanjat boleh jalan naik ikut dinding pasir.']] },
       hijau: { spr: 'green', di: [[3.8, 32, 'Kunci hijau di sebalik pagar, galeri kedua. Seorang berdiri di suis, seorang lagi masuk.'], [4, 19, 'Kunci hijau di tebing tinggi, galeri pertama. Si Kuat angkat rakan dan baling ke atas.']] },
     },
     E: {
@@ -742,7 +742,7 @@
       const bawah = q.y > 30 && q.y < 33, lubang = () => { let b = 46.5; for (let x = 8; x < 44; x++) if ([23, 24, 25, 26, 27].every((y) => tileAt(x, y) === '.') && Math.abs(x + 0.5 - q.x) < Math.abs(b - q.x)) b = x + 0.5; return b; }, turunT = () => q.ground && q.y > 20 && q.y < 27.6 ? ['Terjun ke galeri kedua', lubang(), 31] : [`${t ? 'Tolak kayu ke bawah' : 'Tahan S'} untuk turun tangga`, S.ladders[0].x + 0.5, 32];
       if (!ada('kuning')) {
         if (onK) return [swapTo('Pemanjat'), k.x, k.y]; if (q.y > 33) return ['Panjat naik semula ke galeri kedua', 21.4, 31];
-        if (q.x < 20.5 && q.y > 24) return q.y < 27.9 && q.x < 16.8 ? ['Kunci kuning di sebelah kiri', 15.6, 26] : q.x > 18.9 || q.x < 16.8 ? ['Pergi ke bawah cerobong pasir', 17.4, 31] : ['Panjat cerobong pasir: tolak ke dinding kiri sambil tahan lompat', 17.4, 26];
+        if (q.x < 20.5 && q.y > 24) return q.y < 27.9 && q.x < 16.8 ? ['Kunci kuning di sebelah kiri', 15.6, 26] : q.x > 18.9 || q.x < 16.8 ? ['Pergi ke bawah cerobong pasir', 17.4, 31] : ['Kaki Pemanjat melekat pada pasir. Tolak ke dinding kiri sambil tahan lompat', 17.4, 26];
         return q.y > 30.5 || q.y > 27.9 && !q.climb ? ['Lompat melepasi lubang, ke cerobong pasir', 17.4, 31] : turunT();
       }
       if (!ada('hijau')) { const sj = S.pagar.on || S.pagar.open; if (!onK) return Math.abs(q.x - PAGAR.px) < 0.75 && bawah ? [`Pagar terbuka! ${swapTo('Si Kuat')}`, k.x, k.y] : q.y < 27.9 || q.climb ? turunT() : ['Berdiri di atas suis hijau', PAGAR.px, 32]; return sj ? ['Pagar terbuka. Masuk dan ambil kunci hijau', 3.8, 32] : [`Seorang perlu berdiri di suis. ${swapTo('Pemanjat')}`, q.x, q.y]; }
@@ -760,7 +760,7 @@
     const p = me(); if (S.t < 0.5) return;
     guide();
     if (learned && !S.esc && p.y > 14.5) { const a = kawasan(p), c = core(a), n = kunciLagi(a).length; if (c && !c.up && n && (a !== 'U' || S.bank === NC - 1)) tip('mg' + a, a === 'U' ? 'Teras Purba dikunci tiga suis berwarna di atas tiang batu. Pijak semuanya dengan cepat.' : `${CORES[a]} dimangga. Cari ${n} kunci di kawasan ini. Tekan gambar kunci di atas untuk petunjuk.`, 5); }
-    if (learned && p.role.id === 'panjat' && p.y > 14) tip('pj', 'Pemanjat boleh memanjat dinding pasir: tolak ke dinding sambil tahan lompat.', 4);
+    if (learned && p.role.id === 'panjat' && p.y > 14) tip('pj', 'Pemanjat boleh berjalan naik ikut dinding pasir: tolak ke dinding sambil tahan lompat.', 4);
     if (p.ground && p.y > 22.5 && p.y < 23.5 && p.x > 44 && p.x < 49) tip('jambatan', `Jambatan kayu: ${isTouch() ? 'tolak kayu ke bawah' : 'tekan S'} untuk turun, atau terus ke kanan.`, 4);
     if (selam().lost && dist(p.x, p.y, 48, 32) < 4) tip('suara', p.role.id === 'kuat' ? 'Ada suara di sebalik bata! Ambil bom dan letak di sebelah dinding.' : 'Ada suara di sebalik bata! Si Kuat boleh meletupkannya.', 5);
     if (p.role.id === 'selam' && wet(p)) tip('renang', isTouch() ? 'Tolak kayu ke mana-mana arah untuk berenang. Butang kuning untuk naik.' : 'W A S D untuk berenang ke semua arah.', 5);
@@ -873,7 +873,11 @@
   }
   function drawP(p, on) {
     if (p.hitT > 0 && Math.floor(p.hitT * 14) % 2) return; const c = `character_${p.role.col}_`;
-    let f = 'idle'; if (p.climb || p.cling) f = Math.floor(p.y * 2.5) % 2 ? 'climb_a' : 'climb_b'; else if (p.hitT > 0.9) f = 'hit'; else if (p.punch > 0) f = 'walk_a'; else if (!p.ground) f = 'jump'; else if (Math.abs(p.vx) > 0.6) f = Math.floor(p.anim * 9) % 2 ? 'walk_a' : 'walk_b';
+    if (p.cling) {   // Pemanjat berjalan naik ikut dinding: tapak kaki pada pasir, badan melintang
+      const d = p.face, z = TS * 1.7; ctx.save(); ctx.translate(sx(p.x + d * 0.42), sy(p.y - 0.62)); ctx.rotate(-d * Math.PI / 2); spr(c + (Math.floor(p.y * 3) % 2 ? 'walk_a' : 'walk_b'), -z / 2, -z, z, z, d < 0); ctx.restore();
+      if (on && Math.random() < 0.12) S.fx.push({ n: 'brick_brown', x: p.x + d * 0.4, y: p.y - 0.5, vx: -d * rnd(0.3, 1.2), vy: -1, t: 0.4, r: 0.16, s: 4, a: 0 }); return;
+    }
+    let f = 'idle'; if (p.climb) f = Math.floor(p.y * 2.5) % 2 ? 'climb_a' : 'climb_b'; else if (p.hitT > 0.9) f = 'hit'; else if (p.punch > 0) f = 'walk_a'; else if (!p.ground) f = 'jump'; else if (Math.abs(p.vx) > 0.6) f = Math.floor(p.anim * 9) % 2 ? 'walk_a' : 'walk_b';
     const w = TS * 2 * (1 + p.sq), h = TS * 2 * (1 - p.sq); spr(c + f, sx(p.x) - w / 2 + (p.punch > 0 ? p.face * TS * 0.25 : 0), sy(p.y) - h, w, h, p.face < 0);
   }
   function kunciLukis() {
