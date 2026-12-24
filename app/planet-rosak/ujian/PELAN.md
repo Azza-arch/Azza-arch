@@ -23,4 +23,9 @@ Setiap pusingan berbeza:
 - Setiap kali turun lagi ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
 - Teras Purba terkunci sehingga empat teras lain selamat dan lif hidup. Bila diangkat, aci utama runtuh dan jalan keluar ialah lif di hujung kanan.
 
-Langkah 5: ganjaran, tahap susah dan simpan kemajuan.
+Kemajuan (disimpan dalam peranti sahaja):
+
+- Pusingan disimpan bila teras selamat, rakan diselamatkan, jeda, atau aplikasi ditutup. Kalau keluar semasa lari, pusingan bersambung sebelum teras itu diangkat.
+- Permata tak pernah hilang. Hadiah teras (6, 10 atau 16 permata ikut tahap) hanya dapat bila lombong ditutup sebelum runtuh.
+- Bengkel: enam barang kekal, 335 permata semuanya. Lencana: lapan, 15 permata setiap satu.
+- Tahap: Santai, Biasa, Susah. Beza pada kelajuan lava, hati dan bilangan retak.
