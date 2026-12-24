@@ -30,6 +30,8 @@
   .hp { display: flex; margin-top: 3px; }
   #loot { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 8px; align-items: center; }
   #loot > * { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 13px; border-radius: 24px; background: rgba(30,18,20,.55); color: #fff; font-weight: 600; font-size: 17px; }
+  #crackd { gap: 2px; padding: 4px 10px; }
+  #crackd .no { opacity: .25; }
   #kunci { display: flex; gap: 1px; margin-left: 2px; }
   #kunci .no { opacity: .3; }
   #kunci b { font-weight: 600; margin-left: 4px; }
@@ -105,7 +107,7 @@
 <body>
 <canvas id="game" aria-label="Permainan Planet Rosak"></canvas>
 <div id="crew" class="hud"></div>
-<div id="loot" class="hud"><span id="crackd" hidden><i class="ic" data-s="rock" data-z="26"></i><span id="crack">0/3</span></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
+<div id="loot" class="hud"><span id="crackd" role="img"></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
 <div id="say" class="hud" role="status"></div>
 <div id="do" class="hud" hidden></div>
 <div class="pad hud" id="stick"><div id="ring"><div id="knob"></div></div></div>
