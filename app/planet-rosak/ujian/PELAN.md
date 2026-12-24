@@ -23,12 +23,17 @@ Setiap pusingan berbeza:
 - Setiap kali turun lagi ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
 - Teras Purba terkunci sehingga empat teras lain selamat dan lif hidup. Bila diangkat, aci utama runtuh dan jalan keluar ialah lif di hujung kanan.
 
-Kunci (percubaan, Lombong sahaja):
+Kunci (semua kawasan):
 
-- Teras Lombong dimangga dengan tiga kunci. Merah perlu Si Kuat dan bom, kuning perlu Pemanjat, hijau perlu dua orang.
-- Setiap kunci ada dua tempat dan dipilih rawak setiap pusingan (lapan gabungan). Pusingan pertama sentiasa sama supaya panduan betul.
-- Bot yang tahu map: 48 saat tanpa kunci, 94 hingga 135 saat dengan kunci, dikira sehingga teras sampai ke permukaan. Belum diukur dengan orang.
-- Empat kawasan lain belum ada kunci. Tunggu keputusan selepas Lombong dicuba.
+- Setiap teras dimangga dengan tiga kunci. Cara mendapatkannya berbeza di setiap kawasan:
+  - Lombong: bom, panjat cerobong, pagar dan suis untuk dua orang atau baling rakan.
+  - Sayap Timur: kejar tikus yang curi kunci, lari ke bilik atas sebelum pintu tutup, bom siling atau bukit pasir.
+  - Tasik: kejar ikan dengan Pecut, pusing injap untuk buka pagar, cari di tebing seberang atau dalam terowong.
+  - Bilik Mesin: pijak tiga suis ikut urutan warna, naik lif ke ceruk tepi aci, Jurutera baiki mesin rosak.
+  - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
+- Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
+- Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
+- Bot yang tahu map perlu lebih kurang 48 hingga 87 saat tambahan di Lombong dan 20 hingga 35 saat bagi Sayap Timur, Tasik dan Bilik Mesin. Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
 
 Rakan:
 
