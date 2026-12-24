@@ -15,7 +15,7 @@
   // ---------- Bunyi ----------
   // ---------- Simpanan: dalam peranti ini sahaja, tiada rangkaian ----------
   const KUNCI = 'planet-rosak-lombong', VERSI = 1; let bolehSimpan = true;
-  const kosong = () => ({ v: VERSI, permata: 0, beli: {}, lencana: {}, rekod: {}, tahap: 'biasa', main: 0, tahu: false, bisu: false, simpan: null });
+  const kosong = () => ({ v: VERSI, permata: 0, beli: {}, lencana: {}, rekod: {}, tahap: 'biasa', main: 0, tahu: false, bisu: false, rakan: true, simpan: null });
   function baca() { try { const d = JSON.parse(localStorage.getItem(KUNCI)); return d && d.v === VERSI ? { ...kosong(), ...d } : kosong(); } catch (e) { return kosong(); } }
   function tulis() { try { localStorage.setItem(KUNCI, JSON.stringify(P)); } catch (e) { bolehSimpan = false; } }
   let P = baca(); tulis();
@@ -74,31 +74,31 @@
     '####sssss.................................ssssssssss.......................................g.............###',
     '####ssssst...X....D.P.K................ssssssssssssss.D...........Xg...g........g.........XX..g..........###',
     '###ssssssssssssssssssssssss.....sssssssssssssssssssssssssssBBBsssssssssssssssssssssssssssssssssssssssGGGs###',
-    '###ssssssssssssssssssssssss.....sssssssssssssssssssssssssssBBBssssssssss#############################...####',
-    '###########ssss.....sssssss...==sssssssssssssssssssssssssssBBBssssssssss#############################...####',
-    '###........ssss.gXg.sssssss.....sssssssssssssssssssssssssssBBBssssssssss#####.....gg#.......#...........####',
+    '###ssssssssssss...g.sssssss.....sssssssssssssssssssssssssssBBBssssssssss#############################...####',
+    '###########ss#########sssss...==sssssssssssssssssssssssssssBBBssssssssss#############################...####',
+    '###........ss#########sssss.....sssssssssssssssssssssssssssBBBssssssssss#####.....gg#.......#...........####',
     '###........ssssssssssssssss...==sssssssssssssssssssssss...........ssssss#####.....==#.......#...........####',
-    '###.ggg....ssssssssssssssss.....sssssssssssssssssssssss.................#####.......#.......#...........####',
+    '###..ggg...ssssssssssssssss.....sssssssssssssssssssssss.................#####.......#.......#...........####',
     '########....sssss.............==...ssssssss......ss........===..........#####.......#.......#...........####',
     '########................................y........ss...y..............E......G.......G...M...G...........####',
-    '########..........X...........==..t.m........g....X........===gg...t###g..t.G..t..b.Ggt###tgG...b.t.....####',
-    '########...m.t...XX..D..t........X...ss..t........X.tgm...g.m....X.##################################...####',
+    '###..g.B..........X...........==..t.m........g....X........===gg...t###g..t.G..t..b.Ggt###tgG...b.t.....####',
+    '###...gB.....t...XX..D..t........X...ss..t........X.tgm...g.m....X.##################################...####',
     '###########ssssssssssssssssBBBssssssssssssss=====sssssss..ssss..ssssssss#############################...####',
-    '###ssssssssssssssssssssssssBBBssssssssssssss===..sssssss^^ssss^^ssssssss#############################...####',
-    '###ssssssss##############ssBBBss############.....ssssss####ss####sssssss#############################...####',
-    '###ssssssss##############ssBBBss############..===sssssssssssssssssssssss#######.........................####',
-    '###ssssssssssssssssssssssssBBBssssssssssssss.....sssssssssssssssssssssss#######......g........gg........####',
-    '###sss..............sssss.....................===ss.....................#######.....===.......===.......####',
-    '###sss........y..................................BB.....................#######........y................####',
-    '###sss.........X.........................X....===BB.....................###...G.........................####',
-    '###sss......t##XX........t.....D......qtXX..D.t..BB..N.t................###.J.G...t..........w....t.....####',
-    '###sss.....ssssssssssBBBssssssssssggssssssss#######ssssss.............gg#######...##cccccc##################',
+    '###ssssssssssss....ssssssssBBBssssssss....ss===..sssssss^^ssss^^ssssssss#############################...####',
+    '###ssssssss###s....ss####ssBBBss####ss....ss.....ssssss####ss####sssssss#############################...####',
+    '###ssssssss###sss..ss####ssBBBss####ssss..ss..===sssssssssssssssssssssss#######.........................####',
+    '###ssssssssssssssg.ssssssssBBBssssssssss.gss.....sssssssssssssssssssssss#######......g........gg........####',
+    '###sss..........s......................s......===ss.....................#######.....===.......===.......####',
+    '###sss..........s......................s.........BB.....................#######........y................####',
+    '###.gG.........X..............................===BB.....................###...G.........................####',
+    '###..G......t##XX........t.....D.......t..X.D.t..BB..N.t................###.J.G...t..........w....t.....####',
+    '###sss===..ssssssssssBBBssssssssssggssssssss#######ssssss.............gg#######...##cccccc##################',
     '###sss.g...########ssBBBss########^^###########ssss######............##########...##########################',
     '###sss..===ssssssssssBBBsssssssss####ssssssssssssss######............##########...##########################',
-    '###sss......sssss......................ssssssssssss######.......h.......#######.g.##########################',
+    '###sss...y..sssss......................ssssssssssss######.......h.......#######.g.##########################',
     '###sss..===.............................BB......sss######.g.............#######...##########################',
     '###sss.............................C....BB......sss######....#......g...#######...##########################',
-    '###sss..===.........X.............##....BB.Xg#ggsss################.....#######.g.##########################',
+    '###sss..===.........X.............##....BB.Xg##gsss################.....#######.g.##########################',
     '###sss....t.....D..XX...t...f..t.####..ssssssssssss################.....#######...##########################',
     '###sssssssss===sssssssssssBBBssssssssssssssssssssss######.........................##########################',
     '############...###########BBB############################.........h......g.h.g....##########################',
@@ -141,7 +141,14 @@
   const DOORS = [['sel', 78, 30, 31], ['timur', 76, 20, 21], ['kiri', 84, 20, 21], ['kanan', 92, 20, 21], ['tutup', 101, 13, 13, 3]];
   const LEVERS = [['sel', 96.5, 32, 'Pintu sel terbuka! Ada orang di dalam.'], ['timur', 97.5, 22, 'Pintu ke Sayap Timur terbuka. Si Kuat boleh masuk dari sana.']], PLATES = [[80.5, 22], [94.5, 22]];
   // Setiap pusingan berbeza: tempat teras dipilih rawak, dan setiap kali turun ada bencana lain
-  const SITES = { C: [[35.5, 38], [45.5, 38], [13.5, 31]], E: [[69.5, 21], [60.5, 19]], T: [[70.5, 51], [68.5, 44]] };
+  const SITES = { C: [[35, 38], [46, 38], [14, 31]], E: [[69.5, 21], [60.5, 19]], T: [[70.5, 51], [68.5, 44]] };
+  // Teras Lombong dimangga dengan tiga kunci. Warna memberitahu siapa yang diperlukan, dan tempatnya berubah setiap pusingan.
+  const KUNCI3 = {
+    merah: { spr: 'red', siapa: 'Si Kuat', di: [[4.6, 23, 'Kunci merah di sebalik dinding bata, di hujung kiri galeri pertama. Guna bom.'], [16.5, 15, 'Kunci merah tertanam di bawah permukaan, dekat peti bom. Bom tanahnya.']] },
+    kuning: { spr: 'yellow', siapa: 'Pemanjat', di: [[15.6, 26, 'Kunci kuning di dalam cerobong pasir, galeri kedua. Pemanjat boleh panjat.'], [38.6, 26, 'Kunci kuning di dalam cerobong pasir sebelah kanan, galeri kedua. Pemanjat boleh panjat.']] },
+    hijau: { spr: 'green', siapa: 'dua orang', di: [[3.8, 32, 'Kunci hijau di sebalik pagar, galeri kedua. Seorang berdiri di suis, seorang lagi masuk.'], [4, 19, 'Kunci hijau di tebing tinggi, galeri pertama. Si Kuat angkat rakan dan baling ke atas.']] },
+  };
+  const PAGAR = { x: 5, y0: 30, y1: 31, px: 19.5, py: 32 };
   const MALA = {
     gempa: ['rock', 'Gempa bumi', 'Batu jatuh dari siling sepanjang masa. Habuk ialah amaran.'], gelap: ['torch_off', 'Gelap gelita', 'Semua obor padam. Nyalakan semula sambil turun.'],
     letusan: ['fireball', 'Lava meletus', 'Bola api melompat dari lava bila ia dekat.'], sarang: ['bee_a', 'Sarang lebah', 'Lebah mengejar sesiapa yang dekat. Tumbuk atau pijak.'],
@@ -166,7 +173,7 @@
     const beli = { ...(o.beli || P.beli) }, th = TAHAP[o.tahap || P.tahap], maxHati = th.hati + (beli.hati ? 1 : 0);
     const mkP = (r, p) => ({ role: r, x: p.x, y: p.y, vx: 0, vy: 0, face: 1, ground: false, coy: 0, buf: 0, hp: maxHati, hitT: 0, anim: 0, sq: 0, carry: null, climb: false, cling: false, punch: 0, fly: 0, home: { ...p }, safe: [p.x, p.y] });
     for (const id of Object.keys(SITES)) { const l = SITES[id], k = o.sites && o.sites[id] !== undefined ? o.sites[id] : id === 'C' && !learned ? 0 : Math.floor(Math.random() * l.length); at[id] = { x: l[k][0], y: l[k][1] }; }
-    S = { tahap: o.tahap || P.tahap, th, beli, maxHati, maxRetak: th.retak, maxTangga: TANGGA + (beli.tangga ? 2 : 0), kuasa: th.lava * (beli.sejuk ? 0.9 : 1), tanya: false, plan: o.plan || shuffle(['gempa', 'gelap', 'letusan', 'sarang']), mala: '', final: false, seal: [], t: 0, on: false, over: false, players: [mkP(ROLE.kuat, at.K), mkP(ROLE.panjat, at.P), { ...mkP(ROLE.selam, at.N), home: { x: 18.5, y: TOP }, lost: true, face: -1 }, { ...mkP(ROLE.juru, at.J), home: { x: 17, y: TOP }, lost: true }], lift: { y: 32, to: 32, gear: 0, on: false, cd: 0 }, doors: DOORS.map(([id, x, y0, y1, w]) => ({ id, x, y0, y1, w: w || 1, open: false })), levers: LEVERS.map(([id, x, y, msg]) => ({ id, x, y, msg, on: false })), plates: PLATES.map(([x, y]) => ({ x, y, on: false })), spin: 0, valve: { x: at.V.x, y: at.V.y, on: false }, cur: 0, cam: { x: at.K.x, y: at.K.y - 2 },
+    S = { tahap: o.tahap || P.tahap, th, beli, maxHati, maxRetak: th.retak, maxTangga: TANGGA + (beli.tangga ? 2 : 0), kuasa: th.lava * (beli.sejuk ? 0.9 : 1), tanya: false, rakan: o.rakan !== undefined ? o.rakan : P.rakan, jejak: [], jb: 0, jcur: 0, pagar: { on: false, open: false, kekal: false }, kunci: Object.keys(KUNCI3).map((id) => { const l = KUNCI3[id].di, k = o.kunci && o.kunci[id] !== undefined ? o.kunci[id] : !learned ? 0 : Math.floor(Math.random() * l.length); return { id, k, x: l[k][0], y: l[k][1], ada: !!o.buka }; }), plan: o.plan || shuffle(['gempa', 'gelap', 'letusan', 'sarang']), mala: '', final: false, seal: [], t: 0, on: false, over: false, players: [mkP(ROLE.kuat, at.K), mkP(ROLE.panjat, at.P), { ...mkP(ROLE.selam, at.N), home: { x: 18.5, y: TOP }, lost: true, face: -1 }, { ...mkP(ROLE.juru, at.J), home: { x: 17, y: TOP }, lost: true }], lift: { y: 32, to: 32, gear: 0, on: false, cd: 0 }, doors: DOORS.map(([id, x, y0, y1, w]) => ({ id, x, y0, y1, w: w || 1, open: false })), levers: LEVERS.map(([id, x, y, msg]) => ({ id, x, y, msg, on: false })), plates: PLATES.map(([x, y]) => ({ x, y, on: false })), spin: 0, valve: { x: at.V.x, y: at.V.y, on: false }, cur: 0, cam: { x: at.K.x, y: at.K.y - 2 },
       items: Object.keys(CORES).map((id) => mkItem('core', at[id].x, at[id].y, { id, home: { ...at[id] } })), torches, gems, got: 0, total: gems.length, boxes, foes, ladders: [], fx: [], late: [], rocks: [], rockT: 4,
       lava: DEEP, esc: false, escT: 0, burnt: false, faint: 0, shake: [0, 0], stop: 0, balls: [], ballT: 2, won: 0, tip: {}, sayT: 0, bank: 0, crack: 0, heal: 0, hookT: 9, ask: false };
     for (const f of foes) range(f); S.nest = foes.map((f) => [f.k, f.x, f.y]);
@@ -217,8 +224,67 @@
     const d = S.doors.find((q) => q.id === id); if (d.open) return; d.open = true; for (let y = d.y0; y <= d.y1; y++) for (let x = d.x; x < d.x + d.w; x++) L[y][x] = '.';
     bits('brick_grey', d.x + d.w / 2, d.y1, 6); sfx('magic', 0.6, 0.8); kick(0.25);
   }
+  const kunciLagi = () => S.kunci.filter((k) => !k.ada);
+  function kunciStep() {
+    const g = S.pagar, o = g.on; g.on = S.players.some((q) => !q.lost && !q.held && Math.abs(q.x - PAGAR.px) < 0.75 && Math.abs(q.y - PAGAR.py) < 0.35); if (g.on && !o) sfx('select', 0.5, 0.7);
+    const buka = g.on || g.kekal || S.players.some((q) => !q.lost && Math.abs(q.x - PAGAR.x - 0.5) < 0.95 && Math.abs(q.y - PAGAR.y1 - 1) < 1.5 && g.open);
+    if (buka !== g.open) { g.open = buka; for (let y = PAGAR.y0; y <= PAGAR.y1; y++) L[y][PAGAR.x] = buka ? '.' : 'G'; sfx('magic', 0.4, buka ? 1 : 0.7); }
+    for (const k of S.kunci) if (!k.ada && S.players.some((p) => !p.lost && dist(p.x, p.y - 0.6, k.x, k.y - 0.5) < 0.95)) {
+      k.ada = true; if (k.x < PAGAR.x && k.y > 30) g.kekal = true; const n = kunciLagi(); sfx('gem', 0.7, 1.1); buzz(40); bits('star', k.x, k.y - 0.6, 8, 4, 6); hud(); potret();
+      say(n.length ? `Kunci ${k.id}! ${n.length} lagi: ${n.map((q) => q.id).join(' dan ')}.` : 'Tiga kunci cukup! Mangga Teras Lombong dah terbuka.', 4);
+    }
+    for (const b of S.boxes) { const f = Math.floor(b.y + 0.05); if (!solid(tileAt(Math.floor(b.x), f)) && b.y < LH - 1) b.y = Math.min(f + 1, b.y + 0.25); }   // peti jatuh bila lantainya dibom
+  }
+
+  // ---------- Rakan ----------
+  // Rakan berjalan ikut jejak orang yang dikawal, dan hanya setakat yang dia sendiri mampu: berhenti di dinding pasir, air, atau lubang yang terlalu dalam.
+  function catatJejak() {
+    const p = me(), T = S.jejak, z = T[T.length - 1];
+    if (S.jcur !== S.cur || (z && dist(z.x, z.y, p.x, p.y) > 2)) { S.jcur = S.cur; S.jb += T.length; T.length = 0; for (const q of S.players) q.ik = null; }
+    const e = T[T.length - 1], g = p.ground && !p.lift, m = e ? dist(e.x, e.y, p.x, p.y) : 1; if (m < 0.004 && e.g === g) return;
+    T.push({ x: p.x, y: p.y, d: (e ? e.d : 0) + (e ? m : 0), g, c: p.climb, k: p.cling, w: wet(p), f: p.fly > 0 || !!p.held, l: p.lift }); if (T.length > 1500) { T.splice(0, 300); S.jb += 300; }
+  }
+  function lurus(a, b, y) { for (let x = Math.min(a, b); x < Math.max(a, b); x += 0.4) if (!alas(x, y) || solid(tileAt(Math.floor(x), Math.floor(y - 0.5))) || solid(tileAt(Math.floor(x), Math.floor(y - 1.2)))) return false; return true; }
+  const suisKosong = (x, y) => [...(S.doors[2].open ? [] : S.plates), ...(S.pagar.kekal || S.kunci[2].k ? [] : [{ x: PAGAR.px, y: PAGAR.py }])].find((q) => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 0.3 && lurus(x, q.x, y) && !S.players.some((o) => o !== me() && !o.lost && Math.abs(o.x - q.x) < 0.75 && Math.abs(o.y - q.y) < 0.35 && o.jaga));
+  const alas = (x, y) => { const c = tileAt(Math.floor(x), Math.floor(y + 0.1)); return solid(c) || c === '=' || c === 'H'; };
+  function sampai(p, a, T, i) {   // boleh atau tidak dari titik ini ke pijakan seterusnya; null jika ketua masih di udara
+    for (let j = i; j < T.length; j++) {
+      const s = T[j]; if (s.f || s.l || (s.k && p.role.id !== 'panjat') || (s.w && p.role.id !== 'selam')) return false;
+      if (!(s.g || s.c || s.w)) continue; if (a.c || s.c || s.w || a.w) return true;
+      return a.y - s.y < p.role.jump + 0.15 && s.y - a.y < 6.5 && Math.abs(s.x - a.x) < p.role.speed * 0.9 && (j === i || alas(s.x, s.y) || alas(s.x - 0.35, s.y) || alas(s.x + 0.35, s.y));
+    }
+    return null;
+  }
+  function ikut(p, dt) {   // benar jika rakan digerakkan oleh jejak pada bingkai ini
+    if (!S.rakan || p.lost || p.held || p.carry || p.fly > 0 || S.won) { p.ik = null; return false; }
+    if (p.jaga) { 
+      const d = p.jaga.x - p.x, siap = p.jaga.x === PAGAR.px ? S.pagar.kekal : S.doors[2].open;
+      if (siap || Math.abs(d) > 3.2 || Math.abs(p.y - p.jaga.y) > 0.4) p.jaga = null; else { if (Math.abs(d) < 0.2) { p.vx = 0; return false; } const v = Math.min(Math.abs(d), p.role.speed * dt); p.x += Math.sign(d) * v; p.vx = Math.sign(d) * p.role.speed; p.face = Math.sign(d); p.ground = true; p.anim += dt; after(p, dt); return true; }
+    }
+    const T = S.jejak, q = me(), z = T[T.length - 1]; if (!z) return false;
+    if (!p.ik && p.ground) { const j = suisKosong(p.x, p.y); if (j && Math.abs(j.x - p.x) < 0.9) { p.jaga = { x: j.x, y: j.y }; return false; } }
+    if (!p.ik) {
+      if (!p.ground || !z.g || p.lift || Math.abs(p.x - q.x) > 2.4 || Math.abs(p.y - q.y) > 0.2) return false;
+      if (!lurus(p.x, q.x, p.y)) return false;
+      p.ik = { i: S.jb + T.length - 1, m: true };
+    }
+    let i = p.ik.i - S.jb; if (i < 0) { p.ik = null; return false; }
+    const n = S.players.filter((o) => o !== q && o.ik && S.players.indexOf(o) < S.players.indexOf(p)).length, jarak = 1.8 + n * 1.3, ox = p.x, oy = p.y;
+    if (p.ik.m) {
+      const s = T[i]; if (z.d - s.d < jarak) return false; const d = s.x - p.x, v = p.role.speed * dt; p.x = Math.abs(d) <= v ? s.x : p.x + Math.sign(d) * v; if (p.x === s.x) { p.ik.m = false; p.y = s.y; }
+    } else for (let k = 0; k < 2; k++) {
+      const a = T[i], s = T[i + 1]; if (!s) break;
+      if (a.g || a.c || a.w) { if (z.d - a.d < jarak) break; const b = sampai(p, a, T, i + 1); if (b === null) break; if (!b) { p.ik = null; break; } }
+      if (hits(s.x, s.y, 0.3, 1.2)) { p.ik = null; break; }
+      p.x = s.x; p.y = s.y; i++; p.ik.i++;
+      const j = s.g && suisKosong(s.x, s.y); if (j) { p.jaga = { x: j.x, y: j.y }; p.ik = null; tip('jaga', `${p.role.name} jaga suis ini.`, 3); break; }
+    }
+    if (p.x === ox && p.y === oy) { const a = p.ik && T[i]; if (a && a.c) { p.climb = true; p.vx = p.vy = 0; return true; } p.vx = 0; return false; }
+    const a = p.ik ? T[i] : { g: true }; p.vx = (p.x - ox) / dt; p.vy = 0; if (Math.abs(p.x - ox) > 0.01) p.face = Math.sign(p.x - ox); p.ground = p.ik && p.ik.m ? true : a.g; p.climb = !!a.c; p.cling = !!a.k; p.lift = false; p.anim += dt; p.hitT = Math.max(0, p.hitT - dt); p.sq *= Math.pow(0.0005, dt);
+    after(p, dt); return true;
+  }
   function machines(dt) {
-    liftStep(dt); let n = 0;
+    liftStep(dt); kunciStep(); let n = 0;
     for (const p of S.plates) { const o = p.on; p.on = S.players.some((q) => !q.lost && !q.held && Math.abs(q.x - p.x) < 0.75 && Math.abs(q.y - p.y) < 0.35); if (p.on) n++; if (p.on && !o) sfx('select', 0.5, 0.7); }
     if (S.doors[2].open) return;
     if (n === 2) { openDoor('kiri'); openDoor('kanan'); for (const x of [85.5, 91.5]) S.items.push(mkItem('heart', x, 22));   // bekalan sebelum larian paling jauh
@@ -235,9 +301,13 @@
 
   // ---------- Tanah berubah ----------
   function breakTile(x, y) {
-    const c = tileAt(x, y); if (!SOFT.includes(c) || x < 1 || x > LW - 2) return;
+    const c = tileAt(x, y); if (!SOFT.includes(c) || (y === 32 && (x === 19 || x === 20 || x === 24)) || x < 1 || x > LW - 2) return;
     L[y][x] = '.'; bits(c === 'X' ? 'brick_brown_diagonal' : 'brick_brown', x + 0.5, y + 0.5, c === 's' ? 2 : 4);
     if (c === 'X') spill(x, y);
+    for (let a = y - 1, k = y; tileAt(x, a) === 'X'; a--) {   // peti di atasnya jatuh, tak tergantung
+      let b = k; while (tileAt(x, b + 1) === '.') b++; if (S.players.some((p) => !p.lost && Math.abs(p.x - x - 0.5) < 0.9 && p.y > a + 1 && p.y - 1.4 < b + 1)) break;
+      L[a][x] = '.'; L[b][x] = 'X'; k = b - 1;
+    }
     for (const g of S.gems) if (g.ore && Math.floor(g.x) === x && Math.floor(g.y) === y) { g.ore = false; g.free = 0.35; }
   }
   function spill(x, y) {   // isi peti rawak
@@ -268,7 +338,7 @@
   function killFoe(f, d) { if (f.k === 'saw') return; f.dead = 1.2; f.vx = d * 7; f.vy = -9; sfx('bump', 0.6); bits('star', f.x, f.y - 0.5, 3); }
 
   function hurt(p, d, why, soft) {   // soft: terhentak sahaja, tanpa hilang nyawa
-    if (p.hitT > 0 || S.won || S.over) return;
+    if (p.hitT > 0 || S.won || S.over || (S.rakan && p !== me() && !p.carry)) return;   // rakan yang tak dikawal tak cedera
     if (!soft) p.hp--; p.hitT = 1.3; p.vx = d * 7; p.vy = -8; p.climb = p.cling = false; sfx('hurt', 0.5); if (p === me()) { kick(0.25, d, 0.3); buzz(35); S.stop = 0.05; }
     if (p.carry) release(p, d * 3, -6);
     if (p.hp <= 0) {
@@ -324,9 +394,10 @@
     const front = (x, y, r) => dist(p.x + p.face * 0.6, p.y - 0.6, x, y) < r;
     let it = null, bd = 1.35; for (const o of S.items) if (!o.gone && o.k !== 'heart') { const d = dist(p.x + p.face * 0.3, p.y - 0.4, o.x, o.y - 0.4); if (d < bd) { bd = d; it = o; } }
     if (it && it.id === 'U' && !S.esc && (S.bank < NC - 1 || !S.lift.on)) return ['Terkunci', () => { sfx('bump', 0.4); say(S.bank < NC - 1 ? `Teras Purba melekat kuat. Selamatkan ${NC - 1 - S.bank} teras lain dahulu.` : 'Lif masih mati, dan itu satu-satunya jalan keluar nanti. Suruh Jurutera baiki dahulu.', 5); }];
+    if (it && it.id === 'C' && !it.up && !S.esc && kunciLagi().length) return ['Terkunci', () => { const n = kunciLagi(); sfx('bump', 0.4); say(`${n.length} kunci lagi. ${KUNCI3[n[0].id].di[n[0].k][2]}`, 6); }];
     if (it) return [it.k === 'core' ? 'Angkat teras' : 'Ambil bom', () => { p.carry = it; p.sq = 0.25; sfx('select', 0.5); if (it.k === 'core') grabCore(it); }];
     const foe = S.foes.find((f) => !f.dead && f.k !== 'saw' && front(f.x, f.y - 0.4, 1.15));
-    const bx = Math.floor(p.x + p.face * 0.85), by = [1, 0, 2].map((k) => Math.floor(p.y - 0.5) - k + (k === 1 ? 1 : 0)).find((y) => tileAt(bx, y) === 'X');
+    const bx = Math.floor(p.x + p.face * 0.85), by = [0, 1, 2].map((k) => Math.floor(p.y - 0.5) - k).find((y) => tileAt(bx, y) === 'X');
     if (!foe && by === undefined) { const q = S.players.find((o) => o !== p && !o.lost && !o.held && !o.carry && dist(p.x, p.y, o.x, o.y) < 1.2); if (q) return ['Angkat rakan', () => { p.carry = q; q.held = p; p.lastFriend = q; p.sq = 0.25; q.climb = q.cling = false; sfx('select', 0.5); tip('rakan', isTouch() ? 'Tolak kayu ke atas dan tekan Baling: rakan boleh sampai ke tebing tinggi.' : 'Tahan W dan tekan E untuk baling rakan ke tebing tinggi.'); }]; }
     return ['Tumbuk', () => { p.punch = 0.22; p.vx += p.face * 3; sfx('throw', 0.35, 1.3);
       if (foe) { killFoe(foe, p.face); S.stop = 0.06; kick(0.15, p.face, 0); buzz(20); }
@@ -373,15 +444,15 @@
   function potret() {
     if (!S.on || S.over || S.won || S.esc) return;
     const teras = {}; for (const c of S.items) if (c.k === 'core' && !c.gone) { const t = c.id === 'T' && !inLake(c.x, c.y); teras[c.id] = t ? [55.5, 32] : [c.home.x, c.home.y]; }
-    P.simpan = { tahap: S.tahap, beli: S.beli, plan: S.plan, mala: S.mala, tanya: S.tanya, bank: S.bank, crack: S.crack, t: S.t, got: S.got, faint: S.faint, burnt: S.burnt, deep: S.deep || 0, tip: S.tip,
+    P.simpan = { peta: 2, kunci: S.kunci, kekal: S.pagar.kekal, tahap: S.tahap, beli: S.beli, plan: S.plan, mala: S.mala, tanya: S.tanya, bank: S.bank, crack: S.crack, t: S.t, got: S.got, faint: S.faint, burnt: S.burnt, deep: S.deep || 0, tip: S.tip,
       L: L.map((q) => q.join('')), teras, hati: S.items.filter((i) => i.k === 'heart').map((i) => [i.x, i.y]), gems: S.gems, lit: S.torches.map((t) => t.lit), ladders: S.ladders, lift: S.lift,
       doors: S.doors.map((d) => d.open), levers: S.levers.map((v) => v.on), valve: S.valve.on, lost: S.players.map((p) => !!p.lost) };
     tulis();
   }
   function sambung() {
-    const d = P.simpan && JSON.parse(JSON.stringify(P.simpan)); if (!d || d.L.length !== LH || d.L[0].length !== LW) { P.simpan = null; tulis(); return start(); }
+    const d = P.simpan && JSON.parse(JSON.stringify(P.simpan)); if (!d || d.peta !== 2 || d.L.length !== LH || d.L[0].length !== LW) { P.simpan = null; tulis(); return start(); }
     start({ tahap: d.tahap, beli: d.beli, plan: d.plan }); L = d.L.map((q) => q.split(''));
-    for (const k of ['mala', 'tanya', 'bank', 'crack', 't', 'got', 'faint', 'burnt', 'deep', 'tip', 'gems', 'ladders', 'lift']) S[k] = d[k];
+    for (const k of ['mala', 'tanya', 'bank', 'crack', 't', 'got', 'faint', 'burnt', 'deep', 'tip', 'gems', 'ladders', 'lift', 'kunci']) S[k] = d[k]; S.pagar.kekal = d.kekal; S.pagar.open = tileAt(PAGAR.x, PAGAR.y1) !== 'G';
     S.items = Object.entries(d.teras).map(([id, [x, y]]) => mkItem('core', x, y, { id, home: { x, y } })).concat(d.hati.map(([x, y]) => mkItem('heart', x, y)));
     S.torches.forEach((t, i) => { t.lit = d.lit[i]; }); S.doors.forEach((q, i) => { q.open = d.doors[i]; }); S.levers.forEach((q, i) => { q.on = d.levers[i]; }); S.valve.on = d.valve; S.players.forEach((p, i) => { p.lost = d.lost[i]; });
     S.lava = REST[S.bank]; penghuni(); hud(); if (S.tanya) tanya(); else say('Sambung dari permukaan. Jalan dan tangga awak masih ada.', 4);
@@ -439,11 +510,11 @@
     S.hookT += dt; S.heal += (([0, 0.35, 0.55, 0.75, 0.9, 1][S.bank]) - S.heal) * Math.min(1, dt * 0.9);
     if (S.won) { hit.clear(); return winStep(dt); }
     if (tap('Digit1')) swap(0); if (tap('Digit2')) swap(1); if (tap('Digit3')) swap(2); if (tap('Digit4')) swap(3); if (tap('Tab', 'KeyQ')) { let i = S.cur; do i = (i + 1) % S.players.length; while (S.players[i].lost); swap(i); }
-    machines(dt); for (const p of S.players) step(p, dt, p === me());
+    machines(dt); for (const p of S.players) if (p === me() || !ikut(p, dt)) step(p, dt, p === me()); catatJejak();
     const a = action(me()); if (a && tap('KeyE')) a[1]();
     for (const it of S.items) stepItem(it, dt); S.items = S.items.filter((i) => !i.gone);
     for (const b of S.boxes) if (b.y < S.lava && !S.items.some((i) => i.k === 'bomb' && dist(i.x, i.y, b.x, b.y) < 1) && (b.t += dt) > 2.5) { b.t = 0; S.items.push(mkItem('bomb', b.x, b.y)); }
-    for (const g of S.gems) { if (g.free > 0) g.free -= dt; if (g.ore || g.free > 0) continue; for (const p of S.players) if (dist(p.x, p.y - 0.7, g.x, g.y) < (S.beli.magnet ? 2.4 : 0.95)) { g.got = true; S.got++; sfx('coin', 0.5, 1 + Math.min(0.5, S.got * 0.02)); bits('star', g.x, g.y, 3, 3, 5); hud(); } } S.gems = S.gems.filter((g) => !g.got);
+    for (const g of S.gems) { if (g.free > 0) g.free -= dt; if (g.ore || g.free > 0) continue; for (const p of S.players) if (dist(p.x, p.y - 0.7, g.x, g.y) < (S.beli.magnet ? 2.4 : p.ik ? 1.6 : 0.95)) { g.got = true; S.got++; sfx('coin', 0.5, 1 + Math.min(0.5, S.got * 0.02)); bits('star', g.x, g.y, 3, 3, 5); hud(); } } S.gems = S.gems.filter((g) => !g.got);
     for (const t of S.torches) if (!t.lit && S.players.some((p) => dist(p.x, p.y, t.x, t.y) < 1.6)) { t.lit = true; sfx('magic', 0.15, 1.5); bits('fireball', t.x, t.y - 0.7, 3, 2, 4); }
     quake(dt); balls(dt); rescue(); foes(dt); escape(dt); tips(); camera(dt); hit.clear();
   }
@@ -505,7 +576,7 @@
     if (p.y - 0.2 > S.lava && !wet(p)) {
       bits('fireball', p.x, S.lava, 10);
       if (p === kuat()) caught('Lava lebih laju');
-      else { S.burnt = true; p.x = p.home.x; p.y = p.home.y; p.vx = p.vy = 0; p.hitT = 1; say(`${p.role.name} terkena lava dan ditarik naik.`); }
+      else { if (!S.rakan || p === me()) S.burnt = true; p.x = p.home.x; p.y = p.home.y; p.vx = p.vy = 0; p.hitT = 1; say(`${p.role.name} terkena lava dan ditarik naik.`); }
     }
   }
   function stepItem(it, dt) {
@@ -588,20 +659,32 @@
   function nextStep() {
     const k = kuat(), q = panjat(), t = isTouch(), onK = S.cur === 0, deep = Math.max(S.deep || 0, k.y); S.deep = deep;
     const swapTo = (n) => t ? `Tekan muka ${n} di atas untuk tukar watak` : `Tekan Tab untuk tukar ke ${n}`, use = t ? 'tekan' : 'tekan E:';
-    const bomb = (bx, tx, y) => S.items.some((i) => i.k === 'bomb' && i.lit) ? ['Bom dah menyala. Lari!', k.x, k.y] : k.carry && k.carry.k === 'bomb' ? [`Berdiri atas bata dan ${use} Letak`, tx, y] : [`Pergi ke bom dan ${use} Ambil bom`, bx, y];
+    const bomb = (bx, tx, y) => S.items.some((i) => i.k === 'bomb' && i.lit) ? (() => { const b = S.items.find((i) => i.k === 'bomb' && i.lit); return ['Bom dah menyala. Lari!', b.x + (b.x < 12 || k.x > b.x ? 6 : -6), k.y]; })() : k.carry && k.carry.k === 'bomb' ? [`Berdiri atas bata dan ${use} Letak`, tx, y] : [`Pergi ke bom dan ${use} Ambil bom`, bx, y];
     const low = S.ladders.some((l) => l.y0 > 29), core1 = core();
     if (deep < 34.5) {
       if (deep < 20) return onK ? [t ? 'Tolak kayu bulat dan terjun ke dalam lubang' : 'Tekan D dan terjun ke dalam lubang. Space untuk lompat', 28.5, 22] : [swapTo('Si Kuat'), q.x, q.y];
+      if (onK && k.y < 14) return ['Terjun semula ke dalam lubang', 28.5, 22];
+      const ada = (id) => S.kunci.find((q) => q.id === id).ada;
+      if (deep < 30 && !ada('merah')) { if (!onK) return [swapTo('Si Kuat'), q.x, q.y]; return tileAt(7, 22) !== 'B' ? ['Dinding dah pecah. Ambil kunci merah', 4.6, 23] : k.carry && k.carry.k === 'bomb' ? [`Bawa bom ke dinding bata. ${t ? 'Tolak kayu ke bawah' : 'Tahan S'} dan ${use} Letak, kemudian lari`, 8.6, 23] : bomb(21.5, 8.6, 23); }
       if (deep < 30 && tileAt(28, 23) === 'B') return onK ? bomb(21.5, 28.5, 23) : [swapTo('Si Kuat'), q.x, q.y];
       if (deep < 30) return onK ? ['Lantai dah pecah. Terjun ke bawah', 28.5, 27] : [swapTo('Si Kuat'), q.x, q.y];
       if (tileAt(22, 32) === 'B') return onK ? bomb(31.5, 22.5, 32) : [swapTo('Si Kuat'), q.x, q.y];
-      if (!S.ladders.length) return onK ? [`Jalan dah siap, tapi Si Kuat perlu tangga untuk naik. ${swapTo('Pemanjat')}`, k.x, k.y] : [`Berdiri di tepi lubang dan ${use} Pasang tangga`, 26.5, 13];
-      if (!low && !onK) return q.y < 30 ? [`${t ? 'Tolak kayu ke bawah' : 'Tahan S'} untuk turun tangga`, S.ladders[0].x + 0.5, 32] : [`Pasang satu lagi tangga di lubang ini`, 24.5, 32];
+      if (!S.ladders.length) return onK ? [`Jalan dah siap, tapi Si Kuat perlu tangga untuk naik. ${swapTo('Pemanjat')}`, k.x, k.y] : [`Berdiri di tepi lubang dan ${use} Pasang tangga`, 26.5, q.y > 20 && q.y < 24 ? 23 : 13];
+      const bawah = q.y > 30 && q.y < 33;
+      if (!ada('kuning')) {
+        if (onK) return [swapTo('Pemanjat'), k.x, k.y]; if (q.y > 33) return ['Panjat naik semula ke galeri kedua', 21.4, 31];
+        if (q.x < 20.5 && q.y > 24) return q.y < 27.9 && q.x < 16.8 ? ['Kunci kuning di sebelah kiri', 15.6, 26] : q.x > 18.9 || q.x < 16.8 ? ['Pergi ke bawah cerobong pasir', 17.4, 31] : ['Panjat cerobong pasir: tolak ke dinding kiri sambil tahan lompat', 17.4, 26];
+        return q.y > 30.5 || q.y > 27.9 && !q.climb ? ['Lompat melepasi lubang, ke cerobong pasir', 17.4, 31] : [`${t ? 'Tolak kayu ke bawah' : 'Tahan S'} untuk turun tangga`, S.ladders[0].x + 0.5, 32];
+      }
+      if (!ada('hijau')) { const sj = S.pagar.on || S.pagar.open; if (!onK) return Math.abs(q.x - PAGAR.px) < 0.75 && bawah ? [`Pagar terbuka! ${swapTo('Si Kuat')}`, k.x, k.y] : ['Berdiri di atas suis hijau', PAGAR.px, 32]; return sj ? ['Pagar terbuka. Masuk dan ambil kunci hijau', 3.8, 32] : [`Seorang perlu berdiri di suis. ${swapTo('Pemanjat')}`, q.x, q.y]; }
+      if (!low && !onK) return q.y < 30 ? [`${t ? 'Tolak kayu ke bawah' : 'Tahan S'} untuk turun tangga`, S.ladders[0].x + 0.5, 32] : q.y > 33 ? ['Panjat naik semula ke galeri kedua', 21.4, 31] : [`Pasang satu lagi tangga di lubang ini`, q.x < 22 ? 20.2 : 24.5, 32];
       if (!low) return [`${swapTo('Pemanjat')}. Satu lagi tangga diperlukan`, k.x, k.y];
-      if (!onK) return (q.y > 13.05 || q.climb) ? ['Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
+      if (!onK) return (q.y > 13.05 || q.climb) ? [q.y > 30.5 && q.y < 32.5 && q.x < 21.5 ? 'Lompat melepasi lubang, kemudian naik tangga' : 'Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
       return ['Terjun ke dasar dan cari teras', 22.5, 36];
     }
-    if (!onK) return (q.y > 13.05 || q.climb) && S.ladders.length ? ['Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
+    if (!onK) return (q.y > 13.05 || q.climb) && S.ladders.length ? [q.y > 30.5 && q.y < 32.5 && q.x < 21.5 ? 'Lompat melepasi lubang, kemudian naik tangga' : 'Bawa Pemanjat naik semula, supaya selamat daripada lava', S.ladders[0].x + 0.5, 9.5] : [swapTo('Si Kuat'), q.x, q.y];
+    if (core1 && !core1.up && k.y < 33) return k.y < 24 ? ['Terjun semula ke dalam lubang', 28.5, k.y < 14 ? 22 : 31] : ['Terjun ke dasar dan cari teras', 22.5, 36];
+    { const n = kunciLagi()[0]; if (n && core1 && core1.id === 'C' && !core1.up) return [KUNCI3[n.id].di[n.k][2], n.x, n.y]; }
     return core1 && !core1.up ? [`Naik ke atas batu dan ${use} Angkat teras. Lepas tu lava naik, terus lari!`, core1.x, core1.y] : null;
   }
   function tips() {
@@ -722,6 +805,11 @@
     let f = 'idle'; if (p.climb || p.cling) f = Math.floor(p.y * 2.5) % 2 ? 'climb_a' : 'climb_b'; else if (p.hitT > 0.9) f = 'hit'; else if (p.punch > 0) f = 'walk_a'; else if (!p.ground) f = 'jump'; else if (Math.abs(p.vx) > 0.6) f = Math.floor(p.anim * 9) % 2 ? 'walk_a' : 'walk_b';
     const w = TS * 2 * (1 + p.sq), h = TS * 2 * (1 - p.sq); spr(c + f, sx(p.x) - w / 2 + (p.punch > 0 ? p.face * TS * 0.25 : 0), sy(p.y) - h, w, h, p.face < 0);
   }
+  function kunciLukis() {
+    for (const k of S.kunci) if (!k.ada) { const y = k.y - 1.1 + Math.sin(S.t * 3 + k.x) * 0.08; glow(k.x, y + 0.5, 1.7, '255,240,190', 0.5); tspr(`key_${KUNCI3[k.id].spr}`, k.x - 0.5, y); }
+    const c = core('C'), n = kunciLagi(); if (c && !c.up) n.forEach((k) => { const z = TS * 0.56, i = S.kunci.indexOf(k); spr(`lock_${KUNCI3[k.id].spr}`, sx(c.home.x + (i - 1) * 0.6) - z / 2, sy(c.home.y + 0.5) - z / 2, z, z); });
+    const g = S.pagar; tspr(g.open ? 'door_open_top' : 'door_closed_top', PAGAR.x, PAGAR.y0); tspr(g.open ? 'door_open' : 'door_closed', PAGAR.x, PAGAR.y1); tspr(g.on || g.kekal ? 'switch_green_pressed' : 'switch_green', PAGAR.px - 0.5, PAGAR.py - 1);
+  }
   function item(it) {
     if (it.gone) return; const x = it.x - 0.5, y = it.y - (held(it) ? 0.75 : 0.88);
     if (it.k === 'core') { glow(it.x, y + 0.5, 2.6 + Math.sin(S.t * 4) * 0.15, '255,226,120', 0.6); tspr('star', x, y); }
@@ -747,6 +835,7 @@
       else tspr({ B: 'bricks_brown', X: 'block_planks', '=': 'bridge', '^': 'spikes' }[c], x, y);
     }
     for (const g of S.gems) if (g.ore) { ctx.globalAlpha = 0.9; tspr(g.k, g.x - 0.5, g.y - 0.6); ctx.globalAlpha = 1; } else tspr(g.k, g.x - 0.5, g.y - 0.6 + Math.sin(S.t * 3 + g.x) * 0.06);
+    kunciLukis();
     for (const it of S.items) if (!held(it)) item(it);
     for (const f of S.foes) { const a = { mouse: ['mouse_walk_a', 'mouse_walk_b'], slime_spike: ['slime_spike_walk_a', 'slime_spike_walk_b'], slime_fire: ['slime_fire_walk_a', 'slime_fire_walk_b'], fly: ['fly_a', 'fly_b'], bee: ['bee_a', 'bee_b'], fish: ['fish_yellow_swim_a', 'fish_yellow_swim_b'], saw: ['saw_a', 'saw_b'], slime_block: ['slime_block_walk_a', 'slime_block_walk_b'] }[f.k]; if (f.dead) { ctx.save(); ctx.translate(sx(f.x), sy(f.y - 0.5)); ctx.rotate(f.t * 9); spr(a[0], -TS / 2, -TS / 2, TS, TS); ctx.restore(); } else spr(a[Math.floor(f.t * 7) % 2], sx(f.x - 0.5), sy(f.y - 1), TS, TS, f.dir > 0); }
     for (const b of S.balls) if (b.w <= 0) { glow(b.x, b.y, 1.6, '255,150,50', 0.6); ctx.save(); ctx.translate(sx(b.x), sy(b.y)); ctx.rotate(b.vy > 0 ? Math.PI : 0); spr('fireball', -TS / 2, -TS / 2, TS, TS); ctx.restore(); }
@@ -769,7 +858,7 @@
     const g = S.mala === 'gelap' ? 1 : 0, a = clamp((cy - 15) / 7, 0, 1) * (0.62 + g * 0.27); if (a <= 0) return; const q = 4;
     dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, dark.width, dark.height); dctx.fillStyle = `rgba(24,8,20,${a})`; dctx.fillRect(0, 0, dark.width, dark.height); dctx.globalCompositeOperation = 'destination-out';
     const li = (x, y, r, k = 1) => { const X = sx(x) / q, Y = sy(y) / q, R = r * TS / q; if (X < -R || X > dark.width + R || Y < -R || Y > dark.height + R) return; const g = dctx.createRadialGradient(X, Y, R * 0.15, X, Y, R); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = g; dctx.fillRect(X - R, Y - R, R * 2, R * 2); };
-    for (const p of S.players) li(p.x, p.y - 0.8, 5 - g); for (const t of S.torches) if (t.lit) li(t.x, t.y - 0.7, 4.6 + Math.sin(S.t * 9 + t.x) * 0.12); for (const i of S.items) if (i.k === 'core') li(i.x, i.y, 4.5); for (const q of papanTanda()) li(q[1], q[2] - 0.5, 2.2); li(64.5, 41, 11, 0.45); li(77, 41, 6, 0.4); li(80.5, 33, 5, 0.5); if (S.lift.on) { li(88.5, 20, 9, 0.6); li(92, 29, 10, 0.6); li(102.5, S.lift.y - 1, 5); } else { li(88.5, 20, 5, 0.4); li(99.5, 31, 4, 0.7); li(99.5, 21, 4, 0.7); } li(29.5, TOP, 5);
+    for (const p of S.players) li(p.x, p.y - 0.8, 5 - g); for (const t of S.torches) if (t.lit) li(t.x, t.y - 0.7, 4.6 + Math.sin(S.t * 9 + t.x) * 0.12); for (const i of S.items) if (i.k === 'core') li(i.x, i.y, 4.5); for (const k of S.kunci) if (!k.ada) li(k.x, k.y - 0.6, 2.6); for (const q of papanTanda()) li(q[1], q[2] - 0.5, 2.2); li(64.5, 41, 11, 0.45); li(77, 41, 6, 0.4); li(80.5, 33, 5, 0.5); if (S.lift.on) { li(88.5, 20, 9, 0.6); li(92, 29, 10, 0.6); li(102.5, S.lift.y - 1, 5); } else { li(88.5, 20, 5, 0.4); li(99.5, 31, 4, 0.7); li(99.5, 21, 4, 0.7); } li(29.5, TOP, 5);
     if (S.lava < DEEP) { const Y = sy(S.lava) / q, R = 6 * TS / q, g = dctx.createLinearGradient(0, Y - R, 0, Y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); dctx.fillStyle = g; dctx.fillRect(0, Y - R, dark.width, R); dctx.fillStyle = '#000'; dctx.fillRect(0, Y, dark.width, dark.height); }
     const Y = sy(TOP + 1) / q; if (Y > 0) dctx.clearRect(0, 0, dark.width, Y);
     ctx.drawImage(dark, 0, 0, VW, VH);
@@ -793,6 +882,7 @@
   function arrow() {
     if (S.won) return;
     if (S.final && S.esc) { const w = wayOut(), x = w && sx(w[0]), y = w && sy(w[1] - 0.6); if (w && !(x > 0 && x < VW && y > 0 && y < VH)) { const r = TS * 1.6, z = TS * 1.1, X = clamp(x, r, VW - r), Y = clamp(y, TS * 2.6, VH - TS * 1.2); glow((X - ox) / TS, (Y - oy) / TS, 1.4, '255,226,120', 0.7); spr('sign_exit', X - z / 2, Y - z / 2, z, z); } }
+    if (!S.esc) for (const k of S.kunci) if (!k.ada && dist(k.x, k.y, me().x, me().y) < 17) { const x = sx(k.x), y = sy(k.y - 0.6), z = TS * 0.75, r = TS * 1.6; if (x > 0 && x < VW && y > 0 && y < VH) continue; const X = clamp(x, r, VW - r), Y = clamp(y, TS * 2.4, VH - TS); glow((X - ox) / TS, (Y - oy) / TS, 1, '255,240,190', 0.6); spr(`key_${KUNCI3[k.id].spr}`, X - z / 2, Y - z / 2, z, z); }
     if (learned && !S.esc) for (const c of S.items) if (c.k === 'core' && !c.gone && !held(c) && (c.id !== 'U' || S.bank === NC - 1)) { const x = sx(c.x), y = sy(c.y - 0.5), z = TS * 0.8, r = TS * 1.6; if (x > 0 && x < VW && y > 0 && y < VH) continue; const X = clamp(x, r, VW - r), Y = clamp(y, TS * 2.4, VH - TS); glow((X - ox) / TS, (Y - oy) / TS, 1.1, '255,226,120', 0.7); spr('star', X - z / 2, Y - z / 2, z, z); }
     for (const p of S.players) { if (p === me() || p.lost) continue; const m = TS * 0.9, x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) continue; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; } }
 
@@ -800,7 +890,7 @@
   function icons(root) { if (!A) return; for (const e of root.querySelectorAll('.ic')) { const r = A[e.dataset.s], z = +e.dataset.z, k = z / r[2]; e.style.cssText = `width:${z}px;height:${z}px;background-image:url(${atlas.src});background-position:${-r[0] * k}px ${-r[1] * k}px;background-size:${atlas.naturalWidth * k}px`; } }
   function hud() {
     $('crew').classList.toggle('tiga', !selam().lost || S.maxHati > 3); $('crew').classList.toggle('empat', S.maxHati > 3 || S.players.every((p) => !p.lost)); $('crew').innerHTML = S.players.map((p, i) => p.lost ? '' : `<button data-i="${i}" class="${i === S.cur ? 'on' : ''}" style="--c:${p.role.hex}" aria-label="Tukar ke ${p.role.name}"><i class="ic" data-s="hud_player_${p.role.col}" data-z="38"></i><span><b>${p.role.name}</b><span class="hp">${Array.from({ length: S.maxHati }, (_, k) => `<i class="ic" data-s="${k < p.hp ? 'hud_heart' : 'hud_heart_empty'}" data-z="18"></i>`).join('')}</span></span></button>`).join('');
-    $('gems').textContent = S.got; $('cores').textContent = `${S.bank}/${NC}`; $('crack').textContent = `${S.crack}/${S.maxRetak}`; $('crackd').hidden = !S.crack; $('lad').textContent = S.maxTangga - S.ladders.length; $('ladd').hidden = S.cur !== 1; icons($('crew'));
+    $('kunci').hidden = !core('C'); $('kunci').innerHTML = S.kunci.map((k) => `<i class="ic${k.ada ? '' : ' no'}" data-s="hud_key_${KUNCI3[k.id].spr}" data-z="22"></i>`).join(''); icons($('kunci')); $('gems').textContent = S.got; $('cores').textContent = `${S.bank}/${NC}`; $('crack').textContent = `${S.crack}/${S.maxRetak}`; $('crackd').hidden = !S.crack; $('lad').textContent = S.maxTangga - S.ladders.length; $('ladd').hidden = S.cur !== 1; icons($('crew'));
   }
   $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); swap(+b.dataset.i); } });
   let shown = '', hpKey = '';
@@ -837,6 +927,7 @@
   duaKali('again', 'Buang pusingan ini?', () => { bayar(S, 0); start(); });
   duaKali('padam', 'Padam semua kemajuan?', () => { const b = P.bisu; P = kosong(); P.bisu = b; learned = false; tulis(); rumah('Semua kemajuan dipadam.'); });
   $('cont').addEventListener('click', () => pause(false)); $('menu').addEventListener('click', () => pause(true)); $('stop').addEventListener('click', () => choose(false)); $('more').addEventListener('click', () => choose(true));
+  const teman = () => { $('teman').textContent = P.rakan ? 'Rakan: ikut' : 'Rakan: tunggu'; }; teman(); $('teman').addEventListener('click', () => { P.rakan = S.rakan = !P.rakan; tulis(); teman(); });
   const bunyi = () => { $('mute').textContent = muted ? 'Bunyi: tutup' : 'Bunyi: buka'; }; bunyi(); $('mute').addEventListener('click', () => { muted = P.bisu = !muted; tulis(); bunyi(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { potret(); pause(true); } }); addEventListener('pagehide', () => potret());
 
@@ -851,5 +942,5 @@
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  window.__lb = { get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, TAHAP, BENGKEL, LENCANA, update, openDoor, LIFT, MALA, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, choose, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
+  window.__lb = { get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, TAHAP, BENGKEL, LENCANA, update, openDoor, LIFT, MALA, KUNCI3, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, choose, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
 })();

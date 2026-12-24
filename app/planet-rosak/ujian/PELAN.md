@@ -4,7 +4,7 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 
 | Masa | Kawasan | Yang baru | Keadaan |
 |---|---|---|---|
-| 0-3 min | Lombong | Teras 1. Belajar bom dan tangga | Siap |
+| 0-3 min | Lombong | Teras 1. Belajar bom dan tangga. Tiga kunci sebelum teras boleh diangkat | Siap |
 | 3-7 min | Sayap Timur | Teras 2. Duri, siling bata sebagai jalan pintas | Siap |
 | 7-11 min | Tasik Bawah Tanah | Selamatkan Penyelam, berenang, injap air sejuk, teras 3 | Siap |
 | 11-15 min | Bilik Mesin | Terowong ke sel Jurutera, lif, dua suis serentak, teras 4 | Siap |
@@ -22,6 +22,18 @@ Setiap pusingan berbeza:
 - Teras Lombong ada tiga tempat, Teras Timur dan Teras Tasik dua tempat. Dalam pusingan pertama, Teras Lombong kekal di ruang teras supaya panduan betul.
 - Setiap kali turun lagi ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
 - Teras Purba terkunci sehingga empat teras lain selamat dan lif hidup. Bila diangkat, aci utama runtuh dan jalan keluar ialah lif di hujung kanan.
+
+Kunci (percubaan, Lombong sahaja):
+
+- Teras Lombong dimangga dengan tiga kunci. Merah perlu Si Kuat dan bom, kuning perlu Pemanjat, hijau perlu dua orang.
+- Setiap kunci ada dua tempat dan dipilih rawak setiap pusingan (lapan gabungan). Pusingan pertama sentiasa sama supaya panduan betul.
+- Bot yang tahu map: 48 saat tanpa kunci, 94 hingga 135 saat dengan kunci, dikira sehingga teras sampai ke permukaan. Belum diukur dengan orang.
+- Empat kawasan lain belum ada kunci. Tunggu keputusan selepas Lombong dicuba.
+
+Rakan:
+
+- Rakan yang tak dikawal ikut jejak pemain, kutip permata yang dilalui dan jaga suis yang dekat. Mereka berhenti di tempat yang mereka sendiri tak mampu lalu.
+- Rakan yang tak dikawal tak cedera, tak angkat teras dan tak guna bom. Boleh ditutup dalam menu jeda.
 
 Kemajuan (disimpan dalam peranti sahaja):
 
