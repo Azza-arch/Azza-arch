@@ -24,6 +24,9 @@
   .ic { display: inline-block; background-repeat: no-repeat; flex: none; vertical-align: middle; }
   #crew.tiga button:not(.on) b { display: none; }
   #crew.tiga button:not(.on) { padding-right: 9px; }
+  #crew.empat { gap: 6px; }
+  #crew.empat button:not(.on) { padding: 4px 5px; }
+  #crew.empat button:not(.on) .hp { display: none; }
   .hp { display: flex; margin-top: 3px; }
   #loot { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 8px; align-items: center; }
   #loot > * { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 13px; border-radius: 24px; background: rgba(30,18,20,.55); color: #fff; font-weight: 600; font-size: 17px; }
@@ -58,13 +61,13 @@
 <body>
 <canvas id="game" aria-label="Permainan Planet Rosak"></canvas>
 <div id="crew" class="hud"></div>
-<div id="loot" class="hud"><span id="crackd" hidden><i class="ic" data-s="rock" data-z="26"></i><span id="crack">0/3</span></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/4</span></span><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
+<div id="loot" class="hud"><span id="crackd" hidden><i class="ic" data-s="rock" data-z="26"></i><span id="crack">0/3</span></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span></span><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
 <div id="say" class="hud" role="status"></div>
 <div id="do" class="hud" hidden></div>
 <div class="pad hud" id="stick"><div id="ring"><div id="knob"></div></div></div>
 <button class="pad hud act" id="bE">Guna</button>
 <button class="pad hud act" id="bJ" aria-label="Lompat"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1d1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
-<div class="screen" id="s-start"><h1>Lombong Lama</h1><p>Empat teras planet tertinggal dalam lombong ini. Bawa seberapa banyak yang awak berani. Setiap kali teras diangkat, lava naik.</p><div class="btns"><button class="go" id="go">Turun ke lombong</button></div></div>
+<div class="screen" id="s-start"><h1>Lombong Lama</h1><p>Lima teras planet tertinggal dalam lombong ini. Bawa seberapa banyak yang awak berani. Setiap kali teras diangkat, lava naik.</p><div class="btns"><button class="go" id="go">Turun ke lombong</button></div></div>
 <div class="screen" id="s-pause" hidden><h1>Berhenti sekejap</h1><p id="help"></p><div class="btns"><button class="go" id="cont">Sambung</button><button id="again">Mula semula</button><button id="mute">Bunyi: buka</button></div></div>
 <div class="screen" id="s-fail" hidden><h1 id="f-t">Lava lebih laju</h1><p id="f-p"></p><div class="btns"><button class="go" id="again2">Pusingan baru</button></div></div>
 <div class="screen" id="s-ask" hidden><h1 id="a-t"></h1><p id="a-p"></p><div class="btns"><button class="go" id="more">Turun lagi</button><button id="stop">Tutup lombong</button></div></div>
