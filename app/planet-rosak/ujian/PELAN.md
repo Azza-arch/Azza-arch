@@ -10,6 +10,15 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 | 11-15 min | Bilik Mesin | Terowong ke sel Jurutera, lif, dua suis serentak, teras 4 | Siap |
 | 15-20 min | Gua Purba | Teras 5 dan larian terakhir merentas map | Siap |
 
+Selepas setiap teras ada satu kerja membaiki planet, dan setiap satu cara mainnya lain. Teras seterusnya terkunci sehingga kerja itu siap:
+
+| Selepas | Kerja | Cara main | Hasil |
+|---|---|---|---|
+| Teras 1 | Suar planet | Ambil api di dasar, bawa dari obor ke obor sebelum padam (12 saat), nyalakan sepuluh obor dan suar | Lombong terang, suar menyala |
+| Teras 2 | Haiwan tersesat | Lima haiwan ikut di belakang seperti anak itik. Kalau cedera, yang terakhir lari | Haiwan tinggal di permukaan |
+| Teras 3 | Benih | Radar makin laju bila dekat, gali, kemudian tanam empat pokok | Pokok tumbuh |
+| Teras 4 | Mesin planet | Empat watak di empat suis serentak, setiap seorang di tempat yang hanya dia sesuai | Teras Purba terbuka |
+
 Peraturan utama:
 
 - Setiap teras yang diangkat membuat lava naik. Selepas teras selamat, lava surut tetapi tinggal lebih tinggi dan mengejar lebih laju.
@@ -33,7 +42,7 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Satu pusingan penuh dengan 15 kunci dan lima teras: bot yang hafal map ambil 6 minit 5 hingga 12 saat (kunci di tempat tetap, tahap biasa, sebelum skrin pilihan dibuang). Selepas skrin itu dibuang, dua daripada empat larian bot sampai lima teras, dalam 5 minit 40 saat dan 8 minit 30 saat; dua lagi gagal. Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
+- Satu pusingan penuh dengan 15 kunci, lima teras dan empat kerja: bot yang hafal map ambil 9 minit 35 saat hingga 11 minit 6 saat (tiga larian, kunci di tempat tetap, tahap biasa). Tanpa kerja, bot ambil 5 minit 36 saat hingga 8 minit 32 saat. Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya.
 
 Rakan:
