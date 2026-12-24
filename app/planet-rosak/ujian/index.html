@@ -36,7 +36,7 @@
   @media (max-width: 720px) { #loot { gap: 5px; } #loot > * { padding: 4px 9px; } }
   #menu { min-width: 44px; justify-content: center; }
   #say { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #fff; font-weight: 500; font-size: 17px; line-height: 1.25; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  #say.on { opacity: 1; }
+  #say.on { opacity: 1; margin-top: 0; }
   #do { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 15px; border-radius: 12px; background: rgba(30,18,20,.82); color: #fff; font-weight: 500; font-size: 16px; pointer-events: none; white-space: nowrap; }
   #do kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
   .pad { display: none; }
@@ -88,6 +88,21 @@
   #stars { display: flex; gap: 8px; align-items: center; font-size: 17px; flex-wrap: wrap; }
   #stars span { display: flex; align-items: center; gap: 4px; }
   #stars .no { opacity: .45; }
+  /* Gerakan paparan: hanya bila sesuatu berubah */
+  #say { margin-top: -10px; transition: opacity .18s, margin-top .18s ease-out; }
+  .act { transition: transform .09s ease-out, background-color .12s; }
+  .act:active { transform: scale(.92); }
+  .pop { animation: pop .34s ease-out; }
+  .sakit { animation: sakit .36s ease-out; }
+  .screen > * { animation: masuk .3s ease-out both; }
+  .screen > :nth-child(2) { animation-delay: .05s; }
+  .screen > :nth-child(n+3) { animation-delay: .1s; }
+  #stars span { animation: pop .42s ease-out both; }
+  #stars span:nth-child(2) { animation-delay: .12s; } #stars span:nth-child(3) { animation-delay: .24s; } #stars span:nth-child(4) { animation-delay: .36s; } #stars span:nth-child(5) { animation-delay: .48s; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+  @keyframes sakit { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  @keyframes masuk { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .pop, .sakit, .screen > *, #stars span { animation: none; } #say, .act { transition: none; } }
 </style>
 </head>
 <body>
