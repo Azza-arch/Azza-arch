@@ -13,14 +13,14 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 Peraturan utama:
 
 - Setiap teras yang diangkat membuat lava naik. Selepas teras selamat, lava surut tetapi tinggal lebih tinggi dan mengejar lebih laju.
-- Selepas setiap teras, pemain memilih: tutup lombong, atau turun lagi.
-- Kena lava: planet retak dan teras balik ke tempat asal. Tiga retak, semua teras hilang.
+- Permainan tak berhenti selepas setiap teras. Ia terus berjalan sehingga kelima-lima teras selamat atau lombong runtuh.
+- Kena lava: planet retak dan teras balik ke tempat asal. Tiga retak, lombong runtuh dan pusingan tamat.
 - Gurun di atas pulih sedikit demi sedikit bagi setiap teras.
 
 Setiap pusingan berbeza:
 
 - Teras Lombong ada tiga tempat, Teras Timur dan Teras Tasik dua tempat. Dalam pusingan pertama, Teras Lombong kekal di ruang teras supaya panduan betul.
-- Setiap kali turun lagi ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
+- Selepas setiap teras ada bencana lain: gempa, gelap, letusan lava atau sarang lebah. Tiga daripada empat muncul dalam satu pusingan penuh.
 - Teras Purba terkunci sehingga empat teras lain selamat dan lif hidup. Bila diangkat, aci utama runtuh dan jalan keluar ialah lif di hujung kanan.
 
 Kunci (semua kawasan):
@@ -33,7 +33,7 @@ Kunci (semua kawasan):
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Satu pusingan penuh dengan 15 kunci dan lima teras: bot yang hafal map ambil 6 minit 5 hingga 12 saat (tiga daripada tiga larian berjaya, kunci di tempat tetap, tahap biasa). Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
+- Satu pusingan penuh dengan 15 kunci dan lima teras: bot yang hafal map ambil 6 minit 5 hingga 12 saat (kunci di tempat tetap, tahap biasa, sebelum skrin pilihan dibuang). Selepas skrin itu dibuang, dua daripada empat larian bot sampai lima teras, dalam 5 minit 40 saat dan 8 minit 30 saat; dua lagi gagal. Belum diukur dengan orang, jadi sasaran 20 minit belum terbukti.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya.
 
 Rakan:
@@ -44,6 +44,6 @@ Rakan:
 Kemajuan (disimpan dalam peranti sahaja):
 
 - Pusingan disimpan bila teras selamat, rakan diselamatkan, jeda, atau aplikasi ditutup. Kalau keluar semasa lari, pusingan bersambung sebelum teras itu diangkat.
-- Permata tak pernah hilang. Hadiah teras (6, 10 atau 16 permata ikut tahap) hanya dapat bila lombong ditutup sebelum runtuh.
+- Permata tak pernah hilang. Hadiah teras (6, 10 atau 16 permata ikut tahap) dibayar untuk setiap teras yang sampai ke atas, walaupun lombong runtuh kemudian.
 - Bengkel: enam barang kekal, 335 permata semuanya. Lencana: lapan, 15 permata setiap satu.
 - Tahap: Santai, Biasa, Susah. Beza pada kelajuan lava, hati dan bilangan retak.
