@@ -50,7 +50,7 @@ Kunci (semua kawasan):
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
 - Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
 - Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja, tahap biasa) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 20.4 hingga 22.2 minit (empat larian tamat). Gaya mahir: 17.1 hingga 20.9 minit (tiga larian tamat). Empat larian lain tak tamat kerana bot tersangkut. Belum diukur dengan orang sebenar.
-- Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya.
+- Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya. Batu hidup pun sama; kalau masih tersangkut dalam duri, ia balik sendiri ke tempat asal.
 
 Rakan:
 
