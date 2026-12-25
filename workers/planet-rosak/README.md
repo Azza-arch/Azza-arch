@@ -18,6 +18,8 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 - `node tests/dua-telefon.cjs`: dua pelayar sebenar. Arahan penuh di atas fail itu.
 
 - `node tests/empat-telefon.cjs`: empat pelayar, satu pusingan penuh sampai menang.
+- `node tests/pusingan.cjs 2` (atau 3, 4): pusingan penuh dengan bilangan orang itu; setiap kunci dan suis diambil oleh watak yang betul.
+- `node tests/bantuan.cjs`: butang Tolong dan Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
 
 ## Terbitkan
 
