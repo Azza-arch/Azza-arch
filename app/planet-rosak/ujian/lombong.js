@@ -1481,7 +1481,8 @@
 
   let last = performance.now(), auto = true;
   function loop(now) {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    const dt = clamp((now - last) / 1000, 0, 0.033);   // bingkai pertama boleh bertarikh sebelum halaman siap
+    last = now;
     if (A && F && atlas.complete && far.complete && far.naturalWidth) {
       if (!sheet) { sheets(); rumah(true); }
       if (auto) { if (S.on && !layar()) update(dt); else hit.clear(); }
