@@ -12,7 +12,7 @@ Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa 
 
 Bahan tanah: gurun dan lombong pasir, tasik, Bilik Mesin dan Gua Purba batu. Sambungan antara dua bahan tiada garis. Lantai keras dalam kawasan pasir ialah bata kelabu: bata coklat boleh dibom, bata kelabu tak boleh.
 
-Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terakhir. Mesin planet perlu keempat-empat watak, jadi Penyelam dan Jurutera diselamatkan sejurus selepas Teras 2 (bot: minit 6 hingga 9, dahulu sekitar 13). Pusingan yang disimpan sebelum perubahan ini kekal pada susunan lama. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
+Selepas setiap teras ada dua kerja membaiki planet, dan tiga selepas teras ketiga. Mesin planet perlu keempat-empat watak, jadi Penyelam dan Jurutera diselamatkan sejurus selepas Teras 2 (bot: minit 6 hingga 9, dahulu sekitar 13). Pusingan yang disimpan sebelum susunan ini kekal pada susunan lamanya. Setiap satu cara mainnya lain, dan teras seterusnya terkunci sehingga semuanya siap:
 
 | Selepas | Kerja | Cara main | Hasil |
 |---|---|---|---|
@@ -22,9 +22,18 @@ Selepas setiap teras ada dua kerja membaiki planet, dan tiga sebelum teras terak
 | Teras 2 | Hujan cahaya | Tangkap 24 cahaya yang jatuh. Tanah berkilau merah bermakna batu akan jatuh di situ | Sedia untuk teras 3 |
 | Teras 3 | Benih | Radar makin laju bila dekat, gali, kemudian tanam empat pokok | Pokok tumbuh |
 | Teras 3 | Bara dalam tasik | Penyelam padamkan 16 bara dengan Pecut. Sentuh tanpa Pecut hanya menolak | Sedia untuk teras 4 |
+| Teras 3 | Batu hidup | Si Kuat bawa balik tiga batu dari tiga kawasan ke rumahnya. Satu di sebalik dinding bata | Sedia untuk teras 4 |
 | Teras 4 | Haiwan tersesat | Lima haiwan ikut di belakang seperti anak itik. Kalau cedera, yang terakhir lari | Haiwan tinggal di permukaan |
-| Teras 4 | Litar | Jurutera tarik lima tuas. Setiap tuas menukar lampunya dan lampu jiran. Empat litar | Lampu dewan mesin menyala |
-| Teras 4 | Batu hidup | Si Kuat bawa balik tiga batu dari tiga kawasan ke rumahnya. Satu di sebalik dinding bata | Teras Purba terbuka |
+| Teras 4 | Litar | Jurutera tarik lima tuas. Setiap tuas menukar lampunya dan lampu jiran. Empat litar | Lampu dewan mesin menyala, Teras Purba terbuka |
+
+Lava menyentak: sekali dalam setiap satu daripada empat kerja bawah tanah (suar, mesin, batu hidup, haiwan), lava naik dari bawah sementara pemain di galeri paling bawah. Kamera tunjuk lava dahulu, kemudian pemain naik ke galeri kedua, dan lava surut selepas beberapa saat (bot: 12 hingga 16 saat). Kelajuan lava dikira dari jarak ke jalan keluar yang paling dekat. Kena lava hanya hilang satu hati dan ditarik naik; planet tak retak dan kerja yang sudah dibuat kekal. Rakan naik sendiri.
+
+Tanpa tulisan semasa main: hanya dua amaran lava yang bertulis, "Lava naik! Lari!" dan "Lava dekat!". Yang lain ditunjuk dengan gambar:
+
+- Bila teras diangkat, kamera pergi ke lava, kemudian ke setiap watak yang jauh, kemudian balik. Dunia berhenti sementara itu. Ketuk untuk langkau.
+- Bila kerja baru bermula, kamera singgah di tempat kerja. Ketuk ikon di atas skrin, atau sentuh teras yang masih terkunci, untuk tengok satu sasaran seterusnya. Kalau 40 saat tiada kemajuan, kamera tunjuk sendiri.
+- Muka watak berdenyut bila tempat itu perlukan dia. Butang tindakan menunjukkan gambar benda dan anak panah kecil.
+- Pembaca skrin masih dapat nama butang dan kiraan retak.
 
 Peraturan utama:
 
@@ -53,8 +62,8 @@ Kunci (semua kawasan):
   - Bilik Mesin: pijak tiga suis ikut urutan warna, naik lif ke ceruk tepi aci, Jurutera baiki mesin rosak.
   - Gua Purba: pijak tiga suis di atas tiang batu sebelum yang pertama terpadam.
 - Kebanyakan kunci ada dua tempat, dan urutan warna diacak setiap pusingan. Pusingan pertama guna tempat pertama supaya panduan betul.
-- Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin untuk petunjuk.
-- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa membaca mesej, mencari arah, menekan butang dan menukar watak. Gaya biasa: 19.9 hingga 22.5 minit (lima larian tamat). Gaya mahir: 18.6 dan 22.6 minit (dua larian tamat). Tiga larian lain tak tamat kerana bot tertinggal kunci atau tersesat. Belum diukur dengan orang sebenar.
+- Hanya watak yang dikawal boleh ambil kunci. Tekan gambar kunci di atas skrin dan kamera tunjuk satu kunci.
+- Masa satu pusingan penuh (15 kunci, lima teras, sembilan kerja) diukur dengan bot yang hafal jalan, ditambah tabiat manusia yang dianggarkan: masa mencari arah, menekan butang dan menukar watak. Enam larian: lima tamat dalam 18.4, 18.4, 18.9, 19.0 dan 20.7 minit, termasuk 42 hingga 57 saat lawatan kamera. Satu tak tamat kerana bot tak patah balik mengambil teras yang jatuh di dasar tasik; teras itu ditunjuk dan boleh diambil. Masa selepas teras keempat 3.3 hingga 3.9 minit, atau 4.8 minit bila larian terakhir perlu diulang. Masa lava 12 hingga 14 peratus (tiga larian), termasuk kamera singgah di lava. Belum diukur dengan orang sebenar.
 - Teras yang jatuh ke dalam lubang duri melambung keluar semula, supaya tak perlu cedera untuk mengambilnya. Batu hidup pun sama; kalau masih tersangkut dalam duri, ia balik sendiri ke tempat asal.
 
 Rahsia (lima, +5 permata bagi setiap satu kali pertama, kekal dalam peranti):

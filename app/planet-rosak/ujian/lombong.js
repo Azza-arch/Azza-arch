@@ -343,7 +343,7 @@
   function kerjaSasaran() {   // [ikon, x, y] untuk anak panah di tepi skrin
     const j = S.kerja;
     if (j.on === 'api') { const l = oborKerja(), g = l.filter((t) => !t.lit), p = me(); if (j.api < 0) { const s = l.filter((t) => t.lit).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0] || l.reduce((a, b) => b.y > a.y ? b : a); return [['torch_on_a', s.x, s.y]]; } const n = g.sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0]; return [n ? ['torch_off', n.x, n.y] : ['torch_on_a', SUAR.x, SUAR.y]]; }
-    if (j.on === 'haiwan') { const l = j.h.filter((h) => !h.ok && h.p < 0); return l.length ? l.map((h) => [HAIWAN[h.i][1], h.x, h.y]) : [['sign_exit', 29, TOP]]; }
+    if (j.on === 'haiwan') { const l = j.h.filter((h) => !h.ok && h.p < 0); return l.length ? l.map((h) => [HAIWAN[h.i][1], h.x, h.y]) : [['tuding', 29, TOP]]; }
     if (j.on === 'benih') { const l = j.b.filter((b) => !b.ada); return l.length ? l.filter((b) => dist(b.x, b.y, me().x, me().y) > 11).map((b) => ['grass', b.x, b.y]) : TANAM.filter((_, i) => !j.tanam[i]).map((x) => ['grass', x, TOP]); }
     if (j.on === 'bendera') return diPadang(me()) ? [] : [['flag_red_a', 77, TOP]];
     if (j.on === 'hujan') return diPadang(me()) ? [] : [['coin_gold', 80, TOP]];
@@ -1325,7 +1325,7 @@
   function papanTanda() {
     if (!S.final || !S.esc) return []; const l = S.ladders.find((q) => q.y0 >= 24 && q.y1 >= 38), K = 'sign_right', I = 'sign_left';
     return [[I, 36.5, 49], [I, 28.4, 49], [I, 18.5, 49], [K, 14.5, 44, 1], ...(l ? [[K, 16, 40], l.x > 21 ? [I, 21.5, 35, 1] : [K, 23.5, 35, 1]] : [[I, 15.6, 40], [K, 10.5, 34, 1]]),
-      [K, 11.4, 32], [K, 29.4, 32], [K, 36.8, 32], [K, 48.5, 28, 1], [K, 54.6, 23], [K, 60.4, 23], [K, 72.6, 22], [K, 82.8, 22], [K, 93.3, 22], ['sign_exit', 100.5, 22]]
+      [K, 11.4, 32], [K, 29.4, 32], [K, 36.8, 32], [K, 48.5, 28, 1], [K, 54.6, 23], [K, 60.4, 23], [K, 72.6, 22], [K, 82.8, 22], [K, 93.3, 22], [K, 100.5, 22]]
       .filter(([n, x, y, up]) => { const X = Math.floor(x), Y = Math.floor(y - 0.5); return tileAt(X, Y) === '.' && solid(up ? tileAt(X + (n === K ? 1 : -1), Y) : tileAt(X, Y + 1)); });   // lantai yang dah dibom tak boleh pegang papan
   }
   function tanda([n, x, y, up]) {
@@ -1338,9 +1338,10 @@
   // Satu sasaran sahaja pada satu masa: kerja yang belum siap, atau teras seterusnya dan kuncinya
   const URUT = ['C', 'T', 'E', 'M', 'U'];
   function sasaran() {
-    if (S.esc || S.won) return null; if (S.sentak) return diBawah(me()) ? ['sign_exit', keluarBawah(me()), 32] : null; const p = me(), jauh = (q) => dist(q[1], q[2], p.x, p.y);
+    if (S.esc || S.won) return null; if (S.sentak) { const x = keluarBawah(me()); return diBawah(me()) ? ['tuding', x, Math.abs(x - me().x) > 3 ? me().y : 32] : null; } const p = me(),   // ke tepi dahulu, kemudian ke atas
+      jauh = (q) => dist(q[1], q[2], p.x, p.y);
     const pilih = (l) => { if (!l.length) return S.tuju = null; const a = l.reduce((m, q) => jauh(q) < jauh(m) ? q : m), lama = l.find((q) => (q[3] || q[0] + q[1]) === S.tuju), t = lama && jauh(a) > jauh(lama) * 0.6 ? lama : a; S.tuju = t[3] || t[0] + t[1]; return t; };   // kekal pada sasaran lama kecuali ada yang jauh lebih dekat
-    { const q = ketul(); if (q && p.carry === q) return ['sign_exit', 29, TOP]; if (q && S.cari > 0) return ['terrain_grass_block', q.x, q.y]; }   // hanya bila pemain bertanya atau sedang membawanya
+    { const q = ketul(); if (q && p.carry === q) return ['tuding', 29, TOP]; if (q && S.cari > 0) return ['terrain_grass_block', q.x, q.y]; }   // hanya bila pemain bertanya atau sedang membawanya
     if (p.role.id === 'selam' && p.carry && p.carry.k === 'core') return ['hud_player_pink', 55.5, 32];   // serahkan kepada Si Kuat di tebing
     if (S.kerja.on) return S.kerja.on === 'benih' && isyarat() > 1 && S.kerja.b.some((b) => !b.ada) ? null : pilih(kerjaSasaran());
     if (!learned) {
@@ -1359,7 +1360,7 @@
   }
   function arrow() {
     if (S.won) return;
-    if (S.final && S.esc) { const w = wayOut(), x = w && sx(w[0]), y = w && sy(w[1] - 0.6); if (w && !(x > 0 && x < VW && y > 0 && y < VH)) { const r = TS * 1.6, z = TS * 1.1, X = clamp(x, r, VW - r), Y = clamp(y, TS * 2.6, VH - TS * 1.2); glow((X - ox) / TS, (Y - oy) / TS, 1.4, '255,226,120', 0.7); spr('sign_exit', X - z / 2, Y - z / 2, z, z); } }
+    if (S.final && S.esc) { const w = wayOut(); if (w) tuding(['tuding', ...w]); }
     const t = sasaran(); if (t) tuding(t);
     for (const p of S.players) { if (p === me() || p.lost || t && t[0] === `hud_player_${p.role.col}`) continue; const m = TS * 0.9, x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) continue; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; } }
 
