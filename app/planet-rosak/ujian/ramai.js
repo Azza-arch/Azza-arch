@@ -16,22 +16,12 @@
   const gaya = document.createElement('style'); gaya.textContent = `
     body.ramai :is(#keluar, #again, #teman, #help) { display: none !important; }
     body:has(#s-bilik:not([hidden])) .hud { display: none !important; }
-    #s-bilik input { font: inherit; font-weight: 600; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; width: 8.2em; min-height: 52px; padding: 6px 16px; border-radius: 28px; border: 3px solid #fff; background: #fff; color: var(--ink); }
-    #s-bilik .kod { font-weight: 700; font-size: 44px; letter-spacing: .14em; line-height: 1; user-select: all; }
-    #r-info { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: rgba(30,18,20,.62); color: #fff; font-size: 15px; font-weight: 500; pointer-events: none; white-space: nowrap; }
-    body:not(.touch) #r-info { bottom: 62px; }
     #crew button.orang { opacity: .5; }
-    #r-bantu { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 14px; display: flex; gap: 8px; touch-action: none; }
-    body.touch #r-bantu { bottom: 122px; }
-    #r-bantu button { min-height: 46px; padding: 4px 16px; border-radius: 23px; border: 2px solid rgba(255,255,255,.75); color: #fff; font-weight: 600; font-size: 16px; touch-action: none; background: linear-gradient(90deg, var(--biru) calc(var(--k, 0) * 100%), rgba(30,18,20,.62) 0); }
-    #r-bantu kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
-    body.touch #r-bantu kbd { display: none; }`;
+    #s-bilik input { font: inherit; font-weight: 600; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; width: 8.2em; min-height: 52px; padding: 6px 16px; border-radius: 28px; border: 3px solid #fff; background: #fff; color: var(--ink); }
+    #s-bilik .kod { font-weight: 700; font-size: 44px; letter-spacing: .14em; line-height: 1; user-select: all; }`;
   document.head.append(gaya);
   const skrin = document.createElement('div'); skrin.className = 'screen'; skrin.id = 's-bilik'; skrin.hidden = true; document.body.append(skrin);
-  const info = document.createElement('div'); info.id = 'r-info'; info.className = 'hud'; info.hidden = true; document.body.append(info);
-  // Tolong: tahan 3 saat bila tersangkut. Panggil: bawa watak yang tiada pemain ke tempat saya
-  const kotak = document.createElement('div'), bTolong = document.createElement('button'), bPanggil = document.createElement('button'); kotak.id = 'r-bantu'; kotak.className = 'hud'; kotak.hidden = true;
-  bTolong.innerHTML = '<kbd>R</kbd>Tolong'; bPanggil.innerHTML = '<kbd>F</kbd>Panggil'; bTolong.setAttribute('aria-label', 'Tolong, tahan tiga saat'); bPanggil.setAttribute('aria-label', 'Panggil watak yang tiada pemain'); kotak.append(bPanggil, bTolong); document.querySelector('.screen').before(kotak);
+  const info = document.getElementById('r-info');
   const nota = document.createElement('p'); { const p = nota; const h = document.querySelector('#s-pause h1'); h.textContent = 'Menu'; h.after(p); }
   const el = (t, o = {}, ...anak) => { const e = Object.assign(document.createElement(t), o); e.append(...anak); return e; };
   function papar(tajuk, ...isi) { skrin.replaceChildren(el('h1', { textContent: tajuk }), ...isi); skrin.hidden = false; }
@@ -93,11 +83,9 @@
   let akhir = 0, dulu = {}, gema = [], nid = 0; const idBenda = new WeakMap(), id = (o) => { let n = idBenda.get(o); if (!n) idBenda.set(o, n = ++nid); return n; };
   const semula = () => { dulu = {}; };   // hantar semula seluruh dunia pada mesej seterusnya
   let larian = 0;
-  // Semua watak bebas dari mula, di tempat masing-masing dalam lombong. Dinding bata di tepi tasik dan sel Jurutera dah terbuka,
-  // jadi tiada sesiapa terkurung menunggu orang lain
+  // Semua watak bebas dari mula, di tempat masing-masing dalam lombong. Laluan mereka dibuka oleh bebas() dalam lombong.js
   function siapkan(S) {
-    S.rakan = true; for (const p of S.players) p.lost = false; const [, , , j] = S.players;
-    for (let y = 29; y < 32; y++) for (const x of [49, 50]) K.L[y][x] = '.'; { const d = S.doors[0]; d.open = S.levers[0].on = true; for (let y = d.y0; y <= d.y1; y++) K.L[y][d.x] = '.'; }
+    S.rakan = true; const [, , , j] = S.players;
     Object.defineProperty(j, 'home', { get: () => S.doors[1].open || S.lava < 34 ? { x: 17, y: K.TOP } : { x: 83.5, y: 32 } });   // Bilik Mesin terputus dari khemah sehingga pintu timur dibuka
   }
   const diambil = () => [K.S.cur, ...[...kawan.values()].map((g) => g.w)];
@@ -126,33 +114,16 @@
   }
   // ---------- Bantuan: tiada tempat dalam lombong yang boleh memerangkap pemain selama-lamanya ----------
   const TUKAR = 'Tekan muka watak lain untuk bertukar.', kosong = () => { const l = N.tamu ? siapa : diambil(); return K.S.players.map((_, i) => i).filter((i) => !l.includes(i) && !K.S.players[i].lost); };
-  let pesanan = '', pesanT = 0, tuan = 0; const pesan = (t, saat = 2.5) => { pesanan = t; pesanT = jam() + saat * 1000; };
-  const muat = ([x, y]) => !K.hits(x, y, 0.38, 1.35) && y < K.S.lava - 2, larianAkhir = () => K.S.final && K.S.esc;
-  function catatTapak() { for (const p of K.S.players) if (p.ground && !p.held && !p.lift && !K.wet(p) && K.tileAt(Math.floor(p.x), Math.floor(p.y - 0.1)) !== '^') p.tapak = [p.x, p.y]; }   // tempat selamat terakhir
-  function pindah(p, x, y) {   // yang dibawa tinggal di situ
-    if (p.held) K.release(p.held, 0, 0); if (p.carry) K.release(p, 0, 0); K.bits('star', p.x, p.y - 0.8, 6, 3, 6);
-    Object.assign(p, { x, y, vx: 0, vy: 0, fly: 0, hitT: 0, climb: false, cling: false, lift: false, safe: [x, y], tapak: [x, y] }); K.bits('star', x, y - 0.8, 6, 3, 6); K.sfx('magic', 0.5, 1.2);
-  }
+  let tuan = 0; const pesan = (...a) => K.pesan(...a);
   // Ke kawan yang paling dekat. Kalau dia di tempat yang sama, mungkin dia pun tersangkut: ke khemah
   function tolong(p) {
-    if (larianAkhir() || p.tolongT > jam() - 2000) return; p.tolongT = jam();
-    const l = N.orang().filter((q) => q !== p && q.tapak && !q.held && muat(q.tapak) && !(Math.abs(q.tapak[0] - p.x) < 6 && Math.abs(q.tapak[1] - p.y) < 1.6)).sort((a, b) => K.dist(...a.tapak, p.x, p.y) - K.dist(...b.tapak, p.x, p.y));
-    if (l.length) pindah(p, ...l[0].tapak); else pindah(p, [22.5, 20.5, 18.5, 17][K.S.players.indexOf(p)], K.TOP);
+    if (K.larianAkhir() || p.tolongT > jam() - 2000) return; p.tolongT = jam();
+    const l = N.orang().filter((q) => q !== p && q.tapak && !q.held && K.muat(q.tapak) && !(Math.abs(q.tapak[0] - p.x) < 6 && Math.abs(q.tapak[1] - p.y) < 1.6)).sort((a, b) => K.dist(...a.tapak, p.x, p.y) - K.dist(...b.tapak, p.x, p.y));
+    if (l.length) K.pindah(p, ...l[0].tapak); else K.pindah(p, K.KHEMAH_X[K.S.players.indexOf(p)], K.TOP);
   }
-  function panggil(p) {
-    const t = p.tapak; if (larianAkhir() || p.held || !t || K.dist(...t, p.x, p.y) > 3 || !muat(t)) return;
-    for (const i of kosong()) { const q = K.S.players[i]; if (!q.held && K.dist(q.x, q.y, ...t) > 2.5) pindah(q, ...t); }
-  }
-  let tekanT = 0, jariT = false, jariP = false, dahT = false;
-  bTolong.addEventListener('pointerdown', (e) => { e.preventDefault(); jariT = true; }); for (const n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, () => { jariT = false; });
-  bPanggil.addEventListener('pointerdown', (e) => { e.preventDefault(); jariP = true; }); for (const b of [bTolong, bPanggil]) b.addEventListener('contextmenu', (e) => e.preventDefault());
-  function minta(n) { if (N.tamu) aksi.push([n, 0, 0]); else (n === 'Tolong' ? tolong : panggil)(K.me()); }
-  function bantu() {   // butang, setiap bingkai
-    const p = K.me(); kotak.hidden = larianAkhir(); bPanggil.hidden = !kosong().length; const f = jariP || K.tap('KeyF'), pegang = !kotak.hidden && (jariT || K.keys.has('KeyR')); jariP = false;
-    if (f && !kotak.hidden && !bPanggil.hidden) { if (K.wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else minta('Panggil'); }
-    if (!pegang) { if (tekanT && !dahT) pesan('Tahan Tolong 3 saat kalau tersangkut.'); tekanT = 0; dahT = false; } else if (!tekanT) tekanT = jam();
-    const k = tekanT && !dahT ? Math.min(1, (jam() - tekanT) / 3000) : 0; bTolong.style.setProperty('--k', k); if (k === 1) { dahT = true; minta('Tolong'); }
-    if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
+  const CARA = { kosong, minta(n) { if (N.tamu) aksi.push([n, 0, 0]); else if (n === 'Tolong') tolong(K.me()); else K.panggil(K.me(), kosong()); } };
+  function bantu() {
+    K.bantuStep(CARA); const p = K.me(); if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
   }
   const MEDAN = ['x', 'y', 'vx', 'vy', 'hp', 'hitT', 'fly', 'held', 'punch', 'climb', 'cling'];
   const potret = (p) => { const o = {}; for (const m of MEDAN) o[m] = p[m]; return o; };
@@ -190,7 +161,7 @@
         for (const [nama, arah, hantaran] of g.aksi.splice(0)) {
           const v = g.paksa || !hantaran ? [p.x, p.y, ...bungkus(p).slice(2)] : hantaran;   // baru dipindahkan: bertindak dari tempat barunya
           if (nama === '!') { cedera(p, arah[0], !!arah[1]); continue; } if (nama === '~') { if (p.carry) { const { x, y } = p; p.x = v[0]; p.y = v[1]; K.release(p, 0, 0); p.x = x; p.y = y; } continue; }
-          if (nama === 'Tolong' || nama === 'Panggil') { (nama === 'Tolong' ? tolong : panggil)(p); break; }   // tindakan lain dari tempat lamanya dah basi
+          if (nama === 'Tolong' || nama === 'Panggil') { if (nama === 'Tolong') tolong(p); else K.panggil(p, kosong()); break; }   // tindakan lain dari tempat lamanya dah basi
           const [ax, ay] = [p.x, p.y]; if (!p.held) { p.x = v[0]; p.y = v[1]; buka(p, v, false); g.asal = { ...potret(p), hp: g.asal.hp }; }
           K.sebagai(g.w, arah, () => { const a = K.action(p); if (a && a[0] === nama) { p.aksi = { n: a[0], t: K.S.t }; a[1](); } }); K.hud();
           g.asal.punch = p.punch; if (nama === 'Tumbuk') g.asal.vx = p.vx;   // dah dirasa pada telefonnya
@@ -201,7 +172,7 @@
       }
     },
     selepas() {
-      const S = K.S; catatTapak();
+      const S = K.S; K.catatTapak();
       for (const g of kawan.values()) {   // apa yang dunia ubah pada watak tetamu?
         const p = S.players[g.w], a = g.asal; if (!a || !p) continue; const d = {}; for (const m of MEDAN) if (p[m] !== a[m] && !(m === 'y' && p.lift)) d[m] = m === 'held' ? !!p.held : p[m];
         if (d.held === false) { d.x = p.x; d.y = p.y; }
@@ -290,7 +261,7 @@
   const PERLAHAN = 'Sambungan perlahan'; let statusLama = '';
   function status() {
     const kini = jam(), senyap = N.tamu ? kini - dapat > 2000 : [...kawan.values()].some((g) => kini - g.terima > 3000);
-    const s = N.tamu ? senyap ? 'Menunggu tuan bilik...' : ping > 350 ? PERLAHAN : '' : !kawan.size ? `Semua kawan dah keluar. Kod bilik: ${kod}` : senyap ? 'Menunggu kawan...' : '', tulis = s && s !== PERLAHAN ? s : kini < pesanT ? pesanan : s;
+    const s = N.tamu ? senyap ? 'Menunggu tuan bilik...' : ping > 350 ? PERLAHAN : '' : !kawan.size ? `Semua kawan dah keluar. Kod bilik: ${kod}` : senyap ? 'Menunggu kawan...' : '', tulis = s && s !== PERLAHAN ? s : K.pesanKini() || s;
     if (tulis !== statusLama) { statusLama = tulis; info.textContent = tulis; } info.hidden = !tulis;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { statusLama = ''; } });

@@ -1,5 +1,17 @@
 # Lombong Lama: pelan satu dunia
 
+## Mod seorang yang dimudahkan (Disember 2026)
+
+Maklum balas: "nak ke cari barang tu lama". Lava dan had tiga retak tidak diubah. Bahagian di bawah yang bercanggah dengan senarai ini merujuk reka bentuk lama; kodnya masih ada.
+
+- **Titik emas** (`rancang`, `cariJalan` dalam `lombong.js`): laluan sebenar watak semasa ke barang seterusnya, termasuk lompat, tangga, renang dan lif. Kalau terhalang, titik pergi dahulu ke bom, suis, injap atau panel lif yang membukanya. Kalau watak lain diperlukan, mukanya berdenyut. Pemain baru pun guna panduan ini.
+- **Panggil** (F) membawa tiga watak lain ke sini; **Tolong** (R, tahan 3 saat) naik ke khemah. Kodnya dikongsi dengan main ramai.
+- Sembilan kerja baiki planet disorok (`start({ kerja: true })` menghidupkannya semula). Dinding bata tasik dan sel Jurutera terbuka dari mula.
+- Teras C tidak lagi di (46,38). Kunci C merah dan hijau di tempat pertamanya sahaja.
+- Pintu mesin perlukan satu suis, bukan dua serentak. Lif kekal hidup selepas teras M diambil.
+- Simpanan `peta: 4`. Pusingan lama (`peta: 3`) bermula semula, tetapi permatanya dimasukkan ke dalam dompet.
+- Diuji dengan bot yang hanya mengikut titik, muka berdenyut dan butang: semua 15 kunci siap dalam kira-kira 5.5 hingga 6.5 minit, menang dalam 7 hingga 11 minit, tetapi larian terakhir masih kerap gagal sekali dua. Belum diuji dengan orang sebenar.
+
 Satu pemain, satu map, sasaran sekurang-kurangnya 20 minit satu permainan. Masa di bawah ialah anggaran untuk pemain baru dan belum diuji dengan orang.
 
 | Masa | Kawasan | Yang baru | Keadaan |
