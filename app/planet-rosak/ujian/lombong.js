@@ -355,7 +355,7 @@
   }
   const isyarat = () => { const j = S.kerja; if (j.on !== 'benih') return 0; const p = me(), d = Math.min(...j.b.filter((b) => !b.ada).map((b) => dist(b.x, tapak(b.x, b.y), p.x, p.y))); return d < 2.2 ? 4 : d < 5 ? 3 : d < 9 ? 2 : d < 14 ? 1 : 0; };
   // ---------- Rahsia: lima benda kecil yang tak pernah disebut dalam panduan ----------
-  const GUA = [48.3, 13], KHEMAH = 10.4, LAGU = [1, 1.25, 1.5, 1.25, 1.12, 1.33, 1.68, 1.5], TAPAK_TARI = ['front', 'duck', 'jump', 'duck'];
+  const GUA = [48.3, 13], KHEMAH = 12.4, LAGU = [1, 1.25, 1.5, 1.25, 1.12, 1.33, 1.68, 1.5], TAPAK_TARI = ['front', 'duck', 'jump', 'duck'];
   function jumpa(id) {
     if (S.rahsia[id]) return; S.rahsia[id] = 1; const baru = !P.rahsia[id]; if (baru) { P.rahsia[id] = 1; P.permata += 5; tulis(); }
     sfx('gem', 0.7, 1.4); bits('star', me().x, me().y - 1.2, 12, 5, 8);
@@ -1142,7 +1142,17 @@
     tspr(S.bank ? fr(4, 'flag_green_a', 'flag_green_b') : 'flag_off', 25, 6.6);
   }
   function glow(x, y, r, c, a) { const X = sx(x), Y = sy(y), R = r * TS; if (X < -R || X > VW + R || Y < -R || Y > VH + R) return; const g = ctx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(X - R, Y - R, R * 2, R * 2); }
-  const DECOR = [['fence', 14, 12], ['fence_broken', 15, 12], ['sign_right', 24, 12], ['bush', 11, 12], ['cactus', 47, 9], ['fence_broken', 43, 10], ['rock', 23, 22], ['rock', 43, 22], ['rock', 8, 31], ['fence_broken', 13, 31], ['mushroom_brown', 27, 39], ['mushroom_red', 17, 39], ['rock', 38, 39], ['mushroom_brown', 45, 38], ['sign_left', 30, 39], ['rock', 6, 18], ['mushroom_red', 19, 16], ['fence', 81, 12], ['fence_broken', 82, 12], ['rock', 88, 12], ['sign_right', 97, 12], ['weight', 90, 31]];
+  // Khemah: dua rumah di atas lombong. Rumah ialah latar seperti pokok, jadi pemain lalu di depannya. Tingkap menyala bagi setiap kawan yang selamat.
+  const KAMPUNG = [['houseAlt1', 11, 1.6], ['houseAlt2', 16.6, 1.36]], PINTU = { lencana: 10.1, bengkel: 17.05 };
+  const KACA = [['k1', 0, 80, 330, () => !S.players[0].lost], ['k2', 0, 143, 330, () => !S.players[1].lost], ['k3', 1, 97, 308, () => !S.players[2].lost], ['k4', 1, 179, 308, () => !S.players[3].lost], ['k5', 1, 269, 307, () => true], ['k6', 1, 158, 173, () => S.bank >= NC]];
+  function kampung(x0, x1) {
+    if (x1 < 7 || x0 > 20) return; for (const [n, x, k] of KAMPUNG) fspr(far, n, sx(x), sy(TOP + 0.1), k);
+    for (const [n, i, a, b, on] of KACA) if (on()) {
+      const [h, x, k] = KAMPUNG[i], r = F[h], q = F[n], s = TS / 128 * k, X = Math.round(sx(x) - r[2] * s / 2) + a * s, Y = Math.round(sy(TOP + 0.1) - r[3] * s) + b * s;
+      ctx.drawImage(far, q[0], q[1], q[2], q[3], X, Y, q[2] * s, q[3] * s); glow((X + q[2] * s / 2 - ox) / TS, (Y + q[3] * s / 2 - oy) / TS, 0.9, '255,214,110', 0.35);
+    }
+  }
+  const DECOR = [['fence', 21, 12], ['fence_broken', 22, 12], ['sign_right', 24, 12], ['bush', 11, 12], ['cactus', 47, 9], ['fence_broken', 43, 10], ['rock', 23, 22], ['rock', 43, 22], ['rock', 8, 31], ['fence_broken', 13, 31], ['mushroom_brown', 27, 39], ['mushroom_red', 17, 39], ['rock', 38, 39], ['mushroom_brown', 45, 38], ['sign_left', 30, 39], ['rock', 6, 18], ['mushroom_red', 19, 16], ['fence', 81, 12], ['fence_broken', 82, 12], ['rock', 88, 12], ['sign_right', 97, 12], ['weight', 90, 31]];
   // Gear besar di dinding belakang: berpusing hanya bila Bilik Mesin ada kuasa
   const GEARS = [[88.5, 18.4, 2.6, 1], [86.4, 19.6, 1.5, -1.7], [90.6, 19.6, 1.5, -1.7], [94, 28.6, 2.4, 1], [91.9, 29.9, 1.4, -1.7], [80.5, 18.6, 2, 1]];
   function gears() {
@@ -1273,7 +1283,7 @@
     ox = Math.round(VW / 2 - cx * TS); oy = Math.round(VH / 2 - cy * TS); ctx.globalAlpha = 1;
     const x0 = Math.max(0, Math.floor(-ox / TS)), x1 = Math.min(LW - 1, Math.ceil((VW - ox) / TS)), y0 = Math.max(0, Math.floor(-oy / TS)), y1 = Math.min(LH - 1, Math.ceil((VH - oy) / TS));
     sky(cx, cy, heal); mineBack(x0, x1, y0, y1);
-    for (const [n, x, y] of DECOR) if (x >= x0 && x <= x1 && solid(tileAt(x, y + 1)) && !solid(tileAt(x, y))) { if (n === 'bush' || n.startsWith('mushroom')) kenyal(n, x, y, Math.sin(S.t * 1.8 + x) * 0.14); else tspr(n, x, y); } for (const q of papanTanda()) tanda(q);
+    kampung(x0, x1); for (const [n, x, y] of DECOR) if (x >= x0 && x <= x1 && solid(tileAt(x, y + 1)) && !solid(tileAt(x, y))) { if (n === 'bush' || n.startsWith('mushroom')) kenyal(n, x, y, Math.sin(S.t * 1.8 + x) * 0.14); else tspr(n, x, y); } for (const q of papanTanda()) tanda(q);
     for (const b of S.boxes) { tspr('block_empty', b.x - 0.5, b.y - 1, dim); }
     for (const t of S.torches) tspr(t.lit ? fr(6, 'torch_on_a', 'torch_on_b') : 'torch_off', t.x - 0.5, t.y - 1);
     tanggaTumbuh(); gears(); machinery(); headframe();
