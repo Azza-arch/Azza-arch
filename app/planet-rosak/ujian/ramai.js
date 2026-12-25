@@ -287,10 +287,10 @@
     }
     status();
   }
-  let statusLama = '';
+  const PERLAHAN = 'Sambungan perlahan'; let statusLama = '';
   function status() {
     const kini = jam(), senyap = N.tamu ? kini - dapat > 2000 : [...kawan.values()].some((g) => kini - g.terima > 3000);
-    const s = N.tamu ? senyap ? 'Menunggu tuan bilik...' : ping > 350 ? 'Sambungan perlahan' : '' : !kawan.size ? `Semua kawan dah keluar. Kod bilik: ${kod}` : senyap ? 'Menunggu kawan...' : '', tulis = s || (kini < pesanT ? pesanan : '');
+    const s = N.tamu ? senyap ? 'Menunggu tuan bilik...' : ping > 350 ? PERLAHAN : '' : !kawan.size ? `Semua kawan dah keluar. Kod bilik: ${kod}` : senyap ? 'Menunggu kawan...' : '', tulis = s && s !== PERLAHAN ? s : kini < pesanT ? pesanan : s;
     if (tulis !== statusLama) { statusLama = tulis; info.textContent = tulis; } info.hidden = !tulis;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { statusLama = ''; } });
