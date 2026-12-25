@@ -92,6 +92,15 @@
   .pad { transition: opacity .15s; }
   body.lawat .pad { opacity: 0; }
   body.menang .hud { display: none !important; }
+  body:has(.screen:not([hidden])) :is(#tajuk, #bE, #do) { display: none !important; }
+  body.khemah #crew, body.khemah #loot > :not(#menu, #permata) { display: none !important; }
+  #tajuk { position: absolute; left: 0; right: 0; top: 12px; display: grid; justify-items: center; gap: 4px; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #tajuk.on { opacity: 1; pointer-events: auto; left: 25%; right: 25%; }
+  #tajuk h1 { margin: 0; font-size: clamp(30px, calc(var(--vh) * 12), 64px); line-height: 1; font-weight: 700; text-shadow: 0 3px 0 rgba(43,29,26,.55); white-space: nowrap; }
+  #tajuk p { margin: 0; display: flex; align-items: center; gap: 5px; }
+  body.touch #tajuk p { display: none; }
+  #tajuk kbd { font: inherit; font-weight: 600; font-size: 15px; padding: 2px 8px; border-radius: 8px; background: rgba(30,18,20,.55); }
+  #tajuk .ic { margin-right: 10px; }
   #s-win { background: linear-gradient(90deg, rgba(38,18,18,.9) 0 36%, rgba(38,18,18,0) 47%); gap: 12px; }
   #s-win > :not(.btns) { max-width: calc(var(--vw) * 36); }
   #s-win h1 { font-size: clamp(26px, calc(var(--vw) * 4.4), 56px); }
@@ -123,16 +132,16 @@
 <body>
 <canvas id="game" aria-label="Permainan Planet Rosak"></canvas>
 <div id="crew" class="hud"></div>
-<div id="loot" class="hud"><span id="crackd" role="img"></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
+<div id="loot" class="hud"><span id="crackd" role="img"></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span id="permata"><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="menu" aria-label="Jeda">II</button></div>
 <div id="say" class="hud" role="status"></div>
 <div id="do" class="hud" hidden></div>
 <div class="pad hud" id="stick"><div id="ring"><div id="knob"></div></div></div>
 <button class="pad hud act" id="bE" aria-label="Tindakan"></button>
 <button class="pad hud act" id="bJ" aria-label="Lompat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
-<div class="screen" id="s-start"><h1>Lombong Lama</h1><p id="m-p"></p><div class="btns"><button class="go" id="go">Turun ke lombong</button><button id="baru" hidden>Pusingan baru</button><button id="kedai" hidden>Bengkel</button><button id="lenc" hidden>Lencana</button></div></div>
+<div class="hud" id="tajuk"><h1>Lombong Lama</h1><p aria-hidden="true"><kbd>A</kbd><kbd>D</kbd><i class="ic" data-s="sign_right" data-z="26"></i><kbd>W</kbd><kbd>S</kbd><i class="ic" data-s="ladder_middle" data-z="26"></i><kbd>Space</kbd><i class="ic" data-s="spring_out" data-z="26"></i><kbd>E</kbd><i class="ic" data-s="lever_right" data-z="26"></i><kbd>Tab</kbd><i class="ic" data-s="hud_player_yellow" data-z="26"></i></p></div>
 <div class="screen penuh" id="s-bengkel" hidden><div class="atas"><h1>Bengkel</h1><span class="ada"><i class="ic" data-s="gem_blue" data-z="28"></i><span id="b-n">0</span></span><button id="b-b">Kembali</button></div><div class="grid" id="b-g"></div></div>
 <div class="screen penuh" id="s-lencana" hidden><div class="atas"><h1>Lencana</h1><button id="padam">Padam kemajuan</button><button id="l-b">Kembali</button></div><div class="grid empat" id="l-g"></div><p id="l-r"></p></div>
-<div class="screen" id="s-pause" hidden><h1>Berhenti sekejap</h1><p id="help"></p><div class="btns"><button class="go" id="cont">Sambung</button><button id="keluar">Simpan dan keluar</button><button id="again">Mula semula</button><button id="teman">Rakan: ikut</button><button id="mute">Bunyi: buka</button></div></div>
+<div class="screen" id="s-pause" hidden><h1>Berhenti sekejap</h1><p id="help"></p><div class="btns"><button class="go" id="cont">Sambung</button><button id="keluar">Balik ke khemah</button><button id="again">Pusingan baru</button><button id="teman">Rakan: ikut</button><button id="mute">Bunyi: buka</button></div></div>
 <div class="screen" id="s-fail" hidden><h1 id="f-t">Lava lebih laju</h1><p id="f-p"></p><div class="hadiah" id="f-h"></div><div class="btns"><button class="go" id="again2">Pusingan baru</button><button id="kedai2">Bengkel</button><button id="rumah2">Skrin mula</button></div></div>
 <div class="screen" id="s-win" hidden><h1 id="w-t">Planet hidup semula</h1><div id="stars"></div><p id="w-p"></p><div class="hadiah" id="w-h"></div><div class="btns"><button class="go" id="again3">Main lagi</button><button id="kedai3">Bengkel</button><button id="rumah3">Skrin mula</button></div></div>
 <script src="lombong.js"></script>
