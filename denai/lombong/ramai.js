@@ -121,6 +121,7 @@
     pasang(k) { K = k; },
     sedia() { const k = (q.get('bilik') || '').toUpperCase(); if (KOD.test(k)) sambung(k, false); else lobi(); },
     orang: () => N.main && !N.tamu ? diambil().filter((i) => i >= 0).map((i) => K.S.players[i]) : [K.me()],
+    perlu: () => (N.tamu ? siapa : diambil()).filter((i) => i >= 0),
     giliran() { const l = N.orang(); return l[Math.floor(Math.random() * l.length)]; },
     jauh: (p) => { const i = K.S.players.indexOf(p); return !p.held && [...kawan.values()].some((g) => g.w === i); },   // digerakkan oleh telefonnya sendiri
     gema(n, a) { if (!N.main || N.tamu || gema.length > 40) return; if (n === 'sfx') gema.push(['s', a[0], bulat(a[1]), bulat(a[2])]); else if (n === 'bits') gema.push(['b', a[0], bulat(a[1]), bulat(a[2]), a[3], bulat(a[4]), bulat(a[5])]); else gema.push(['a', a[0], a[1]]); },

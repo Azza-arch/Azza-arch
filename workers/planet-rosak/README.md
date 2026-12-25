@@ -1,10 +1,10 @@
 # Server geganti Planet Rosak
 
-Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). **Belum di-deploy.** Ini bukti dua telefon: Si Kuat (tuan bilik) dan Pemanjat.
+Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosak.syhaziqdev.workers.dev`, dan dimain di haziqbuilds.com/denai/. 2 hingga 4 orang, setiap orang satu watak.
 
 - Tuan bilik mengira dunia dalam telefonnya. Setiap telefon menggerakkan wataknya sendiri. Server hanya menghantar mesej.
 - Tiada nama, akaun, sembang atau storan. Bilik hilang bila tuan bilik keluar.
-- Kerusi dihadkan oleh `KERUSI` (2 sekarang, server menyokong 4).
+- Kerusi dihadkan oleh `KERUSI` (4).
 
 ## Cuba pada komputer sendiri
 
@@ -17,6 +17,13 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). **Belum di-deploy.** 
 - `npm test`: bilik, kerusi, kod salah, penyamaran kerusi, had mesej.
 - `node tests/dua-telefon.cjs`: dua pelayar sebenar. Arahan penuh di atas fail itu.
 
-## Belum ada
+- `node tests/empat-telefon.cjs`: empat pelayar, satu pusingan penuh sampai menang.
 
-Penyelam dan Jurutera untuk pemain lain, kerja membaiki planet (dimatikan), sambung semula automatik, dan permainan selepas Teras 1 belum diuji ramai-ramai. Sebelum deploy, tambah alamat server ini pada `connect-src` dalam `_headers`.
+## Terbitkan
+
+- Server: `npx wrangler deploy` dalam folder ini.
+- Game: `node app/planet-rosak/bina.mjs` dari akar repo menyalin `app/planet-rosak/ujian/` ke `denai/lombong/`. Push ke `main` menerbitkannya.
+
+## Had sekarang
+
+Kerja membaiki planet dimatikan dalam main ramai. Kalau tuan bilik keluar, pusingan tamat. Tiada sambung semula automatik. Pusingan ramai tak disimpan.

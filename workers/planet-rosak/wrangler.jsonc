@@ -5,6 +5,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bilik"] }],
   "ratelimits": [
