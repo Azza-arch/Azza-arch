@@ -16,6 +16,8 @@
   "triggers": { "crons": ["0 13 * * *"] },   // 21:00 Malaysia time: the daily report to Telegram
   "vars": {
     "ALLOWED_ORIGINS": "https://haziqbuilds.com",          // the live site
-    "ALLOWED_ORIGIN_SUFFIX": ".ziqfolio.pages.dev"        // Cloudflare Pages previews of this site
+    "ALLOWED_ORIGIN_SUFFIX": ".ziqfolio.pages.dev",       // Cloudflare Pages previews of this site
+    "TG_TOPIC": "45291",                                  // the "02 DENAI" topic in the owner's bot chat
+    "OS_REPORT": "1"                                      // Haziq OS sends the nightly report; this Worker only cleans up
   }
 }

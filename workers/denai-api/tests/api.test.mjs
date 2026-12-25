@@ -225,3 +225,19 @@ test('weekly board: players without an account are listed by device under a stab
   const fresh = (await s.call('GET', '/api/lb?device=' + 'z'.repeat(20))).data.me; assert.deepEqual([fresh.score, fresh.rank], [0, null]);
   s.at(Date.UTC(2027, 0, 4, 16, 1)); assert.equal((await s.call('GET', '/api/lb')).data.top.length, 0, 'guests reset with the week too');
 });
+
+test('topics: replies stay where the command was typed; automatic messages go to TG_TOPIC', async () => {
+  const s = setup({ TG_TOPIC: '77' }); const last = () => s.tg.at(-1).body;
+  const a = (await s.reg()).data; assert.equal(last().message_thread_id, 77);
+  await s.hook({ message: { chat: { id: 42 }, text: '/tunggu', message_thread_id: 5 } }); assert.equal(last().message_thread_id, 5);
+  await s.hook({ message: { chat: { id: 42 }, text: '/tunggu' } }); assert.equal(last().message_thread_id, undefined);
+  await s.call('POST', '/api/pay/claim', { token: a.token, form: s.receipt() }); assert.equal(last().message_thread_id, '77');
+  const plain = setup(); await plain.reg(); assert.equal('message_thread_id' in plain.tg.at(-1).body, false);
+});
+
+test('Haziq OS: totals need the secret and hold no personal data; OS_REPORT silences the nightly message', async () => {
+  const s = setup({ OS_REPORT: '1' }); await s.reg(); await s.call('POST', '/api/play', { body: { device: 'abcdefghijklmnop1234', n: 2 } });
+  assert.equal((await s.call('GET', '/api/os/totals')).status, 403);
+  const r = (await s.call('GET', '/api/os/totals', { origin: null, headers: { 'x-os-secret': 's3cret' } })).data; assert.deepEqual(r, { today: 1, week: 1, accountsToday: 1, pending: 0, paidTodaySen: 0 });
+  const n = s.tg.length; let p; await worker.scheduled({}, s.env, { waitUntil: x => { p = x; } }); await p; assert.equal(s.tg.length, n);
+});

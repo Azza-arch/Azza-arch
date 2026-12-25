@@ -210,6 +210,17 @@ export async function report(env) {
   ].join('\n');
 }
 
+/** Totals only, for the owner's Haziq OS Worker (private link plus the bot secret). No names, contacts or device ids. */
+async function osTotals(env, req) {
+  if (!env.TG_SECRET || req.headers.get('x-os-secret') !== env.TG_SECRET) return new Response('no', { status: 403 });
+  await plays(env); const t = now(env), d0 = dayStart(t), n = async (sql, ...v) => (await env.DB.prepare(sql).bind(...v).first()).n;
+  return Response.json({
+    today: await n('SELECT COUNT(*) AS n FROM plays WHERE day = ?', d0), week: await n('SELECT COUNT(DISTINCT device) AS n FROM plays WHERE day >= ?', d0 - 6 * 864e5),
+    accountsToday: await n('SELECT COUNT(*) AS n FROM accounts WHERE created_at >= ?', d0), pending: await n("SELECT COUNT(*) AS n FROM claims WHERE status = 'pending'"),
+    paidTodaySen: await n("SELECT COALESCE(SUM(amount), 0) AS n FROM claims WHERE status = 'approved' AND decided_at >= ?", d0),
+  });
+}
+
 async function listClaims(env, status, limit = 10) {
   const rows = (await env.DB.prepare(`SELECT c.code, c.item, c.amount, c.ref, c.created_at, c.decided_at, a.parent, a.contact FROM claims c JOIN accounts a ON a.id = c.account_id WHERE c.status = ? ORDER BY ${status === 'pending' ? 'c.created_at ASC' : 'c.decided_at DESC'} LIMIT ?`).bind(status, limit).all()).results;
   if (!rows.length) return status === 'pending' ? 'Tiada bayaran menunggu. 👍' : 'Belum ada bayaran diluluskan.';
@@ -256,7 +267,7 @@ async function webhook(env, req) {
   else if (cmd === '/daftar') out = await latestAccounts(env);
   else if (cmd === '/cari') out = arg.length >= 2 ? await find(env, arg) : 'Guna: /cari nama atau nombor telefon';
   else if (cmd === '/lulus' || cmd === '/tolak') { const code = arg.toUpperCase(); out = /^DN-[A-Z0-9]{5}$/.test(code) ? (await decide(env, code, cmd === '/lulus')).msg : 'Guna: /lulus DN-XXXXX'; }
-  await say(env, out);
+  await say(env, out, { message_thread_id: msg.message_thread_id });   // answer in the topic where the command was typed
   return new Response('ok');
 }
 
@@ -274,6 +285,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname, method = req.method;
     if (path === '/api/tg/webhook' && method === 'POST') return webhook(env, req);   // from Telegram: no Origin, checked by secret
+    if (path === '/api/os/totals' && method === 'GET') return osTotals(env, req);
     const o = allowedOrigin(env, req.headers.get('origin'));
     if (path === '/api/tg/setup' && method === 'GET') return tgSetup(env, o, url);
     if (!path.startsWith('/api/')) return new Response('DENAI API', { status: 404 });
@@ -309,5 +321,6 @@ export default {
       return fail(o, 500, 'server');
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(report(env).then(t => say(env, t))); },
+  async scheduled(event, env, ctx) { ctx.waitUntil(report(env).then(t => (env.OS_REPORT === '1' ? null : say(env, t))));   // OS_REPORT=1: Haziq OS sends the nightly report; the 60-day cleanup inside report() still runs
+  },
 };
