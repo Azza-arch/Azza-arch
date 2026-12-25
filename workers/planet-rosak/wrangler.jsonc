@@ -1,0 +1,19 @@
+// Planet Rosak: server geganti main ramai untuk haziqbuilds.com/denai/lombong/.
+// Ia tidak menyimpan apa-apa: tiada nama, tiada akaun, tiada sembang, tiada storan. Bilik hilang bila semua orang keluar.
+{
+  "name": "planet-rosak",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bilik"] }],
+  "ratelimits": [
+    { "name": "HAD_BILIK", "namespace_id": "4301", "simple": { "limit": 20, "period": 60 } },
+    { "name": "HAD_SOKET", "namespace_id": "4302", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://haziqbuilds.com",
+    "KERUSI": "4"
+  }
+}
