@@ -20,6 +20,7 @@
   #crew { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 10px; display: flex; gap: 8px; }
   #crew button { position: relative; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 12px 4px 5px; border-radius: 26px; background: rgba(30,18,20,.55); color: #fff; opacity: .72; }
   #crew button.on { opacity: 1; background: #fff; color: var(--ink); box-shadow: 0 0 0 3px var(--c); }
+  #crew button.perlu { opacity: 1; box-shadow: 0 0 0 3px var(--gold); animation: perlu .8s ease-in-out infinite; }   /* tempat ini perlukan watak ini */
   #crew b { display: block; font-size: 15px; font-weight: 600; line-height: 1; text-align: left; }
   .ic { display: inline-block; background-repeat: no-repeat; flex: none; vertical-align: middle; }
   #crew.tiga button:not(.on) b { display: none; }
@@ -109,9 +110,10 @@
   #stars .ic:nth-child(2) { animation-delay: .12s; } #stars .ic:nth-child(3) { animation-delay: .24s; } #stars .ic:nth-child(4) { animation-delay: .36s; } #stars .ic:nth-child(5) { animation-delay: .48s; }
   @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
   @keyframes sakit { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  @keyframes perlu { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
   @keyframes boleh { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
   @keyframes masuk { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { #crackd .boleh, .pop, .sakit, .screen > *, #stars .ic { animation: none; } #say, .act { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #crackd .boleh, #crew button.perlu, .pop, .sakit, .screen > *, #stars .ic { animation: none; } #say, .act { transition: none; } }
 </style>
 </head>
 <body>
