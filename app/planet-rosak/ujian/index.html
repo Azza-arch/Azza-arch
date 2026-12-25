@@ -21,14 +21,12 @@
   #crew button { position: relative; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 12px 4px 5px; border-radius: 26px; background: rgba(30,18,20,.55); color: #fff; opacity: .72; }
   #crew button.on { opacity: 1; background: #fff; color: var(--ink); box-shadow: 0 0 0 3px var(--c); }
   #crew button.perlu { opacity: 1; box-shadow: 0 0 0 3px var(--gold); animation: perlu .8s ease-in-out infinite; }   /* tempat ini perlukan watak ini */
-  #crew b { display: block; font-size: 15px; font-weight: 600; line-height: 1; text-align: left; }
   .ic { display: inline-block; background-repeat: no-repeat; flex: none; vertical-align: middle; }
-  #crew.tiga button:not(.on) b { display: none; }
   #crew.tiga button:not(.on) { padding-right: 9px; }
   #crew.empat { gap: 6px; }
   #crew.empat button:not(.on) { padding: 4px 5px; }
   #crew.empat button:not(.on) .hp { display: none; }
-  .hp { display: flex; margin-top: 3px; }
+  .hp { display: flex; }
   #loot { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 8px; align-items: center; }
   #loot > * { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 13px; border-radius: 24px; background: rgba(30,18,20,.55); color: #fff; font-weight: 600; font-size: 17px; }
   #crackd { gap: 2px; padding: 4px 10px; }
@@ -39,7 +37,7 @@
   #kunci b { font-weight: 600; margin-left: 4px; }
   @media (max-width: 720px) { #loot { gap: 5px; } #loot > * { padding: 4px 9px; } }
   #menu { min-width: 44px; justify-content: center; }
-  #say { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #fff; font-weight: 500; font-size: 17px; line-height: 1.25; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #say { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #b3261e; color: #fff; font-weight: 700; font-size: 24px; line-height: 1.2; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #say.on { opacity: 1; margin-top: 0; }
   #do { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 15px; border-radius: 12px; background: rgba(30,18,20,.82); color: #fff; font-weight: 500; font-size: 16px; pointer-events: none; white-space: nowrap; }
   #do kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
@@ -54,6 +52,12 @@
   #bJ svg { width: 44px; height: 44px; }
   #bE { right: calc(max(18px, env(safe-area-inset-right)) + 102px); bottom: 14px; width: 82px; height: 82px; background: rgba(255,255,255,.35); color: #fff; font-size: 17px; }
   #bE.on { background: #fff; color: var(--ink); }
+  #bE { display: none; place-items: center; }
+  body.touch #bE { display: grid; }
+  #bE:not(.on) .ic { opacity: .55; }
+  #bE .ic, #do .ic { grid-area: 1 / 1; }
+  #bE .lk { place-self: end; margin: 0 4px 4px 0; }
+  #do .lk { margin-left: -8px; }
   .act:active { filter: brightness(.88); }
   .screen { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; gap: 12px; padding: 20px max(44px, env(safe-area-inset-left)); background: linear-gradient(90deg, rgba(38,18,18,.86) 0 46%, rgba(38,18,18,0) 78%); color: #fff; }
   .screen h1 { margin: 0; font-size: clamp(34px, calc(var(--vh) * 13), 72px); line-height: .98; font-weight: 700; max-width: 9em; }
@@ -123,7 +127,7 @@
 <div id="say" class="hud" role="status"></div>
 <div id="do" class="hud" hidden></div>
 <div class="pad hud" id="stick"><div id="ring"><div id="knob"></div></div></div>
-<button class="pad hud act" id="bE">Guna</button>
+<button class="pad hud act" id="bE" aria-label="Tindakan"></button>
 <button class="pad hud act" id="bJ" aria-label="Lompat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
 <div class="screen" id="s-start"><h1>Lombong Lama</h1><p id="m-p"></p><div class="btns"><button class="go" id="go">Turun ke lombong</button><button id="baru" hidden>Pusingan baru</button><button id="kedai" hidden>Bengkel</button><button id="lenc" hidden>Lencana</button></div></div>
 <div class="screen penuh" id="s-bengkel" hidden><div class="atas"><h1>Bengkel</h1><span class="ada"><i class="ic" data-s="gem_blue" data-z="28"></i><span id="b-n">0</span></span><button id="b-b">Kembali</button></div><div class="grid" id="b-g"></div></div>
