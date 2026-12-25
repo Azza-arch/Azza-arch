@@ -66,7 +66,7 @@
   .atas button { min-height: 44px; padding: 4px 22px; font-size: 17px; }
   .ada, .hadiah span { display: flex; align-items: center; gap: 7px; }
   .ada { font-weight: 600; font-size: 21px; }
-  .hadiah { display: grid; gap: 4px; font-size: 17px; font-weight: 500; }
+  .hadiah { font-size: 20px; font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .grid.empat { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kad { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: space-between; gap: 8px 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.12); font-size: 15px; line-height: 1.25; }
@@ -84,10 +84,16 @@
     .kad b { font-size: 16px; }
     .grid { gap: 8px; }
   }
+  body.menang .hud { display: none !important; }
+  #s-win { background: linear-gradient(90deg, rgba(38,18,18,.9) 0 36%, rgba(38,18,18,0) 47%); gap: 12px; }
+  #s-win > :not(.btns) { max-width: calc(var(--vw) * 36); }
+  #s-win h1 { font-size: clamp(26px, calc(var(--vw) * 4.4), 56px); }
+  #s-win p { font-size: 22px; font-weight: 600; }
+  #s-win .btns { position: absolute; left: max(44px, env(safe-area-inset-left)); bottom: 18px; }
+  #s-win { padding-bottom: 88px; }
+  .hadiah { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .btns { display: flex; gap: 10px; flex-wrap: wrap; }
   #stars { display: flex; gap: 8px; align-items: center; font-size: 17px; flex-wrap: wrap; }
-  #stars span { display: flex; align-items: center; gap: 4px; }
-  #stars .no { opacity: .45; }
   /* Gerakan paparan: hanya bila sesuatu berubah */
   #say { margin-top: -10px; transition: opacity .18s, margin-top .18s ease-out; }
   .act { transition: transform .09s ease-out, background-color .12s; }
@@ -97,13 +103,13 @@
   .screen > * { animation: masuk .3s ease-out both; }
   .screen > :nth-child(2) { animation-delay: .05s; }
   .screen > :nth-child(n+3) { animation-delay: .1s; }
-  #stars span { animation: pop .42s ease-out both; }
-  #stars span:nth-child(2) { animation-delay: .12s; } #stars span:nth-child(3) { animation-delay: .24s; } #stars span:nth-child(4) { animation-delay: .36s; } #stars span:nth-child(5) { animation-delay: .48s; }
+  #stars .ic { animation: pop .42s ease-out both; }
+  #stars .ic:nth-child(2) { animation-delay: .12s; } #stars .ic:nth-child(3) { animation-delay: .24s; } #stars .ic:nth-child(4) { animation-delay: .36s; } #stars .ic:nth-child(5) { animation-delay: .48s; }
   @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
   @keyframes sakit { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
   @keyframes boleh { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
   @keyframes masuk { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { #crackd .boleh, .pop, .sakit, .screen > *, #stars span { animation: none; } #say, .act { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #crackd .boleh, .pop, .sakit, .screen > *, #stars .ic { animation: none; } #say, .act { transition: none; } }
 </style>
 </head>
 <body>
@@ -120,7 +126,7 @@
 <div class="screen penuh" id="s-lencana" hidden><div class="atas"><h1>Lencana</h1><button id="padam">Padam kemajuan</button><button id="l-b">Kembali</button></div><div class="grid empat" id="l-g"></div><p id="l-r"></p></div>
 <div class="screen" id="s-pause" hidden><h1>Berhenti sekejap</h1><p id="help"></p><div class="btns"><button class="go" id="cont">Sambung</button><button id="keluar">Simpan dan keluar</button><button id="again">Mula semula</button><button id="teman">Rakan: ikut</button><button id="mute">Bunyi: buka</button></div></div>
 <div class="screen" id="s-fail" hidden><h1 id="f-t">Lava lebih laju</h1><p id="f-p"></p><div class="hadiah" id="f-h"></div><div class="btns"><button class="go" id="again2">Pusingan baru</button><button id="kedai2">Bengkel</button><button id="rumah2">Skrin mula</button></div></div>
-<div class="screen" id="s-win" hidden><h1 id="w-t">Planet bernafas semula</h1><div id="stars"></div><p id="w-p"></p><div class="hadiah" id="w-h"></div><div class="btns"><button class="go" id="again3">Main lagi</button><button id="kedai3">Bengkel</button><button id="rumah3">Skrin mula</button></div></div>
+<div class="screen" id="s-win" hidden><h1 id="w-t">Planet hidup semula</h1><div id="stars"></div><p id="w-p"></p><div class="hadiah" id="w-h"></div><div class="btns"><button class="go" id="again3">Main lagi</button><button id="kedai3">Bengkel</button><button id="rumah3">Skrin mula</button></div></div>
 <script src="lombong.js"></script>
 </body>
 </html>
