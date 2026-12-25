@@ -1445,7 +1445,9 @@
   let pasti = null; function lupa() { if (pasti) pasti.b.textContent = pasti.t; pasti = null; }
   function duaKali(id, soal, f) { $(id).addEventListener('click', () => { const b = $(id); if (pasti && pasti.b === b) { lupa(); return f(); } lupa(); pasti = { b, t: b.textContent }; b.textContent = soal; }); }
   const fokus = (id) => { if (!isTouch()) $(id).focus(); };   // papan kekunci: butang utama terus sedia
-  function buka(id, f) { const baru = $(id).hidden; lupa(); for (const s of LAYAR) s.hidden = s.id !== id; icons($(id)); if (baru) fokus(f); }
+  // Ketukan yang membuka skrin tak boleh sekali gus menekan butang yang muncul di bawah jari
+  let ditekan = 0, dibuka = 0; addEventListener('pointerdown', (e) => { ditekan = e.timeStamp; }, true); addEventListener('click', (e) => { if (e.detail && dibuka > ditekan) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function buka(id, f) { const baru = $(id).hidden; if (baru) dibuka = performance.now(); lupa(); for (const s of LAYAR) s.hidden = s.id !== id; icons($(id)); if (baru) fokus(f); }
   function rumah(nama) {   // balik ke khemah, bersama pusingan yang disimpan jika ada
     if (P.simpan) sambung(true); else start(); S.khemah = P.simpan ? 'sambung' : 'mula'; S.tunggu = 0; S.tabir = 1; document.body.classList.add('khemah');
     // berdiri di tepi, supaya pintu dan tingkap semua nampak

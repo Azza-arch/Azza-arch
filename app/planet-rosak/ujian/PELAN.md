@@ -72,7 +72,7 @@ Rahsia (lima, +5 permata bagi setiap satu kali pertama, kekal dalam peranti):
 - Biarkan watak diam 20 saat di atas tanah: semua orang menari.
 - Tunduk di sebelah haiwan yang sudah diselamatkan.
 - Si Kuat tumbuk pokok yang sudah ditanam.
-- Ketuk tajuk "Lombong Lama" lima kali di skrin mula.
+- Ketuk tajuk "Lombong Lama" lima kali semasa ia muncul di khemah.
 
 Tiada petunjuk dalam permainan. Skrin lencana hanya tunjuk kiraan selepas rahsia pertama dijumpai.
 
@@ -80,6 +80,17 @@ Rakan:
 
 - Rakan yang tak dikawal ikut jejak pemain, kutip permata yang dilalui dan jaga suis yang dekat. Mereka berhenti di tempat yang mereka sendiri tak mampu lalu.
 - Rakan yang tak dikawal tak cedera, tak angkat teras dan tak guna bom. Boleh ditutup dalam menu jeda.
+
+Khemah (tempat mula dan tempat pulang):
+
+- Dua rumah di gurun atas lombong, dalam map yang sama. Rumah ialah latar: pemain lalu di depannya. Tingkap menyala bagi setiap kawan yang selamat, dan tingkap atas menyala bila lima teras selamat.
+- Permainan terus bermula di khemah, tanpa menu. Terjun ke aci untuk mula, atau untuk sambung pusingan yang disimpan. Masa hanya dikira selepas terjun.
+- Di khemah, skrin hanya tunjuk permata dan butang jeda. Kerja yang boleh dibuat di atas tanah, atau berjalan jauh ke timur, turut memulakan pusingan.
+- Pintu rumah tinggi membuka Lencana, pintu rumah lebar membuka Bengkel. Barang yang dibeli terus berguna, termasuk dalam pusingan yang disimpan.
+- Pusingan baru dan Balik ke khemah ada dalam menu jeda.
+- Menang: empat watak bersorak 4 saat, kemudian pemain bebas berjalan di khemah yang sudah hidup. Terjun semula untuk pusingan baru. Tiga retak: lombong runtuh, dan pemain pulang ke khemah senja.
+- Keputusan (bintang, retak, masa, permata, lencana baru) muncul sebagai gambar selama 10 saat.
+- Orang yang belum pernah main dan masih di khemah selepas 10 saat ditunjukkan aci sekali oleh kamera.
 
 Kemajuan (disimpan dalam peranti sahaja):
 
