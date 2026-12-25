@@ -623,7 +623,7 @@
       return wet(p) ? ['Pecut', () => { if (p.dash > -0.35) return; p.dash = 0.28; sfx('throw', 0.4, 1.4); }] : null;
     }
     if (p.role.id === 'panjat') {
-      const n = ladderNear(p); if (n) return ['Ambil tangga', () => { for (let y = n.y0; y <= n.y1; y++) if (L[y][n.x] === 'H') L[y][n.x] = '.'; S.ladders.splice(S.ladders.indexOf(n), 1); sfx('select', 0.4); }];
+      const n = ladderNear(p); if (n && N && N.bawah(n, p)) return ['Kawan di bawah', () => sfx('bump', 0.4)]; if (n) return ['Ambil tangga', () => { for (let y = n.y0; y <= n.y1; y++) if (L[y][n.x] === 'H') L[y][n.x] = '.'; S.ladders.splice(S.ladders.indexOf(n), 1); sfx('select', 0.4); }];
       const s = ladderSpot(p); if (s && S.ladders.length < S.maxTangga) return ['Pasang tangga', () => { S.ladders.push({ ...s, y1: s.y0 }); growLadders(); sfx('magic', 0.4); kick(0.1); }];
       return null;
     }
@@ -1453,6 +1453,7 @@
     if (n === 'Baling') return [BENDA(p.carry), aim()[1] < -0.5 ? NAIK : p.face > 0 ? -35 : -145]; if (n === 'Letak' || n === 'Lepas teras') return [BENDA(p.carry), TURUN]; if (n === 'Lepas') return [BENDA(p.held), TURUN];
     if (n === 'Angkat rakan') { const q = S.players.find((o) => o !== p && !o.lost && !o.held && !o.carry && dist(p.x, p.y, o.x, o.y) < 1.2); return [BENDA(q || p), NAIK]; }
     if (n === 'Tumbuk') { const f = S.foes.find((q) => !q.dead && q.k !== 'saw' && dist(p.x + p.face * 0.6, p.y - 0.6, q.x, q.y - 0.4) < 1.15); return [f ? RUPA[f.k][0] : [0, 1, 2].some((k) => tileAt(Math.floor(p.x + p.face * 0.85), Math.floor(p.y - 0.5) - k) === 'X') ? 'block_planks' : 'character_pink_walk_a']; }
+    if (n === 'Kawan di bawah') { const l = ladderNear(p); return [BENDA(l && N.bawah(l, p) || p), TURUN]; }
     if (n === 'Naikkan') { const i = TIANG.findIndex(([, x]) => Math.abs(x - p.x) < 1.1); return [`flag_${TIANG[Math.max(0, i)][0]}_a`]; }
     if (n === 'Tarik tuas' && S.kerja.on === 'litar') return ['lever_right'];
     return { 'Angkat teras': ['star', NAIK], 'Angkat batu': ['block_rest', NAIK], 'Angkat planet': ['terrain_grass_block', NAIK], 'Ambil bom': ['bomb', NAIK], 'Pasang tangga': ['ladder_middle', TURUN], 'Ambil tangga': ['ladder_middle', NAIK], Baiki: ['saw'], 'Baiki mesin': ['saw'], Pecut: ['sign_right', undefined, p.face > 0 ? 0 : 180], 'Tarik tuas': ['lever_right'], 'Pusing injap': ['lever_right'], 'Tengok dulu': ['flag_off'], Gali: ['grass', NAIK], Tanam: ['grass', TURUN], Terkunci: ['lock_yellow'], 'Lif naik': ['sign_right', undefined, NAIK], 'Lif turun': ['sign_right', undefined, TURUN], Bengkel: ['gem_blue'], Lencana: ['flag_green_a'], 'Panggil lif': ['bridge_logs', S.lift.y > p.y ? NAIK : TURUN] }[n] || [''];
@@ -1520,7 +1521,7 @@
     }
     requestAnimationFrame(loop);
   }
-  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI,
+  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, keys, hits, tileAt, ladderNear,
     selesai: () => hit.clear(), belajar: (v) => { learned = v; }, sebagai(i, arah, f) { const c = S.cur; S.cur = i; pinjam = arah; try { f(); } finally { S.cur = c; pinjam = null; } } });
   requestAnimationFrame(loop);
   window.__lb = { kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
