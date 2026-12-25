@@ -5,7 +5,7 @@ const { chromium, devices } = require('playwright'); const [ms, jit] = process.a
 let gagal = 0; const ok = (n, v, x = '') => { if (!v) gagal++; console.log((v ? 'ok    ' : 'GAGAL ') + n, x); }, T = (m) => new Promise((r) => setTimeout(r, m));
 (async () => {
   const b = await chromium.launch(), ralat = [], telefon = async (n) => { const c = await b.newContext({ ...devices['Pixel 7 landscape'], reducedMotion: 'reduce' }); await c.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('planet-rosak-lombong')) localStorage.setItem('planet-rosak-lombong', JSON.stringify({ v: 1, permata: 77, beli: { topi: 1 }, lencana: {}, rekod: { teras: 2 }, main: 3, tahu: true, bisu: true, rakan: true, rahsia: {}, simpan: null })); }); const p = await c.newPage(); p.on('pageerror', (e) => ralat.push(n + ': ' + e.message)); return p; };
-  const A = await telefon('tuan'), B = await telefon('tetamu'), U = 'http://' + (process.env.HOS || '127.0.0.1') + ':8090/ujian/index.html';
+  const A = await telefon('tuan'), B = await telefon('tetamu'), U = process.env.LAMAN || 'http://' + (process.env.HOS || '127.0.0.1') + ':8090/ujian/index.html';
   await A.goto(U + '?ramai'); await A.getByRole('button', { name: 'Cipta bilik' }).click(); await A.waitForSelector('#s-bilik .kod'); const kod = await A.textContent('#s-bilik .kod');
   ok('tuan nampak kod', /^[A-Z2-9]{6}$/.test(kod), kod); ok('Mula dikunci sebelum kawan masuk', await A.getByRole('button', { name: 'Mula' }).isDisabled()); if (dir) await A.screenshot({ path: dir + '/1-bilik.png' });
   await B.goto(U + '?bilik=' + kod); await B.getByText('Menunggu tuan bilik').waitFor(); await A.getByRole('button', { name: 'Mula' }).click(); await B.waitForFunction(() => PR_RAMAI.main); await T(600);

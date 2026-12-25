@@ -1,4 +1,4 @@
-// Planet Rosak: server geganti main ramai. BELUM DI-DEPLOY (bukti dua telefon).
+// Planet Rosak: server geganti main ramai untuk haziqbuilds.com/denai/lombong/.
 // Ia tidak menyimpan apa-apa: tiada nama, tiada akaun, tiada sembang, tiada storan. Bilik hilang bila semua orang keluar.
 {
   "name": "planet-rosak",
@@ -13,6 +13,6 @@
   ],
   "vars": {
     "ALLOWED_ORIGINS": "https://haziqbuilds.com",
-    "KERUSI": "2"   // bukti: Si Kuat dan Pemanjat. Server sudah menyokong sehingga 4
+    "KERUSI": "4"
   }
 }

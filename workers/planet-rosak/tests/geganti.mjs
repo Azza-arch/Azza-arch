@@ -12,8 +12,9 @@ await uji('tuan dan tetamu duduk di kerusi 0 dan 1', async () => {
   const k = await kodBaru(); assert.match(k, /^[A-HJ-NP-Z2-9]{6}$/); const a = await sambung(k, '&cipta=1'), b = await sambung(k);
   assert.equal(a.m[0][1].k, 0); assert.equal(b.m[0][1].k, 1); assert.deepEqual(a.m[1], ['MASUK', 1]);
   a.j({ c: 1 }); b.j({ p: 2 }); await tunggu(100); assert.deepEqual(b.m.at(-1), [0, { c: 1 }]); assert.deepEqual(a.m.at(-1), [1, { p: 2 }]);
-  const c = await sambung(k); assert.deepEqual(c.m[0], ['TOLAK', 'PENUH']);
-  b.ws.close(); await tunggu(150); assert.deepEqual(a.m.at(-1), ['KELUAR', 1]); const d = await sambung(k); assert.equal(d.m[0][1].k, 1);   // kerusi boleh diduduki semula
+  const c = await sambung(k), c2 = await sambung(k); assert.equal(c2.m[0][1].k, 3); c.j({ q: 1 }); await tunggu(100); assert.deepEqual(a.m.at(-1), [2, { q: 1 }]); assert.notDeepEqual(b.m.at(-1), [2, { q: 1 }]);   // tetamu tak mendengar tetamu lain
+  assert.deepEqual((await sambung(k)).m[0], ['TOLAK', 'PENUH']); const n = a.m.length;
+  b.ws.close(); await tunggu(150); assert.deepEqual(a.m.slice(n), [['KELUAR', 1]]); const d = await sambung(k); assert.equal(d.m[0][1].k, 1);   // kerusi boleh diduduki semula
   a.ws.close(); await tunggu(200); assert.deepEqual(d.m.at(-1), ['KELUAR', 0]); const e = await sambung(k); assert.deepEqual(e.m[0], ['TOLAK', 'TIADA_BILIK']);
 });
 await uji('kod yang tak wujud, kod yang sedang digunakan, versi lama', async () => {

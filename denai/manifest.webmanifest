@@ -1,8 +1,8 @@
 {
   "id": "/denai/",
-  "name": "DENAI: Belajar matematik sambil meneroka",
+  "name": "DENAI: Planet Rosak",
   "short_name": "DENAI",
-  "description": "Game platform matematik Tingkatan 1, Taman Nombor untuk si kecil, serta nota dan latihan Add Math Tingkatan 4 dan 5.",
+  "description": "Game co-op untuk 2 hingga 4 orang: selamatkan planet dari Lombong Lama.",
   "lang": "ms",
   "dir": "ltr",
   "start_url": "/denai/?dari=app",
@@ -10,9 +10,9 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f3f9f0",
-  "theme_color": "#2e7d12",
-  "categories": ["education", "games", "kids"],
+  "background_color": "#2a1a1c",
+  "theme_color": "#2a1a1c",
+  "categories": ["games"],
   "icons": [
     { "src": "/denai/img/logo/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -21,12 +21,11 @@
     { "src": "/denai/img/logo/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Main DENAI", "short_name": "Main", "description": "Teruskan pengembaraan Tingkatan 1", "url": "/denai/game/?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Taman Nombor", "short_name": "Tadika", "description": "Permainan nombor untuk kanak-kanak", "url": "/denai/game/tadika?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Nota Add Math", "short_name": "Nota", "description": "Learning Hub Tingkatan 4 dan 5", "url": "/denai/hub/?dari=app", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Main dengan kawan", "short_name": "Ramai", "description": "Cipta atau masuk bilik", "url": "/denai/lombong/?ramai", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Main seorang", "short_name": "Seorang", "description": "Lombong Lama seorang diri", "url": "/denai/lombong/", "icons": [{ "src": "/denai/img/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ],
   "screenshots": [
-    { "src": "/denai/img/menu.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "Menu DENAI" },
-    { "src": "/denai/img/main.webp", "sizes": "1200x675", "type": "image/webp", "form_factor": "wide", "label": "Game platform Tingkatan 1" }
+    { "src": "/denai/img/lombong/hero.webp", "sizes": "2000x950", "type": "image/webp", "form_factor": "wide", "label": "Lombong Lama" },
+    { "src": "/denai/img/lombong/hero-telefon.webp", "sizes": "1200x840", "type": "image/webp", "form_factor": "narrow", "label": "Lombong Lama" }
   ]
 }
