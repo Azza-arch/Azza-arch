@@ -23,6 +23,7 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 - `node tests/ikut-panduan.cjs 3 1,2`: bot yang hanya ikut panduan pada skrin (di sini tiga orang, benih 1 dan 2). TAK HABIS bermaksud panduan buntu. Tidak perlu geganti.
 - `node tests/pendek.cjs`: pusingan pertama tiga bintang, berkumpul di atas, dan bintang yang kekal selepas lombong runtuh (solo dan dua orang). Ujian lain membuka pusingan penuh dahulu.
 - `node tests/bantuan.cjs`: Balik ke khemah dalam menu, Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
+- `node tests/kira.cjs`: kiraan tanpa nama, Cabar kawan dan soalan selepas pusingan, dengan API DENAI sebenar (Node 22+). Jalankan `bina.mjs` dahulu: halaman depan diuji dari salinan terbitan.
 
 ## Terbitkan
 
