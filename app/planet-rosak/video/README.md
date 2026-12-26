@@ -39,3 +39,5 @@ Muzik dalam `bunyi.py` disintesis dengan kod, jadi tiada lesen diperlukan. Bunyi
 4. `python3 trailer2/muzik.py <adegan v1> <tambah> muzik.wav`, kemudian `bash trailer2/siap.sh <bahagian> muzik.wav <nama keluar>`.
 
 Kalau rakaman `ambil` berubah, ukur semula kedudukan bintang (`BINT`), sebab bintang besar terbang tepat ke bintang dalam game.
+
+**Versi menegak** (1080×1920, cerita dan muzik sama): rakam dengan `PELAN=$PWD/trailer2/adegan-tegak.json`, kemudian tambah `TEGAK=1` di depan `bina.cjs` dan `muka.cjs`. Teks duduk antara y 170 dan 1480 supaya tak dilindungi butang dan kapsyen TikTok.
