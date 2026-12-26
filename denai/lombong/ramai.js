@@ -14,7 +14,7 @@
   // ---------- Skrin bilik ----------
   document.body.classList.add('ramai');
   const gaya = document.createElement('style'); gaya.textContent = `
-    body.ramai :is(#keluar, #again, #teman, #help) { display: none !important; }
+    body.ramai :is(#again, #teman, #help) { display: none !important; }
     body:has(#s-bilik:not([hidden])) .hud { display: none !important; }
     #crew button.orang { opacity: .5; }
     #s-bilik input { font: inherit; font-weight: 600; font-size: 22px; letter-spacing: .16em; text-transform: uppercase; width: 8.2em; min-height: 52px; padding: 6px 16px; border-radius: 28px; border: 3px solid #fff; background: #fff; color: var(--ink); }
@@ -120,13 +120,11 @@
   // ---------- Bantuan: tiada tempat dalam lombong yang boleh memerangkap pemain selama-lamanya ----------
   const TUKAR = 'Tekan muka watak lain untuk bertukar.', kosong = () => { const l = N.tamu ? siapa : diambil(); return K.S.players.map((_, i) => i).filter((i) => !l.includes(i) && !K.S.players[i].lost); };
   let tuan = 0; const pesan = (...a) => K.pesan(...a);
-  // Ke kawan yang paling dekat. Kalau dia di tempat yang sama, mungkin dia pun tersangkut: ke khemah
-  function tolong(p) {
-    if (K.larianAkhir() || p.tolongT > jam() - 2000) return; p.tolongT = jam();
-    const l = N.orang().filter((q) => q !== p && q.tapak && !q.held && K.muat(q.tapak) && !(Math.abs(q.tapak[0] - p.x) < 6 && Math.abs(q.tapak[1] - p.y) < 1.6)).sort((a, b) => K.dist(...a.tapak, p.x, p.y) - K.dist(...b.tapak, p.x, p.y));
-    if (l.length) K.pindah(p, ...l[0].tapak); else K.pindah(p, K.KHEMAH_X[K.S.players.indexOf(p)], K.TOP);
-  }
-  const CARA = { kosong, minta(n) { if (N.tamu) aksi.push([n, 0, 0]); else if (n === 'Tolong') tolong(K.me()); else K.panggil(K.me(), kosong()); } };
+  // Menu: Balik ke khemah, untuk yang terperangkap (contohnya dalam lubang yang dibuat bom). Yang dibawa tinggal di situ
+  function khemah(p) { if (K.larianAkhir() || p.khemahT > jam() - 2000) return; p.khemahT = jam(); K.pindah(p, K.KHEMAH_X[K.S.players.indexOf(p)], K.TOP); }
+  // Panggil: tiada sesiapa dipindahkan. Kawan itu diberitahu pada telefonnya, dan dia datang sendiri
+  const seruT = []; function seru(dari, i) { if (i === dari || !diambil().includes(i) || K.larianAkhir() || seruT[dari] > jam()) return; seruT[dari] = jam() + 2000; if (i === K.S.cur) K.seru(dari); else gema.push(['p', dari, i]); }
+  const CARA = { panggil(i) { if (N.tamu) aksi.push(['Panggil' + i, 0, 0]); else seru(K.S.cur, i); } };
   function bantu(dt) {
     K.bantuStep(CARA); K.rancangStep(dt); const p = K.me(); if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
   }
@@ -134,6 +132,7 @@
   const potret = (p) => { const o = {}; for (const m of MEDAN) o[m] = p[m]; return o; };
   const N = window.PR_RAMAI = {
     tamu: false, main: false,
+    khemah() { if (!N.main) return; if (N.tamu) aksi.push(['Khemah', 0, 0]); else khemah(K.me()); },
     pasang(k) { K = k; },
     sedia() { const k = (q.get('bilik') || '').toUpperCase(); if (KOD.test(k)) sambung(k, false); else lobi(); },
     orang: () => N.main && !N.tamu ? diambil().filter((i) => i >= 0).map((i) => K.S.players[i]) : [K.me()],
@@ -166,7 +165,7 @@
         for (const [nama, arah, hantaran] of g.aksi.splice(0)) {
           const v = g.paksa || !hantaran ? [p.x, p.y, ...bungkus(p).slice(2)] : hantaran;   // baru dipindahkan: bertindak dari tempat barunya
           if (nama === '!') { cedera(p, arah[0], !!arah[1]); continue; } if (nama === '~') { if (p.carry) { const { x, y } = p; p.x = v[0]; p.y = v[1]; K.release(p, 0, 0); p.x = x; p.y = y; } continue; }
-          if (nama === 'Tolong' || nama === 'Panggil') { if (nama === 'Tolong') tolong(p); else K.panggil(p, kosong()); break; }   // tindakan lain dari tempat lamanya dah basi
+          if (/^Panggil[0-3]$/.test(nama)) { seru(g.w, +nama[7]); continue; } if (nama === 'Khemah') { khemah(p); break; }   // tindakan lain dari tempat lamanya dah basi
           const [ax, ay] = [p.x, p.y]; if (!p.held) { p.x = v[0]; p.y = v[1]; buka(p, v, false); g.asal = { ...potret(p), hp: g.asal.hp }; }
           K.sebagai(g.w, arah, () => { const a = K.action(p); if (a && a[0] === nama) { p.aksi = { n: a[0], t: K.S.t }; a[1](); } }); K.hud();
           g.asal.punch = p.punch; if (nama === 'Tumbuk') g.asal.vx = p.vx;   // dah dirasa pada telefonnya
@@ -228,7 +227,7 @@
     for (const [n, ...v] of m.g_ || []) { const o = benda.get(n); if (!o) continue; rakam(n).tolak(m.c, v); if (o.x === undefined) { o.x = v[0]; o.y = v[1]; } }
     m.b.forEach((n, i) => { const p = S.players[i]; p.carry = !n ? null : n < 0 ? S.players[-1 - n] : benda.get(n) || null; });
     const x = m.x[saya]; if (x && x[0] !== siri) { siri = x[0]; terakhir = ''; if (x[1]) paksa(K.me(), x[1]); }
-    for (const e of m.e || []) if (e[0] === 'b') K.bits(...e.slice(1)); else if (e[0] === 's') { if (K.dist(S.players[0].x, S.players[0].y, K.me().x, K.me().y) < 16) K.sfx(...e.slice(1)); } else K.amaran(e[1], e[2]);
+    for (const e of m.e || []) if (e[0] === 'b') K.bits(...e.slice(1)); else if (e[0] === 'p') { if (e[2] === S.cur && [0, 1, 2, 3].includes(e[1])) K.seru(e[1]); } else if (e[0] === 's') { if (K.dist(S.players[0].x, S.players[0].y, K.me().x, K.me().y) < 16) K.sfx(...e.slice(1)); } else K.amaran(e[1], e[2]);
     if (papan) K.hud();
     if (m.d && (m.d.sk && m.d.sk.over || m.d.menang)) { N.main = false; const w = m.d.menang, n = S.nc === 3; if (w) K.bukaPenuh(); papar(w ? n ? 'Hebat, semua selamat!' : 'Planet hidup semula' : 'Lombong runtuh', teks(rumusan(S)), ...(w && !n ? [] : [teks(w ? PENUHNYA : KEKAL)]), teks('Menunggu tuan bilik mula semula.')); }
   }

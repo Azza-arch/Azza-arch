@@ -19,10 +19,10 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 
 - `node tests/empat-telefon.cjs`: empat pelayar, satu pusingan penuh sampai menang.
 - `node tests/pusingan.cjs 2` (atau 3, 4): pusingan penuh dengan bilangan orang itu; setiap kunci dan suis diambil oleh watak yang betul.
-- `node tests/seorang.cjs`: mod seorang (laluan terbuka, panduan, Tolong, Panggil, satu suis). Tidak perlu geganti.
+- `node tests/seorang.cjs`: mod seorang (laluan terbuka, panduan, Panggil, satu suis). Tidak perlu geganti.
 - `node tests/ikut-panduan.cjs 3 1,2`: bot yang hanya ikut panduan pada skrin (di sini tiga orang, benih 1 dan 2). TAK HABIS bermaksud panduan buntu. Tidak perlu geganti.
 - `node tests/pendek.cjs`: pusingan pertama tiga bintang, berkumpul di atas, dan bintang yang kekal selepas lombong runtuh (solo dan dua orang). Ujian lain membuka pusingan penuh dahulu.
-- `node tests/bantuan.cjs`: butang Tolong dan Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
+- `node tests/bantuan.cjs`: Balik ke khemah dalam menu, Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
 
 ## Terbitkan
 
