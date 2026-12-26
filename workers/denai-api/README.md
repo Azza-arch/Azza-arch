@@ -75,7 +75,7 @@ Requirements: Node.js 20 or newer, and the Cloudflare account that hosts haziqbu
 ## Deploy from the Cloudflare dashboard (Workers Builds, no terminal)
 
 The owner's setup (Dec 2026): Worker `denai-api` connected to `Azza-arch/Azza-arch`, production branch
-`claude/denai-unified`, root directory `workers/denai-api`, deploy command `npx wrangler deploy`. Every push to that
+`main` (it was `claude/denai-unified` until Dec 2026; that branch now holds an older API), root directory `workers/denai-api`, deploy command `npx wrangler deploy`. Every push to that
 branch deploys the API. The tables were created once by pasting `migrations/0001_init.sql` into D1 → `denai` → Console
 (with a `d1_migrations` row for `0001_init.sql`, so `wrangler d1 migrations apply` will not run it again).
 The six secrets are added in `denai-api` → Settings → Variables and Secrets, type **Secret** (Text variables set in the
