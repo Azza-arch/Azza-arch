@@ -1,7 +1,7 @@
 // Rakam video menegak 1080×1920 daripada senarai adegan. Guna (pelayan di 8090): node rakam.cjs <video.json> <keluar.mp4>
-// Adegan: { benih, bintang, kam, dari, saat, laju (1 = masa sebenar), jubin (lebar pandangan), teks: [[mula, tamat, ayat, saiz?, y?]] } atau { kad: true, saat }. Semua gameplay ialah enjin sebenar yang dimain oleh bot.
+// Adegan: { benih, bintang, kam, dari, saat, laju (1 = masa sebenar), jubin (lebar pandangan), teks: [[mula, tamat, ayat, saiz?, y?]] } atau { kad: true, saat }. "arahan": adegan yang disusun dalam arahan.js. ANGKA=37 mengisi {ANGKA} dengan kiraan sebenar daripada /rosak. Semua gameplay ialah enjin sebenar yang dimain oleh bot.
 const { buka } = require('./enjin.cjs'), fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync } = require('child_process');
-const [fail, keluar] = process.argv.slice(2), V = JSON.parse(fs.readFileSync(fail, 'utf8')), FPS = 30, d = fs.mkdtempSync(path.join(os.tmpdir(), 'rakam-'));
+const [fail, keluar] = process.argv.slice(2), V = JSON.parse(fs.readFileSync(fail, 'utf8').replaceAll('{ANGKA}', process.env.ANGKA || '')), ADA = !!process.env.ANGKA, FPS = 30, ARAHAN = fs.readFileSync(path.join(__dirname, 'arahan.js'), 'utf8'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'rakam-'));
 const GAYA = `body > *:not(canvas):not(#lapis) { display: none !important; } #lapis { position: fixed; inset: 0; z-index: 99; font-family: Fredoka, sans-serif; font-weight: 700; color: #fff; text-align: center; pointer-events: none; }
 #lapis .t { position: absolute; left: 30px; right: 30px; line-height: 1.08; -webkit-text-stroke: 9px #2b1d1a; paint-order: stroke fill; text-wrap: balance; } #lapis b { color: #ffc83d; font-weight: 700; }
 #lapis .kad { position: absolute; inset: 0; background: linear-gradient(#86a9d6, #dfe9e2 62%); overflow: hidden; } #lapis .kad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }`;
@@ -13,14 +13,16 @@ async function adegan(a, i) {
     l.append(...(a.teks || []).map(([, , t, z = 46, y = 120]) => Object.assign(document.createElement('div'), { className: 't', innerHTML: t, style: `font-size:${z}px;top:${y}px` })));
     window.TEKS = (t) => [...l.querySelectorAll('.t')].forEach((e, k) => { const [m, h] = a.teks[k], u = t - m, on = u >= -1e-6 && t < h; e.style.visibility = on ? 'visible' : 'hidden'; const q = Math.min(1, u / 0.22), s = m === 0 && !a.kad ? 1 : 1 + 2.2 * Math.pow(1 - q, 3) * 0.12 - 0.12 * Math.pow(1 - q, 2); e.style.transform = `scale(${s})`; });
   }, [GAYA, a]);
+  if (a.arahan) await p.evaluate(([kod, n, z]) => { (0, eval)(kod); const A = ARAHAN[n]; maju(z - 90); A.sedia(__lb, __lb.S, __lb.S.players); window.__otak = (o) => A.otak(o.w, Z - z, __lb.S.players); }, [ARAHAN, a.arahan, a.dari]);
   if (!a.kad) await p.evaluate((z) => { maju(z - 90); for (let k = z - 90; k <= z; k += 3) { maju(k); lukis(); } }, a.dari);   // lukis sebelum mula: kamera dan watak sudah tenang
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', f], { stdio: ['pipe', 'inherit', 'inherit'] }), siap = new Promise((r, x) => ff.on('close', (k) => k ? x(Error('ffmpeg ' + k)) : r()));
   for (let k = 0; k < n; k++) { const t = k / FPS; await p.evaluate(([z, t, kad]) => { if (kad) KADL(t); else { maju(z); lukis(); } TEKS(t); }, [Math.round(a.dari + t * 60 * laju), t, a.kad]); if (!ff.stdin.write(await p.screenshot({ type: 'jpeg', quality: 94 }))) await new Promise((r) => ff.stdin.once('drain', r)); }
   ff.stdin.end(); await siap; const bunyi = a.kad ? [] : await p.evaluate(([z0, z1]) => (window.BUNYI || []).filter((b) => b[0] >= z0 && b[0] < z1), [a.dari, a.dari + a.saat * 60 * laju]); await b.close(); return { f, bunyi: bunyi.map(([z, n, v, r]) => [(z - a.dari) / 60 / laju, n, v, r]) };
 }
+V.adegan = V.adegan.filter((a) => a.angka === undefined || a.angka === ADA);   // "angka": true hanya dengan ANGKA=37, false hanya tanpanya
 (async () => { const h = [], l = V.adegan.map((a, i) => [a, i]); await Promise.all([0, 1, 2].map(async () => { let x; while ((x = l.shift())) h[x[1]] = await adegan(...x); }));
   let t = 0; const B = []; h.forEach((x, i) => { for (const [u, ...r] of x.bunyi) B.push([t + u, ...r]); t += Math.round(V.adegan[i].saat * FPS) / FPS; });
-  fs.writeFileSync(`${d}/s.txt`, h.map((x) => `file '${x.f}'`).join('\n')); fs.writeFileSync(`${d}/b.json`, JSON.stringify({ panjang: t, bunyi: B, potong: V.adegan.reduce((s, a) => [...s, (s.at(-1) || 0) + a.saat], []) }));
+  fs.writeFileSync(`${d}/s.txt`, h.map((x) => `file '${x.f}'`).join('\n')); fs.writeFileSync(`${d}/b.json`, JSON.stringify({ bpm: V.bpm || 140, panjang: t, bunyi: B, potong: V.adegan.reduce((s, a) => [...s, (s.at(-1) || 0) + a.saat], []) }));
   execFileSync('python3', [path.join(__dirname, 'bunyi.py'), `${d}/b.json`, `${d}/b.wav`], { stdio: 'inherit' });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${d}/s.txt`, '-i', `${d}/b.wav`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', keluar]);
   fs.rmSync(d, { recursive: true }); console.log(keluar, t.toFixed(1) + ' s'); })().catch((e) => { console.log('RANAP', e.message); process.exit(1); });

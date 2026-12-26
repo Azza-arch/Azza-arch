@@ -2,7 +2,7 @@
 import json, subprocess, sys, wave
 from pathlib import Path
 import numpy as np
-SR, BPM = 44100, 140; BEAT = 60 / BPM; J = json.load(open(sys.argv[1])); N = int(J['panjang'] * SR); rng = np.random.default_rng(3); m = np.zeros(N)
+SR = 44100; J = json.load(open(sys.argv[1])); BEAT = 60 / J['bpm']; N = int(J['panjang'] * SR); rng = np.random.default_rng(3); m = np.zeros(N)
 def letak(x, t, v):
     i = int(t * SR)
     if 0 <= i < N: k = min(len(x), N - i); m[i:i + k] += x[:k] * v

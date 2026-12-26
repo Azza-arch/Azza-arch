@@ -1,0 +1,6 @@
+{ "adegan": [
+ { "benih": 5, "bintang": 3, "kam": 0, "dari": 100, "saat": 1.7, "arahan": "atas", "teks": [[0, 9, "Si Kuat boleh<br><b>baling kawan</b>", 58, 570]] },
+ { "benih": 5, "bintang": 3, "kam": 0, "dari": 100, "saat": 1.9, "arahan": "tebing", "jubin": 10, "teks": [[0, 9, "Untuk naikkan kawan<br>ke tempat tinggi", 46, 120]] },
+ { "benih": 5, "bintang": 3, "kam": 0, "dari": 100, "saat": 5.7, "arahan": "lubang", "jubin": 11, "teks": [[0, 0.63, "Tapi biasanya…", 52, 120], [0.63, 1.83, "Kawan pertama", 52, 120], [1.83, 3.17, "Kawan kedua", 52, 120], [3.17, 4.35, "Kawan ketiga", 52, 120], [4.35, 9, "<b>Aman.</b>", 90, 110]] },
+ { "kad": true, "saat": 3.2, "teks": [[0, 9, "Planet Rosak", 76, 90], [0.25, 9, "Main percuma dalam browser.<br>2 hingga 4 orang.", 34, 200], [0.6, 9, "haziqbuilds.com/denai", 44, 305], [1, 9, "Siapa korang nak <b>baling</b>?", 38, 400]] }
+] }
