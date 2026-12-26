@@ -13,6 +13,8 @@
   const $ = (id) => document.getElementById(id);
   const N = window.PR_RAMAI || null;   // main ramai (ramai.js). null dalam mod seorang, dan setiap cangkuk N di bawah tak berbuat apa-apa
 
+  const KIRA = window.PR_KIRA, kira = (e) => KIRA.kira(e, !!N); KIRA.aset = () => [atlas, A];   // kira.js: kiraan tanpa nama, dan baris Cabar kawan
+
   // ---------- Bunyi ----------
   // ---------- Simpanan: dalam peranti ini sahaja, tiada rangkaian ----------
   const KUNCI = 'planet-rosak-lombong', VERSI = 1; let bolehSimpan = true;
@@ -693,7 +695,7 @@
   }
   // Tiga retak: lombong runtuh dan semua orang balik ke khemah, tetapi bintang yang selamat, kunci dan jalan yang dibuka kekal
   function fail() {
-    if (S.over) return; catatRekod(); S.hasil = hasil(0, lencana(false)); if (!N) { segar(); potret(); } S.over = true; S.runtuh = 0;
+    if (S.over) return; catatRekod(); S.hasil = hasil(0, lencana(false)); S.tamat = { menang: false, bank: S.bank, nc: S.nc, t: masa() }; kira('kalah'); if (!N) { segar(); potret(); } S.over = true; S.runtuh = 0;
   }
   function segar() { S.jatuh++; S.crack = S.baiki = S.cari = 0; S.items = S.items.filter((i) => i.k !== 'ketul'); }
   function cubaLagi() {   // main ramai: dunia yang sama diteruskan dari khemah
@@ -703,7 +705,7 @@
   // Lombong runtuh: debu, gegaran, gelap, kemudian semua orang selamat di khemah
   function runtuhStep(dt) {
     S.runtuh += dt; S.esc = false; for (const p of S.players) p.anim += dt; if (S.runtuh < 1.3) { kick(0.35); if (Math.random() < dt * 40) bits(Math.random() < 0.5 ? 'brick_grey' : 'rock', me().x + rnd(-11, 11), me().y - rnd(2, 7), 1, 1, 0); }
-    S.tabir = clamp((S.runtuh - 1) / 0.7, 0, 1); if (S.runtuh > 1.9) { const h = S.hasil; rumah(); papar(h); pesan(S.bank ? 'Bintang awak masih selamat. Terjun untuk sambung.' : 'Kunci awak masih ada. Terjun untuk sambung.', 9); }
+    S.tabir = clamp((S.runtuh - 1) / 0.7, 0, 1); if (S.runtuh > 1.9) { const h = S.hasil, t = S.tamat; rumah(); papar(h, t); pesan(S.bank ? 'Bintang awak masih selamat. Terjun untuk sambung.' : 'Kunci awak masih ada. Terjun untuk sambung.', 9); }
   }
   // Teras sampai ke atas: selamat, dan permainan terus berjalan sehingga kelima-lima teras selamat.
   function bank(c) {
@@ -734,7 +736,7 @@
     if (S.khemah === 'tamat') {   // pusingan baru bermula ketika masih jatuh: langit kembali senja perlahan-lahan di belakang gelap
       const { heal, cam, players: l } = S, { x, y, vx, vy, face } = me(), i = S.cur < 2 ? S.cur : 0, q = l[1 - i]; start(); S.cur = i; Object.assign(S.players[i], { x, y, vx, vy, face }); if (q.y < TOP + 0.3) S.players[1 - i].x = q.x; Object.assign(S, { heal, cam, tabir: 1, khemah: 'mula' });
     }
-    const k = S.khemah; S.khemah = ''; document.body.classList.remove('khemah'); tajuk(false); papar(''); hud(); if (k === 'mula') tunjukBintang(); else if (S.kerja.on) tunjukJalan(0.8);
+    const k = S.khemah; S.khemah = ''; document.body.classList.remove('khemah'); tajuk(false); papar(''); hud(); if (k === 'mula') kira('mula'); if (k === 'mula') tunjukBintang(); else if (S.kerja.on) tunjukJalan(0.8);
   }
   function penghuni() {   // penghuni lombong kembali, ditambah lebah jika itu bencananya
     S.foes = S.nest.filter(([, x, y]) => y < REST[S.bank] || inLake(x, y)).map((n) => mkFoe(...n));
@@ -771,7 +773,7 @@
     const ic = (n, z, x = '') => `<i class="ic${x}" data-s="${n}" data-z="${z}"></i>`, k = Math.max(0, S.maxRetak - S.crack);
     return `<span role="img" aria-label="${S.bank} daripada ${S.nc} bintang">${Array.from({ length: S.nc }, (_, i) => ic('star', 30, i < S.bank ? '' : ' no')).join('')}</span><span role="img" aria-label="Planet retak ${jumlahRetak()} kali">${Array.from({ length: S.maxRetak }, (_, i) => ic(i < k ? 'terrain_grass_block' : 'block_fall', 22)).join('')}</span>${menang ? `<span${S.rekod ? ' class="rekod" aria-label="Rekod baru"' : ''}>${jam(S.winT)}</span>` : ''}${n + baru.length ? `<span>${ic('gem_blue', 26)}+${n + baru.length * GANJAR}</span>` : ''}${baru.length ? `<span>${baru.map((k) => `<i class="ic" role="img" aria-label="Lencana baru: ${LENCANA[k][1]}" data-s="${LENCANA[k][0]}" data-z="28"></i>`).join('')}</span>` : ''}`;
   }
-  let hasilT = -1; function papar(h) { hasilT = h ? 10 : -1; if (h) { $('hasil').innerHTML = h; icons($('hasil')); } $('hasil').classList.toggle('on', !!h); }
+  let hasilT = -1; function papar(h, t) { hasilT = h ? t ? 20 : 10 : -1; $('tamat').replaceChildren(...(h && t ? [KIRA.tamat(t)] : [])); if (h) { $('hasil').innerHTML = h; icons($('hasil')); $('tamat').style.top = 18 + $('hasil').offsetHeight + 'px'; } $('hasil').classList.toggle('on', !!h); }
   function catatRekod() {
     if (!S.bank) return;
     const r = { teras: 0, masa: 0, ...P.rekod }, penuh = S.bank === 5; S.rekod = S.bank > r.teras || penuh && masa() < r.masa ? r.teras > 0 : false;
@@ -790,7 +792,7 @@
   }
   function win() {
     const baharu = S.nc === 3 && !mahir(); catatRekod(); const baru = lencana(true); bukaPenuh(); S.baharu = baharu; unseal();
-    S.mala = ''; for (const [i, p] of S.players.entries()) { if (p.lost) continue; p.carry = p.held = null; p.climb = p.cling = false; p.x = PENTAS[i]; p.y = TOP; p.vx = p.vy = 0; p.face = p.x < 29 ? 1 : -1; } S.jejak = []; S.won = 0.01; S.winT = masa(); S.hasil = hasil(bayar(S, S.bank), baru, true); document.body.classList.add('menang'); $('say').classList.remove('on'); for (const t of S.torches) t.lit = true;
+    S.mala = ''; for (const [i, p] of S.players.entries()) { if (p.lost) continue; p.carry = p.held = null; p.climb = p.cling = false; p.x = PENTAS[i]; p.y = TOP; p.vx = p.vy = 0; p.face = p.x < 29 ? 1 : -1; } S.jejak = []; S.won = 0.01; S.winT = masa(); S.tamat = { menang: true, bank: S.bank, nc: S.nc, t: S.winT }; kira('menang'); S.hasil = hasil(bayar(S, S.bank), baru, true); document.body.classList.add('menang'); $('say').classList.remove('on'); for (const t of S.torches) t.lit = true;
   }
 
   // ---------- Input ----------
@@ -1248,7 +1250,7 @@
     for (const p of S.players) { p.anim += dt; p.sq *= Math.pow(0.0005, dt); p.hitT = Math.max(0, p.hitT - dt); p.vy = Math.min(p.vy + GRAV * dt, 18); p.vx *= 0.9; if (p.held) { p.held = null; } if (p.ground && Math.random() < dt * 2) { p.vy = -9; p.sq = -0.2; } move(p, dt, 0.38, 1.35); }
     if (S.won < 6 && Math.random() < dt * 9) bits('star', 29.5 + rnd(-9, 9), rnd(6, 11), 2, 3, 4);
     if (S.won > 4) {   // sorakan selesai: khemah yang sama, dah hidup, dan pemain bebas berjalan
-      S.won = 0; S.khemah = 'tamat'; S.lava = DEEP; S.foes = []; S.look = 0; document.body.classList.remove('menang'); document.body.classList.add('khemah'); hud(); papar(S.hasil); if (S.baharu) pesan('Cabaran penuh dibuka: 5 bintang dan bencana. Terjun untuk mula.', 10);
+      S.won = 0; S.khemah = 'tamat'; S.lava = DEEP; S.foes = []; S.look = 0; document.body.classList.remove('menang'); document.body.classList.add('khemah'); hud(); papar(S.hasil, S.tamat); if (S.baharu) pesan('Cabaran penuh dibuka: 5 bintang dan bencana. Terjun untuk mula.', 10);
     }
   }
   const jam = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

@@ -1,5 +1,12 @@
 # Lombong Lama: pelan satu dunia
 
+## Fasa 0: kira, tanya, kongsi (Disember 2026)
+
+- **`kira.js`** menghantar kiraan tanpa nama ke `denai-api` (`/api/rosak`): lawatan, pusingan mula (solo atau ramai), menang, runtuh, bilik dicipta, kawan masuk, kongsi. "Cuba lagi" selepas runtuh bukan pusingan baru. Hanya di haziqbuilds.com; pratonton dan ujian tak dikira.
+- **Tanda pautan**: `https://haziqbuilds.com/denai/?dari=threads` (huruf kecil, nombor dan sempang, 20 aksara). Tanda pertama kekal pada peranti itu. Pautan bilik ditanda `bilik`, pautan Cabar kawan ditanda `kawan`.
+- **Selepas pusingan**: "Cabar kawan" (gambar keputusan dan pautan) dan satu soalan, paling kerap sekali dalam tujuh hari. Solo: 20 saat di khemah atau sehingga terjun.
+- **Baca keputusan** dalam Telegram: `/rosak` dan `/suara`. Notis privasi di `/denai/terma/`.
+
 ## Pusingan pertama yang pendek (Disember 2026)
 
 - **Pusingan pertama tiga bintang** (`S.nc = 3`, `PENDEK`): Lombong, Tasik dan Bilik Mesin, supaya setiap kebolehan ada kerja. Tiada bencana, Gua dan Sayap Timur tak perlu dimasuki, sembilan kunci. Bintang ketiga dikira selepas semua berkumpul di mulut lombong. Lava dan had tiga retak sama.

@@ -1,0 +1,59 @@
+// Planet Rosak counts and feedback: npm test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/worker.js';
+import { numbers, cleanComment } from '../src/rosak.js';
+import { report } from '../src/worker.js';
+import { fakeD1, fakeTelegram } from './lib/d1.mjs';
+
+const DAY = 864e5, dev = i => i.toString(16).padStart(32, '0');
+function setup() {
+  const tgf = fakeTelegram(); let t = Date.UTC(2026, 11, 28, 4);
+  const env = { DB: fakeD1(), ALLOWED_ORIGINS: 'https://haziqbuilds.com', TG_TOKEN: 'x', TG_CHAT: '42', TG_SECRET: 's3cret', FETCH: tgf.FETCH, NOW: () => t };
+  // text/plain, as the game sends it: no CORS preflight
+  const send = async (b, origin = 'https://haziqbuilds.com') => (await worker.fetch(new Request('https://api.test/api/rosak', { method: 'POST', headers: { origin, 'content-type': 'text/plain' }, body: JSON.stringify(b) }), env)).status;
+  const bot = async (text, id = 42) => { const n = tgf.calls.length; await worker.fetch(new Request('https://api.test/api/tg/webhook', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 's3cret' }, body: JSON.stringify({ message: { chat: { id }, text } }) }), env); return tgf.calls.length > n ? tgf.calls.at(-1).body.text : null; };
+  return { env, send, bot, now: () => t, tick: ms => { t += ms; } };
+}
+
+test('rosak: bad ids, events, answers and origins are refused', async () => {
+  const s = setup();
+  for (const b of [null, {}, { d: 'x', e: 'mula' }, { d: dev(1) }, { d: dev(1), e: 'mula); DROP TABLE rosak_hari' }, { d: dev(1), e: 'suara' }, { d: dev(1), e: 'suara', j: 'toString' }, { d: dev(1), e: 'ramai' }]) assert.equal(await s.send(b), 400, JSON.stringify(b));
+  assert.equal(await s.send({ d: dev(1), e: 'mula' }, 'https://evil.example'), 403);
+  assert.equal((await numbers(s.env, s.now())).lawat, 0);
+});
+
+test('rosak: visitors, players, sources, rooms, next-day return and invited players', async () => {
+  const s = setup(), ev = (i, e, o) => s.send({ d: dev(i), e, ...o });
+  await ev(1, 'lihat', { dari: 'threads' }); await ev(1, 'buka', { dari: 'kawan' }); await ev(1, 'mula', { r: 1 }); await ev(1, 'menang', { r: 1 }); await ev(1, 'bilik'); await ev(1, 'bilik'); await ev(1, 'kawan'); await ev(1, 'kongsi');
+  await ev(2, 'buka', { dari: 'bilik' }); await ev(2, 'mula', { r: 1 }); await ev(2, 'kalah'); await ev(3, 'lihat'); await ev(4, 'lihat', { dari: '<b>x' });
+  let n = await numbers(s.env, s.now());
+  assert.deepEqual([n.semua, n.hariIni, n.lawat, n.main, n.ramai, n.mula, n.menang, n.kalah, n.bilik, n.kawan, n.kongsi, n.baru, n.dibawa, n.asas], [2, 2, 4, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 0]);
+  assert.deepEqual(Object.fromEntries(n.dariBaru), { threads: 1, bilik: 1 }, 'the first tag wins');
+  s.tick(DAY); await ev(1, 'buka'); n = await numbers(s.env, s.now());
+  assert.equal(n.semalam, 2); assert.equal(n.dariSemalam.length, 2); assert.equal(n.asas, 0, 'the next day is not over yet');
+  s.tick(DAY); n = await numbers(s.env, s.now()); assert.deepEqual([n.asas, n.esok], [2, 1]);
+  const r = await s.bot('/rosak'); assert.match(r, /Pernah main: <b>2<\/b>/); assert.match(r, /Kembali esoknya: 50% \(1\/2\)/); assert.match(r, /Pelawat yang mula main: 50% \(2\/4\)/); assert.match(r, /5\.0 daripada setiap 10/);
+  assert.equal(await s.bot('/rosak', 7), null, 'only the owner');
+});
+
+test('rosak: comments lose contacts, are escaped, limited per day and carry no device', async () => {
+  assert.equal(cleanComment('call 012-345 6789 atau a.b@c.my ya\nok'), 'call [dibuang] atau [dibuang] ya ok'); assert.equal(cleanComment('level 3, 5 bintang'), 'level 3, 5 bintang'); assert.equal(cleanComment('x'.repeat(500)).length, 200);
+  const s = setup(); await s.send({ d: dev(1), e: 'suara', j: 'nak' }); await s.send({ d: dev(1), e: 'suara', t: 'Lava <b>laju</b> sangat' });
+  for (let i = 0; i < 5; i++) assert.equal(await s.send({ d: dev(1), e: 'suara', j: 'tak' }), 200);
+  assert.deepEqual((await numbers(s.env, s.now())).jawab, { nak: 1, tak: 2 });
+  const v = await s.bot('/suara'); assert.match(v, /Lava &lt;b&gt;laju&lt;\/b&gt; sangat/);
+  assert.equal('device' in s.env.DB._db.prepare('SELECT * FROM rosak_suara').get(), false);
+});
+
+test('rosak: counters are capped, day rows go after 60 days, the total stays', async () => {
+  const s = setup(); for (let i = 0; i < 205; i++) await s.send({ d: dev(1), e: 'mula' }); await s.send({ d: dev(1), e: 'suara', t: 'ok' });
+  assert.equal((await numbers(s.env, s.now())).mula, 200);
+  s.tick(61 * DAY); await report(s.env); const c = q => s.env.DB._db.prepare('SELECT COUNT(*) AS n FROM ' + q).get().n;
+  assert.deepEqual([c('rosak_hari'), c('rosak_suara'), (await numbers(s.env, s.now())).semua], [0, 0, 1]);
+});
+
+test('rosak: tables are made on first use when the migration was never run', async () => {
+  const s = setup(); for (const t of ['rosak_peranti', 'rosak_hari', 'rosak_suara']) s.env.DB._db.exec('DROP TABLE ' + t);
+  assert.equal(await s.send({ d: dev(1), e: 'mula' }), 200); assert.equal((await numbers(s.env, s.now())).semua, 1);
+});

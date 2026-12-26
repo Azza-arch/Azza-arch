@@ -3,7 +3,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 const dari = new URL('./', import.meta.url), ke = new URL('../../denai/lombong/', import.meta.url), tukar = (s, a, b) => { if (!s.includes(a)) throw new Error('Tak jumpa: ' + a); return s.replaceAll(a, b); };
 rmSync(ke, { recursive: true, force: true }); mkdirSync(new URL('assets/', ke), { recursive: true });
-for (const f of ['ramai.js', 'latar.png', 'latar.json', 'LATAR-LICENSE.txt']) cpSync(new URL('ujian/' + f, dari), new URL(f, ke));
+for (const f of ['kira.js', 'ramai.js', 'latar.png', 'latar.json', 'LATAR-LICENSE.txt']) cpSync(new URL('ujian/' + f, dari), new URL(f, ke));
 for (const f of readdirSync(new URL('assets/', dari))) if (!f.startsWith('bg_')) cpSync(new URL('assets/' + f, dari), new URL('assets/' + f, ke));
 writeFileSync(new URL('lombong.js', ke), tukar(readFileSync(new URL('ujian/lombong.js', dari), 'utf8'), '../assets/', 'assets/'));
 const kepala = `<title>Planet Rosak: Lombong Lama | DENAI</title>
