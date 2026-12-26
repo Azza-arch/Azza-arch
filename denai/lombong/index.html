@@ -94,6 +94,7 @@
   #r-bantu { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 14px; display: flex; gap: 8px; touch-action: none; }
   body.touch #r-bantu { bottom: 122px; }
   #r-bantu button { min-height: 46px; padding: 4px 16px; border-radius: 23px; border: 2px solid rgba(255,255,255,.75); color: #fff; font-weight: 600; font-size: 16px; touch-action: none; background: linear-gradient(90deg, var(--biru) calc(var(--k, 0) * 100%), rgba(30,18,20,.62) 0); }
+  #bPanggil { display: flex; align-items: center; gap: 4px; } #bPanggil[hidden] { display: none; } #r-bantu #bPanggil { padding: 4px 10px; } #bPanggil svg { width: 24px; height: 24px; }
   #r-bantu kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
   body.touch #r-bantu kbd { display: none; }
   #r-bantu button.perlu { animation: perlu .8s ease-in-out infinite; border-color: var(--gold); }
@@ -198,7 +199,7 @@
 <div class="hud" id="tajuk"><h1>Lombong Lama</h1><p aria-hidden="true"><kbd>A</kbd><kbd>D</kbd><i class="ic" data-s="sign_right" data-z="26"></i><kbd>W</kbd><kbd>S</kbd><i class="ic" data-s="ladder_middle" data-z="26"></i><kbd>Space</kbd><i class="ic" data-s="spring_out" data-z="26"></i><kbd>E</kbd><i class="ic" data-s="lever_right" data-z="26"></i><kbd>Tab</kbd><i class="ic" data-s="hud_player_yellow" data-z="26"></i></p></div>
 <div class="hud" id="hasil" role="status"></div>
 <div class="hud" id="r-info" role="status" hidden></div>
-<div class="hud" id="r-bantu" hidden><button id="bPanggil" aria-label="Panggil watak lain ke sini"><kbd>F</kbd>Panggil</button><button id="bTolong" aria-label="Tolong, tahan tiga saat"><kbd>R</kbd>Tolong</button></div>
+<div class="hud" id="r-bantu" hidden><button id="bPanggil" aria-label="Panggil watak lain ke sini"><kbd>F</kbd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 9.5v5h3.5l7 4.5V5l-7 4.5zM18 9a4.2 4.2 0 0 1 0 6"/></svg><i class="ic" data-s="hud_player_pink" data-z="32"></i></button><button id="bTolong" aria-label="Tolong, tahan tiga saat"><kbd>R</kbd>Tolong</button></div>
 <div id="kad" class="hud" role="dialog" aria-label="Kad watak" hidden></div>
 <div class="hud" id="peta" role="dialog" aria-label="Peta lombong" hidden><canvas></canvas><button>Tutup peta</button></div>
 <div class="screen penuh" id="s-bengkel" hidden><div class="atas"><h1>Bengkel</h1><span class="ada"><i class="ic" data-s="gem_blue" data-z="28"></i><span id="b-n">0</span></span><button id="b-b">Kembali</button></div><div class="grid" id="b-g"></div></div>

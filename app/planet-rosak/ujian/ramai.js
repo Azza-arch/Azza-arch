@@ -126,7 +126,9 @@
     const l = N.orang().filter((q) => q !== p && q.tapak && !q.held && K.muat(q.tapak) && !(Math.abs(q.tapak[0] - p.x) < 6 && Math.abs(q.tapak[1] - p.y) < 1.6)).sort((a, b) => K.dist(...a.tapak, p.x, p.y) - K.dist(...b.tapak, p.x, p.y));
     if (l.length) K.pindah(p, ...l[0].tapak); else K.pindah(p, K.KHEMAH_X[K.S.players.indexOf(p)], K.TOP);
   }
-  const CARA = { kosong, minta(n) { if (N.tamu) aksi.push([n, 0, 0]); else if (n === 'Tolong') tolong(K.me()); else K.panggil(K.me(), kosong()); } };
+  // Panggil: tiada sesiapa dipindahkan. Kawan itu diberitahu pada telefonnya, dan dia datang sendiri
+  const seruT = []; function seru(dari, i) { if (i === dari || !diambil().includes(i) || K.larianAkhir() || seruT[dari] > jam()) return; seruT[dari] = jam() + 2000; if (i === K.S.cur) K.seru(dari); else gema.push(['p', dari, i]); }
+  const CARA = { minta(n, i) { if (N.tamu) aksi.push([n === 'Panggil' ? n + i : n, 0, 0]); else if (n === 'Tolong') tolong(K.me()); else seru(K.S.cur, i); } };
   function bantu(dt) {
     K.bantuStep(CARA); K.rancangStep(dt); const p = K.me(); if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
   }
@@ -166,7 +168,7 @@
         for (const [nama, arah, hantaran] of g.aksi.splice(0)) {
           const v = g.paksa || !hantaran ? [p.x, p.y, ...bungkus(p).slice(2)] : hantaran;   // baru dipindahkan: bertindak dari tempat barunya
           if (nama === '!') { cedera(p, arah[0], !!arah[1]); continue; } if (nama === '~') { if (p.carry) { const { x, y } = p; p.x = v[0]; p.y = v[1]; K.release(p, 0, 0); p.x = x; p.y = y; } continue; }
-          if (nama === 'Tolong' || nama === 'Panggil') { if (nama === 'Tolong') tolong(p); else K.panggil(p, kosong()); break; }   // tindakan lain dari tempat lamanya dah basi
+          if (/^Panggil[0-3]$/.test(nama)) { seru(g.w, +nama[7]); continue; } if (nama === 'Tolong') { tolong(p); break; }   // tindakan lain dari tempat lamanya dah basi
           const [ax, ay] = [p.x, p.y]; if (!p.held) { p.x = v[0]; p.y = v[1]; buka(p, v, false); g.asal = { ...potret(p), hp: g.asal.hp }; }
           K.sebagai(g.w, arah, () => { const a = K.action(p); if (a && a[0] === nama) { p.aksi = { n: a[0], t: K.S.t }; a[1](); } }); K.hud();
           g.asal.punch = p.punch; if (nama === 'Tumbuk') g.asal.vx = p.vx;   // dah dirasa pada telefonnya
@@ -228,7 +230,7 @@
     for (const [n, ...v] of m.g_ || []) { const o = benda.get(n); if (!o) continue; rakam(n).tolak(m.c, v); if (o.x === undefined) { o.x = v[0]; o.y = v[1]; } }
     m.b.forEach((n, i) => { const p = S.players[i]; p.carry = !n ? null : n < 0 ? S.players[-1 - n] : benda.get(n) || null; });
     const x = m.x[saya]; if (x && x[0] !== siri) { siri = x[0]; terakhir = ''; if (x[1]) paksa(K.me(), x[1]); }
-    for (const e of m.e || []) if (e[0] === 'b') K.bits(...e.slice(1)); else if (e[0] === 's') { if (K.dist(S.players[0].x, S.players[0].y, K.me().x, K.me().y) < 16) K.sfx(...e.slice(1)); } else K.amaran(e[1], e[2]);
+    for (const e of m.e || []) if (e[0] === 'b') K.bits(...e.slice(1)); else if (e[0] === 'p') { if (e[2] === S.cur && [0, 1, 2, 3].includes(e[1])) K.seru(e[1]); } else if (e[0] === 's') { if (K.dist(S.players[0].x, S.players[0].y, K.me().x, K.me().y) < 16) K.sfx(...e.slice(1)); } else K.amaran(e[1], e[2]);
     if (papan) K.hud();
     if (m.d && (m.d.sk && m.d.sk.over || m.d.menang)) { N.main = false; const w = m.d.menang, n = S.nc === 3; if (w) K.bukaPenuh(); papar(w ? n ? 'Hebat, semua selamat!' : 'Planet hidup semula' : 'Lombong runtuh', teks(rumusan(S)), ...(w && !n ? [] : [teks(w ? PENUHNYA : KEKAL)]), teks('Menunggu tuan bilik mula semula.')); }
   }

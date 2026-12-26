@@ -1091,10 +1091,10 @@
   // ---------- Jalan ke barang seterusnya (mod seorang) ----------
   // Titik emas ikut laluan yang watak ini benar-benar boleh lalu: berjalan, melompat, jatuh, memanjat, berenang atau naik lif.
   // Kalau ada penghalang, titik itu pergi dahulu ke benda yang membukanya: bom, suis, injap, tuas atau panel lif.
-  const NAIKAN = 4, SISI = 5, PM = 1 << 30; let jalanKos = null, jalanDari = null, jalanAkhir = null, tutupX = [];   // tutupX: pintu yang sedang dicari pembukanya dikira batu, supaya jalan ke suisnya tak melalui pintu itu sendiri
+  const NAIKAN = 4, SISI = 5, PM = 1 << 30; let jalanKos = null, jalanDari = null, jalanAkhir = null, kuatTahan = false, tutupX = [];   // tutupX: pintu yang sedang dicari pembukanya dikira batu, supaya jalan ke suisnya tak melalui pintu itu sendiri
   function kosPetak(x, y, w) {   // 0 bebas, positif boleh lalu selepas sesuatu dibuka, -1 batu
     if (x < 1 || x >= LW - 1 || y >= LH - 1) return -1; if (y < 0) return 0; const c = L[y][x];
-    if (c === '^') return 9; if (c === 'B') return 40; if (c === 'X') return 8; if (c === 'G') return tutupX.includes(x) ? -1 : 40; if (solid(c)) return -1;
+    if (c === '^') return 9; if (kuatTahan && 'BX'.includes(c)) return 400; if (c === 'B') return 40; if (c === 'X') return 8; if (c === 'G') return tutupX.includes(x) ? -1 : 40; if (solid(c)) return -1;
     if (x === PAGAR.x && y >= PAGAR.y0 && y <= PAGAR.y1 && pagarSaya()) return 40;
     return w !== 2 && inLake(x + 0.5, y + 0.4) ? -1 : 0;
   }
@@ -1102,6 +1102,7 @@
   const pagarSaya = () => S.pagar.open && !S.pagar.kekal && !adaDi(PAGAR.px, PAGAR.py, me());   // terbuka hanya kerana saya yang memijak suisnya
   function cariJalan(p) {   // jarak dari watak p ke setiap petak. Keadaan: petak, baki lompatan naik, baki gerakan sisi di udara
     const cap = [S.players.indexOf(p), p.x, p.y, S.t, tutupX].join(); if (jalanAkhir && jalanAkhir.cap === cap && jalanAkhir.S === S) return jalanAkhir;   // sama seperti tadi
+    kuatTahan = !!N && p !== kuat() && N.perlu().includes(0) && S.plates.some((q) => diSuis(q, kuat()));   // Si Kuat sedang menahan suis, jadi dia tak boleh buka batu atau bata: cari jalan lain
     const w = S.players.indexOf(p), n = LW * LH * NAIKAN * SISI, kos = jalanKos && jalanKos.length === n ? jalanKos.fill(PM) : jalanKos = new Int32Array(n).fill(PM), dari = jalanDari && jalanDari.length === n ? jalanDari.fill(-1) : jalanDari = new Int32Array(n).fill(-1);
     const petak = new Int16Array(LW * LH).fill(-2), k = (x, y) => { if (x < 0 || y < 0 || x >= LW || y >= LH) return y < 0 && x > 0 && x < LW - 1 ? 0 : -1; const i = y * LW + x; return petak[i] > -2 ? petak[i] : petak[i] = kosPetak(x, y, w); };
     const J = Math.floor(p.carry && p.carry.k === 'core' ? 2.6 : p.role.jump), baldi = [], tambah = (x, y, r, s, c, d) => { const i = ((y * LW + x) * NAIKAN + r) * SISI + s; if (c >= kos[i]) return; kos[i] = c; dari[i] = d; (baldi[c] || (baldi[c] = [])).push(i); };
@@ -1133,7 +1134,7 @@
     return l.map((k) => { const s = `key_${jenis(k).spr}`, w = SIAPA[i][k.id]; if (k.sorok && k.urut) { const [, , x, y] = WARNA[k.urut[k.n]]; return [s, x, y, w, i + k.id]; } return [s, k.x, k.y, w, i + k.id]; });
   }
   // Suis ini sudah dijaga orang lain? Kalau dua orang berdiri di suis yang sama, yang pertama dalam senarai tinggal di situ
-  const diSuis = (q, o) => !o.lost && !o.held && Math.abs(o.x - q.x) < 0.75 && Math.abs(o.y - q.y) < 0.35, diganti = (q, p) => S.players.some((o, i) => o !== p && diSuis(q, o) && (!diSuis(q, p) || i < S.players.indexOf(p)));
+  const diSuis = (q, o) => !o.lost && !o.held && Math.abs(o.x - q.x) < 0.9 && Math.abs(o.y - q.y) < 1.6, diganti = (q, p) => S.players.some((o, i) => o !== p && diSuis(q, o) && (!diSuis(q, p) || i < S.players.indexOf(p)));
   // Apa yang membuka petak yang tertutup ini?
   function pembuka(x, y) {
     const c = tileAt(x, y), p = me(); if (c === 'B') return p.carry && p.carry.k === 'bomb' || bomDiri() ? null : pasu().map(([a, b]) => ['bomb', a, b, 0]);
@@ -1160,12 +1161,13 @@
   }
   // Jalan saya terhalang dan kawan yang membukanya masih jauh: ikut dia, supaya tak berdiri menunggu
   function ikutKawan(r) {
-    const p = me(), q = r && r.tukar !== undefined && r.tukar !== S.cur && N.perlu().includes(r.tukar) && S.players[r.tukar]; if (!q || dist(q.x, q.y, p.x, p.y) < 2.5) return r;
+    const p = me(), q = r && r.tukar !== undefined && r.tukar !== S.cur && !(kuatTahan && !r.tukar) && N.perlu().includes(r.tukar) && S.players[r.tukar]; if (!q || dist(q.x, q.y, p.x, p.y) < 2.5) return r;
     const u = jalanKe([['ikut', q.x, q.y]]); return u && u.t[0] === 'ikut' && u.titik ? { ...u, ikut: r.tukar } : r;
   }
   function rancangRamai() {
     const p = me(), k = kuat(); if (p === selam() && p.carry && p.carry.k === 'core') return jalanKe([['hud_player_pink', 55.5, 32]]);
-    if (p.carry && p.carry.k === 'ketul') return jalanKe(ATAS); if (!S.esc) return ikutKawan(jalanKe(barangRamai())); const c = core(S.escId); if (!c) return null;
+    if (p.carry && p.carry.k === 'ketul') return jalanKe(ATAS); const s = diseru(); if (s) { const q = S.players[s.i], u = jalanKe([['ikut', q.x, q.y]]); if (u && u.t[0] === 'ikut' && u.titik) return { ...u, ikut: s.i }; }
+    if (!S.esc) return ikutKawan(jalanKe(barangRamai())); const c = core(S.escId); if (!c) return null;
     if (p === k && !p.carry) { const q = held(c) || inLake(c.x, c.y); if (!(S.final && dist(c.x, c.y, KUMPUL.x, TOP) < 3)) return jalanKe([q ? ['hud_player_purple', 54.5, 32] : ['star', c.x, c.y]]); }
     if (p === selam() && inLake(c.x, c.y)) return jalanKe([['star', c.x, c.y]]); return S.final ? jalanKe([['tuding', KUMPUL.x, TOP]]) : terakhir() && !p.carry ? diKumpul(p) ? null : jalanKe(ATAS) : p.y < TOP + 1 && !p.carry ? null : jalanKe(ATAS);
   }
@@ -1580,14 +1582,14 @@
     if (S.won || S.khemah) return;
     if (N && S.final && S.esc) { const w = wayOut(); if (w) tuding(['tuding', ...w]); }
     const r = S.rc, t = r && r.t ? r.t : N && r ? null : sasaran(); lukisJalan(); if (r && r.t) { const [n, x, y] = r.t, X = sx(x), Y = sy(y - 0.6), d = r.titik && r.titik.length ? r.depan : null; if (n === 'ikut') { /* muka Si Kuat dah ada di tepi skrin */ } else if (X < 0 || X > VW || Y < 0 || Y > VH) d ? hala(n, d[0] + 0.5, d[1] + 1) : r.tukar === undefined && tuding(r.t); } else if (t) tuding(t);
-    for (const p of S.players) { if (p === me() || p.lost || t && t[0] === `hud_player_${p.role.col}`) continue; const m = TS * 0.9, x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) continue; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; } }
+    for (const p of S.players) { if (p === me() || p.lost || t && t[0] === `hud_player_${p.role.col}`) continue; const m = TS * (S.seru && S.players[S.seru.i] === p ? 1.3 + Math.sin(S.t * 6) * 0.2 : 0.9), x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) continue; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; } }
 
   // ---------- Tugas sekarang, kad watak dan peta ----------
   const WARNA_KUNCI = { red: 'merah', yellow: 'kuning', green: 'hijau' };
   function ayatTugas() {   // satu ayat pendek: apa yang perlu dibuat sekarang
     const p = me(), r = S.rc; if (S.over || S.won || S.lawat) return ''; if (S.khemah) return S.khemah === 'mula' ? 'Terjun ke dalam lubang lombong' : '';
     if (S.esc) { const c = core(S.escId); if (S.final && !(p === kuat() && c && !held(c))) return 'Lari! Semua berkumpul di atas'; if (p.carry && p.carry.k === 'core') return p === kuat() ? S.kumpulT ? 'Tunggu semua berkumpul di sini' : 'Bawa bintang naik ke atas' : 'Bawa bintang ke tebing'; if (p === kuat() && c) return inLake(c.x, c.y) || held(c) ? 'Tunggu Penyelam di tebing tasik' : 'Angkat bintang!'; if (!N && r && r.tukar !== undefined) return `Tukar kepada ${S.players[r.tukar].role.name}`; return terakhir() ? diKumpul(p) ? 'Tunggu semua berkumpul di sini' : 'Lari! Semua berkumpul di atas' : p.y > TOP + 1 ? 'Lava naik! Lari ke atas' : 'Tunggu Si Kuat bawa bintang naik'; }
-    if (tersangkut()) return 'Tersangkut? Tahan Tolong 3 saat'; if (!r) return ''; if (r.tukar !== undefined && r.tukar !== S.cur) { const n = S.players[r.tukar].role.name; return N && N.perlu().includes(r.tukar) ? dist(p.x, p.y, S.players[r.tukar].x, S.players[r.tukar].y) < 4 ? `Tunggu ${n} buka jalan` : `Perlu bantuan ${n} di sini` : `Tukar kepada ${n}`; }
+    if (tersangkut()) return 'Tersangkut? Tahan Tolong 3 saat'; if (N && diseru()) return `Pergi ke ${nama(S.seru.i)}, dia panggil awak`; if (!r) return ''; if (r.tukar !== undefined && r.tukar !== S.cur) { const n = S.players[r.tukar].role.name; return N && N.perlu().includes(r.tukar) ? dist(p.x, p.y, S.players[r.tukar].x, S.players[r.tukar].y) < 4 ? `Tunggu ${n} buka jalan` : `Perlu bantuan ${n} di sini` : `Tukar kepada ${n}`; }
     if (p.carry && p.carry.k === 'bomb') return r.bata || r.titik && r.titik.length > 4 || !r.t || r.t[0] !== 'star' ? 'Letak bom di sebelah bata' : 'Baling bom, kemudian angkat bintang'; if (!r.t) return ''; const [n, x, y, , id = ''] = r.t;
     if (id === 'suis' || n === 'switch_blue') return r.panggil ? 'Berdiri di suis, dan panggil kawan' : 'Pijak suis untuk buka pintu'; if (id === 'Mmerah' && S.kunci.some((k) => k.a === 'M' && k.id === 'merah' && k.sorok)) return 'Pijak suis ikut warna yang ditunjuk'; if (id === 'Mhijau' && S.kunci.some((k) => k.a === 'M' && k.id === 'hijau' && k.sorok)) return 'Baiki mesin untuk dapat kunci';
     if (n.startsWith('key_')) return `Ambil kunci ${WARNA_KUNCI[n.slice(4)]}`; if (n === 'star') return 'Angkat bintang'; if (n === 'bomb') return 'Ambil bom untuk pecahkan bata'; if (n === 'saw') return 'Baiki lif'; if (n === 'lever_right') return y > 40 ? 'Pusing injap di dasar tasik' : 'Tarik tuas'; if (n === 'ikut') return `Ikut ${S.players[r.ikut || 0].role.name}, dia buka jalan`; if (n === 'hud_player_pink') return 'Perlu Si Kuat di sini'; if (n === 'terrain_grass_block') return 'Ambil ketul planet'; return n === 'tuding' ? 'Naik ke atas' : '';
@@ -1634,27 +1636,32 @@
   function petaTick(dt) { if (!petaBuka()) return; if (S.over || S.won || S.lawat) return peta(false); if ((petaT -= dt) <= 0) { petaT = 0.12; lukisPeta(); } }
 
   // ---------- Bantuan: tiada tempat dalam lombong yang boleh memerangkap pemain ----------
-  // Tolong: tahan 3 saat. Panggil: bawa watak yang tiada pemain ke tempat saya. Main ramai memberi caranya sendiri (cara)
+  // Tolong: tahan 3 saat. Panggil: seorang sahaja. Solo: watak itu terus dibawa ke sini. Main ramai: kawan itu diberitahu dan ditunjuk jalannya, dia turun sendiri
   const larianAkhir = () => S.final && S.esc, muat = ([x, y]) => !hits(x, y, 0.38, 1.35) && y < S.lava - 2, KHEMAH_X = [22.5, 20.5, 18.5, 17];
   function catatTapak() { for (const p of S.players) if (p.ground && !p.held && !p.lift && !wet(p) && tileAt(Math.floor(p.x), Math.floor(p.y - 0.1)) !== '^') p.tapak = [p.x, p.y]; }   // tempat selamat terakhir
   function pindah(p, x, y) {   // yang dibawa tinggal di situ
     if (p.held) release(p.held, 0, 0); if (p.carry) release(p, 0, 0); bits('star', p.x, p.y - 0.8, 6, 3, 6);
     Object.assign(p, { x, y, vx: 0, vy: 0, fly: 0, hitT: 0, climb: false, cling: false, lift: false, ik: null, jaga: null, safe: [x, y], tapak: [x, y] }); bits('star', x, y - 0.8, 6, 3, 6); sfx('magic', 0.5, 1.2);
   }
-  function panggil(p, l) {
-    const t = p.tapak; if (larianAkhir() || p.held || !t || dist(...t, p.x, p.y) > 3 || !muat(t)) return;
-    for (const i of l) { const q = S.players[i]; if (!q.held && !q.lost && dist(q.x, q.y, ...t) > 2.5) pindah(q, ...t); }
+  function panggil(p, i) { const t = p.tapak, q = S.players[i]; if (!larianAkhir() && !p.held && t && dist(...t, p.x, p.y) <= 3 && muat(t)) pindah(q, ...t); }
+  // Siapa yang dipanggil: yang diperlukan sekarang, kalau tidak yang paling dekat. Pilihan kekal supaya mukanya tak bertukar di bawah jari
+  function calon() {
+    const p = me(), jauh = (i) => dist(S.players[i].x, S.players[i].y, p.x, p.y), l = (N ? N.perlu() : [0, 1, 2, 3]).filter((i) => i !== S.cur && !S.players[i].lost && !S.players[i].held && jauh(i) > (N ? 4 : 2.5)), t = S.rc ? S.rc.tukar : undefined;
+    return S.calon = l.includes(t) ? t : l.includes(S.calon) ? S.calon : l.sort((a, b) => jauh(a) - jauh(b))[0];
   }
-  const lain = () => [0, 1, 2, 3].filter((i) => i !== S.cur && !S.players[i].lost), SEORANG = { kosong: lain, minta(n) { if (n === 'Panggil') return panggil(me(), lain()); if (!larianAkhir()) pindah(me(), KHEMAH_X[S.cur], TOP); } };
+  const nama = (i) => S.players[i].role.name;
+  function seru(i) { sfx('select', 0.6, 1.3); buzz(40); const q = S.players[i], suis = [...(S.doors[2].open ? [] : S.plates), ...(S.pagar.kekal ? [] : [{ x: PAGAR.px, y: PAGAR.py }])].some((o) => diSuis(o, q)); if (S.esc || suis) pesan(`${nama(i)} panggil awak${suis ? ', dia sedang tahan suis' : ''}`, 5); else { S.seru = { i, w: S.cur, t: performance.now() + 25000 }; S.rcT = 0; } }   // kawan memanggil saya
+  function diseru() { const s = S.seru; if (!s) return; const p = me(), q = S.players[s.i]; if (S.esc || s.w !== S.cur || performance.now() > s.t || dist(p.x, p.y, q.x, q.y) < 3) S.seru = null; return S.seru; }
+  const SEORANG = { minta(n, i) { if (n === 'Panggil') return panggil(me(), i); if (!larianAkhir()) pindah(me(), KHEMAH_X[S.cur], TOP); } };
   let pesanan = '', pesanT = 0; const pesan = (t, saat = 2.5) => { pesanan = t; pesanT = performance.now() + saat * 1000; }, pesanKini = () => performance.now() < pesanT ? pesanan : '';
-  const bTolong = $('bTolong'), bPanggil = $('bPanggil'); let tekanT = 0, jariT = false, jariS = false, jariP = false, dahT = false;
+  const bTolong = $('bTolong'), bPanggil = $('bPanggil'); let tekanT = 0, jariT = false, jariS = false, jariP = false, dahT = false, mukaP = -1, seruT = 0;
   bTolong.addEventListener('pointerdown', (e) => { e.preventDefault(); jariT = jariS = true; }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { jariT = false; });
   bPanggil.addEventListener('pointerdown', (e) => { e.preventDefault(); jariP = true; }); for (const b of [bTolong, bPanggil]) b.addEventListener('contextmenu', (e) => e.preventDefault());
   function bantuStep(cara) {   // butang, setiap bingkai
-    const p = me(), tutup = larianAkhir() || !!S.khemah; $('r-bantu').hidden = tutup; const kosong = cara.kosong(), q = S.duduk, lama = q && q.w === S.cur && dist(p.x, p.y, q.x, q.y) < 5; if (!lama) S.duduk = { w: S.cur, x: p.x, y: p.y, t: S.t };
-    // Butang keluar bila diperlukan sahaja: tak bergerak jauh selama 12 saat, tersangkut, atau watak kosong diperlukan. Kekunci F dan R sentiasa berfungsi
-    const perlu = S.t - S.duduk.t > 12 || tersangkut(), panggilBoleh = kosong.length > 0; bTolong.hidden = !perlu && !tekanT; bPanggil.hidden = !panggilBoleh || !(perlu || S.rc && (S.rc.panggil || kosong.includes(S.rc.tukar))); bPanggil.classList.toggle('perlu', !!(S.rc && S.rc.panggil)); bTolong.classList.toggle('perlu', tersangkut()); const f = jariP || tap('KeyF'), pegang = !tutup && (jariT || keys.has('KeyR')), kini = performance.now(); jariP = false;
-    if (f && !tutup && panggilBoleh) { if (wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else cara.minta('Panggil'); }
+    const p = me(), tutup = larianAkhir() || !!S.khemah; $('r-bantu').hidden = tutup; const siapa = calon(), q = S.duduk, lama = q && q.w === S.cur && dist(p.x, p.y, q.x, q.y) < 5; if (!lama) S.duduk = { w: S.cur, x: p.x, y: p.y, t: S.t };
+    // Butang keluar bila diperlukan sahaja: tak bergerak jauh selama 12 saat, tersangkut, atau watak lain diperlukan. Kekunci F dan R sentiasa berfungsi
+    const perlu = S.t - S.duduk.t > 12 || tersangkut(), panggilBoleh = siapa !== undefined, r = S.rc, minta = !!r && panggilBoleh && (r.tukar === siapa || !!r.panggil && r.tukar === undefined); bTolong.hidden = !perlu && !tekanT; bPanggil.hidden = !panggilBoleh || !(perlu || minta); bPanggil.classList.toggle('perlu', minta && !!r.panggil); if (panggilBoleh && mukaP !== siapa) { mukaP = siapa; const e = bPanggil.querySelector('.ic'); e.dataset.s = `hud_player_${S.players[siapa].role.col}`; icons(bPanggil); bPanggil.setAttribute('aria-label', `Panggil ${nama(siapa)} ke sini`); } bTolong.classList.toggle('perlu', tersangkut()); const f = jariP || tap('KeyF'), pegang = !tutup && (jariT || keys.has('KeyR')), kini = performance.now(); jariP = false;
+    if (f && !tutup && panggilBoleh) { if (!N && wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else if (!N) cara.minta('Panggil', siapa); else if (kini > seruT) { seruT = kini + 3000; sfx('select', 0.4, 1.3); cara.minta('Panggil', siapa); pesan(`${nama(siapa)} dah dipanggil`); } }
     if (!pegang) { if ((tekanT || jariS) && !dahT && !tutup) pesan('Tahan Tolong 3 saat kalau tersangkut.'); tekanT = 0; dahT = false; } else if (!tekanT) tekanT = kini;
     const k = tekanT && !dahT ? Math.min(1, (kini - tekanT) / 3000) : 0; jariS = false; bTolong.style.setProperty('--k', k); if (k === 1) { dahT = true; cara.minta('Tolong'); }
   }
@@ -1756,7 +1763,7 @@
     }
     requestAnimationFrame(loop);
   }
-  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, bantuStep, rancangStep, aimBantu, pindah, muat, panggil, catatTapak, larianAkhir, KHEMAH_X, pesan, pesanKini, mahir, bukaPenuh, cubaLagi,
+  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, bantuStep, rancangStep, aimBantu, pindah, muat, seru, catatTapak, larianAkhir, KHEMAH_X, pesan, pesanKini, mahir, bukaPenuh, cubaLagi,
     selesai: () => hit.clear(), belajar: (v) => { learned = v; }, sebagai(i, arah, f) { const c = S.cur; S.cur = i; pinjam = arah; try { f(); } finally { S.cur = c; pinjam = null; } } });
   requestAnimationFrame(loop);
   window.__lb = { kadDiam() { for (const k in KAD) kenal.add(k); tutupKad(true); }, cariJalan, hujung, urutJalan, rancang, barang, pindah, kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };

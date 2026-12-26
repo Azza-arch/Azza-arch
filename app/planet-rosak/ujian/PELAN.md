@@ -6,7 +6,7 @@
 - **Menang sekali membuka pusingan penuh** (lima bintang dan bencana) untuk setiap pemain dalam bilik itu; tanda `planet-rosak-lombong-penuh` dalam pelayar. Tuan bilik yang sudah membukanya masih boleh pilih "3 bintang sahaja". Lencana dan rekod masa hanya untuk pusingan penuh.
 - **Kalah tak membuang bintang**: tiga retak tetap runtuh, tetapi bintang yang selamat, kunci, tangga dan jalan yang dibuka kekal. Solo: terjun semula untuk sambung. Main ramai: "Cuba lagi" (dunia sama) atau "Mula semula". Permata dibayar selepas menang sahaja.
 - **Garis laluan hanya dalam peta.** Semasa bermain: ayat tugas, dan gambar barang di tepi skrin. Bahagian di bawah yang menyebut titik emas dalam dunia tidak lagi terpakai; kiraannya (`S.rc`) masih digunakan.
-- **Skrin yang lapang**: permata hanya di khemah dan keputusan; baki tangga pada butang tindakan; butang tindakan hilang kalau tiada apa untuk dibuat; Panggil dan Tolong keluar selepas 12 saat di tempat sama, bila tersangkut, atau bila watak kosong diperlukan (kekunci F dan R sentiasa berfungsi).
+- **Skrin yang lapang**: permata hanya di khemah dan keputusan; baki tangga pada butang tindakan; butang tindakan hilang kalau tiada apa untuk dibuat; Panggil dan Tolong keluar selepas 12 saat di tempat sama, bila tersangkut, atau bila watak lain diperlukan (kekunci F dan R sentiasa berfungsi).
 - Bot yang hanya ikut panduan, 2 hingga 4 orang: 24 pusingan pendek terakhir, 23 menang (2.9 hingga 6.5 minit) dan satu runtuh dengan dua bintang selamat. Belum diuji dengan orang sebenar.
 
 ## Mod seorang yang dimudahkan (Disember 2026)
@@ -14,7 +14,7 @@
 Maklum balas: "nak ke cari barang tu lama". Lava dan had tiga retak tidak diubah. Bahagian di bawah yang bercanggah dengan senarai ini merujuk reka bentuk lama; kodnya masih ada.
 
 - **Titik emas** (`rancang`, `cariJalan` dalam `lombong.js`): laluan sebenar watak semasa ke barang seterusnya, termasuk lompat, tangga, renang dan lif. Kalau terhalang, titik pergi dahulu ke bom, suis, injap atau panel lif yang membukanya. Kalau watak lain diperlukan, mukanya berdenyut. Pemain baru pun guna panduan ini.
-- **Panggil** (F) membawa tiga watak lain ke sini; **Tolong** (R, tahan 3 saat) naik ke khemah. Kodnya dikongsi dengan main ramai.
+- **Panggil** (F, ikon pembesar suara dan muka) memanggil seorang sahaja: yang diperlukan sekarang, kalau tidak yang paling dekat. Solo: dia terus dibawa ke sini. Main ramai: tiada teleport; kawan itu dapat ayat "Pergi ke ..., dia panggil awak" dan garis dalam petanya, lalu turun sendiri. Kalau pemanggil sedang menahan suis, kawan itu dihantar ke suis satu lagi. Watak kosong digerakkan dengan menekan mukanya; **Tolong** (R, tahan 3 saat) naik ke khemah. Kodnya dikongsi dengan main ramai.
 - Sembilan kerja baiki planet disorok (`start({ kerja: true })` menghidupkannya semula). Dinding bata tasik dan sel Jurutera terbuka dari mula.
 - Teras C tidak lagi di (46,38). Kunci C merah dan hijau di tempat pertamanya sahaja.
 - Pintu mesin perlukan satu suis, bukan dua serentak. Lif kekal hidup selepas teras M diambil.
