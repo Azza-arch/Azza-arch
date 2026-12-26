@@ -1,0 +1,16 @@
+{
+ "fps": 60, "lebar": 1920, "tinggi": 1080, "bulu": 180,
+ "_": "Satu satah besar: kamera turun ke dalam lombong, ke kanan melalui empat watak, turun lagi, lava menutup skrin, kemudian naik ke langit. masa dalam saat; gerak = pusat perpindahan kamera.",
+ "adegan": {
+  "camp":  { "benih": 5, "bintang": 3, "arahan": "terjun", "dari": 100, "mula": 0,     "tamat": 5.0,  "jubin": 21, "tetap": [23.4, 10.4] },
+  "kuat":  { "benih": 5, "bintang": 5, "kam": 0, "dari": 470,  "mula": 5.4,   "tamat": 8.6,  "jubin": 17, "kiri": 8.6 },
+  "panjat":{ "benih": 5, "bintang": 5, "kam": 1, "dari": 2925, "mula": 7.4,   "tamat": 10.6, "jubin": 17 },
+  "selam": { "benih": 5, "bintang": 5, "kam": 2, "dari": 545,  "mula": 9.4,   "tamat": 12.6, "jubin": 17 },
+  "juru":  { "benih": 5, "bintang": 5, "kam": 3, "dari": 5800, "mula": 11.4,  "tamat": 14.6, "jubin": 17 },
+  "ambil": { "benih": 5, "bintang": 5, "kam": 0, "dari": 5919, "mula": 15.4,  "tamat": 20.4, "jubin": 17 },
+  "lari":  { "benih": 5, "bintang": 5, "kam": 0, "dari": 13915, "mula": 21.0,  "tamat": 26.7, "jubin": 18 },
+  "lif":   { "benih": 5, "bintang": 5, "kam": 0, "dari": 16350, "mula": 27.4, "tamat": 31.9, "jubin": 19, "kanan": 98.4 },
+  "akhir": { "benih": 5, "bintang": 5, "arahan": "siang", "dari": 16300, "mula": 31.2, "tamat": 37.5, "jubin": 26, "tetap": [22.2, 6.35] }
+ },
+ "panjang": 37.5
+}

@@ -18,3 +18,13 @@ Adegan yang bot tak pernah buat (baling kawan, menari) disusun dalam `arahan.js`
 Angka sebenar: `ANGKA=37 node rakam.cjs skrip/05-azam.json keluar.mp4`. Ambil angkanya daripada `/rosak`; tanpa `ANGKA`, video keluar tanpa kiraan. Jangan reka angka.
 
 Muzik dalam `bunyi.py` disintesis dengan kod, jadi tiada lesen diperlukan. Bunyi game ialah Kenney (CC0). Mengubah enjin atau bot akan mengubah pusingan bagi benih yang sama: semak semula adegan lama.
+
+## Trailer landskap (`trailer/`)
+
+1920×1080, 60 bingkai sesaat, satu kamera yang tak pernah putus. `pelan.json` menyimpan adegan dan masa. Dari `app/planet-rosak`, dengan pelayan 8090 hidup:
+
+1. `node video/trailer/teks.cjs <folder>`: semua teks sebagai PNG lutsinar.
+2. `node video/trailer/rakam-adegan.cjs <folder> [nama,nama]`: rakam adegan. `LANGKAU=20` untuk pratonton cepat.
+3. `bash video/trailer/siap.sh <folder penuh> <nama keluar>`: gabung, muzik, fail penuh dan fail bawah 10 MB.
+
+**Peraturan rupa**: satu ayat pada satu masa, di tengah dan tanpa benda lain di belakangnya; satu lengkung gerakan (1.2 saat) untuk semua perpindahan; perpindahan dan lava jatuh pada bar muzik; watak sentiasa di tengah supaya mata tak perlu mencari; awan dan matahari dibuang (`TANPA_AWAN`) supaya langit kosong untuk teks.

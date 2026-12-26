@@ -7,7 +7,9 @@ if (!pasang.includes('__kunci(n0)') || !pasang.includes('BINTANG, n0') || !pasan
 let kod = s; const r = (a, b) => { if (kod.split(a).length !== 2) throw Error('tampalan video: ' + a); kod = kod.replace(a, () => b); };
 r("  window.__lb = {", "  window.__lb = { lukis: () => { draw(); hudTick(); }, ");
 r("function sfx(n, v = 0.5, rate = 1) {", "function sfx(n, v = 0.5, rate = 1) { (window.BUNYI = window.BUNYI || []).push([window.Z || 0, n, v, rate]);");
-r("Math.min(VH / 12, VW / 19)", "VH > VW ? VW / (window.JUBIN || 14) : Math.min(VH / 12, VW / 19)");
+r("['cloud4', 'cloud1', 'cloud8', 'cloud3'].forEach(", "(window.TANPA_AWAN ? [] : ['cloud4', 'cloud1', 'cloud8', 'cloud3']).forEach(");   // langit kosong untuk teks
+r("fspr(N, 'sun',", "window.TANPA_AWAN || fspr(N, 'sun',");
+r("Math.min(VH / 12, VW / 19)", "window.JUBIN || VH > VW ? VW / (window.JUBIN || 14) : Math.min(VH / 12, VW / 19)");
 r("const p = me(), hw = VW / 2 / TS, hh = VH / 2 / TS, ty = p.y", "const p = window.KAM >= 0 ? S.players[window.KAM] : me(), hw = VW / 2 / TS, hh = VH / 2 / TS, ty = p.y");
 r("for (const p of S.players) { if (p === me() || p.lost || t && t[0]", "for (const p of S.players) { if (window.KAM >= 0 || p === me() || p.lost || t && t[0]");   // tiada penanda rakan di belakang tajuk
 /** Buka halaman dengan `orang` bot dan benih tetap. Tiada apa bergerak sehingga maju() dipanggil. */
