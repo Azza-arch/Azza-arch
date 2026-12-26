@@ -28,3 +28,14 @@ Muzik dalam `bunyi.py` disintesis dengan kod, jadi tiada lesen diperlukan. Bunyi
 3. `bash video/trailer/siap.sh <folder penuh> <nama keluar>`: gabung, muzik, fail penuh dan fail bawah 10 MB.
 
 **Peraturan rupa**: satu ayat pada satu masa, di tengah dan tanpa benda lain di belakangnya; satu lengkung gerakan (1.2 saat) untuk semua perpindahan; perpindahan dan lava jatuh pada bar muzik; watak sentiasa di tengah supaya mata tak perlu mencari; awan dan matahari dibuang (`TANPA_AWAN`) supaya langit kosong untuk teks.
+
+## Trailer versi 2 (`trailer2/`)
+
+37.5 saat, 1920×1080, 60 bingkai sesaat. Setiap bingkai dilukis pada satu kanvas sebagai fungsi masa (`lukis.js`). Peralihan utama: kamera masuk dan keluar melalui cermin topi maskot; pada akhir, bulatan itu jadi logo.
+
+1. Rakam adegan `../trailer` seperti di atas, dan dua sudut tambahan: `PELAN=$PWD/trailer2/adegan.json node trailer/rakam-adegan.cjs <tambah>`.
+2. Pecahkan setiap adegan jadi bingkai: `ffmpeg -i camp.mp4 -q:v 2 -start_number 0 <bingkai>/camp/%04d.jpg` (camp, kuat, panjat, selam, juru, ambil, lari, lari2, lari3, lif).
+3. Semak dulu: `node trailer2/bina.cjs <bingkai> helaian.png 1.7,8,22.1,33`. Penuh: `node trailer2/bina.cjs <bingkai> <bahagian>`.
+4. `python3 trailer2/muzik.py <adegan v1> <tambah> muzik.wav`, kemudian `bash trailer2/siap.sh <bahagian> muzik.wav <nama keluar>`.
+
+Kalau rakaman `ambil` berubah, ukur semula kedudukan bintang (`BINT`), sebab bintang besar terbang tepat ke bintang dalam game.

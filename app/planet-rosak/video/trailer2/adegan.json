@@ -1,0 +1,5 @@
+{ "fps": 60, "lebar": 1920, "tinggi": 1080,
+ "_": "Dua sudut tambahan untuk bahagian lari. Adegan lain guna rakaman ../trailer/pelan.json.",
+ "adegan": {
+  "lari2": { "benih": 5, "bintang": 5, "kam": 0, "dari": 15100, "mula": 0, "tamat": 1.4, "jubin": 13 },
+  "lari3": { "benih": 5, "bintang": 5, "kam": 3, "dari": 15100, "mula": 0, "tamat": 1.4, "jubin": 13 } } }

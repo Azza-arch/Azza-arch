@@ -1,7 +1,7 @@
 // Rakam setiap adegan trailer: landskap 1920×1080, 60 bingkai sesaat, satu langkah enjin setiap bingkai. Guna: node rakam-adegan.cjs <folder> [nama,nama]
 // Kamera dua laluan: laluan pertama mencatat pergerakan watak, laluan kedua melukis dengan jejak yang dilembutkan (tiada lag, tiada goyang).
 const { buka } = require('../enjin.cjs'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const [folder, hanya] = process.argv.slice(2), V = JSON.parse(fs.readFileSync(path.join(__dirname, 'pelan.json'))), ARAHAN = fs.readFileSync(path.join(__dirname, '../arahan.js'), 'utf8'), LANGKAU = +process.env.LANGKAU || 1;
+const [folder, hanya] = process.argv.slice(2), V = JSON.parse(fs.readFileSync(process.env.PELAN || path.join(__dirname, 'pelan.json'))), ARAHAN = fs.readFileSync(path.join(__dirname, '../arahan.js'), 'utf8'), LANGKAU = +process.env.LANGKAU || 1;
 fs.mkdirSync(folder, { recursive: true });
 const sedia = async (a) => { const { b, p } = await buka({ benih: a.benih, bintang: a.bintang, w: V.lebar, h: V.tinggi, dpr: 1 }); await p.addStyleTag({ content: 'body > *:not(canvas) { display: none !important; }' });
   await p.evaluate(([kod, a]) => { window.KAM = a.kam ?? 0; window.JUBIN = a.jubin; window.TANPA_AWAN = true; dispatchEvent(new Event('resize')); maju(a.dari - 90); if (a.arahan) { (0, eval)(kod); const A = ARAHAN[a.arahan]; A.sedia(__lb, __lb.S, __lb.S.players); window.__otak = (o) => A.otak(o.w, Z - a.dari, __lb.S.players); } }, [ARAHAN, a]); return { b, p }; };
