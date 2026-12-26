@@ -1,0 +1,5 @@
+// Helaian gambar untuk memilih. Guna: node helaian.cjs <benih> <bintang> <kamera 0-3> <Z awal> <Z akhir> <langkah> <keluar.jpg>
+const { buka } = require('./enjin.cjs'), fs = require('fs'), { execFileSync } = require('child_process'), os = require('os'), path = require('path');
+(async () => { const [n, bt, kam, a, z, l, out] = process.argv.slice(2), { b, p } = await buka({ benih: +n, bintang: +bt, w: 540, h: 960, dpr: 0.5 }), d = fs.mkdtempSync(path.join(os.tmpdir(), 'h-')); let i = 0;
+  await p.evaluate((k) => { window.KAM = k; window.JUBIN = 11; dispatchEvent(new Event('resize')); document.head.append(Object.assign(document.createElement('style'), { textContent: 'body > *:not(canvas) { display: none !important; }' })); }, +kam); for (let t = +a; t <= +z; t += +l) { await p.evaluate((t) => { maju(t - 24); for (let z = t - 24; z <= t; z += 3) { maju(z); lukis(); } }, t); await p.screenshot({ path: `${d}/${String(i++).padStart(3, '0')}.png` }); }
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '1', '-i', `${d}/%03d.png`, '-vf', `tile=8x${Math.ceil(i / 8)}`, '-frames:v', '1', out]); fs.rmSync(d, { recursive: true }); await b.close(); })();
