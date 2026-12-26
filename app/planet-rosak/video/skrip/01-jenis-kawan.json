@@ -1,0 +1,9 @@
+{ "adegan": [
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 13935, "ketuk": 5, "laju": 1.15, "teks": [[0, 99, "Setiap geng|ada *4 jenis*|*kawan*"]] },
+ { "benih": 5, "bintang": 5, "kam": 2, "dari": 560, "ketuk": 4, "laju": 1.25, "sapu": 2, "plat": { "w": 2, "nama": "Yang berani", "kerja": "Terjun dulu, fikir nanti" } },
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 520, "ketuk": 4, "laju": 1.3, "sapu": 0, "plat": { "w": 0, "nama": "Yang ganas", "kerja": "Jawapan dia: letupkan" } },
+ { "benih": 5, "bintang": 5, "kam": 3, "dari": 5850, "ketuk": 4, "laju": 1.25, "sapu": 3, "plat": { "w": 3, "nama": "Yang rajin", "kerja": "Baiki lif sorang-sorang" } },
+ { "benih": 1, "bintang": 3, "kam": 1, "dari": 4180, "ketuk": 6, "laju": 1, "sapu": 1, "teks": [[2, 99, "*AFK*", "besar"]], "plat": { "w": 1, "nama": "Yang ni" } },
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 16400, "ketuk": 7, "laju": 1.05, "jubin": 12, "teks": [[0, 99, "Semua kena|naik, baru|*menang*"]] },
+ { "ketuk": 8, "kad": { "ajak": "Hantar kat *kawan AFK* korang" } }
+] }

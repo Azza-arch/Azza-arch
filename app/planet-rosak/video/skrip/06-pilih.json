@@ -1,0 +1,8 @@
+{ "adegan": [
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 100, "ketuk": 4, "jubin": 9, "teks": [[0, 99, "Pilih *satu* je.|Komen nombor."]] },
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 1335, "ketuk": 5, "laju": 1.35, "sapu": 0, "plat": { "w": 0, "nombor": 1, "nama": "Si Kuat", "kerja": "Tumbuk, bom, baling kawan" } },
+ { "benih": 5, "bintang": 5, "kam": 1, "dari": 2955, "ketuk": 5, "laju": 1.15, "sapu": 1, "plat": { "w": 1, "nombor": 2, "nama": "Pemanjat", "kerja": "Lompat paling tinggi" } },
+ { "benih": 5, "bintang": 5, "kam": 2, "dari": 560, "ketuk": 5, "laju": 1.3, "sapu": 2, "plat": { "w": 2, "nombor": 3, "nama": "Penyelam", "kerja": "Sorang je boleh berenang" } },
+ { "benih": 5, "bintang": 5, "kam": 3, "dari": 5850, "ketuk": 5, "laju": 1.2, "sapu": 3, "plat": { "w": 3, "nombor": 4, "nama": "Jurutera", "kerja": "Tanpa dia, lif tak jalan" } },
+ { "ketuk": 8, "kad": { "ajak": "Korang *1, 2, 3* atau *4?*" } }
+] }

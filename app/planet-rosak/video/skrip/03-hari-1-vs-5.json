@@ -1,0 +1,8 @@
+{ "adegan": [
+ { "lama": { "komit": "2e5c3ba" }, "ketuk": 5, "teks": [[0, 99, "Game aku|*hari 1*"]] },
+ { "lama": { "komit": "2e5c3ba", "mula": true, "tahan": ["KeyD"] }, "dari": 60, "ketuk": 5, "teks": [[0, 99, "Main *sorang*,|penuh kotak"]] },
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 110, "ketuk": 5, "sapu": 1, "jubin": 9, "teks": [[0, 99, "*Hari 5:*|terus terjun"]] },
+ { "benih": 5, "bintang": 5, "kam": 1, "dari": 14060, "ketuk": 5, "laju": 1.1, "jubin": 10, "teks": [[0, 99, "Lava betul-betul|*kejar*"]] },
+ { "benih": 5, "bintang": 5, "kam": 0, "dari": 16420, "ketuk": 6, "laju": 1.05, "jubin": 12, "teks": [[0, 99, "*4 orang*,|satu pautan"]] },
+ { "ketuk": 8, "kad": { "ajak": "Apa patut aku *baiki* lagi?" } }
+] }

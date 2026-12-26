@@ -1,0 +1,18 @@
+// Lapisan teks di atas game. LAPIS(adegan, warnaKeluar) menyediakan, LUKIS_LAPIS(t, baki) melukis pada saat t. Penanda ayat: *emas*, | baris baru.
+const WARNA = ['#ff9db8', '#ffc83d', '#b7a0ff', '#5fdca3'], MUKA = ['pink', 'yellow', 'purple', 'green'];
+const lembut = (u) => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 4), el = (t, c, h = '') => Object.assign(document.createElement(t), { className: c, innerHTML: h });
+const ayat = (s) => { let emas = false; return s.split('|').map((b) => b.split(' ').map((k) => { const m = k.startsWith('*'); if (m) { emas = true; k = k.slice(1); } const habis = /\*[.,?!…]*$/.test(k), e = emas; if (habis) { emas = false; k = k.replace('*', ''); } return `<span class="k"><i>${e ? `<b>${k}</b>` : k}</i></span>`; }).join('')).join('<br>'); };
+window.LAPIS = async (a, keluar, atlas) => {
+  await Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 40px Fredoka`)));
+  const l = el('div', ''); l.id = 'lapis'; document.documentElement.append(l); const kanvas = document.querySelector('body > canvas'), T = [];
+  if (a.kad) { kanvas.style.transform = 'translateY(170px)'; const k = el('div', 'kad', `<div class="tirai"></div><h1>${a.logo}<span>DENAI</span></h1><p>${(a.kad.baris || 'Planet Rosak, game co-op 2 hingga 4 orang.|Percuma, tak payah download.').replace('|', '<br>')}</p><div class="url">haziqbuilds.com/denai</div><div class="ajak">${ayat(a.kad.ajak)}</div>`); l.append(k); [...k.children].slice(1).forEach((e, i) => T.push((t) => { const u = lembut((t - i * 0.09) / 0.4); e.style.transform = `translateY(${(1 - u) * 34}px)`; e.style.opacity = u; })); }
+  if ((a.teks || []).length && !a.lama) { const tirai = el('div', 'tirai'); l.append(tirai); if (a.teks[0][0] > 0) T.push((t) => { tirai.style.opacity = lembut((t - a.teks[0][0]) / 0.2); }); }
+  for (const [m, h, s, gaya = ''] of a.teks || []) { const e = el('div', 'tajuk ' + gaya, ayat(s)), k = [...e.querySelectorAll('i')]; l.append(e); T.push((t) => { e.style.visibility = t >= m - 1e-6 && t < h ? 'visible' : 'hidden'; k.forEach((x, i) => { x.style.transform = `translateY(${a.pertama && m === 0 ? 0 : (1 - lembut((t - m - i * 0.035) / 0.3)) * 125}%)`; }); }); }
+  { const t = l.querySelector(':scope > .tirai'); if (t) t.style.height = Math.max(...[...l.querySelectorAll('.tajuk')].map((e) => e.offsetTop + e.offsetHeight)) + 120 + 'px'; }   // bayang hanya setinggi tajuk
+  if (a.plat) { const { w, nama, kerja, nombor } = a.plat, e = el('div', 'plat' + (a.teks.length ? '' : ' atas'), (nombor ? `<em>${nombor}</em>` : '<canvas class="muka" width="168" height="168"></canvas>') + `<div><strong>${nama}</strong>${kerja ? `<span>${kerja}</span>` : ''}</div>`); e.style.setProperty('--w', WARNA[w]); l.append(e);
+    if (!nombor) { const [img, A] = PR_KIRA.aset(); e.querySelector('canvas').getContext('2d').drawImage(img, ...A['character_' + MUKA[w] + '_front'], 4, 6, 160, 160); } T.push((t) => { e.style.transform = `translateX(${(1 - lembut((t - 0.12) / 0.38)) * -115}%)`; }); }
+  if (a.sapu !== undefined) { const e = el('div', 'sapu'); e.style.background = WARNA[a.sapu]; l.append(e); T.push((t) => { e.style.transform = `translateX(${-101 * lembut(t / 0.24)}%)`; }); }
+  if (keluar !== undefined) { const e = el('div', 'sapu'); e.style.background = WARNA[keluar]; l.append(e); T.push((t, baki) => { e.style.transform = `translateX(${101 * Math.pow(Math.min(1, Math.max(0, baki / 0.14)), 1.6)}%)`; }); }
+  if (kanvas && !a.kad && !a.lama) T.push((t) => { const u = a.pertama || a.sapu !== undefined ? 1 : lembut(t / 0.35); kanvas.style.transform = `translateY(${a.turun || 0}px) scale(${1.07 - 0.07 * u})`; });   // hentakan kecil pada setiap potongan
+  window.LUKIS_LAPIS = (t, baki) => T.forEach((f) => f(t, baki));
+};

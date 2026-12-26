@@ -1,8 +1,7 @@
-{ "bpm": 90, "adegan": [
- { "benih": 5, "bintang": 3, "kam": 1, "dari": 100, "saat": 2.9, "arahan": "tari", "jubin": 10, "teks": [[0, 9, "Azam 2027:<br><b>10,000 orang</b><br>main game ni", 56, 100]] },
- { "angka": true, "benih": 5, "bintang": 5, "kam": 0, "dari": 6060, "saat": 2.6, "laju": 1.1, "teks": [[0, 9, "Hari ni:", 50, 110], [0.5, 9, "<b>{ANGKA}</b>", 120, 165]] },
- { "angka": false, "benih": 5, "bintang": 5, "kam": 0, "dari": 6060, "saat": 2.4, "laju": 1.1, "teks": [[0, 9, "Sekarang<br><b>baru nak mula</b>", 56, 110]] },
- { "benih": 1, "bintang": 3, "kam": 3, "dari": 6405, "saat": 2.4, "laju": 1.15, "teks": [[0, 9, "Korang bagi idea,<br>aku cuba <b>buat</b>", 52, 110]] },
- { "benih": 5, "bintang": 3, "kam": 2, "dari": 100, "saat": 2.4, "arahan": "tari", "jubin": 8, "teks": [[0, 9, "Apa patut<br>aku <b>tambah</b>?", 60, 110]] },
- { "kad": true, "saat": 3.2, "teks": [[0, 9, "Komen <b>satu idea</b>", 58, 95], [0.4, 9, "Main dulu, baru komen", 36, 185], [0.8, 9, "Planet Rosak", 40, 300], [0.8, 9, "haziqbuilds.com/denai", 42, 355]] }
+{ "bpm": 100, "adegan": [
+ { "benih": 5, "bintang": 3, "kam": 1, "dari": 100, "ketuk": 5, "arahan": "tari", "jubin": 9, "teks": [[0, 99, "Azam 2027:|*10,000 orang*|main game ni"]] },
+ { "angka": true, "benih": 5, "bintang": 5, "kam": 0, "dari": 6060, "ketuk": 4, "laju": 1.1, "teks": [[0, 99, "Hari ni:"], [1, 99, "*{ANGKA}*", "besar bawah"]] },
+ { "angka": false, "benih": 5, "bintang": 5, "kam": 0, "dari": 6060, "ketuk": 4, "laju": 1.1, "teks": [[0, 99, "Sekarang|*baru nak mula*"]] },
+ { "benih": 1, "bintang": 3, "kam": 3, "dari": 6405, "ketuk": 4, "laju": 1.15, "teks": [[0, 99, "Korang bagi idea,|aku cuba *buat*"]] },
+ { "ketuk": 6, "kad": { "ajak": "Main dulu, komen *satu idea*" } }
 ] }

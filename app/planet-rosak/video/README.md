@@ -5,7 +5,13 @@ Video menegak 1080×1920 daripada gameplay sebenar. Empat bot (`workers/planet-r
 1. Dalam `app/planet-rosak`: `python3 -m http.server 8090`.
 2. `node cari.cjs 1,2,3 3`: cari larian lava, bintang dan saat hampir kena (benih, bilangan bintang). `node aksi.cjs 5 5`: tindakan setiap watak.
 3. `node helaian.cjs 5 5 0 13935 14100 20 keluar.jpg`: lihat adegan sebelum memilih. Kamera: 0 Si Kuat, 1 Pemanjat, 2 Penyelam, 3 Jurutera.
-4. Tulis `skrip/nama.json`, kemudian `node rakam.cjs skrip/nama.json keluar.mp4`.
+4. Tulis `skrip/nama.json` (contoh: `01-jenis-kawan.json`; medan dijelaskan di atas `rakam.cjs`). Draf cepat: `DRAF=1 HANYA=0,2 node rakam.cjs skrip/nama.json draf.mp4`. Penuh: buang kedua-duanya.
+
+**Rupa** (`lapis.css`, `lapis.js`): Fredoka seperti dalam game, tajuk rata kiri tanpa garis luar, satu warna emas untuk kata penting, plat nama watak, peralihan warna watak, dan kad akhir **DENAI** dengan logo di atas game yang hidup. Teks kekal di luar kawasan butang TikTok dan Reels.
+
+**Rentak**: semua masa dikira dalam ketuk muzik, jadi potongan jatuh tepat pada rentak. `"jatuh": 12` menahan dram sehingga ketuk ke-12 (untuk trailer).
+
+**Versi lama** (`"lama": { "komit": "2e5c3ba" }`) dimainkan terus daripada git untuk video "Hari 1 vs Hari 5".
 
 Adegan yang bot tak pernah buat (baling kawan, menari) disusun dalam `arahan.js` dan dipanggil dengan `"arahan": "nama"`. Pratonton: `ARAHAN=lubang node helaian.cjs 5 3 0 100 330 15 keluar.jpg`.
 

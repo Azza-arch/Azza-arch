@@ -9,6 +9,7 @@ r("  window.__lb = {", "  window.__lb = { lukis: () => { draw(); hudTick(); }, "
 r("function sfx(n, v = 0.5, rate = 1) {", "function sfx(n, v = 0.5, rate = 1) { (window.BUNYI = window.BUNYI || []).push([window.Z || 0, n, v, rate]);");
 r("Math.min(VH / 12, VW / 19)", "VH > VW ? VW / (window.JUBIN || 14) : Math.min(VH / 12, VW / 19)");
 r("const p = me(), hw = VW / 2 / TS, hh = VH / 2 / TS, ty = p.y", "const p = window.KAM >= 0 ? S.players[window.KAM] : me(), hw = VW / 2 / TS, hh = VH / 2 / TS, ty = p.y");
+r("for (const p of S.players) { if (p === me() || p.lost || t && t[0]", "for (const p of S.players) { if (window.KAM >= 0 || p === me() || p.lost || t && t[0]");   // tiada penanda rakan di belakang tajuk
 /** Buka halaman dengan `orang` bot dan benih tetap. Tiada apa bergerak sehingga maju() dipanggil. */
 async function buka({ benih = 1, orang = 4, bintang = 3, w = 540, h = 960, dpr = 2 } = {}) {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }); p.on('pageerror', (e) => console.log('RALAT', e.message));
