@@ -18,6 +18,9 @@ The API is deployed separately from the website, the same way as `workers/denai-
 | `accounts` | Parent name, one contact (phone or email), generated child nickname, board choice, SHA-256 hashes of the device token and the recovery code |
 | `saves` | The game's local progress keys (`denai-unified-v1`, `denai.energy.v1`, `denai.shop.v1`) as one blob |
 | `scores` | Correct answers per account per week |
+| `rosak_peranti` | Planet Rosak: a random device id, first day, first link tag, first day played (kept) |
+| `rosak_hari` | Planet Rosak: counts per device per day (60 days) |
+| `rosak_suara` | Planet Rosak: answers and comments, without a device id (60 days) |
 | `claims` | Purchase claims: item, amount, transfer reference, status |
 | `owned` | Approved items |
 
@@ -72,7 +75,7 @@ Requirements: Node.js 20 or newer, and the Cloudflare account that hosts haziqbu
 ## Deploy from the Cloudflare dashboard (Workers Builds, no terminal)
 
 The owner's setup (Dec 2026): Worker `denai-api` connected to `Azza-arch/Azza-arch`, production branch
-`claude/denai-unified`, root directory `workers/denai-api`, deploy command `npx wrangler deploy`. Every push to that
+`main` (it was `claude/denai-unified` until Dec 2026; that branch now holds an older API), root directory `workers/denai-api`, deploy command `npx wrangler deploy`. Every push to that
 branch deploys the API. The tables were created once by pasting `migrations/0001_init.sql` into D1 → `denai` → Console
 (with a `d1_migrations` row for `0001_init.sql`, so `wrangler d1 migrations apply` will not run it again).
 The six secrets are added in `denai-api` → Settings → Variables and Secrets, type **Secret** (Text variables set in the
@@ -87,6 +90,8 @@ dashboard are replaced by `wrangler.jsonc` on the next build; secrets are kept).
 | `/bayar` | The last 10 approved purchases |
 | `/daftar` | The last 10 registrations |
 | `/cari <name or phone>` | Find a family and what they own |
+| `/rosak` | Planet Rosak: devices that ever played (goal 10,000), yesterday's players and where they came from, and the last 7 days: visitors who start, rounds won, rooms a friend joined, next-day return, new players brought by friends, answers to "Nak main lagi?" |
+| `/suara` | The last 15 comments from Planet Rosak players |
 | `/lulus DN-XXXXX`, `/tolak DN-XXXXX` | Approve or reject by code (the buttons under each receipt do the same) |
 
 Automatic messages:

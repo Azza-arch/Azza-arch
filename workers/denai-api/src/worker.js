@@ -7,12 +7,14 @@
 //   POST /api/lb/add  GET /api/lb   weekly board of correct answers (generated nicknames only; players without an account
 //                               are listed by device, from /api/play, under a nickname made from the device id)
 //   POST /api/play              anonymous activity: a random device id + correct answers, registered or not (owner's report)
+//   POST /api/rosak           Planet Rosak: anonymous counts and one-question feedback (src/rosak.js); read with /rosak and /suara
 //   GET /api/pay/info  POST /api/pay/claim   bank details; a transfer receipt goes to the owner's Telegram for approval
 //   POST /api/tg/webhook  GET /api/tg/setup   the owner's bot: Lulus/Tolak buttons and /laporan-style commands
 // Cron: a daily report to the owner at 21:00 Malaysian time.
 import { PRICES, NAMES } from './catalog.js';
 import { randCode, randToken, recoveryCode, normRecovery, sha256, weekKey, weekStart, dayStart, deviceNick, fmtDate, rm, cleanContact, cleanName, nickname, esc } from './util.js';
 import { tg, say, sendReceipt } from './tg.js';
+import { record, clean, rosakReport, voices } from './rosak.js';
 
 const LIMITS = { saveBytes: 200_000, receiptBytes: 5_000_000, perAdd: 10, perMinute: 30, perWeek: 3000, pendingClaims: 3 };
 const now = env => (env.NOW ? env.NOW() : Date.now());
@@ -194,7 +196,7 @@ export async function report(env) {
   const payers = await one("SELECT COUNT(DISTINCT account_id) AS n FROM claims WHERE status = 'approved'");
   const pend = await one("SELECT COUNT(*) AS n FROM claims WHERE status = 'pending'");
   const board = await one('SELECT COUNT(*) AS n FROM scores WHERE week = ? AND score > 0', week);
-  await plays(env); await DB.prepare('DELETE FROM plays WHERE day < ?').bind(d0 - 60 * 864e5).run();
+  await plays(env); await DB.prepare('DELETE FROM plays WHERE day < ?').bind(d0 - 60 * 864e5).run(); await clean(env, t);
   const today = await one('SELECT COUNT(*) AS n, COALESCE(SUM(correct), 0) AS total FROM plays WHERE day = ?', d0);
   const week7 = await one('SELECT COUNT(DISTINCT device) AS n, COALESCE(SUM(correct), 0) AS total FROM plays WHERE day >= ?', w0);
   const best = (await DB.prepare("SELECT item, COUNT(*) AS n FROM claims WHERE status = 'approved' GROUP BY item ORDER BY n DESC LIMIT 3").all()).results;
@@ -243,7 +245,7 @@ async function find(env, q) {
   return out.join('\n');
 }
 const HELP = ['🤖 <b>Bot DENAI</b>', '/laporan — ringkasan daftar, bayaran, pemain', '/tunggu — bayaran menunggu kelulusan', '/bayar — 10 bayaran terakhir diluluskan',
-  '/daftar — 10 pendaftaran terakhir', '/cari nama|telefon — cari keluarga', '/lulus DN-XXXXX · /tolak DN-XXXXX'].join('\n');
+  '/daftar — 10 pendaftaran terakhir', '/cari nama|telefon — cari keluarga', '/lulus DN-XXXXX · /tolak DN-XXXXX', '/rosak — pemain Planet Rosak dan dari mana', '/suara — cadangan pemain Planet Rosak'].join('\n');
 
 async function webhook(env, req) {
   if (!env.TG_SECRET || req.headers.get('x-telegram-bot-api-secret-token') !== env.TG_SECRET) return new Response('no', { status: 403 });
@@ -262,6 +264,8 @@ async function webhook(env, req) {
   const [cmd0, ...rest] = msg.text.trim().split(/\s+/), cmd = cmd0.toLowerCase().replace(/@.*$/, ''), arg = rest.join(' ');
   let out = HELP;
   if (cmd === '/laporan') out = await report(env);
+  else if (cmd === '/rosak') out = await rosakReport(env, now(env));
+  else if (cmd === '/suara') out = await voices(env);
   else if (cmd === '/tunggu') out = await listClaims(env, 'pending', 20);
   else if (cmd === '/bayar') out = await listClaims(env, 'approved', 10);
   else if (cmd === '/daftar') out = await latestAccounts(env);
@@ -275,7 +279,7 @@ async function tgSetup(env, o, url) {
   if (!env.TG_SECRET || url.searchParams.get('key') !== env.TG_SECRET) return fail(o, 403, 'key');
   const hook = `${url.origin}/api/tg/webhook`;
   const r = await tg(env, 'setWebhook', { url: hook, secret_token: env.TG_SECRET, allowed_updates: ['message', 'callback_query'] });
-  await tg(env, 'setMyCommands', { commands: [['laporan', 'Ringkasan'], ['tunggu', 'Bayaran menunggu'], ['bayar', 'Bayaran diluluskan'], ['daftar', 'Pendaftaran terbaru'], ['cari', 'Cari keluarga']].map(([command, description]) => ({ command, description })) });
+  await tg(env, 'setMyCommands', { commands: [['laporan', 'Ringkasan'], ['tunggu', 'Bayaran menunggu'], ['bayar', 'Bayaran diluluskan'], ['daftar', 'Pendaftaran terbaru'], ['cari', 'Cari keluarga'], ['rosak', 'Pemain Planet Rosak'], ['suara', 'Cadangan pemain']].map(([command, description]) => ({ command, description })) });
   if (r && r.ok) await say(env, '✅ Bot DENAI disambungkan.\n\n' + HELP);
   return json(o, { ok: !!(r && r.ok), webhook: hook, telegram: r });
 }
@@ -303,6 +307,7 @@ export default {
         return await restore(env, o, req);
       }
       if (path === '/api/pay/info' && method === 'GET') return payInfo(env, o);
+      if (path === '/api/rosak' && method === 'POST') { const bad = await record(env, await body(req), now(env)); return bad ? fail(o, 400, bad) : json(o, { ok: true }); }
       const a = await account(env, req);
       if (path === '/api/play' && method === 'POST') return await play(env, o, req, a);
       if (path === '/api/lb' && method === 'GET') return await lbGet(env, o, a, url.searchParams.get('device'));
