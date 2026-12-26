@@ -110,3 +110,12 @@ Kemajuan (disimpan dalam peranti sahaja):
 - Permata tak pernah hilang. Hadiah teras (10 permata) dibayar untuk setiap teras yang sampai ke atas, walaupun lombong runtuh kemudian.
 - Bengkel: enam barang kekal, 335 permata semuanya. Lencana: lapan, 15 permata setiap satu.
 - Tiada pilihan tahap. Semua orang main aturan yang sama: 3 hati, 3 retak, 10 permata setiap teras. Simpanan lama daripada mana-mana tahap masih boleh dibuka. Lencana Berani kini untuk yang menang walau planet retak dua kali.
+
+Panduan (semua mod):
+
+- Kad watak muncul 7 saat, sekali bagi setiap watak: siapa saya, apa yang saya boleh buat, dan tugas saya.
+- Satu ayat tugas di kiri atas sentiasa menyatakan apa yang perlu dibuat sekarang. Ketuk ayat itu, butang Peta atau kekunci M untuk peta seluruh lombong. Dalam main ramai, dunia terus berjalan semasa peta dibuka.
+- Main ramai: setiap orang dapat titik emas ke barang yang wataknya boleh ambil. Kalau kawan menahan suis, yang lain dihantar ke bahagian satu lagi. Kalau jalan terhalang, ikut kawan yang boleh membukanya.
+- Butang tindakan ikut sasaran: bom diletak di tepi bata, lif bergerak ke arah sasaran. Lif berhenti dua saat sebelum pergi ke panggilan lain.
+- 20 saat tanpa makin dekat: butang Tolong berdenyut.
+- Lantai Sayap Timur (x 52-68, y 23-26) tak boleh dibom, supaya Si Kuat sentiasa boleh menyeberang duri ke bintang.

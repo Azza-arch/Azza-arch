@@ -122,8 +122,8 @@
     if (l.length) K.pindah(p, ...l[0].tapak); else K.pindah(p, K.KHEMAH_X[K.S.players.indexOf(p)], K.TOP);
   }
   const CARA = { kosong, minta(n) { if (N.tamu) aksi.push([n, 0, 0]); else if (n === 'Tolong') tolong(K.me()); else K.panggil(K.me(), kosong()); } };
-  function bantu() {
-    K.bantuStep(CARA); const p = K.me(); if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
+  function bantu(dt) {
+    K.bantuStep(CARA); K.rancangStep(dt); const p = K.me(); if (p.role.id === 'panjat' && K.tap('KeyE') && (K.action(p) || [])[0] === 'Kawan di bawah') pesan('Kawan masih di bawah tangga ini.');
   }
   const MEDAN = ['x', 'y', 'vx', 'vy', 'hp', 'hitT', 'fly', 'held', 'punch', 'climb', 'cling'];
   const potret = (p) => { const o = {}; for (const m of MEDAN) o[m] = p[m]; return o; };
@@ -153,7 +153,7 @@
       if (p.role.id === 'juru') return !S.doors[0].open ? [] : !S.lift.on ? K.PANEL.map(([x, y]) => ['saw', x, y, 'lif']) : !S.levers[1].on ? [['lever_right', S.levers[1].x, S.levers[1].y]] : kunci('M');
     },
     sebelum(dt) {   // letak watak tetamu mengikut telefonnya, kemudian jalankan tindakannya
-      tuan = K.S.cur; bantu();
+      tuan = K.S.cur; bantu(dt);
       for (const g of kawan.values()) {
         const p = K.S.players[g.w]; if (!p) continue; p.anim += dt; p.dash = (p.dash || 0) - dt;
         if (!g.paksa && !p.held) { const r = g.buf.baca(); if (r) { antara(p, r); buka(p, r.k < 0.5 ? r.a : r.b, false); } }
@@ -193,7 +193,7 @@
     beza('sk', Object.fromEntries(SKALAR.map((k) => [k, S[k]]))); beza('menang', S.won > 0);
     beza('kunci', S.kunci.map((k) => ({ ...k, x: bulat(k.x), y: bulat(k.y), t: k.t === undefined ? undefined : bulat(k.t), tp: undefined, pijak: undefined })));
     beza('suis', [S.pagar, S.gerbang.map((g) => [g.open, bulat(g.t)]), S.doors.map((g) => g.open), S.levers.map((g) => g.on), S.plates.map((g) => g.on), S.valve.on]);
-    beza('lift', { ...S.lift, y: bulat(S.lift.y), cd: 0 }); beza('obor', S.torches.map((t) => t.lit ? 1 : 0).join('')); beza('peti', S.boxes.map((b) => [bulat(b.x), bulat(b.y)]));
+    beza('lift', { ...S.lift, y: bulat(S.lift.y), cd: 0, rehat: 0, nanti: 0 }); beza('obor', S.torches.map((t) => t.lit ? 1 : 0).join('')); beza('peti', S.boxes.map((b) => [bulat(b.x), bulat(b.y)]));
     beza('permata', S.gems.map((g) => [bulat(g.x), bulat(g.y), g.k, g.ore ? 1 : 0])); beza('tangga', S.ladders); beza('batu', S.rocks.map((r) => [bulat(r.x), bulat(r.y), bulat(r.w)])); beza('bola', S.balls.map((b) => [bulat(b.x), bulat(b.y), bulat(b.w), bulat(b.vy)]));
     beza('lost', S.players.map((p) => !!p.lost));
     // Benda dan musuh: senarai bila ada yang baru atau hilang, kemudian hanya yang bergerak
@@ -251,8 +251,8 @@
     for (const [n, o] of benda) { const r = rak.get(n) && rak.get(n).baca(); if (!r) continue; const h = S.players.find((w) => w.carry === o); antara(o, r); if (h) { o.x = h.x; o.y = h.y - 1.35; } const v = r.k < 0.5 ? r.a : r.b; if (o.dir !== undefined) { o.t += dt; o.dir = v[2]; o.dead = v[3] || undefined; o.curi = !!v[4]; o.lompat = v[5]; } else { o.up = !!(v[2] & 1); o.ground = !!(v[2] & 2); o.lit = v[3]; } }
     for (const o of [p.carry]) if (o && o.role) { o.x = p.x; o.y = p.y - 1.3; }   // yang saya dukung ikut saya, bukan rakaman yang lewat
     for (let i = 0; i < 4; i++) if (K.tap('Digit' + (i + 1))) N.tukar(i); if (K.tap('Tab', 'KeyQ')) N.seterusnya();
-    if (K.tap('KeyE')) { const a = K.action(p); if (a && !(a[2] && a[0] !== 'Tumbuk')) { aksi.push([a[0], ...K.aim()]); if (a[0] === 'Pecut') a[1](); if (a[0] === 'Tumbuk') { p.punch = 0.22; p.vx += p.face * 3; } } }
-    bantu(); K.liftStep(dt); K.step(p, dt, true); K.isyarat(); K.camera(dt); K.selesai();
+    if (K.tap('KeyE')) { const a = K.action(p); if (a && !(a[2] && a[0] !== 'Tumbuk')) { aksi.push([a[0], ...K.aimBantu(p)]); if (a[0] === 'Pecut') a[1](); if (a[0] === 'Tumbuk') { p.punch = 0.22; p.vx += p.face * 3; } } }
+    bantu(dt); K.liftStep(dt); K.step(p, dt, true); K.isyarat(); K.camera(dt); K.selesai();
     if (kini - hantarT >= KADAR || aksi.length) {
       const v = bungkus(p), s = JSON.stringify(v); if (aksi.length || s !== terakhir || kini - hantarT > 900) { const m = { c: Math.round(kini), s: siri, p: v }; if (aksi.length) m.e = aksi; if (kini - pingT > 1000) { m.g = Math.round(kini * 10) / 10; pingT = kini; } if (hantar(m)) { aksi = []; terakhir = s; } hantarT = kini; }
     }
