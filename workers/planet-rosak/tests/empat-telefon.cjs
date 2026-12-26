@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright'); const dir = process.argv[2], U = process.env.LAMAN || 'http://' + (process.env.HOS || '127.0.0.1') + ':8090/ujian/index.html';
 let gagal = 0; const ok = (n, v, x = '') => { if (!v) gagal++; console.log((v ? 'ok    ' : 'GAGAL ') + n, x); }, T = (m) => new Promise((r) => setTimeout(r, m));
 (async () => {
-  const b = await chromium.launch(), ralat = [], tel = async (n) => { const c = await b.newContext({ ...devices['Pixel 7 landscape'], viewport: { width: 600, height: 280 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await c.newPage(); p.on('pageerror', (e) => ralat.push(n + ': ' + e.message)); return p; };
+  const b = await chromium.launch(), ralat = [], tel = async (n) => { const c = await b.newContext({ ...devices['Pixel 7 landscape'], viewport: { width: 600, height: 280 }, deviceScaleFactor: 1, reducedMotion: 'reduce' }), p = await c.newPage(); await p.addInitScript(() => { if (location.protocol !== 'about:') localStorage.setItem('planet-rosak-lombong-penuh', '1'); }); p.on('pageerror', (e) => ralat.push(n + ': ' + e.message)); return p; };
   const H = await Promise.all(['tuan', 'b', 'c', 'd'].map(tel)), [A, B, C, D] = H;
   await A.goto(U + '?ramai'); await A.getByRole('button', { name: 'Cipta bilik' }).click(); await A.waitForSelector('#s-bilik .kod'); const kod = await A.textContent('#s-bilik .kod');
   for (const p of [B, C, D]) { await p.goto(U + '?bilik=' + kod); await p.getByText('Menunggu tuan bilik').waitFor(); } ok('bilik kira empat orang', await A.getByText('4 orang dah ada').isVisible()); if (dir) await A.screenshot({ path: dir + '/e1.png' });

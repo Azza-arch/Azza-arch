@@ -37,8 +37,12 @@
   #kunci b { font-weight: 600; margin-left: 4px; }
   @media (max-width: 720px) { #loot { gap: 4px; } #loot > * { padding: 4px 7px; } #crew { gap: 5px; } #crew.tiga button:not(.on), #crew.empat button:not(.on) { padding: 4px 5px; } #crew button.on { padding-right: 9px; } }
   @media (min-width: 721px) and (max-width: 900px) { #loot { gap: 5px; } #loot > * { padding: 4px 8px; font-size: 16px; } #crew.empat { gap: 3px; } #crew button.on { padding-right: 9px; } }
-  #menu { min-width: 44px; justify-content: center; }
-  #say { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #b3261e; color: #fff; font-weight: 700; font-size: 24px; line-height: 1.2; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  @media (max-width: 640px) { #crew, #loot { zoom: .86; } }
+  #loot > button { width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  #loot svg { width: 24px; height: 24px; }
+  body:not(.khemah) #permata { display: none; }   /* permata dikira di khemah dan dalam keputusan */
+  .bil { place-self: start; margin: 3px 0 0 6px; font-size: 17px; line-height: 1; }
+  #say { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); max-width: calc(var(--vw) * 62); padding: 8px 18px; border-radius: 14px; background: #b3261e; color: #fff; font-weight: 700; font-size: 24px; line-height: 1.2; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #say.on { opacity: 1; margin-top: 0; }
   #do { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 15px; border-radius: 12px; background: rgba(30,18,20,.82); color: #fff; font-weight: 500; font-size: 16px; pointer-events: none; white-space: nowrap; }
   #do kbd { font: inherit; background: var(--gold); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 6px; }
@@ -99,6 +103,7 @@
   #bE { display: none; place-items: center; }
   body.touch #bE { display: grid; }
   #bE:not(.on) .ic { opacity: .55; }
+  #bE:empty { visibility: hidden; }   /* tiada apa untuk dibuat di sini */
   #bE .ic, #do .ic { grid-area: 1 / 1; }
   #bE .lk { place-self: end; margin: 0 4px 4px 0; }
   #do .lk { margin-left: -8px; }
@@ -174,7 +179,7 @@
 <body>
 <canvas id="game" aria-label="Permainan Planet Rosak"></canvas>
 <div id="crew" class="hud"></div>
-<div id="loot" class="hud"><span id="crackd" role="img"></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span id="permata"><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><span id="ladd"><i class="ic" data-s="ladder_middle" data-z="24"></i><span id="lad">4</span></span><button id="bPeta" aria-label="Buka peta">Peta</button><button id="menu" aria-label="Jeda">II</button></div>
+<div id="loot" class="hud"><span id="crackd" role="img"></span><span><i class="ic" data-s="star" data-z="26"></i><span id="cores">0/5</span><span id="kunci"></span></span><span id="permata"><i class="ic" data-s="gem_blue" data-z="26"></i><span id="gems">0</span></span><button id="bPeta" aria-label="Buka peta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/></svg></button><button id="menu" aria-label="Jeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M8.5 6v12M15.5 6v12"/></svg></button></div>
 <button id="tugas" class="hud" hidden></button>
 <div id="say" class="hud" role="status"></div>
 <div id="do" class="hud" hidden></div>

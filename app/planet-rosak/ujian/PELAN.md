@@ -1,5 +1,14 @@
 # Lombong Lama: pelan satu dunia
 
+## Pusingan pertama yang pendek (Disember 2026)
+
+- **Pusingan pertama tiga bintang** (`S.nc = 3`, `PENDEK`): Lombong, Tasik dan Bilik Mesin, supaya setiap kebolehan ada kerja. Tiada bencana, Gua dan Sayap Timur tak perlu dimasuki, sembilan kunci. Bintang ketiga dikira selepas semua berkumpul di mulut lombong. Lava dan had tiga retak sama.
+- **Menang sekali membuka pusingan penuh** (lima bintang dan bencana) untuk setiap pemain dalam bilik itu; tanda `planet-rosak-lombong-penuh` dalam pelayar. Tuan bilik yang sudah membukanya masih boleh pilih "3 bintang sahaja". Lencana dan rekod masa hanya untuk pusingan penuh.
+- **Kalah tak membuang bintang**: tiga retak tetap runtuh, tetapi bintang yang selamat, kunci, tangga dan jalan yang dibuka kekal. Solo: terjun semula untuk sambung. Main ramai: "Cuba lagi" (dunia sama) atau "Mula semula". Permata dibayar selepas menang sahaja.
+- **Garis laluan hanya dalam peta.** Semasa bermain: ayat tugas, dan gambar barang di tepi skrin. Bahagian di bawah yang menyebut titik emas dalam dunia tidak lagi terpakai; kiraannya (`S.rc`) masih digunakan.
+- **Skrin yang lapang**: permata hanya di khemah dan keputusan; baki tangga pada butang tindakan; butang tindakan hilang kalau tiada apa untuk dibuat; Panggil dan Tolong keluar selepas 12 saat di tempat sama, bila tersangkut, atau bila watak kosong diperlukan (kekunci F dan R sentiasa berfungsi).
+- Bot yang hanya ikut panduan, 2 hingga 4 orang: 24 pusingan pendek terakhir, 23 menang (2.9 hingga 6.5 minit) dan satu runtuh dengan dua bintang selamat. Belum diuji dengan orang sebenar.
+
 ## Mod seorang yang dimudahkan (Disember 2026)
 
 Maklum balas: "nak ke cari barang tu lama". Lava dan had tiga retak tidak diubah. Bahagian di bawah yang bercanggah dengan senarai ini merujuk reka bentuk lama; kodnya masih ada.
