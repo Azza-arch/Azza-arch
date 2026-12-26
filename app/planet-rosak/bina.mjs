@@ -14,7 +14,7 @@ const kepala = `<title>Planet Rosak: Lombong Lama | DENAI</title>
 <meta property="og:image" content="https://haziqbuilds.com/denai/img/lombong/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2a1a1c">
-<link rel="icon" href="/denai/img/logo/mark.svg" type="image/svg+xml">
+<link rel="icon" href="/denai/img/logo/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/denai/img/logo/apple-touch-icon.png">`;
 writeFileSync(new URL('index.html', ke), tukar(readFileSync(new URL('ujian/index.html', dari), 'utf8'), '<title>Planet Rosak: ujian Lombong</title>', kepala));
 console.log('Siap: denai/lombong/');
