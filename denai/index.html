@@ -144,6 +144,7 @@ footer a:focus-visible{outline-color:var(--gold)}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="/denai/shared/pwa.js" defer></script>
+<script src="/denai/laman.js" defer></script>
 <script src="/denai/lombong/kira.js" defer></script>
 </head>
 <body>
@@ -209,18 +210,5 @@ footer a:focus-visible{outline-color:var(--gold)}
   <p>Grafik dan bunyi: Kenney (CC0)</p>
   <p class="pasang-ios" data-pasang-ios hidden>Pasang DENAI di iPhone atau iPad: ketik butang Kongsi, kemudian “Tambah ke Skrin Utama”.</p>
 </div></footer>
-<script>
-(() => {
-  const tenang = matchMedia('(prefers-reduced-motion:reduce)').matches, v = document.querySelector('.skar video'), mata = document.querySelector('.hero .mata');
-  if (tenang || !('IntersectionObserver' in window)) v.controls = true;
-  else {
-    document.documentElement.classList.add('hidup');
-    const o = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('nampak'); o.unobserve(e.target); } }), { threshold: .2 });
-    document.querySelectorAll('.lantun').forEach((e) => o.observe(e));
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => { v.controls = true; }); else v.pause(); }, { threshold: .35 }).observe(v);
-    if (matchMedia('(pointer:fine)').matches) addEventListener('pointermove', (e) => { mata.style.translate = `${(e.clientX / innerWidth - .5) * 14}px ${(e.clientY / innerHeight - .5) * 10}px`; }, { passive: true });
-  }
-})();
-</script>
 </body>
 </html>
