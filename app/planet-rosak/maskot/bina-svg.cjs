@@ -1,0 +1,4 @@
+// Maskot untuk laman hadapan sebagai fail SVG (denai/img/maskot/). Guna: node bina-svg.cjs
+const fs = require('fs'), path = require('path'), { maskot } = require('./maskot.js'), D = path.join(__dirname, '../../../denai/img/maskot/'); fs.mkdirSync(D, { recursive: true });
+const K = '40 100 400 390', F = { 'kuat-lambai': ['merah', 'lambai', { kotak: K }], 'panjat-diri': ['kuning', 'diri', { kotak: K }], 'selam-lambai': ['ungu', 'lambai', { kotak: K }], 'kuat-diri': ['merah', 'diri', { kotak: K }], 'selam-diri': ['ungu', 'diri', { kotak: K }], 'juru-diri': ['hijau', 'diri', { kotak: K, mata: 21 }], 'juru-lambai': ['hijau', 'lambai', { kotak: K, mata: 21 }], 'juru-cemas': ['hijau', 'jatuh', { kotak: K, mata: 23, senyum: -1.1 }], 'juru-bintang': ['hijau', 'junjung', { kotak: '40 -26 400 516', bintang: 1, mata: 21 }] };
+for (const [n, a] of Object.entries(F)) fs.writeFileSync(D + n + '.svg', maskot(...a).replace(' class="" aria-hidden="true"', '') + '\n');
