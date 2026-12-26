@@ -6,7 +6,7 @@
 // - images, fonts, sounds: the cached copy at once, refreshed in the background (they rarely change);
 // - a page that was never opened, while offline: the offline page.
 // Other sites (the payment API, co-op server, analytics) are never touched.
-const VERSION = 'denai-v2';
+const VERSION = 'denai-v3';
 const OFFLINE = '/denai/offline.html';
 const PRECACHE = [OFFLINE, '/denai/img/logo/mark.svg', '/denai/img/logo/icon-192.png', '/denai/manifest.webmanifest'];
 const STATIC = /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|mp3|ogg|wav|m4a)$/i;
