@@ -1204,7 +1204,7 @@
     const r = S.rc = rancang(), q = r && r.t && S.players[r.tukar]; if (q && !p.held && dist(p.x, p.y, r.t[1], r.t[2]) < 4 && dist(p.x, p.y, q.x, q.y) > 8) r.panggil = true;   // saya dah sampai, yang diperlukan masih jauh
     sangkutStep();
   }
-  // Ada jalan tetapi tak makin dekat selama 20 saat, contohnya dalam lubang yang dibuat bom: tunjuk butang Tolong
+  // Ada jalan tetapi tak makin dekat selama 20 saat, contohnya dalam lubang yang dibuat bom: butang menu berdenyut, dan di dalamnya ada Balik ke khemah
   function sangkutStep() {
     const r = S.rc, p = me(), id = r && r.titik && r.titik.length > 2 && !S.esc && !S.khemah ? S.cur + (r.t[4] || r.t[0]) : '', n = id ? r.titik.length : 0, q = S.sangkut; if (!id || !q || q.id !== id || n < q.n - 1 || dist(p.x, p.y, q.x, q.y) > 7) { S.sangkut = { id, n, x: p.x, y: p.y, t: S.t }; return; }
   }
@@ -1589,7 +1589,7 @@
   function ayatTugas() {   // satu ayat pendek: apa yang perlu dibuat sekarang
     const p = me(), r = S.rc; if (S.over || S.won || S.lawat) return ''; if (S.khemah) return S.khemah === 'mula' ? 'Terjun ke dalam lubang lombong' : '';
     if (S.esc) { const c = core(S.escId); if (S.final && !(p === kuat() && c && !held(c))) return 'Lari! Semua berkumpul di atas'; if (p.carry && p.carry.k === 'core') return p === kuat() ? S.kumpulT ? 'Tunggu semua berkumpul di sini' : 'Bawa bintang naik ke atas' : 'Bawa bintang ke tebing'; if (p === kuat() && c) return inLake(c.x, c.y) || held(c) ? 'Tunggu Penyelam di tebing tasik' : 'Angkat bintang!'; if (!N && r && r.tukar !== undefined) return `Tukar kepada ${S.players[r.tukar].role.name}`; return terakhir() ? diKumpul(p) ? 'Tunggu semua berkumpul di sini' : 'Lari! Semua berkumpul di atas' : p.y > TOP + 1 ? 'Lava naik! Lari ke atas' : 'Tunggu Si Kuat bawa bintang naik'; }
-    if (tersangkut()) return 'Tersangkut? Tahan Tolong 3 saat'; if (N && diseru()) return `Pergi ke ${nama(S.seru.i)}, dia panggil awak`; if (!r) return ''; if (r.tukar !== undefined && r.tukar !== S.cur) { const n = S.players[r.tukar].role.name; return N && N.perlu().includes(r.tukar) ? dist(p.x, p.y, S.players[r.tukar].x, S.players[r.tukar].y) < 4 ? `Tunggu ${n} buka jalan` : `Perlu bantuan ${n} di sini` : `Tukar kepada ${n}`; }
+    if (tersangkut()) return 'Tersangkut? Buka menu, Balik ke khemah'; if (N && diseru()) return `Pergi ke ${nama(S.seru.i)}, dia panggil awak`; if (!r) return ''; if (r.tukar !== undefined && r.tukar !== S.cur) { const n = S.players[r.tukar].role.name; return N && N.perlu().includes(r.tukar) ? dist(p.x, p.y, S.players[r.tukar].x, S.players[r.tukar].y) < 4 ? `Tunggu ${n} buka jalan` : `Perlu bantuan ${n} di sini` : `Tukar kepada ${n}`; }
     if (p.carry && p.carry.k === 'bomb') return r.bata || r.titik && r.titik.length > 4 || !r.t || r.t[0] !== 'star' ? 'Letak bom di sebelah bata' : 'Baling bom, kemudian angkat bintang'; if (!r.t) return ''; const [n, x, y, , id = ''] = r.t;
     if (id === 'suis' || n === 'switch_blue') return r.panggil ? 'Berdiri di suis, dan panggil kawan' : 'Pijak suis untuk buka pintu'; if (id === 'Mmerah' && S.kunci.some((k) => k.a === 'M' && k.id === 'merah' && k.sorok)) return 'Pijak suis ikut warna yang ditunjuk'; if (id === 'Mhijau' && S.kunci.some((k) => k.a === 'M' && k.id === 'hijau' && k.sorok)) return 'Baiki mesin untuk dapat kunci';
     if (n.startsWith('key_')) return `Ambil kunci ${WARNA_KUNCI[n.slice(4)]}`; if (n === 'star') return 'Angkat bintang'; if (n === 'bomb') return 'Ambil bom untuk pecahkan bata'; if (n === 'saw') return 'Baiki lif'; if (n === 'lever_right') return y > 40 ? 'Pusing injap di dasar tasik' : 'Tarik tuas'; if (n === 'ikut') return `Ikut ${S.players[r.ikut || 0].role.name}, dia buka jalan`; if (n === 'hud_player_pink') return 'Perlu Si Kuat di sini'; if (n === 'terrain_grass_block') return 'Ambil ketul planet'; return n === 'tuding' ? 'Naik ke atas' : '';
@@ -1636,7 +1636,7 @@
   function petaTick(dt) { if (!petaBuka()) return; if (S.over || S.won || S.lawat) return peta(false); if ((petaT -= dt) <= 0) { petaT = 0.12; lukisPeta(); } }
 
   // ---------- Bantuan: tiada tempat dalam lombong yang boleh memerangkap pemain ----------
-  // Tolong: tahan 3 saat. Panggil: seorang sahaja. Solo: watak itu terus dibawa ke sini. Main ramai: kawan itu diberitahu dan ditunjuk jalannya, dia turun sendiri
+  // Panggil: seorang sahaja. Solo: watak itu terus dibawa ke sini. Main ramai: kawan itu diberitahu dan ditunjuk jalannya, dia turun sendiri
   const larianAkhir = () => S.final && S.esc, muat = ([x, y]) => !hits(x, y, 0.38, 1.35) && y < S.lava - 2, KHEMAH_X = [22.5, 20.5, 18.5, 17];
   function catatTapak() { for (const p of S.players) if (p.ground && !p.held && !p.lift && !wet(p) && tileAt(Math.floor(p.x), Math.floor(p.y - 0.1)) !== '^') p.tapak = [p.x, p.y]; }   // tempat selamat terakhir
   function pindah(p, x, y) {   // yang dibawa tinggal di situ
@@ -1652,18 +1652,15 @@
   const nama = (i) => S.players[i].role.name;
   function seru(i) { sfx('select', 0.6, 1.3); buzz(40); const q = S.players[i], suis = [...(S.doors[2].open ? [] : S.plates), ...(S.pagar.kekal ? [] : [{ x: PAGAR.px, y: PAGAR.py }])].some((o) => diSuis(o, q)); if (S.esc || suis) pesan(`${nama(i)} panggil awak${suis ? ', dia sedang tahan suis' : ''}`, 5); else { S.seru = { i, w: S.cur, t: performance.now() + 25000 }; S.rcT = 0; } }   // kawan memanggil saya
   function diseru() { const s = S.seru; if (!s) return; const p = me(), q = S.players[s.i]; if (S.esc || s.w !== S.cur || performance.now() > s.t || dist(p.x, p.y, q.x, q.y) < 3) S.seru = null; return S.seru; }
-  const SEORANG = { minta(n, i) { if (n === 'Panggil') return panggil(me(), i); if (!larianAkhir()) pindah(me(), KHEMAH_X[S.cur], TOP); } };
+  const SEORANG = { panggil: (i) => panggil(me(), i) };
   let pesanan = '', pesanT = 0; const pesan = (t, saat = 2.5) => { pesanan = t; pesanT = performance.now() + saat * 1000; }, pesanKini = () => performance.now() < pesanT ? pesanan : '';
-  const bTolong = $('bTolong'), bPanggil = $('bPanggil'); let tekanT = 0, jariT = false, jariS = false, jariP = false, dahT = false, mukaP = -1, seruT = 0;
-  bTolong.addEventListener('pointerdown', (e) => { e.preventDefault(); jariT = jariS = true; }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { jariT = false; });
-  bPanggil.addEventListener('pointerdown', (e) => { e.preventDefault(); jariP = true; }); for (const b of [bTolong, bPanggil]) b.addEventListener('contextmenu', (e) => e.preventDefault());
+  const bPanggil = $('bPanggil'); let jariP = false, mukaP = -1, seruT = 0;
+  bPanggil.addEventListener('pointerdown', (e) => { e.preventDefault(); jariP = true; }); bPanggil.addEventListener('contextmenu', (e) => e.preventDefault());
   function bantuStep(cara) {   // butang, setiap bingkai
     const p = me(), tutup = larianAkhir() || !!S.khemah; $('r-bantu').hidden = tutup; const siapa = calon(), q = S.duduk, lama = q && q.w === S.cur && dist(p.x, p.y, q.x, q.y) < 5; if (!lama) S.duduk = { w: S.cur, x: p.x, y: p.y, t: S.t };
-    // Butang keluar bila diperlukan sahaja: tak bergerak jauh selama 12 saat, tersangkut, atau watak lain diperlukan. Kekunci F dan R sentiasa berfungsi
-    const perlu = S.t - S.duduk.t > 12 || tersangkut(), panggilBoleh = siapa !== undefined, r = S.rc, minta = !!r && panggilBoleh && (r.tukar === siapa || !!r.panggil && r.tukar === undefined); bTolong.hidden = !perlu && !tekanT; bPanggil.hidden = !panggilBoleh || !(perlu || minta); bPanggil.classList.toggle('perlu', minta && !!r.panggil); if (panggilBoleh && mukaP !== siapa) { mukaP = siapa; const e = bPanggil.querySelector('.ic'); e.dataset.s = `hud_player_${S.players[siapa].role.col}`; icons(bPanggil); bPanggil.setAttribute('aria-label', `Panggil ${nama(siapa)} ke sini`); } bTolong.classList.toggle('perlu', tersangkut()); const f = jariP || tap('KeyF'), pegang = !tutup && (jariT || keys.has('KeyR')), kini = performance.now(); jariP = false;
-    if (f && !tutup && panggilBoleh) { if (!N && wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else if (!N) cara.minta('Panggil', siapa); else if (kini > seruT) { seruT = kini + 3000; sfx('select', 0.4, 1.3); cara.minta('Panggil', siapa); pesan(`${nama(siapa)} dah dipanggil`); } }
-    if (!pegang) { if ((tekanT || jariS) && !dahT && !tutup) pesan('Tahan Tolong 3 saat kalau tersangkut.'); tekanT = 0; dahT = false; } else if (!tekanT) tekanT = kini;
-    const k = tekanT && !dahT ? Math.min(1, (kini - tekanT) / 3000) : 0; jariS = false; bTolong.style.setProperty('--k', k); if (k === 1) { dahT = true; cara.minta('Tolong'); }
+    // Butang keluar bila diperlukan sahaja: tak bergerak jauh selama 12 saat, tersangkut, atau watak lain diperlukan. Kekunci F sentiasa berfungsi
+    const perlu = S.t - S.duduk.t > 12 || tersangkut(), panggilBoleh = siapa !== undefined, r = S.rc, minta = !!r && panggilBoleh && (r.tukar === siapa || !!r.panggil && r.tukar === undefined); bPanggil.hidden = !panggilBoleh || !(perlu || minta); bPanggil.classList.toggle('perlu', minta && !!r.panggil); if (panggilBoleh && mukaP !== siapa) { mukaP = siapa; const e = bPanggil.querySelector('.ic'); e.dataset.s = `hud_player_${S.players[siapa].role.col}`; icons(bPanggil); bPanggil.setAttribute('aria-label', `Panggil ${nama(siapa)} ke sini`); } $('menu').classList.toggle('perlu', tersangkut()); const f = jariP || tap('KeyF'), kini = performance.now(); jariP = false;
+    if (f && !tutup && panggilBoleh) { if (!N && wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else if (!N) cara.panggil(siapa); else if (kini > seruT) { seruT = kini + 3000; sfx('select', 0.4, 1.3); cara.panggil(siapa); pesan(`${nama(siapa)} dah dipanggil`); } }
   }
 
   // ---------- Paparan ----------
@@ -1709,7 +1706,7 @@
   }
   function pause(v) {
     if (!S.on || S.over || S.won) return; if (v && !S.khemah) potret(); lupa(); $('s-pause').hidden = !v; keys.clear(); hit.clear(); if (!v) return;
-    $('keluar').hidden = !!S.khemah; $('again').hidden = S.khemah && !P.simpan; const sentuh = isTouch(), w = P.simpan || !S.khemah;
+    $('keluar').hidden = N ? larianAkhir() : !!S.khemah; $('again').hidden = S.khemah && !P.simpan; const sentuh = isTouch(), w = P.simpan || !S.khemah;
     $('help').textContent = (!bolehSimpan ? 'Peranti ini tak benarkan simpanan, jadi kemajuan hilang bila game ditutup. ' : S.esc ? 'Kalau balik sekarang, teras yang diangkat balik ke tempat asal. ' : '') + (S.khemah ? `Terjun ke dalam lubang lombong untuk ${w ? 'sambung' : 'mula'}. ` : '')
       + (sentuh ? 'Si Kuat: tumbuk, angkat, baling. Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.' : 'A D jalan, W S panjat, Space lompat, E guna, Tab tukar watak. Si Kuat: tumbuk, angkat, baling (tahan W untuk tinggi, S untuk letak). Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.'); fokus('cont');
   }
@@ -1744,7 +1741,7 @@
     $('l-r').textContent = 'Rekod: ' + (P.rekod.teras ? `${P.rekod.teras} teras${P.rekod.masa ? ` dalam ${jam(P.rekod.masa)}` : ''}` : 'belum ada') + '.' + (Object.keys(P.rahsia).length ? ` Rahsia: ${Object.keys(P.rahsia).length} daripada ${3 + ['kelapa', 'salam'].filter((k) => P.rahsia[k]).length}.` : ''); buka('s-lencana', 'l-b');
   }
   function undur() { lupa(); for (const s of LAYAR) s.hidden = true; keys.clear(); hit.clear(); hud(); } $('b-b').addEventListener('click', undur); $('l-b').addEventListener('click', undur);
-  let penuhkan = true; addEventListener('pointerup', () => { if (penuhkan) { penuhkan = false; goLandscape(); } }, true); $('keluar').addEventListener('click', () => rumah());   // skrin penuh pada sentuhan pertama
+  let penuhkan = true; addEventListener('pointerup', () => { if (penuhkan) { penuhkan = false; goLandscape(); } }, true); $('keluar').addEventListener('click', () => { if (!N) return rumah(); pause(false); N.khemah(); });   // skrin penuh pada sentuhan pertama
   duaKali('again', 'Buang pusingan lama?', () => { const h = hasil(bayar(S, S.bank), []); rumah(); papar(h); });
   duaKali('padam', 'Padam semua kemajuan?', () => { const b = P.bisu; P = kosong(); try { localStorage.removeItem(BUKA); } catch (e) { /* tiada simpanan */ } P.bisu = b; learned = false; tulis(); rumah(true); });
   $('cont').addEventListener('click', () => pause(false)); $('menu').addEventListener('click', () => pause(true));
