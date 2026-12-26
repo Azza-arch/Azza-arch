@@ -23,6 +23,8 @@
   }
   function baca() { try { const d = JSON.parse(localStorage.getItem(KUNCI)); if (!d || d.v !== VERSI) return kosong(); delete d.tahap; d.rekod = satuRekod(d.rekod || {}); return { ...kosong(), ...d }; } catch (e) { return kosong(); } }
   function tulis() { if (N) return; try { localStorage.setItem(KUNCI, JSON.stringify(P)); } catch (e) { bolehSimpan = false; } }
+  // Pusingan penuh (lima bintang dan bencana) terbuka selepas menang sekali. Disimpan berasingan kerana main ramai tak menyentuh kemajuan solo
+  const BUKA = KUNCI + '-penuh', mahir = () => { try { return P.rekod.teras >= 3 || !!localStorage.getItem(BUKA); } catch (e) { return false; } }, bukaPenuh = () => { try { localStorage.setItem(BUKA, '1'); } catch (e) { /* tiada simpanan */ } };
   let P = N ? { ...kosong(), bisu: baca().bisu } : baca(); tulis();   // main ramai tak membaca atau mengubah kemajuan solo
   const HATI = 3, RETAK = 3, GANJAR_TERAS = 10;   // satu aturan untuk semua pemain
   const BENGKEL = {
@@ -128,7 +130,7 @@
   const land = (x, y) => '#s'.includes(tileAt(x, y));
   const GRAV = 34, TANGGA = 4, REACH = 20, DEEP = 54.6;
   // Selepas setiap teras selamat, lava surut tetapi tinggal lebih tinggi, dan mengejar lebih laju
-  const REST = [DEEP, 50.7, 50.6, 50.5, 50.5, 50.5], TERAS = ['C', 'E', 'T', 'M', 'U'], NC = 5;
+  const REST = [DEEP, 50.7, 50.6, 50.5, 50.5, 50.5], TERAS = ['C', 'E', 'T', 'M', 'U'], PENDEK = ['C', 'T', 'M'];   // PENDEK: pusingan pertama, satu bintang bagi setiap kebolehan: Lombong (Si Kuat, Pemanjat), Tasik (Penyelam), Bilik Mesin (Jurutera)
   const ROLE = {
     kuat: { id: 'kuat', name: 'Si Kuat', col: 'pink', hex: '#ff7ba0', speed: 5, jump: 2.9 },
     selam: { id: 'selam', name: 'Penyelam', col: 'purple', hex: '#9b7bff', speed: 5.6, jump: 2.7 },
@@ -192,6 +194,7 @@
 
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function init(o = {}) {
+    const nc = o.nc || (mahir() ? 5 : 3), aktif = nc === 3 ? PENDEK : TERAS;
     L = []; const at = {}, torches = [], gems = [], boxes = [], foes = [];
     for (let y = 0; y < LH; y++) { L.push([]); for (let x = 0; x < LW; x++) {
       const c = MAP[y][x]; L[y].push('#sBX=^cG'.includes(c) ? c : '.');
@@ -206,12 +209,12 @@
     const mkP = (r, p) => ({ role: r, x: p.x, y: p.y, vx: 0, vy: 0, face: 1, ground: false, coy: 0, buf: 0, hp: maxHati, hitT: 0, anim: 0, sq: 0, carry: null, climb: false, cling: false, punch: 0, fly: 0, home: { ...p }, safe: [p.x, p.y] });
     // Main seorang tak guna tempat kedua C: ia di sebalik dua dinding bata, dan jalan pulangnya merentas lubang bom
     for (const id of Object.keys(SITES)) { const l = SITES[id], k = o.sites && o.sites[id] !== undefined ? o.sites[id] : id === 'C' && !learned ? 0 : !N && id === 'C' ? (Math.random() < 0.5 ? 0 : 2) : Math.floor(Math.random() * l.length); at[id] = { x: l[k][0], y: l[k][1] }; }
-    S = { beli, maxHati, maxRetak: RETAK, maxTangga: TANGGA + (beli.tangga ? 2 : 0), kuasa: beli.sejuk ? 0.9 : 1, rakan: o.rakan !== undefined ? o.rakan : P.rakan, jejak: [], jb: 0, jcur: 0, pagar: { on: false, open: false, kekal: false }, gerbang: GERBANG.map((g) => ({ ...g, t: 0, open: false })), petunjuk: 0,
-      kunci: Object.keys(MANGGA).flatMap((a) => Object.keys(MANGGA[a]).map((id) => {
+    S = { nc, jatuh: 0, beli, maxHati, maxRetak: RETAK, maxTangga: TANGGA + (beli.tangga ? 2 : 0), kuasa: beli.sejuk ? 0.9 : 1, rakan: o.rakan !== undefined ? o.rakan : P.rakan, jejak: [], jb: 0, jcur: 0, pagar: { on: false, open: false, kekal: false }, gerbang: GERBANG.map((g) => ({ ...g, t: 0, open: false })), petunjuk: 0,
+      kunci: Object.keys(MANGGA).filter((a) => aktif.includes(a)).flatMap((a) => Object.keys(MANGGA[a]).map((id) => {
         const j = MANGGA[a][id], l = j.di, w = o.kunci && (a === 'C' ? o.kunci[id] : o.kunci[a] && o.kunci[a][id]), k = w !== undefined && w !== null ? w : !learned || !N && j.satu ? 0 : Math.floor(Math.random() * l.length), q = { a, id, k, x: l[k][0], y: l[k][1], ada: !!o.buka };
         if (j.cara === 'curi') { q.ox = q.x; q.oy = q.y; q.lepas = false; } else if (j.cara) { q.sorok = true; q.n = 0; q.t = 0; } if (j.cara === 'urut') q.urut = shuffle([0, 1, 2]); return q;
       })), plan: o.plan || shuffle(['gempa', 'gelap', 'letusan', 'sarang']), mala: '', final: false, seal: [], t: 0, on: false, over: false, players: [mkP(ROLE.kuat, at.K), mkP(ROLE.panjat, at.P), { ...mkP(ROLE.selam, at.N), home: { x: 18.5, y: TOP }, face: -1 }, { ...mkP(ROLE.juru, at.J), home: { x: 17, y: TOP } }], lift: { y: 32, to: 32, gear: 0, on: false, cd: 0 }, doors: DOORS.map(([id, x, y0, y1, w]) => ({ id, x, y0, y1, w: w || 1, open: false })), levers: LEVERS.map(([id, x, y]) => ({ id, x, y, on: false })), plates: PLATES.map(([x, y]) => ({ x, y, on: false })), spin: 0, valve: { x: at.V.x, y: at.V.y, on: false }, cur: 0, cam: { x: at.K.x, y: at.K.y - 2 },
-      items: TERAS.map((id) => mkItem('core', at[id].x, at[id].y, { id, home: { ...at[id] } })), torches, gems, got: 0, total: gems.length, boxes, foes, ladders: [], fx: [], late: [], rocks: [], rockT: 4,
+      items: aktif.map((id) => mkItem('core', at[id].x, at[id].y, { id, home: { ...at[id] } })), torches, gems, got: 0, total: gems.length, boxes, foes, ladders: [], fx: [], late: [], rocks: [], rockT: 4,
       lava: DEEP, esc: false, escT: 0, burnt: false, faint: 0, shake: [0, 0], stop: 0, balls: [], ballT: 2, won: 0, tip: {}, sayT: 0, bank: 0, crack: 0, baiki: 0, cari: 0, heal: 0, hookT: 9, rahsia: {}, diam: 0, tukar: -1, guna: { 0: 1 }, basah: 0, buntu: { t: 0, p: 0, s: '', dah: false }, lima: { x: P.rahsia.hilang ? KHEMAH : GUA[0], y: P.rahsia.hilang ? TOP : GUA[1], ada: !!P.rahsia.hilang, t: 0 }, sentak: null, kerja: { v: 4, on: '', siap: 0, tiada: o.kerja !== true }, trek: [[], [], [], []], khemah: '', tunggu: 0, tabir: 0 };
     bebas(); for (const f of foes) range(f); S.nest = foes.map((f) => [f.k, f.x, f.y]);
   }
@@ -259,7 +262,9 @@
     b.y = ny;
   }
   function liftStep(dt) {
-    const l = S.lift, o = l.y; l.cd = Math.max(0, l.cd - dt); if (l.on && l.y !== l.to) { const d = l.to - l.y; l.y = Math.abs(d) < 5 * dt ? l.to : l.y + Math.sign(d) * 5 * dt; if (l.y === l.to) { sfx('bump', 0.4, 0.7); kick(0.08); } }
+    const l = S.lift, o = l.y; l.cd = Math.max(0, l.cd - dt);
+    if (N && l.y === l.to) { l.rehat = Math.max(0, (l.rehat || 0) - dt); if (l.nanti && !l.rehat) { l.to = l.nanti; l.nanti = 0; } }   // panggilan dari tingkat lain tunggu dua saat, supaya yang di sini sempat naik
+    if (l.on && l.y !== l.to) { const d = l.to - l.y; l.y = Math.abs(d) < 5 * dt ? l.to : l.y + Math.sign(d) * 5 * dt; if (l.y === l.to) { l.rehat = 2; sfx('bump', 0.4, 0.7); kick(0.08); } }
     if (l.y !== o) for (const b of [...S.players, ...S.items]) if (b.lift && !b.held) { b.y = l.y; for (let n = 0; n < 30 && hits(b.x, b.y - 0.02, 0.3, 1.2); n++) b.x += Math.sign(LIFT.x - b.x) * 0.05; }   // yang berdiri di tepi lif tak lagi masuk ke dalam batu
     if (l.on) S.spin += dt;
   }
@@ -539,8 +544,8 @@
   const atStop = (p) => LIFT.stops.find((y) => Math.abs(p.y - y) < 0.3), ridable = (p) => S.lift.on && S.lift.y === S.lift.to;
   function liftAct(p) {   // berdiri di atas lif: naik atau turun; berdiri di tepi aci: panggil lif
     const l = S.lift, i = LIFT.stops.indexOf(l.y); if (!ridable(p)) return null;   // main seorang: lif terus ke arah barang yang dicari
-    if (p.lift) { const dn = i === 2 || (i > 0 && (aim()[1] > 0.5 || aim()[1] > -0.5 && !N && !!S.rc && !!S.rc.titik && S.rc.t[2] > p.y + 3)); return [dn ? 'Lif turun' : 'Lif naik', () => { l.to = LIFT.stops[i + (dn ? -1 : 1)]; sfx('magic', 0.3, dn ? 0.7 : 1); }]; }
-    const s = atStop(p); if (s && s !== l.y && p.x > 98.2 && p.x < (N ? 101 : 105)) return ['Panggil lif', () => { l.to = s; sfx('select', 0.5); }];
+    if (p.lift) { const dn = i === 2 || (i > 0 && (aim()[1] > 0.5 || aim()[1] > -0.5 && lifTurun(p))); return [dn ? 'Lif turun' : 'Lif naik', () => { l.nanti = 0; l.to = LIFT.stops[i + (dn ? -1 : 1)]; sfx('magic', 0.3, dn ? 0.7 : 1); }]; }
+    const s = atStop(p); if (s && s !== l.y && p.x > 98.2 && p.x < (N ? 101 : 105)) return ['Panggil lif', () => { if (N && l.rehat > 0) l.nanti = s; else l.to = s; sfx('select', 0.5); }];
     return null;
   }
   // Papan kayu di tengah tangga tetap boleh dipanjat, kalau tidak tangga terputus di situ
@@ -548,6 +553,7 @@
 
   // ---------- Tanah berubah ----------
   function breakTile(x, y) {
+    if (x >= 52 && x <= 68 && y >= 23 && y <= 26) return;   // lantai Sayap Timur: kalau berlubang, Si Kuat tak boleh melepasi duri untuk ambil bintang
     const c = tileAt(x, y); if (!SOFT.includes(c) || (y === 32 && (x === 19 || x === 20 || x === 24)) || x < 1 || x > LW - 2) return;
     L[y][x] = '.'; bits(c === 'X' ? 'brick_brown_diagonal' : 'brick_brown', x + 0.5, y + 0.5, c === 's' ? 2 : 4);
     if (c === 'X') spill(x, y);
@@ -635,14 +641,14 @@
     if (p.carry) {
       const [mx, my] = aim();
       const onBrick = p.carry.k === 'bomb' && p.ground && my >= 0 && (tileAt(Math.floor(p.x), Math.floor(p.y + 0.1)) === 'B' || tileAt(Math.floor(p.x + p.face * 1.1), Math.floor(p.y - 0.5)) === 'B');
-      if (my > 0.5 || onBrick || !N && p.carry.k === 'bomb' && S.rc && S.rc.bata && Math.abs(S.rc.bata[0] - p.x) < 1.9 && Math.abs(S.rc.bata[1] - p.y) < 2.2) return ['Letak', () => { const it = p.carry; release(p, 0, 0); it.x = p.x + (onBrick ? 0 : p.face * 0.75); it.y = p.y - 0.05; if (hits(it.x, it.y, 0.3, 0.6)) it.x = p.x; it.vy = 0; if (it.role) { it.x = p.x; it.y = p.y; } sfx('bump', 0.3); }];
+      if (my > 0.5 || onBrick || tepiBata(p)) return ['Letak', () => { const it = p.carry; release(p, 0, 0); it.x = p.x + (onBrick ? 0 : p.face * 0.75); it.y = p.y - 0.05; if (hits(it.x, it.y, 0.3, 0.6)) it.x = p.x; it.vy = 0; if (it.role) { it.x = p.x; it.y = p.y; } sfx('bump', 0.3); }];
       const w = p.carry.k === 'core' ? 0.72 : 1, up = my < -0.5;
       return ['Baling', () => { release(p, up ? mx * 3 : p.face * 8.5 * w + p.vx * 0.4, (up ? -19.5 : -9.5) * w); p.sq = -0.25; sfx('throw', 0.6); buzz(15); if (p.lastFriend && !N) { S.cur = S.players.indexOf(p.lastFriend); p.lastFriend = null; hud(); } }];
     }
     const front = (x, y, r) => dist(p.x + p.face * 0.6, p.y - 0.6, x, y) < r;
     let it = null, bd = 1.35; for (const o of S.items) if (!o.gone && o.k !== 'heart') { const d = dist(p.x + p.face * 0.3, p.y - 0.4, o.x, o.y - 0.4); if (d < bd) { bd = d; it = o; } }
     if (it && it.id === 'U' && !S.esc && S.kerja.on) return ['Terkunci', () => perluKerja()];
-    if (it && it.id === 'U' && !S.esc && (S.bank < NC - 1 || !S.lift.on)) return ['Terkunci', () => { sfx('bump', 0.4); const c = S.bank < NC - 1 ? core(terasSeterus()) : { x: PANEL[0][0], y: PANEL[0][1] }; lawat([{ x: c.x, y: c.y, d: 1.3 }]); }];
+    if (it && it.id === 'U' && !S.esc && (S.bank < S.nc - 1 || !S.lift.on)) return ['Terkunci', () => { sfx('bump', 0.4); const c = S.bank < S.nc - 1 ? core(terasSeterus()) : { x: PANEL[0][0], y: PANEL[0][1] }; lawat([{ x: c.x, y: c.y, d: 1.3 }]); }];
     if (it && it.k === 'core') { const m = terkunci(it); if (m) return m; }
     if (it) return [it.k === 'core' ? 'Angkat teras' : it.k === 'batu' ? 'Angkat batu' : it.k === 'ketul' ? 'Angkat planet' : 'Ambil bom', () => { p.carry = it; if (it.k === 'ketul') S.cari = 10; p.sq = 0.25; sfx('select', 0.5); if (it.k === 'core') grabCore(it); }];
     const foe = S.foes.find((f) => !f.dead && f.k !== 'saw' && front(f.x, f.y - 0.4, 1.15));
@@ -667,7 +673,7 @@
   }
   function unseal() { for (const [x, y, c] of S.seal) L[y][x] = c; S.seal = []; S.final = false; }
   // Peluang membaiki, sekali sahaja setiap pusingan: retak pertama menjatuhkan seketul planet ke galeri paling bawah. Dibawa naik ke permukaan, satu tanda retak pulih.
-  const KETUL = [25, 40], ketul = () => S.items.find((i) => i.k === 'ketul' && !i.gone), jumlahRetak = () => S.crack + S.baiki;
+  const KETUL = [25, 40], ketul = () => S.items.find((i) => i.k === 'ketul' && !i.gone), jumlahRetak = () => S.crack + S.baiki + S.jatuh * RETAK;
   function jatuhKetul() { if (S.crack && !S.baiki && !ketul()) S.items.push(mkItem('ketul', KETUL[0], KETUL[1])); }
   const petuaKetul = () => { S.cari = 10; const q = ketul(); if (!(kuat().carry && kuat().carry.k === 'ketul')) lawat([{ x: q.x, y: q.y, d: 1.3 }]); };
   function pulih(it) {
@@ -677,24 +683,35 @@
   // Kena lava: teras balik ke tempat asal dan planet retak. Tiga retak, lombong runtuh.
   function caught(why) {
     if (S.over) return; const k = kuat(); S.crack++; kick(0.8); buzz([60, 40, 120]); sfx('hurt', 0.7, 0.7); release(k, 0, 0); k.held = null;
-    S.lawat = null; if (S.crack >= S.maxRetak) return fail();
-    for (const c of S.items) if (c.k === 'core' && c.up && !c.gone && !(c.id === 'T' && inLake(c.x, c.y))) { if (c.id === 'M' && S.lift.done) { S.lift.on = true; S.lift.gear = 3; } c.up = false; c.x = c.home.x; c.y = c.home.y; c.vx = c.vy = 0; }
-    unseal(); S.kumpulT = 0; S.esc = false; S.rocks = []; S.balls = []; k.x = k.home.x; k.y = k.home.y; k.vx = k.vy = 0; k.climb = false; k.hp = S.maxHati; k.hitT = 1; if (!N) S.cur = 0; jatuhKetul(); hud(); potret();
+    S.lawat = null; pulang(); if (S.crack >= S.maxRetak) return fail();
+    k.x = k.home.x; k.y = k.home.y; k.vx = k.vy = 0; k.climb = false; k.hp = S.maxHati; k.hitT = 1; if (!N) S.cur = 0; jatuhKetul(); hud(); potret();
     later(1.6, () => { if (ketul() && !S.esc && !S.over && !kuat().carry) petuaKetul(); });
   }
-  function fail() { if (S.over) return; S.over = true; S.runtuh = 0; catatRekod(); const baru = lencana(false), n = bayar(S, S.bank); S.hasil = hasil(n, baru); }
+  function pulang() {   // bintang yang sedang dibawa balik ke tempatnya, dan lava berhenti
+    for (const c of S.items) if (c.k === 'core' && c.up && !c.gone && !(c.id === 'T' && inLake(c.x, c.y))) { if (c.id === 'M' && S.lift.done) { S.lift.on = true; S.lift.gear = 3; } c.up = false; c.x = c.home.x; c.y = c.home.y; c.vx = c.vy = 0; }
+    unseal(); S.kumpulT = 0; S.esc = false; S.rocks = []; S.balls = [];
+  }
+  // Tiga retak: lombong runtuh dan semua orang balik ke khemah, tetapi bintang yang selamat, kunci dan jalan yang dibuka kekal
+  function fail() {
+    if (S.over) return; catatRekod(); S.hasil = hasil(0, lencana(false)); if (!N) { segar(); potret(); } S.over = true; S.runtuh = 0;
+  }
+  function segar() { S.jatuh++; S.crack = S.baiki = S.cari = 0; S.items = S.items.filter((i) => i.k !== 'ketul'); }
+  function cubaLagi() {   // main ramai: dunia yang sama diteruskan dari khemah
+    segar(); S.over = false; S.late = []; S.lava = REST[S.bank]; S.t = Math.max(0, S.t); for (const [i, p] of S.players.entries()) { p.carry = p.held = null; p.climb = p.cling = p.lift = false; p.x = KHEMAH_X[i]; p.y = TOP; p.vx = p.vy = p.hitT = 0; p.hp = S.maxHati; }
+    S.items = S.items.filter((i) => !i.lit); penghuni(); for (const e of document.querySelectorAll('.screen')) e.hidden = true; hud();
+  }
   // Lombong runtuh: debu, gegaran, gelap, kemudian semua orang selamat di khemah
   function runtuhStep(dt) {
     S.runtuh += dt; S.esc = false; for (const p of S.players) p.anim += dt; if (S.runtuh < 1.3) { kick(0.35); if (Math.random() < dt * 40) bits(Math.random() < 0.5 ? 'brick_grey' : 'rock', me().x + rnd(-11, 11), me().y - rnd(2, 7), 1, 1, 0); }
-    S.tabir = clamp((S.runtuh - 1) / 0.7, 0, 1); if (S.runtuh > 1.9) { const h = S.hasil; rumah(); papar(h); }
+    S.tabir = clamp((S.runtuh - 1) / 0.7, 0, 1); if (S.runtuh > 1.9) { const h = S.hasil; rumah(); papar(h); pesan(S.bank ? 'Bintang awak masih selamat. Terjun untuk sambung.' : 'Kunci awak masih ada. Terjun untuk sambung.', 9); }
   }
   // Teras sampai ke atas: selamat, dan permainan terus berjalan sehingga kelima-lima teras selamat.
   function bank(c) {
     for (const p of S.players) if (p.carry === c) p.carry = null; c.gone = true; S.bank++; learned = P.tahu = true; S.esc = false; S.rocks = []; S.hookT = 0; sfx('gem', 0.8, 0.8); buzz([40, 40, 90]); $('say').classList.remove('on'); hud();
-    if (S.bank === 1) bukaLubang(); if (S.bank >= NC) return win(); seterusnya();
+    if (S.bank === 1) bukaLubang(); if (S.bank >= S.nc) return win(); seterusnya();
   }
   function seterusnya() {   // bencana baru bermula serta-merta, tanpa menghentikan permainan
-    const last = S.bank === NC - 1; for (const p of S.players) p.hp = S.maxHati; S.mala = last ? '' : S.plan[(S.bank - 1) % S.plan.length]; hud();
+    const last = S.bank === S.nc - 1; for (const p of S.players) p.hp = S.maxHati; S.mala = last || S.nc === 3 ? '' : S.plan[(S.bank - 1) % S.plan.length]; hud();
     if (S.mala === 'gelap') for (const t of S.torches) t.lit = false;
     mulaKerja(); hud(); penghuni(); potret(); if (S.mala === 'gempa') kick(0.6); tunjukJalan(3);
   }
@@ -728,7 +745,7 @@
   function potret() {
     if (N || !S.on || S.over || S.won || S.esc || S.khemah === 'tamat') return; if (S.khemah) turun();   // sesuatu dah berubah di atas tanah, jadi pusingan pun bermula
     const teras = {}; for (const c of S.items) if (c.k === 'core' && !c.gone) { const t = c.id === 'T' && !inLake(c.x, c.y); teras[c.id] = t ? [55.5, 32] : [c.home.x, c.home.y]; }
-    P.simpan = { peta: 4, guna: S.guna, kunci: S.kunci, kekal: S.pagar.kekal, beli: S.beli, plan: S.plan, mala: S.mala, kerja: S.kerja, bank: S.bank, crack: S.crack, baiki: S.baiki, t: masa(), got: S.got, faint: S.faint, burnt: S.burnt, deep: S.deep || 0, tip: S.tip,
+    P.simpan = { peta: 4, nc: S.nc, jatuh: S.jatuh, guna: S.guna, kunci: S.kunci, kekal: S.pagar.kekal, beli: S.beli, plan: S.plan, mala: S.mala, kerja: S.kerja, bank: S.bank, crack: S.crack, baiki: S.baiki, t: masa(), got: S.got, faint: S.faint, burnt: S.burnt, deep: S.deep || 0, tip: S.tip,
       L: L.map((q) => q.join('')), teras, hati: S.items.filter((i) => i.k === 'heart').map((i) => [i.x, i.y]), gems: S.gems, lit: S.torches.map((t) => t.lit), ladders: S.ladders, lift: S.lift,
       doors: S.doors.map((d) => d.open), levers: S.levers.map((v) => v.on), valve: S.valve.on, lost: S.players.map((p) => !!p.lost) };
     tulis();
@@ -736,7 +753,7 @@
   function sambung(rehat) {
     const d = P.simpan && JSON.parse(JSON.stringify(P.simpan)); if (!d || d.peta !== 4 || d.L.length !== LH || d.L[0].length !== LW) { if (d && d.peta === 3) P.permata += (d.got || 0) + (d.bank || 0) * GANJAR_TERAS;   // pusingan susunan lama tak boleh disambung, tapi permatanya tak hilang
       P.simpan = null; tulis(); return start(); }
-    start({ beli: d.beli, plan: d.plan }); L = d.L.map((q) => q.split('')); if (L[10][47] === 's' && L[11][47] === 's') { for (const x of [47, 48]) L[10][x] = 'B'; for (const x of [46, 47, 48, 49]) { L[11][x] = '.'; L[12][x] = x > 46 ? '.' : '='; } }
+    start({ beli: d.beli, plan: d.plan, nc: d.nc || 5 }); S.jatuh = d.jatuh || 0; L = d.L.map((q) => q.split('')); if (L[10][47] === 's' && L[11][47] === 's') { for (const x of [47, 48]) L[10][x] = 'B'; for (const x of [46, 47, 48, 49]) { L[11][x] = '.'; L[12][x] = x > 46 ? '.' : '='; } }
     if (!d.bank) tutupLubang(); for (const k of d.kunci) k.t = k.t === undefined ? k.t : 0;
     for (const k of ['mala', 'bank', 'crack', 't', 'got', 'faint', 'burnt', 'deep', 'tip', 'gems', 'ladders', 'lift', 'kunci']) S[k] = d[k]; S.crack = Math.min(S.crack, RETAK - 1); S.baiki = d.baiki || 0; S.guna = d.guna || {}; S.pagar.kekal = d.kekal; S.pagar.open = tileAt(PAGAR.x, PAGAR.y1) !== 'G'; for (const g of S.gerbang) g.open = tileAt(g.x, g.y1) !== 'G';
     S.items = Object.entries(d.teras).map(([id, [x, y]]) => mkItem('core', x, y, { id, home: { x, y } })).concat(d.hati.map(([x, y]) => mkItem('heart', x, y)));
@@ -747,31 +764,32 @@
   // Permata tak pernah hilang. Setiap teras yang sampai ke atas tetap dibayar, walaupun lombong runtuh kemudian.
   function bayar(d, teras) { const n = d.got + teras * GANJAR_TERAS; P.permata += n; P.main++; P.simpan = null; tulis(); return n; }
   function lencana(menang) {
-    const penuh = menang && S.bank === NC, dapat = { teras: S.bank > 0, kawan: [0, 1, 2, 3].every((i) => S.guna[i]), hidup: penuh, utuh: penuh && !jumlahRetak(), tegap: penuh && !S.faint, laju: penuh && masa() < 1200, permata: S.got >= 50, berani: penuh && jumlahRetak() >= 2 };
+    const penuh = menang && S.nc === 5, dapat = { teras: S.bank > 0, kawan: [0, 1, 2, 3].every((i) => S.guna[i]), hidup: penuh, utuh: penuh && !jumlahRetak(), tegap: penuh && !S.faint, laju: penuh && masa() < 1200, permata: S.got >= 50, berani: penuh && jumlahRetak() >= 2 };
     const baru = Object.keys(LENCANA).filter((k) => dapat[k] && !P.lencana[k]); for (const k of baru) { P.lencana[k] = 1; P.permata += GANJAR; } return baru;
   }
   function hasil(n, baru, menang) {   // keputusan sebagai gambar: bintang, retak, masa jika menang, permata, lencana baru
     const ic = (n, z, x = '') => `<i class="ic${x}" data-s="${n}" data-z="${z}"></i>`, k = Math.max(0, S.maxRetak - S.crack);
-    return `<span role="img" aria-label="${S.bank} daripada ${NC} bintang">${Array.from({ length: NC }, (_, i) => ic('star', 30, i < S.bank ? '' : ' no')).join('')}</span><span role="img" aria-label="Planet retak ${jumlahRetak()} kali">${Array.from({ length: S.maxRetak }, (_, i) => ic(i < k ? 'terrain_grass_block' : 'block_fall', 22)).join('')}</span>${menang ? `<span${S.rekod ? ' class="rekod" aria-label="Rekod baru"' : ''}>${jam(S.winT)}</span>` : ''}<span>${ic('gem_blue', 26)}+${n + baru.length * GANJAR}</span>${baru.length ? `<span>${baru.map((k) => `<i class="ic" role="img" aria-label="Lencana baru: ${LENCANA[k][1]}" data-s="${LENCANA[k][0]}" data-z="28"></i>`).join('')}</span>` : ''}`;
+    return `<span role="img" aria-label="${S.bank} daripada ${S.nc} bintang">${Array.from({ length: S.nc }, (_, i) => ic('star', 30, i < S.bank ? '' : ' no')).join('')}</span><span role="img" aria-label="Planet retak ${jumlahRetak()} kali">${Array.from({ length: S.maxRetak }, (_, i) => ic(i < k ? 'terrain_grass_block' : 'block_fall', 22)).join('')}</span>${menang ? `<span${S.rekod ? ' class="rekod" aria-label="Rekod baru"' : ''}>${jam(S.winT)}</span>` : ''}${n + baru.length ? `<span>${ic('gem_blue', 26)}+${n + baru.length * GANJAR}</span>` : ''}${baru.length ? `<span>${baru.map((k) => `<i class="ic" role="img" aria-label="Lencana baru: ${LENCANA[k][1]}" data-s="${LENCANA[k][0]}" data-z="28"></i>`).join('')}</span>` : ''}`;
   }
   let hasilT = -1; function papar(h) { hasilT = h ? 10 : -1; if (h) { $('hasil').innerHTML = h; icons($('hasil')); } $('hasil').classList.toggle('on', !!h); }
   function catatRekod() {
     if (!S.bank) return;
-    const r = { teras: 0, masa: 0, ...P.rekod }, penuh = S.bank === NC; S.rekod = S.bank > r.teras || penuh && masa() < r.masa ? r.teras > 0 : false;
+    const r = { teras: 0, masa: 0, ...P.rekod }, penuh = S.bank === 5; S.rekod = S.bank > r.teras || penuh && masa() < r.masa ? r.teras > 0 : false;
     P.rekod = { teras: Math.max(r.teras, S.bank), masa: penuh ? Math.min(r.masa || 1e9, masa()) : r.masa };
   }
   const PENTAS = [26, 24.4, 32.4, 34];   // kiri dan kanan aci, di bawah menara: tempat keempat-empat watak meraikan kemenangan
   // Teras terakhir: belum menang sehingga semua pemain naik dan berkumpul di tepi lif atas. Rakan yang tiada pemain naik sendiri.
   // Pemain yang tak bergerak lebih seminit dibawa naik, supaya pusingan tak tersekat
-  const KUMPUL = { x: 98.6, x0: 95.5 }, diKumpul = (p) => p.x > KUMPUL.x0 && p.y < TOP + 0.1, perlu = () => N ? N.perlu() : [...new Set([0, S.cur])];
+  // Pusingan pendek: tempatnya di mulut lombong. Pusingan penuh: di tepi lif di hujung timur
+  const KUMPUL = { get x() { return S.nc === 3 ? 38 : 98.6; }, x0: 95.5 }, diKumpul = (p) => p.y < TOP + 0.1 && (S.nc === 3 ? p.x > 14 && p.x < 44 : p.x > KUMPUL.x0), terakhir = () => S.esc && (S.final || S.nc === 3 && S.bank === 2), perlu = () => N ? N.perlu() : [...new Set([0, S.cur])];
   function kumpul(dt) {
     if (!S.kumpulT) { S.genap = 0; sfx('gem', 0.6); if (!perlu().every((i) => diKumpul(S.players[i]))) amaran('Kumpul di sini!', 2.5); }
     S.kumpulT = (S.kumpulT || 0) + dt; if (!S.genap && S.kumpulT < 75 && !perlu().every((i) => diKumpul(S.players[i]))) return false;
-    if (!S.genap) S.players.forEach((q, i) => { if (q.lost || diKumpul(q)) return; if (q.held) release(q.held, 0, 0); q.x = 96.2 + i * 1.1; q.y = TOP; q.vx = q.vy = 0; q.climb = q.cling = false; q.ik = q.jaga = null; q.hp = Math.max(1, q.hp); bits('star', q.x, q.y - 0.8, 6, 3, 6); sfx('magic', 0.4, 1.2); });
+    if (!S.genap) S.players.forEach((q, i) => { if (q.lost || diKumpul(q)) return; if (q.held) release(q.held, 0, 0); q.x = S.nc === 3 ? PENTAS[i] : 96.2 + i * 1.1; q.y = TOP; q.vx = q.vy = 0; q.climb = q.cling = false; q.ik = q.jaga = null; q.hp = Math.max(1, q.hp); bits('star', q.x, q.y - 0.8, 6, 3, 6); sfx('magic', 0.4, 1.2); });
     S.genap += dt; return S.genap > 1.3;
   }
   function win() {
-    catatRekod(); const baru = lencana(true); unseal();
+    const baharu = S.nc === 3 && !mahir(); catatRekod(); const baru = lencana(true); bukaPenuh(); S.baharu = baharu; unseal();
     S.mala = ''; for (const [i, p] of S.players.entries()) { if (p.lost) continue; p.carry = p.held = null; p.climb = p.cling = false; p.x = PENTAS[i]; p.y = TOP; p.vx = p.vy = 0; p.face = p.x < 29 ? 1 : -1; } S.jejak = []; S.won = 0.01; S.winT = masa(); S.hasil = hasil(bayar(S, S.bank), baru, true); document.body.classList.add('menang'); $('say').classList.remove('on'); for (const t of S.torches) t.lit = true;
   }
 
@@ -780,10 +798,13 @@
   const down = (...c) => c.some((k) => keys.has(k)), tap = (...c) => c.some((k) => hit.has(k));
   let pinjam = null;   // arah pemain jauh semasa tindakannya dijalankan
   function aim() { if (pinjam) return pinjam; let x = 0, y = 0; if (down('KeyA', 'ArrowLeft')) x--; if (down('KeyD', 'ArrowRight')) x++; if (down('KeyW', 'ArrowUp')) y--; if (down('KeyS', 'ArrowDown')) y++; if (Math.abs(stick.x) > 0.28) x += Math.sign(stick.x); if (Math.abs(stick.y) > 0.5) y += Math.sign(stick.y); return [clamp(x, -1, 1), clamp(y, -1, 1)]; }
+  // Butang tindakan ikut barang yang dicari: bom diletak di tepi bata, lif bergerak ke arah sasaran. Kayu ria yang ditolak sentiasa menang.
+  const tepiBata = (p) => !pinjam && p.carry && p.carry.k === 'bomb' && S.rc && S.rc.bata && Math.abs(S.rc.bata[0] - p.x) < 1.9 && Math.abs(S.rc.bata[1] - p.y) < 2.2, lifTurun = (p) => !pinjam && !!S.rc && !!S.rc.titik && S.rc.t[2] > p.y + 3;
+  const aimBantu = (p) => { const [x, y] = aim(); return [x, y || (tepiBata(p) || p.lift && lifTurun(p) ? 1 : 0)]; };
   addEventListener('keydown', (e) => {
     if (layar()) { if (!(N && !N.main) && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP' && !$('s-pause').hidden || e.code === 'KeyE' && $('s-pause').hidden && S.khemah)) $('s-pause').hidden ? undur() : pause(false); return; }   // Tab dan Space milik butang
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && S && S.on) e.preventDefault();
-    if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') return pause(true);
+    if (e.repeat) return; if (kadBuka()) { if (e.code === 'Escape') return tutupKad(); if (performance.now() - kadAda > 700) tutupKad(); } if (e.code === 'KeyM' || petaBuka() && e.code === 'Escape') return peta(!petaBuka()); if (e.code === 'Escape' || e.code === 'KeyP') return pause(true);
     keys.add(e.code); hit.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -910,7 +931,7 @@
     if (it.k === 'heart' && !it.gone) for (const p of S.players) if (dist(p.x, p.y - 0.6, it.x, it.y - 0.3) < 0.9 && p.hp < S.maxHati) { p.hp++; it.gone = true; sfx('gem', 0.4); hud(); return; }
     if (it.k === 'ketul' && !S.esc && !S.won && !S.over && (h ? h.ground && h.y < TOP + 0.1 : it.ground && it.y < TOP + 0.2)) return pulih(it);
     if (it.lit > 0) { it.lit -= dt; if (it.lit <= 0) { if (h) h.carry = null; boom(it); } }
-    if (it.k === 'core' && (h ? h.ground && h.y < TOP + 0.1 : it.y < TOP + 0.2) && (it.x > 20 && it.x < 38 || S.final && it.x > 97) && !S.won && (it.id !== 'U' || it.x > KUMPUL.x0 && kumpul(dt))) bank(it);
+    if (it.k === 'core' && (h ? h.ground && h.y < TOP + 0.1 : it.y < TOP + 0.2) && (it.x > 20 && it.x < 38 || S.final && it.x > 97) && !S.won && (it.id === 'U' ? it.x > KUMPUL.x0 && kumpul(dt) : !terakhir() || kumpul(dt))) bank(it);
   }
   function foes(dt) {
     for (const f of S.foes) {
@@ -1002,7 +1023,7 @@
   // Muka di atas skrin berdenyut bila tempat atau kerja ini perlukan watak lain
   const SIAPA = { C: { merah: 0, kuning: 1 }, E: { hijau: 0 }, T: { merah: 2, kuning: 2, hijau: 2 }, M: { hijau: 3 }, U: {} };
   function perluTukar() {
-    if (N) return -1;   // setiap orang ada wataknya sendiri
+    if (N) { const t = S.rc ? S.rc.tukar : undefined; return t === undefined || t === S.cur || N.perlu().includes(t) ? -1 : t; }   // hanya watak yang tiada pemain
     const p = me(), i = S.cur, j = S.kerja, dekat = (o, d = 9) => dist(p.x, p.y, o.x, o.y) < d; let r = -1; if (S.won || S.over || p.held) return -1;
     if (S.esc && S.rc) r = S.rc.tukar === undefined ? -1 : S.rc.tukar; else if (S.esc) r = S.escId === 'M' && i === 3 ? -1 : 0; else if (S.basah > 0) r = 2; else if (p.carry) r = -1; else if (S.cari > 0 && ketul()) r = 0; else if (j.on) {
       if (j.on === 'bara') r = 2; if (j.on === 'litar') r = 3; if (j.on === 'mesin') r = juru().lost ? selam().lost ? -1 : 2 : j.m[i] ? j.m.indexOf(false) : -1;
@@ -1022,7 +1043,7 @@
     if (j.on === 'benih') return [...t(j.b.filter((b) => !b.ada).slice(0, 1).map((b) => [b.x, tapak(b.x, b.y)]), 1.1), ...t([[30, TOP]], 0.8)];
     if (j.on === 'batu') return [...t(S.items.filter((i) => i.k === 'batu').map((i) => [i.x, i.y]), 0.7), ...t([RUMAH[1]], 0.8)]; return [];
   }
-  const terasSeterus = () => URUT.find((i) => core(i) && (i !== 'U' || S.bank === NC - 1) && (i !== 'M' || !juru().lost)) || 'U';
+  const terasSeterus = () => URUT.find((i) => core(i) && (i !== 'U' || S.bank === S.nc - 1) && (i !== 'M' || !juru().lost)) || 'U';
   function tunjukJalan(lepas) {   // kerja baru, atau bintang seterusnya: kamera singgah sekali
     const id = S.kerja.on; later(lepas, () => { if (S.khemah || S.kerja.on !== id || S.esc || S.over || S.won) return; if (id) return lawat(kerjaLawat()); const a = terasSeterus(), c = a === 'T' && selam().lost ? selam() : core(a); if (c) lawat([{ x: c.x, y: c.y, d: 1.3 }]); });
   }
@@ -1039,9 +1060,7 @@
   // Permulaan berpandu: satu arahan pada satu masa, ikut keadaan lombong, jadi pemain boleh ambil jalan sendiri
   let learned = P.tahu;
   function guide() {   // permulaan: satu tempat pada satu masa, ditunjuk dengan cahaya, anak panah dan muka yang berdenyut
-    S.aim = null; S.tukar = -1; if (!N) return;   // main seorang: pemain baru pun ikut titik emas (lihat rancang)
-    if (S.cari > 0 || kuat().carry && kuat().carry.k === 'ketul') return; if (learned || S.kerja.on || S.esc) S.aimLama = null; if (learned || S.kerja.on || S.cur > 1 || S.esc || S.won) return;
-    const g = nextStep(); if (g) S.aim = S.aimLama = g;
+    S.aim = S.aimLama = null; S.tukar = -1;   // semua orang ikut titik emas (lihat rancang); nextStep ialah panduan lama
   }
   function nextStep() {
     const k = kuat(), q = panjat(), onK = S.cur === 0, deep = Math.max(S.deep || 0, k.y), tukar = (i, o = i ? k : q) => { S.tukar = i; return [o.x, o.y]; }; S.deep = deep;
@@ -1072,16 +1091,17 @@
   // ---------- Jalan ke barang seterusnya (mod seorang) ----------
   // Titik emas ikut laluan yang watak ini benar-benar boleh lalu: berjalan, melompat, jatuh, memanjat, berenang atau naik lif.
   // Kalau ada penghalang, titik itu pergi dahulu ke benda yang membukanya: bom, suis, injap, tuas atau panel lif.
-  const NAIKAN = 4, SISI = 5, PM = 1 << 30; let jalanKos = null, jalanDari = null;
+  const NAIKAN = 4, SISI = 5, PM = 1 << 30; let jalanKos = null, jalanDari = null, jalanAkhir = null, tutupX = [];   // tutupX: pintu yang sedang dicari pembukanya dikira batu, supaya jalan ke suisnya tak melalui pintu itu sendiri
   function kosPetak(x, y, w) {   // 0 bebas, positif boleh lalu selepas sesuatu dibuka, -1 batu
     if (x < 1 || x >= LW - 1 || y >= LH - 1) return -1; if (y < 0) return 0; const c = L[y][x];
-    if (c === '^') return 9; if (c === 'B') return 40; if (c === 'X') return 8; if (c === 'G') return 40; if (solid(c)) return -1;
+    if (c === '^') return 9; if (c === 'B') return 40; if (c === 'X') return 8; if (c === 'G') return tutupX.includes(x) ? -1 : 40; if (solid(c)) return -1;
     if (x === PAGAR.x && y >= PAGAR.y0 && y <= PAGAR.y1 && pagarSaya()) return 40;
     return w !== 2 && inLake(x + 0.5, y + 0.4) ? -1 : 0;
   }
   const adaDi = (x, y, bukan) => S.players.some((q) => q !== bukan && !q.lost && !q.held && Math.abs(q.x - x) < 0.75 && Math.abs(q.y - y) < 0.35);
   const pagarSaya = () => S.pagar.open && !S.pagar.kekal && !adaDi(PAGAR.px, PAGAR.py, me());   // terbuka hanya kerana saya yang memijak suisnya
   function cariJalan(p) {   // jarak dari watak p ke setiap petak. Keadaan: petak, baki lompatan naik, baki gerakan sisi di udara
+    const cap = [S.players.indexOf(p), p.x, p.y, S.t, tutupX].join(); if (jalanAkhir && jalanAkhir.cap === cap && jalanAkhir.S === S) return jalanAkhir;   // sama seperti tadi
     const w = S.players.indexOf(p), n = LW * LH * NAIKAN * SISI, kos = jalanKos && jalanKos.length === n ? jalanKos.fill(PM) : jalanKos = new Int32Array(n).fill(PM), dari = jalanDari && jalanDari.length === n ? jalanDari.fill(-1) : jalanDari = new Int32Array(n).fill(-1);
     const petak = new Int16Array(LW * LH).fill(-2), k = (x, y) => { if (x < 0 || y < 0 || x >= LW || y >= LH) return y < 0 && x > 0 && x < LW - 1 ? 0 : -1; const i = y * LW + x; return petak[i] > -2 ? petak[i] : petak[i] = kosPetak(x, y, w); };
     const J = Math.floor(p.carry && p.carry.k === 'core' ? 2.6 : p.role.jump), baldi = [], tambah = (x, y, r, s, c, d) => { const i = ((y * LW + x) * NAIKAN + r) * SISI + s; if (c >= kos[i]) return; kos[i] = c; dari[i] = d; (baldi[c] || (baldi[c] = [])).push(i); };
@@ -1096,7 +1116,7 @@
       if (r > 0 || bebas) ke(x, y - 1, bebas ? J : r - 1, bebas ? s : Math.min(s, SISI - 2), x === 101 || x === 103 ? 6 : 1);   // lompat tinggi tak sampai sejauh lompat rata (rata: jurang tiga petak, diukur)
       const b = tileAt(x, y + 1); if (!solid(b) || 'BXG'.includes(b)) ke(x, y + 1, 0, Math.min(SISI - 1, s + (y % 2)), g && !bebas && (solid(tileAt(x - 1, y + 1)) || solid(tileAt(x + 1, y + 1))) ? 4 : 1);   // turun di tengah lubang, bukan di bibirnya
     } }
-    return { kos, dari, x0, y0 };
+    return jalanAkhir = { kos, dari, x0, y0, cap, S };
   }
   function hujung(j, x, y) {   // keadaan paling murah berhampiran sasaran
     const cx = Math.floor(x), cy = Math.floor(y - 0.05); let b = -1, m = PM;
@@ -1106,12 +1126,14 @@
   function urutJalan(j, i) { const l = []; for (; i >= 0; i = j.dari[i]) { const e = Math.floor(i / SISI / NAIKAN), x = e % LW, y = (e - x) / LW, z = l[l.length - 1]; if (!z || z[0] !== x || z[1] !== y) l.push([x, y]); } return l.reverse(); }
   const pasu = () => S.boxes.filter((b) => b.y < S.lava).map((b) => [b.x, b.y]), bomDiri = () => S.items.some((i) => i.k === 'bomb' && i.lit > 0);
   // Barang seterusnya: [gambar, x, y, watak yang boleh mengambilnya (atau undefined), kunci unik]
-  function barang() {
-    const p = me(), ada = URUT.filter((i) => core(i) && (i !== 'U' || S.bank === NC - 1)), mula = (i) => S.kunci.some((k) => k.a === i && (k.ada || k.t > 0)), ka = kawasan(p), i = ada.includes(ka) && mula(ka) ? ka : ada.find(mula) || ada[0]; if (!i) return [];
+  function barang(a) {
+    const p = me(), ada = URUT.filter((i) => core(i) && (i !== 'U' || S.bank === S.nc - 1)), mula = (i) => S.kunci.some((k) => k.a === i && (k.ada || k.t > 0)), ka = kawasan(p), i = a || (ada.includes(ka) && mula(ka) ? ka : ada.find(mula) || ada[0]); if (!i) return [];
     if ('UM'.includes(i) && !S.lift.on) return PANEL.map(([x, y]) => ['saw', x, y, 3, 'lif']);
-    const l = kunciLagi(i).filter((k) => !(k.t > 0)); if (!l.length) { const c = core(i); return kunciLagi(i).length ? [] : [['star', c.x, c.y, c.id === 'T' && inLake(c.x, c.y) ? 2 : 0, 'teras']]; }
+    const l = kunciLagi(i).filter((k) => !(k.t > 0)); if (!l.length) { const c = core(i); return kunciLagi(i).length ? [] : [['star', c.x, c.y, c.id === 'T' && inLake(c.x, c.y) ? 2 : 0, i + 'teras']]; }
     return l.map((k) => { const s = `key_${jenis(k).spr}`, w = SIAPA[i][k.id]; if (k.sorok && k.urut) { const [, , x, y] = WARNA[k.urut[k.n]]; return [s, x, y, w, i + k.id]; } return [s, k.x, k.y, w, i + k.id]; });
   }
+  // Suis ini sudah dijaga orang lain? Kalau dua orang berdiri di suis yang sama, yang pertama dalam senarai tinggal di situ
+  const diSuis = (q, o) => !o.lost && !o.held && Math.abs(o.x - q.x) < 0.75 && Math.abs(o.y - q.y) < 0.35, diganti = (q, p) => S.players.some((o, i) => o !== p && diSuis(q, o) && (!diSuis(q, p) || i < S.players.indexOf(p)));
   // Apa yang membuka petak yang tertutup ini?
   function pembuka(x, y) {
     const c = tileAt(x, y), p = me(); if (c === 'B') return p.carry && p.carry.k === 'bomb' || bomDiri() ? null : pasu().map(([a, b]) => ['bomb', a, b, 0]);
@@ -1120,11 +1142,35 @@
     const g = S.gerbang.find((q) => q.x === x && y >= q.y0 && y <= q.y1); if (g) return g.injap ? [['lever_right', S.valve.x, S.valve.y, 2]] : [['switch_blue', g.sx, g.sy]];
     const d = S.doors.find((q) => x >= q.x && x < q.x + q.w && y >= q.y0 && y <= q.y1); if (!d) return null;
     if (d.id === 'timur') return [['lever_right', S.levers[1].x, S.levers[1].y]]; if (d.id === 'tutup') return PANEL.map(([a, b]) => ['saw', a, b, 3]);
-    return S.plates.filter((q) => !adaDi(q.x, q.y, p)).map((q) => ['switch_blue', q.x, q.y, undefined, 'suis']);
+    return S.plates.filter((q) => N ? !diganti(q, p) : !adaDi(q.x, q.y, p)).map((q) => ['switch_blue', q.x, q.y, undefined, 'suis']);
   }
   const ATAS = [['tuding', 25.5, TOP], ['tuding', 33.5, TOP]];   // tanah di kiri dan kanan mulut lubang
   // Rancangan sekarang: { t: gambar dan tempat, titik: petak laluan, tukar: watak yang diperlukan, panggil: perlu kawan di sini }
+  // Main ramai: setiap orang dapat barangnya sendiri. Barang yang kawan lebih dekat dengannya ditinggalkan untuk kawan itu
+  function barangRamai() {
+    const p = me(), w = S.cur, orang = N.perlu(), lain = orang.filter((i) => i !== w), dekat = (t) => lain.some((i) => (t[3] === undefined || t[3] === i) && dist(S.players[i].x, S.players[i].y, t[1], t[2]) < dist(p.x, p.y, t[1], t[2]) * 0.6);
+    // Seorang sedang menahan suis: yang lain siapkan bahagian satu lagi
+    const pad = { x: PAGAR.px, y: PAGAR.py }, kc = kunciLagi('C').find((k) => k.id === 'hijau' && !(k.t > 0)); if (kc && !S.pagar.kekal && diganti(pad, p)) return [[`key_${jenis(kc).spr}`, kc.x, kc.y, undefined, 'Chijau']];
+    if (!S.doors[2].open && core('M')) { const g = S.plates.filter((q) => diganti(q, p)); if (g.length === 1) return S.plates.filter((q) => q !== g[0]).map((q) => ['switch_blue', q.x, q.y, undefined, 'suis']); }
+    const lif = PANEL.map(([x, y]) => ['saw', x, y, 3, 'lif']), senarai = []; if (!S.lift.on) { if (w === 3) return lif; senarai.push(lif); }
+    for (const i of URUT) { const c = core(i); if (!c || i === 'U' && S.bank < S.nc - 1 || 'UM'.includes(i) && !S.lift.on) continue; const l = barang(i); if (l.length) senarai.push(l); }
+    const j = cariJalan(p), saya = senarai.map((l) => l.filter((t) => (t[3] === undefined || t[3] === w) && hujung(j, t[1], t[2]).kos < PM)).filter((l) => l.length), bebas = saya.map((l) => l.filter((t) => !dekat(t))).filter((l) => l.length);
+    const ka = kawasan(p), kosong = senarai.map((l) => l.filter((t) => t[3] !== undefined && !orang.includes(t[3]))).filter((l) => l.length), sini = (l) => { const khas = l.filter((q) => q.some((t) => t[3] === w)), a = khas.length ? khas : l; return a.find((q) => q[0][4].startsWith(ka)) || a[0]; };   // barang yang hanya saya boleh ambil didahulukan
+    return sini(bebas.length ? bebas : saya.length ? saya : kosong) || (w ? [['ikut', kuat().x, kuat().y]] : []);
+  }
+  // Jalan saya terhalang dan kawan yang membukanya masih jauh: ikut dia, supaya tak berdiri menunggu
+  function ikutKawan(r) {
+    const p = me(), q = r && r.tukar !== undefined && r.tukar !== S.cur && N.perlu().includes(r.tukar) && S.players[r.tukar]; if (!q || dist(q.x, q.y, p.x, p.y) < 2.5) return r;
+    const u = jalanKe([['ikut', q.x, q.y]]); return u && u.t[0] === 'ikut' && u.titik ? { ...u, ikut: r.tukar } : r;
+  }
+  function rancangRamai() {
+    const p = me(), k = kuat(); if (p === selam() && p.carry && p.carry.k === 'core') return jalanKe([['hud_player_pink', 55.5, 32]]);
+    if (p.carry && p.carry.k === 'ketul') return jalanKe(ATAS); if (!S.esc) return ikutKawan(jalanKe(barangRamai())); const c = core(S.escId); if (!c) return null;
+    if (p === k && !p.carry) { const q = held(c) || inLake(c.x, c.y); if (!(S.final && dist(c.x, c.y, KUMPUL.x, TOP) < 3)) return jalanKe([q ? ['hud_player_purple', 54.5, 32] : ['star', c.x, c.y]]); }
+    if (p === selam() && inLake(c.x, c.y)) return jalanKe([['star', c.x, c.y]]); return S.final ? jalanKe([['tuding', KUMPUL.x, TOP]]) : terakhir() && !p.carry ? diKumpul(p) ? null : jalanKe(ATAS) : p.y < TOP + 1 && !p.carry ? null : jalanKe(ATAS);
+  }
   function rancang() {
+    if (N) return rancangRamai();
     const p = me(); if (p === selam() && p.carry && p.carry.k === 'core') return jalanKe([['hud_player_pink', 55.5, 32]]);   // bawa teras ke tebing
     if (S.esc) { const c = core(S.escId); if (!c) return null; if (S.final && (held(c) || dist(c.x, c.y, KUMPUL.x, TOP) < 3)) return p === kuat() ? jalanKe([['tuding', KUMPUL.x, TOP]]) : { tukar: 0 }; if (p.carry === c) return jalanKe(ATAS); return p === kuat() || p === selam() && inLake(c.x, c.y) ? jalanKe([['star', c.x, c.y]]) : { tukar: inLake(c.x, c.y) ? 2 : 0 }; }
     if (p.carry && p.carry.k === 'ketul') return jalanKe(ATAS); if (S.cari > 0 && ketul()) return S.cur ? { tukar: 0 } : jalanKe([['terrain_grass_block', ketul().x, ketul().y]]);
@@ -1136,7 +1182,8 @@
     for (const [x, y] of urutJalan(j, h.i)) for (const v of [y, y - 1]) { const c = tileAt(x, v); if (c === 'G') return false; if (c === 'X' || c === 'B') return true; }
     return false;
   }
-  function jalanKe(l) {
+  function jalanKe(l) { tutupX = []; try { return jalanKeDalam(l); } finally { tutupX = []; } }
+  function jalanKeDalam(l) {
     const p = me(), w = S.cur; let j = null, akhirnya = null, ganti = -1;
     for (let n = 0; n < 5 && l && l.length; n++) {
       const saya = l.filter((t) => t[3] === undefined || t[3] === w); if (!saya.length) { const i = l[0][3]; if (w || ganti >= 0 || !terhalang(l)) return { t: akhirnya || l[0], tukar: i }; ganti = i; l = l.map((t) => [t[0], t[1], t[2], 0, t[4]]); continue; } j = j || cariJalan(p);
@@ -1145,19 +1192,24 @@
       if (!akhirnya) { akhirnya = b.t; S.tuju = b.t[4]; }
       if (b.t[4] === 'suis' && dist(p.x, p.y, b.t[1], b.t[2]) < 0.9) return { t: b.t, panggil: !S.players.some((q) => q !== p && !q.lost && dist(q.x, q.y, p.x, p.y) < 4), titik: [] };
       const titik = urutJalan(j, b.h.i), k = titik.findIndex(([x, y]) => [y, y - 1].some((v) => 'BXG'.includes(tileAt(x, v)) || pagarSaya() && x === PAGAR.x && v >= PAGAR.y0 && v <= PAGAR.y1)); if (k < 0) return ganti >= 0 && b.t === akhirnya && dist(p.x, p.y, b.t[1], b.t[2]) < 3 ? { t: b.t, tukar: ganti } : { t: b.t, titik };
-      const [x, y] = titik[k], v = 'BXG'.includes(tileAt(x, y)) || x === PAGAR.x ? y : y - 1, m = pembuka(x, v); if (!m) return { t: b.t, titik: titik.slice(0, k + 1), bata: tileAt(x, v) === 'B' && [x + 0.5, v + 1] }; l = m;
+      const [x, y] = titik[k], v = 'BXG'.includes(tileAt(x, y)) || x === PAGAR.x ? y : y - 1, m = pembuka(x, v); if (!m) return { t: b.t, titik: titik.slice(0, k + 1), bata: tileAt(x, v) === 'B' && [x + 0.5, v + 1] }; l = m; if (tileAt(x, v) === 'G' && x !== PAGAR.x) { tutupX.push(...(m[0] && m[0][4] === 'suis' ? [84, 92] : [x - 2, x - 1, x, x + 1, x + 2])); j = cariJalan(p); }
     }
     return akhirnya ? { t: akhirnya } : null;
   }
   function rancangStep(dt) {   // dikira semula dua kali sesaat sahaja, elok bila berpijak; yang melompat tanpa henti pun dapat jalan baru
-    S.rcT = (S.rcT || 0) - dt; if (S.khemah || S.won || S.over || N) { S.rc = null; return; } const p = me(); if (S.rcT > 0 && S.rcW === S.cur || !(p.ground || p.climb || p.cling || wet(p)) && S.rcW === S.cur && S.rcT > -0.7) return; S.rcT = 0.45; S.rcW = S.cur;
-    if (p === selam() && p.carry && p.carry.k === 'core' && p.ground && !wet(p) && p.x < 57) release(p, -2, -2);   // sampai di tebing: letak sendiri untuk Si Kuat
+    S.rcT = (S.rcT || 0) - dt; if (S.khemah || S.won || S.over) { S.rc = null; return; } const p = me(); if (S.rcT > 0 && S.rcW === S.cur || !(p.ground || p.climb || p.cling || wet(p)) && S.rcW === S.cur && S.rcT > -0.7) return; S.rcT = 0.45; S.rcW = S.cur;
+    if (!N && p === selam() && p.carry && p.carry.k === 'core' && p.ground && !wet(p) && p.x < 57) release(p, -2, -2);   // sampai di tebing: letak sendiri untuk Si Kuat
     const r = S.rc = rancang(), q = r && r.t && S.players[r.tukar]; if (q && !p.held && dist(p.x, p.y, r.t[1], r.t[2]) < 4 && dist(p.x, p.y, q.x, q.y) > 8) r.panggil = true;   // saya dah sampai, yang diperlukan masih jauh
+    sangkutStep();
   }
-  // Titik di hadapan watak, dan gambar barang itu di hujung titik yang masih nampak
+  // Ada jalan tetapi tak makin dekat selama 20 saat, contohnya dalam lubang yang dibuat bom: tunjuk butang Tolong
+  function sangkutStep() {
+    const r = S.rc, p = me(), id = r && r.titik && r.titik.length > 2 && !S.esc && !S.khemah ? S.cur + (r.t[4] || r.t[0]) : '', n = id ? r.titik.length : 0, q = S.sangkut; if (!id || !q || q.id !== id || n < q.n - 1 || dist(p.x, p.y, q.x, q.y) > 7) { S.sangkut = { id, n, x: p.x, y: p.y, t: S.t }; return; }
+  }
+  const tersangkut = () => !!(S.sangkut && S.sangkut.id && !S.esc && S.t - S.sangkut.t > 20);
+  // Arah laluan yang sedang diikut. Garisnya hanya dilukis dalam peta; semasa bermain hanya gambar barang di tepi skrin menunjukkan arahnya
   function lukisJalan() {
     const r = S.rc, p = me(); if (!r || !r.titik || S.lawat || S.tari) return; const l = r.titik; let a = 0, m = 1e9; for (let i = 0; i < Math.min(l.length, 40); i++) { const d = dist(l[i][0] + 0.5, l[i][1] + 1, p.x, p.y); if (d < m) { m = d; a = i; } }
-    const u = (S.t * 3) % 1; for (let i = a + 1; i < Math.min(l.length, a + 18); i++) { const q = l[i - 1], z = l[i], x = q[0] + (z[0] - q[0]) * u + 0.5, y = q[1] + (z[1] - q[1]) * u + 0.45, e = Math.min(1, (a + 18 - i) / 6, (i - a) / 2) * 0.95; ctx.globalAlpha = e; ctx.beginPath(); ctx.arc(sx(x), sy(y), TS * 0.13, 0, 7); ctx.fillStyle = '#ffd75a'; ctx.fill(); ctx.lineWidth = TS * 0.05; ctx.strokeStyle = '#5a3a12'; ctx.stroke(); } ctx.globalAlpha = 1;
     r.depan = l[Math.min(l.length - 1, a + 14)];
   }
 
@@ -1194,7 +1246,7 @@
     for (const p of S.players) { p.anim += dt; p.sq *= Math.pow(0.0005, dt); p.hitT = Math.max(0, p.hitT - dt); p.vy = Math.min(p.vy + GRAV * dt, 18); p.vx *= 0.9; if (p.held) { p.held = null; } if (p.ground && Math.random() < dt * 2) { p.vy = -9; p.sq = -0.2; } move(p, dt, 0.38, 1.35); }
     if (S.won < 6 && Math.random() < dt * 9) bits('star', 29.5 + rnd(-9, 9), rnd(6, 11), 2, 3, 4);
     if (S.won > 4) {   // sorakan selesai: khemah yang sama, dah hidup, dan pemain bebas berjalan
-      S.won = 0; S.khemah = 'tamat'; S.lava = DEEP; S.foes = []; S.look = 0; document.body.classList.remove('menang'); document.body.classList.add('khemah'); hud(); papar(S.hasil);
+      S.won = 0; S.khemah = 'tamat'; S.lava = DEEP; S.foes = []; S.look = 0; document.body.classList.remove('menang'); document.body.classList.add('khemah'); hud(); papar(S.hasil); if (S.baharu) pesan('Cabaran penuh dibuka: 5 bintang dan bencana. Terjun untuk mula.', 10);
     }
   }
   const jam = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -1295,7 +1347,7 @@
   function glow(x, y, r, c, a) { const X = sx(x), Y = sy(y), R = r * TS; if (X < -R || X > VW + R || Y < -R || Y > VH + R) return; const g = ctx.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(X - R, Y - R, R * 2, R * 2); }
   // Khemah: dua rumah di atas lombong. Rumah ialah latar seperti pokok, jadi pemain lalu di depannya. Tingkap menyala bagi setiap kawan yang selamat.
   const KAMPUNG = [['houseAlt1', 11, 1.6], ['houseAlt2', 16.6, 1.36]], PINTU = { lencana: 10.1, bengkel: 17.05 };
-  const KACA = [['k1', 0, 80, 330, () => !S.players[0].lost], ['k2', 0, 143, 330, () => !S.players[1].lost], ['k3', 1, 97, 308, () => !S.players[2].lost], ['k4', 1, 179, 308, () => !S.players[3].lost], ['k5', 1, 269, 307, () => true], ['k6', 1, 158, 173, () => S.bank >= NC]];
+  const KACA = [['k1', 0, 80, 330, () => !S.players[0].lost], ['k2', 0, 143, 330, () => !S.players[1].lost], ['k3', 1, 97, 308, () => !S.players[2].lost], ['k4', 1, 179, 308, () => !S.players[3].lost], ['k5', 1, 269, 307, () => true], ['k6', 1, 158, 173, () => S.bank >= S.nc]];
   function kampung(x0, x1) {
     if (x1 < 7 || x0 > 20) return; for (const [n, x, k] of KAMPUNG) fspr(far, n, sx(x), sy(TOP + 0.1), k);
     for (const [n, i, a, b, on] of KACA) if (on()) {
@@ -1381,7 +1433,7 @@
     const w = S.lawat, q = w && !w.kejut && w.l[w.i]; if (q) { glow(q.x, q.y - 0.6, 2 + d * 0.2, '255,226,120', 0.7); if (j.on === 'benih' && j.b.some((b) => !b.ada && Math.abs(b.x - q.x) < 0.1)) kenyal('grass', q.x - 0.5, q.y - 1, d * 0.3); }
   }
   function kumpulLukis() {   // bendera, dan muka setiap orang yang perlu ada: malap sehingga dia sampai
-    if (!S.final || !S.esc || S.won) return; const l = perlu(); glow(KUMPUL.x, TOP - 1, 3.2 + Math.sin(S.t * 4) * 0.2, '150,255,150', 0.45); tspr(fr(4, 'flag_green_a', 'flag_green_b'), KUMPUL.x - 0.5, TOP - 1);
+    if (!terakhir() || S.won) return; const l = perlu(); glow(KUMPUL.x, TOP - 1, 3.2 + Math.sin(S.t * 4) * 0.2, '150,255,150', 0.45); tspr(fr(4, 'flag_green_a', 'flag_green_b'), KUMPUL.x - 0.5, TOP - 1);
     l.forEach((i, n) => { const ada = diKumpul(S.players[i]), x = KUMPUL.x + (n - (l.length - 1) / 2) * 1.15, y = TOP - 3 + (ada ? 0 : Math.sin(S.t * 5 + n) * 0.08); if (ada) glow(x, y, 1.1, '255,226,120', 0.7); ctx.globalAlpha = ada ? 1 : 0.4; muka(i, x, y, 1); ctx.globalAlpha = 1; });
   }
   const TUAS_LUKIS = TUAS.map(() => ({}));
@@ -1511,7 +1563,7 @@
       if (!S.aimLama) return null; const [x, y] = S.aimLama, kat = (q, r = 1.2) => dist(q.x, q.y, x, y) < r, k = S.kunci.find((q) => !q.ada && kat(q)), o = S.players.find((q) => q !== p && !q.lost && kat(q, 0.3)), c = S.items.find((i) => i.k === 'core' && kat(i));
       return [k ? `key_${jenis(k).spr}` : o ? `hud_player_${o.role.col}` : c ? 'star' : S.boxes.some((b) => kat(b)) ? 'bomb' : S.ladders.some((l) => Math.abs(l.x + 0.5 - x) < 0.6) ? 'ladder_middle' : 'tuding', x, y];
     }
-    const ada = URUT.filter((i) => core(i) && (i !== 'U' || S.bank === NC - 1) && (i !== 'M' || !juru().lost)), mula = (i) => S.kunci.some((k) => k.a === i && k.ada), ka = kawasan(p), i = ada.includes(ka) && mula(ka) ? ka : ada.find(mula) || ada[0]; if (!i) return null;
+    const ada = URUT.filter((i) => core(i) && (i !== 'U' || S.bank === S.nc - 1) && (i !== 'M' || !juru().lost)), mula = (i) => S.kunci.some((k) => k.a === i && k.ada), ka = kawasan(p), i = ada.includes(ka) && mula(ka) ? ka : ada.find(mula) || ada[0]; if (!i) return null;
     if (i === 'T' && selam().lost) return ['hud_player_purple', selam().x, selam().y];
     const c = core(i), l = kunciLagi(i); return l.length && (ka === i || i === 'C') ? pilih(l.map((k) => [`key_${jenis(k).spr}`, k.x, k.y, k.a + k.id])) : ['star', c.x, c.y];
   }
@@ -1527,8 +1579,59 @@
   function arrow() {
     if (S.won || S.khemah) return;
     if (N && S.final && S.esc) { const w = wayOut(); if (w) tuding(['tuding', ...w]); }
-    const r = !N && S.rc, t = r && r.t ? r.t : sasaran(); lukisJalan(); if (r && r.t) { const [n, x, y] = r.t, X = sx(x), Y = sy(y - 0.6), d = r.titik && r.titik.length ? r.depan : null; if (X < 0 || X > VW || Y < 0 || Y > VH) d ? hala(n, d[0] + 0.5, d[1] + 1) : r.tukar === undefined && tuding(r.t); } else if (t) tuding(t);
+    const r = S.rc, t = r && r.t ? r.t : N && r ? null : sasaran(); lukisJalan(); if (r && r.t) { const [n, x, y] = r.t, X = sx(x), Y = sy(y - 0.6), d = r.titik && r.titik.length ? r.depan : null; if (n === 'ikut') { /* muka Si Kuat dah ada di tepi skrin */ } else if (X < 0 || X > VW || Y < 0 || Y > VH) d ? hala(n, d[0] + 0.5, d[1] + 1) : r.tukar === undefined && tuding(r.t); } else if (t) tuding(t);
     for (const p of S.players) { if (p === me() || p.lost || t && t[0] === `hud_player_${p.role.col}`) continue; const m = TS * 0.9, x = sx(p.x), y = sy(p.y - 0.7); if (x > 0 && x < VW && y > 0 && y < VH) continue; ctx.globalAlpha = 0.85; spr(`hud_player_${p.role.col}`, clamp(x, m, VW - m) - m / 2, clamp(y, TS * 1.9, VH - m) - m / 2, m, m); ctx.globalAlpha = 1; } }
+
+  // ---------- Tugas sekarang, kad watak dan peta ----------
+  const WARNA_KUNCI = { red: 'merah', yellow: 'kuning', green: 'hijau' };
+  function ayatTugas() {   // satu ayat pendek: apa yang perlu dibuat sekarang
+    const p = me(), r = S.rc; if (S.over || S.won || S.lawat) return ''; if (S.khemah) return S.khemah === 'mula' ? 'Terjun ke dalam lubang lombong' : '';
+    if (S.esc) { const c = core(S.escId); if (S.final && !(p === kuat() && c && !held(c))) return 'Lari! Semua berkumpul di atas'; if (p.carry && p.carry.k === 'core') return p === kuat() ? S.kumpulT ? 'Tunggu semua berkumpul di sini' : 'Bawa bintang naik ke atas' : 'Bawa bintang ke tebing'; if (p === kuat() && c) return inLake(c.x, c.y) || held(c) ? 'Tunggu Penyelam di tebing tasik' : 'Angkat bintang!'; if (!N && r && r.tukar !== undefined) return `Tukar kepada ${S.players[r.tukar].role.name}`; return terakhir() ? diKumpul(p) ? 'Tunggu semua berkumpul di sini' : 'Lari! Semua berkumpul di atas' : p.y > TOP + 1 ? 'Lava naik! Lari ke atas' : 'Tunggu Si Kuat bawa bintang naik'; }
+    if (tersangkut()) return 'Tersangkut? Tahan Tolong 3 saat'; if (!r) return ''; if (r.tukar !== undefined && r.tukar !== S.cur) { const n = S.players[r.tukar].role.name; return N && N.perlu().includes(r.tukar) ? dist(p.x, p.y, S.players[r.tukar].x, S.players[r.tukar].y) < 4 ? `Tunggu ${n} buka jalan` : `Perlu bantuan ${n} di sini` : `Tukar kepada ${n}`; }
+    if (p.carry && p.carry.k === 'bomb') return r.bata || r.titik && r.titik.length > 4 || !r.t || r.t[0] !== 'star' ? 'Letak bom di sebelah bata' : 'Baling bom, kemudian angkat bintang'; if (!r.t) return ''; const [n, x, y, , id = ''] = r.t;
+    if (id === 'suis' || n === 'switch_blue') return r.panggil ? 'Berdiri di suis, dan panggil kawan' : 'Pijak suis untuk buka pintu'; if (id === 'Mmerah' && S.kunci.some((k) => k.a === 'M' && k.id === 'merah' && k.sorok)) return 'Pijak suis ikut warna yang ditunjuk'; if (id === 'Mhijau' && S.kunci.some((k) => k.a === 'M' && k.id === 'hijau' && k.sorok)) return 'Baiki mesin untuk dapat kunci';
+    if (n.startsWith('key_')) return `Ambil kunci ${WARNA_KUNCI[n.slice(4)]}`; if (n === 'star') return 'Angkat bintang'; if (n === 'bomb') return 'Ambil bom untuk pecahkan bata'; if (n === 'saw') return 'Baiki lif'; if (n === 'lever_right') return y > 40 ? 'Pusing injap di dasar tasik' : 'Tarik tuas'; if (n === 'ikut') return `Ikut ${S.players[r.ikut || 0].role.name}, dia buka jalan`; if (n === 'hud_player_pink') return 'Perlu Si Kuat di sini'; if (n === 'terrain_grass_block') return 'Ambil ketul planet'; return n === 'tuding' ? 'Naik ke atas' : '';
+  }
+  const KAD = {
+    kuat: ['Boleh angkat, baling dan tumbuk', 'Bawa bintang naik ke atas'], panjat: ['Lompat paling tinggi, dan pasang tangga', 'Ambil kunci, dan buat tangga untuk kawan'],
+    selam: ['Seorang sahaja yang boleh berenang', 'Ambil kunci dan bintang di dalam tasik'], juru: ['Boleh baiki lif dan mesin', 'Baiki lif, kemudian buka Bilik Mesin'],
+  };
+  const kenal = new Set(), SUDUT = { kuat: 'bomb', panjat: 'ladder_middle', selam: 'water_top', juru: 'saw' }; let kadAda = 0, kadTutupT = 0;
+  const kadBuka = () => !$('kad').hidden && !kadTutupT;
+  // Kad watak: datang tertutup, terbalik menunjukkan siapa saya. Ketuk untuk tutup; ketuk muka sendiri di atas untuk buka semula
+  function kad() {
+    const r = me().role, e = $('kad'), [a, b] = KAD[r.id]; clearTimeout(kadTutupT); kadTutupT = 0; kenal.add(r.id); kadAda = performance.now(); e.className = 'hud'; e.dataset.w = r.id; e.style.setProperty('--c', r.hex); e.hidden = false; stick.x = stick.y = 0; tJ = false; const z = parseFloat(getComputedStyle(e).fontSize), ic = (n, k) => `<i class="ic" data-s="${n}" data-z="${Math.round(z * k)}"></i>`;
+    e.innerHTML = `<div class="kotak"><div class="putar"><div class="muka depan"><span class="sudut">${ic(SUDUT[r.id], 2.3)}</span><div class="bujur"></div><div class="orang">${ic(`character_${r.col}_front`, 8.4)}</div><b class="nama">${r.name}</b><p>${a}.<em>Tugas: ${b.charAt(0).toLowerCase() + b.slice(1)}.</em></p></div><div class="muka blkg"><div class="bujur"></div><div class="orang">${ic('star', 6)}</div><b class="nama">Lombong Lama</b></div></div><button aria-label="Tutup kad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    icons(e); sfx('throw', 0.4); void e.offsetWidth; e.classList.add('masuk');
+  }
+  function tutupKad(terus) {
+    const e = $('kad'); if (e.hidden || kadTutupT && !terus) return; if (terus) { clearTimeout(kadTutupT); kadTutupT = 0; e.hidden = true; return; }
+    const m = $('crew').querySelector('.on'); if (m) { e.style.setProperty('--kx', `${$('crew').offsetLeft + m.offsetLeft + 24 - e.clientWidth / 2}px`); e.style.setProperty('--ky', `${$('crew').offsetTop + m.offsetTop + 24 - e.clientHeight / 2}px`); }
+    e.classList.remove('masuk'); e.classList.add('keluar'); sfx('select', 0.3); kadTutupT = setTimeout(() => { kadTutupT = 0; e.hidden = true; }, kurangGerak.matches ? 0 : 420);
+  }
+  const ketukKad = (e) => { if (performance.now() - kadAda > 700 || e.target.closest('button')) tutupKad(); };   // ketukan yang tertinggal dari skrin sebelumnya tak menutup kad
+  function kadStep() {   // sekali bagi setiap watak, bila dia berpijak
+    const p = me(), r = p.role, boleh = !S.khemah && !S.lawat && !S.over && !S.won;
+    if (boleh && !S.esc && !kenal.has(r.id) && (p.ground || p.climb || wet(p)) && !petaBuka() && !layar()) kad();
+    if (kadBuka()) { if (!boleh || $('kad').dataset.w !== r.id) tutupKad(true); else if (p.hitT > 0 || S.esc && !S.sentak) tutupKad(); }
+    const t = ayatTugas(); if ($('tugas').textContent !== t) $('tugas').textContent = t; $('tugas').hidden = !t;
+  }
+  let petaT = 0; const petaBuka = () => !$('peta').hidden;
+  function peta(v) { if (!S.on || S.over || S.won) v = false; $('peta').hidden = !v; petaT = 0; if (v) { keys.clear(); stick.x = stick.y = 0; lukisPeta(); } }
+  function lukisPeta() {
+    const q = $('peta'), c = q.querySelector('canvas'), W = Math.round(q.clientWidth * DPR), H = Math.round(q.clientHeight * DPR); if (!W) return; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const g = c.getContext('2d'), Y0 = 7, Y1 = 53, z = Math.min(W / LW, H / (Y1 - Y0)), X = (x) => (W - LW * z) / 2 + x * z, Y = (y) => (H - (Y1 - Y0) * z) / 2 + (y - Y0) * z, kotak = (x, y, w, h) => g.fillRect(X(x), Y(y), w * z + 0.7, h * z + 0.7);
+    g.fillStyle = '#2a1a1c'; g.fillRect(0, 0, W, H); g.fillStyle = '#e79a6b'; kotak(0, Y0, LW, TOP - Y0);
+    for (let y = Y0; y < Y1; y++) for (let x = 0; x < LW; x++) { const t = L[y][x], air = inLake(x + 0.5, y + 0.6); if (t === '.' && y < TOP) continue; g.fillStyle = t === 's' ? '#b8653f' : t === '#' ? '#85747a' : t === 'B' ? '#d98a4a' : t === 'X' ? '#a9683a' : t === 'G' ? '#f0f0f0' : t === 'H' || t === '=' ? '#ffcf8a' : air ? '#3f8fd0' : S.lava < DEEP && y >= S.lava ? '#ff7a1a' : '#4a2f33'; kotak(x, y, 1, t === '=' ? 0.4 : 1); }
+    const r = S.rc, muka = (n, x, y, s) => { const d = s * z, q = A[n]; if (q) g.drawImage(atlas, q[0], q[1], q[2], q[3], X(x) - d / 2, Y(y) - d / 2, d, d); };
+    if (r && r.titik && r.titik.length > 1) { g.strokeStyle = '#ffd75a'; g.lineWidth = z * 0.7; g.lineJoin = g.lineCap = 'round'; g.setLineDash([z * 0.2, z * 1.4]); g.beginPath(); r.titik.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x + 0.5), Y(y + 0.5))); g.stroke(); g.setLineDash([]); }
+    if (S.lift.on) { g.strokeStyle = '#fff'; g.lineWidth = z * 0.5; g.strokeRect(X(LIFT.x - 1.5), Y(S.lift.y - 2), z * 3, z * 2); }
+    for (const k of S.kunci) if (!k.ada && core(k.a) && (k.a !== 'U' || S.bank === S.nc - 1)) { g.globalAlpha = r && r.t && dist(k.x, k.y, r.t[1], r.t[2]) < 1 ? 1 : 0.5; muka(`key_${jenis(k).spr}`, k.x, k.y - 0.6, 3); } g.globalAlpha = 1; for (const i of S.items) if (i.k === 'core' && !i.gone) muka('star', i.x, i.y - 0.6, 4);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${Math.round(z * 2.5)}px Fredoka, sans-serif`; g.lineWidth = z * 0.7; g.lineJoin = 'round'; for (const [t, x, y] of [['Lombong', 17, 29], ...(S.nc === 5 ? [['Sayap Timur', 63, 18.4], ['Gua', 29, 46.4]] : []), ['Tasik', 64, 39], ['Bilik Mesin', 90, 25.4], ['Khemah', 12, 9.6]]) { g.strokeStyle = 'rgba(30,18,20,.85)'; g.strokeText(t, X(x), Y(y)); g.fillStyle = '#fff'; g.fillText(t, X(x), Y(y)); }
+    for (const p of S.players) if (p !== me() && !p.lost) muka(`hud_player_${p.role.col}`, p.x, p.y - 0.8, 3.6); const p = me(), u = 3.2 + Math.sin(performance.now() / 180) * 0.5;
+    if (r && r.t && r.t[0] !== 'ikut') { g.strokeStyle = '#ffd75a'; g.lineWidth = z * 0.6; g.beginPath(); g.arc(X(r.t[1]), Y(r.t[2] - 0.6), z * u * 0.8, 0, 7); g.stroke(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(X(p.x), Y(p.y - 0.8), z * 2.7, 0, 7); g.fill(); muka(`hud_player_${p.role.col}`, p.x, p.y - 0.8, 4.6);
+  }
+  function petaTick(dt) { if (!petaBuka()) return; if (S.over || S.won || S.lawat) return peta(false); if ((petaT -= dt) <= 0) { petaT = 0.12; lukisPeta(); } }
 
   // ---------- Bantuan: tiada tempat dalam lombong yang boleh memerangkap pemain ----------
   // Tolong: tahan 3 saat. Panggil: bawa watak yang tiada pemain ke tempat saya. Main ramai memberi caranya sendiri (cara)
@@ -1548,8 +1651,10 @@
   bTolong.addEventListener('pointerdown', (e) => { e.preventDefault(); jariT = jariS = true; }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { jariT = false; });
   bPanggil.addEventListener('pointerdown', (e) => { e.preventDefault(); jariP = true; }); for (const b of [bTolong, bPanggil]) b.addEventListener('contextmenu', (e) => e.preventDefault());
   function bantuStep(cara) {   // butang, setiap bingkai
-    const p = me(), tutup = larianAkhir() || !!S.khemah; $('r-bantu').hidden = tutup; bPanggil.hidden = !cara.kosong().length; bPanggil.classList.toggle('perlu', !!(S.rc && S.rc.panggil)); const f = jariP || tap('KeyF'), pegang = !tutup && (jariT || keys.has('KeyR')), kini = performance.now(); jariP = false;
-    if (f && !tutup && !bPanggil.hidden) { if (wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else cara.minta('Panggil'); }
+    const p = me(), tutup = larianAkhir() || !!S.khemah; $('r-bantu').hidden = tutup; const kosong = cara.kosong(), q = S.duduk, lama = q && q.w === S.cur && dist(p.x, p.y, q.x, q.y) < 5; if (!lama) S.duduk = { w: S.cur, x: p.x, y: p.y, t: S.t };
+    // Butang keluar bila diperlukan sahaja: tak bergerak jauh selama 12 saat, tersangkut, atau watak kosong diperlukan. Kekunci F dan R sentiasa berfungsi
+    const perlu = S.t - S.duduk.t > 12 || tersangkut(), panggilBoleh = kosong.length > 0; bTolong.hidden = !perlu && !tekanT; bPanggil.hidden = !panggilBoleh || !(perlu || S.rc && (S.rc.panggil || kosong.includes(S.rc.tukar))); bPanggil.classList.toggle('perlu', !!(S.rc && S.rc.panggil)); bTolong.classList.toggle('perlu', tersangkut()); const f = jariP || tap('KeyF'), pegang = !tutup && (jariT || keys.has('KeyR')), kini = performance.now(); jariP = false;
+    if (f && !tutup && panggilBoleh) { if (wet(p)) pesan('Naik ke darat dulu untuk memanggil.'); else cara.minta('Panggil'); }
     if (!pegang) { if ((tekanT || jariS) && !dahT && !tutup) pesan('Tahan Tolong 3 saat kalau tersangkut.'); tekanT = 0; dahT = false; } else if (!tekanT) tekanT = kini;
     const k = tekanT && !dahT ? Math.min(1, (kini - tekanT) / 3000) : 0; jariS = false; bTolong.style.setProperty('--k', k); if (k === 1) { dahT = true; cara.minta('Tolong'); }
   }
@@ -1567,11 +1672,13 @@
   function hud() {
     $('crew').classList.toggle('tiga', !selam().lost || S.maxHati > 3); $('crew').classList.toggle('empat', S.maxHati > 3 || S.players.every((p) => !p.lost)); $('crew').innerHTML = S.players.map((p, i) => p.lost ? '' : `<button data-i="${i}" class="${i === S.cur ? 'on' : i === perluTukar() ? 'perlu' : ''}${N && N.orangLain(i) ? ' orang' : ''}" style="--c:${p.role.hex}" aria-label="Tukar ke ${p.role.name}"><i class="ic" data-s="hud_player_${p.role.col}" data-z="38"></i><span class="hp">${Array.from({ length: S.maxHati }, (_, k) => `<i class="ic" data-s="${k < p.hp ? 'hud_heart' : 'hud_heart_empty'}" data-z="18"></i>`).join('')}</span></button>`).join('');
     const ka = kawasan(me()), kc = core(ka); $('kunci').hidden = !kc || kc.up; $('kunci').innerHTML = S.kunci.filter((k) => k.a === ka).map((k) => `<i class="ic${k.ada || k.t > 0 ? '' : ' no'}" data-s="hud_key_${jenis(k).spr}" data-z="22"></i>`).join(''); icons($('kunci')); { const j = S.kerja, ic = (n, on) => `<i class="ic${on ? '' : ' no'}" data-s="${n}" data-z="24"></i>`; if (j.on && !S.esc) { $('kunci').hidden = false; $('kunci').innerHTML = j.on === 'api' ? `${ic('torch_on_a', true)}<b>${oborKerja().filter((t) => t.lit).length}/${oborKerja().length}</b>` : j.on === 'haiwan' ? j.h.map((h) => ic(HAIWAN[h.i][1], h.ok || h.p >= 0)).join('') : j.on === 'benih' ? (j.b.every((b) => b.ada) ? j.tanam.map((t) => ic('grass', t)) : j.b.map((b) => ic('grass', b.ada))).join('') : j.on === 'bendera' ? URUTAN.map((_, i) => ic('flag_yellow_a', i < j.r)).join('') : j.on === 'hujan' ? `${ic('coin_gold', true)}<b>${j.n}/${HUJAN}</b>` : j.on === 'bara' ? `${ic('fireball', true)}<b>${j.n}/${PADAM}</b>` : j.on === 'batu' ? j.batu.map((o) => ic('block_idle', o)).join('') : j.on === 'litar' ? j.l.map((o) => ic(o ? 'torch_on_a' : 'torch_off', o)).join('') : S.players.map((p, i) => ic(`hud_player_${p.role.col}`, j.m[i])).join(''); icons($('kunci')); } }
-    $('gems').textContent = S.khemah ? P.permata : S.got; $('cores').textContent = `${S.bank}/${NC}`; { const n = S.maxRetak - S.crack; $('crackd').innerHTML = Array.from({ length: S.maxRetak }, (_, k) => `<i class="ic${k < n ? '' : k === n && !S.baiki ? ' boleh' : ' no'}" data-s="${k < n ? 'terrain_grass_block' : 'block_fall'}" data-z="20"></i>`).join(''); $('crackd').setAttribute('aria-label', `Planet boleh retak ${n} kali lagi`); icons($('crackd')); } $('lad').textContent = S.maxTangga - S.ladders.length; $('ladd').hidden = S.cur !== 1; icons($('crew'));
+    $('gems').textContent = S.khemah ? P.permata : S.got; $('cores').textContent = `${S.bank}/${S.nc}`; { const n = S.maxRetak - S.crack; $('crackd').innerHTML = Array.from({ length: S.maxRetak }, (_, k) => `<i class="ic${k < n ? '' : k === n && !S.baiki ? ' boleh' : ' no'}" data-s="${k < n ? 'terrain_grass_block' : 'block_fall'}" data-z="20"></i>`).join(''); $('crackd').setAttribute('aria-label', `Planet boleh retak ${n} kali lagi`); icons($('crackd')); } icons($('crew'));
     denyut();
   }
-  $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); swap(+b.dataset.i); } });
+  $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); if (+b.dataset.i !== S.cur) swap(+b.dataset.i); else if (!S.khemah && !S.lawat && !S.over && !S.won) kad(); } });
   $('kunci').parentNode.addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on && !S.over && !S.won) tunjuk(); });
+  $('kad').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); $('kad').addEventListener('click', ketukKad);
+  $('bPeta').addEventListener('click', () => peta(!petaBuka())); $('peta').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); $('peta').addEventListener('click', () => peta(false)); $('tugas').addEventListener('click', () => peta(true));
   $('crackd').addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on && !S.over && !S.esc && !S.won) { if (ketul()) petuaKetul(); } });
   // Gambar bagi setiap tindakan: [benda, arah anak panah kecil, pusingan gambar]
   const NAIK = -90, TURUN = 90, BENDA = (o) => !o ? 'star' : o.role ? `hud_player_${o.role.col}` : { core: 'star', bomb: 'bomb', batu: 'block_rest', ketul: 'terrain_grass_block' }[o.k];
@@ -1585,10 +1692,12 @@
     return { 'Angkat teras': ['star', NAIK], 'Angkat batu': ['block_rest', NAIK], 'Angkat planet': ['terrain_grass_block', NAIK], 'Ambil bom': ['bomb', NAIK], 'Pasang tangga': ['ladder_middle', TURUN], 'Ambil tangga': ['ladder_middle', NAIK], Baiki: ['saw'], 'Baiki mesin': ['saw'], Pecut: ['sign_right', undefined, p.face > 0 ? 0 : 180], 'Tarik tuas': ['lever_right'], 'Pusing injap': ['lever_right'], 'Tengok dulu': ['flag_off'], Gali: ['grass', NAIK], Tanam: ['grass', TURUN], Terkunci: ['lock_yellow'], 'Lif naik': ['sign_right', undefined, NAIK], 'Lif turun': ['sign_right', undefined, TURUN], Bengkel: ['gem_blue'], Lencana: ['flag_green_a'], 'Panggil lif': ['bridge_logs', S.lift.y > p.y ? NAIK : TURUN] }[n] || [''];
   }
   let shown = '', hpKey = '';
+  let tikT = 0;
   function hudTick() {
+    { const t = performance.now(), dt = Math.min(0.1, (t - tikT) / 1000); tikT = t; if (N && !N.main) { tutupKad(true); $('tugas').hidden = true; peta(false); } else { kadStep(); petaTick(dt); } }
     document.body.classList.toggle('lawat', !!S.lawat);
-    const a = S.over || S.won ? null : action(me()), t = a ? a[0] : '', idle = !a || a[2], g = a ? gambarAksi(t, me()) : ['', 0], k = t + idle + g;
-    if (k !== shown) { shown = k; const h = g[0] ? `<i class="ic" data-s="${g[0]}" data-z="46"${g[2] === undefined ? '' : ` data-r="${g[2]}"`}></i>${g[1] === undefined ? '' : `<i class="ic lk" data-s="sign_right" data-z="26" data-r="${g[1]}"></i>`}` : ''; $('bE').innerHTML = h; $('bE').setAttribute('aria-label', t || 'Tindakan'); $('bE').classList.toggle('on', !idle); $('do').hidden = idle; $('do').innerHTML = `<kbd>E</kbd>${h}`; icons($('bE')); icons($('do')); }
+    const a = S.over || S.won ? null : action(me()), t = a ? a[0] : '', idle = !a || a[2], g = a ? gambarAksi(t, me()) : ['', 0], baki = t === 'Pasang tangga' ? S.maxTangga - S.ladders.length : '', k = t + idle + g + baki;
+    if (k !== shown) { shown = k; const h = g[0] ? `<i class="ic" data-s="${g[0]}" data-z="46"${g[2] === undefined ? '' : ` data-r="${g[2]}"`}></i>${g[1] === undefined ? '' : `<i class="ic lk" data-s="sign_right" data-z="26" data-r="${g[1]}"></i>`}${baki ? `<b class="bil">${baki}</b>` : ''}` : ''; $('bE').innerHTML = h; $('bE').setAttribute('aria-label', t || 'Tindakan'); $('bE').classList.toggle('on', !idle); $('do').hidden = idle; $('do').innerHTML = `<kbd>E</kbd>${h}`; icons($('bE')); icons($('do')); }
     const h = S.players.map((p) => p.hp).join() + S.ladders.length + kawasan(me()) + S.esc + perluTukar(); if (h !== hpKey) { hpKey = h; hud(); }
   }
   function pause(v) {
@@ -1597,7 +1706,7 @@
     $('help').textContent = (!bolehSimpan ? 'Peranti ini tak benarkan simpanan, jadi kemajuan hilang bila game ditutup. ' : S.esc ? 'Kalau balik sekarang, teras yang diangkat balik ke tempat asal. ' : '') + (S.khemah ? `Terjun ke dalam lubang lombong untuk ${w ? 'sambung' : 'mula'}. ` : '')
       + (sentuh ? 'Si Kuat: tumbuk, angkat, baling. Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.' : 'A D jalan, W S panjat, Space lompat, E guna, Tab tukar watak. Si Kuat: tumbuk, angkat, baling (tahan W untuk tinggi, S untuk letak). Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.'); fokus('cont');
   }
-  function start(o) { init(o && o.type ? {} : o); S.on = true; for (const s of document.querySelectorAll('.screen')) s.hidden = true; document.body.classList.add('playing'); document.body.classList.remove('menang', 'khemah'); $('say').classList.remove('on'); tajuk(false); papar(''); hud(); icons(document.body); }
+  function start(o) { init(o && o.type ? {} : o); S.on = true; for (const s of document.querySelectorAll('.screen')) s.hidden = true; document.body.classList.add('playing'); document.body.classList.remove('menang', 'khemah'); $('say').classList.remove('on'); tajuk(false); papar(''); peta(false); tutupKad(true); hud(); icons(document.body); }
   // Butang yang membuang pusingan perlu ditekan dua kali
   let pasti = null; function lupa() { if (pasti) pasti.b.textContent = pasti.t; pasti = null; }
   function duaKali(id, soal, f) { $(id).addEventListener('click', () => { const b = $(id); if (pasti && pasti.b === b) { lupa(); return f(); } lupa(); pasti = { b, t: b.textContent }; b.textContent = soal; }); }
@@ -1630,7 +1739,7 @@
   function undur() { lupa(); for (const s of LAYAR) s.hidden = true; keys.clear(); hit.clear(); hud(); } $('b-b').addEventListener('click', undur); $('l-b').addEventListener('click', undur);
   let penuhkan = true; addEventListener('pointerup', () => { if (penuhkan) { penuhkan = false; goLandscape(); } }, true); $('keluar').addEventListener('click', () => rumah());   // skrin penuh pada sentuhan pertama
   duaKali('again', 'Buang pusingan lama?', () => { const h = hasil(bayar(S, S.bank), []); rumah(); papar(h); });
-  duaKali('padam', 'Padam semua kemajuan?', () => { const b = P.bisu; P = kosong(); P.bisu = b; learned = false; tulis(); rumah(true); });
+  duaKali('padam', 'Padam semua kemajuan?', () => { const b = P.bisu; P = kosong(); try { localStorage.removeItem(BUKA); } catch (e) { /* tiada simpanan */ } P.bisu = b; learned = false; tulis(); rumah(true); });
   $('cont').addEventListener('click', () => pause(false)); $('menu').addEventListener('click', () => pause(true));
   const teman = () => { $('teman').textContent = P.rakan ? 'Rakan: ikut' : 'Rakan: tunggu'; }; teman(); $('teman').addEventListener('click', () => { P.rakan = S.rakan = !P.rakan; tulis(); teman(); });
   const bunyi = () => { $('mute').textContent = muted ? 'Bunyi: tutup' : 'Bunyi: buka'; }; bunyi(); $('mute').addEventListener('click', () => { muted = P.bisu = !muted; tulis(); bunyi(); });
@@ -1642,13 +1751,13 @@
     last = now;
     if (A && F && atlas.complete && far.complete && far.naturalWidth) {
       if (!sheet) { sheets(); rumah(true); if (N) N.sedia(); }
-      if (auto) { if (S.on && (N ? N.main : !layar())) update(dt); else hit.clear(); }   // main ramai tak berhenti bila menu dibuka
+      if (auto) { if (S.on && (N ? N.main : !layar() && !petaBuka() && !kadBuka())) update(dt); else hit.clear(); }   // main ramai tak berhenti bila menu dibuka
       draw(); if (S.on) hudTick();
     }
     requestAnimationFrame(loop);
   }
-  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, bantuStep, pindah, muat, panggil, catatTapak, larianAkhir, KHEMAH_X, pesan, pesanKini,
+  if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, bantuStep, rancangStep, aimBantu, pindah, muat, panggil, catatTapak, larianAkhir, KHEMAH_X, pesan, pesanKini, mahir, bukaPenuh, cubaLagi,
     selesai: () => hit.clear(), belajar: (v) => { learned = v; }, sebagai(i, arah, f) { const c = S.cur; S.cur = i; pinjam = arah; try { f(); } finally { S.cur = c; pinjam = null; } } });
   requestAnimationFrame(loop);
-  window.__lb = { cariJalan, hujung, urutJalan, rancang, barang, pindah, kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
+  window.__lb = { kadDiam() { for (const k in KAD) kenal.add(k); tutupKad(true); }, cariJalan, hujung, urutJalan, rancang, barang, pindah, kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
 })();
