@@ -113,7 +113,7 @@ Kemajuan (disimpan dalam peranti sahaja):
 
 Panduan (semua mod):
 
-- Kad watak muncul 7 saat, sekali bagi setiap watak: siapa saya, apa yang saya boleh buat, dan tugas saya.
+- Kad watak, sekali bagi setiap watak: datang tertutup, terbalik, dan tunjuk siapa saya, apa yang saya boleh buat, dan tugas saya. Ketuk X, ketuk mana-mana, atau mula bergerak dengan kekunci untuk tutup. Ketuk muka sendiri di kiri atas untuk buka semula. Main seorang berhenti semasa kad dibuka; main ramai tidak, dan kad tertutup sendiri kalau watak tercedera.
 - Satu ayat tugas di kiri atas sentiasa menyatakan apa yang perlu dibuat sekarang. Ketuk ayat itu, butang Peta atau kekunci M untuk peta seluruh lombong. Dalam main ramai, dunia terus berjalan semasa peta dibuka.
 - Main ramai: setiap orang dapat titik emas ke barang yang wataknya boleh ambil. Kalau kawan menahan suis, yang lain dihantar ke bahagian satu lagi. Kalau jalan terhalang, ikut kawan yang boleh membukanya.
 - Butang tindakan ikut sasaran: bom diletak di tepi bata, lif bergerak ke arah sasaran. Lif berhenti dua saat sebelum pergi ke panggilan lain.

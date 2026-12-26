@@ -789,7 +789,7 @@
   addEventListener('keydown', (e) => {
     if (layar()) { if (!(N && !N.main) && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP' && !$('s-pause').hidden || e.code === 'KeyE' && $('s-pause').hidden && S.khemah)) $('s-pause').hidden ? undur() : pause(false); return; }   // Tab dan Space milik butang
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && S && S.on) e.preventDefault();
-    if (e.repeat) return; if (e.code === 'KeyM' || petaBuka() && e.code === 'Escape') return peta(!petaBuka()); if (e.code === 'Escape' || e.code === 'KeyP') return pause(true);
+    if (e.repeat) return; if (kadBuka()) { if (e.code === 'Escape') return tutupKad(); if (performance.now() - kadAda > 700) tutupKad(); } if (e.code === 'KeyM' || petaBuka() && e.code === 'Escape') return peta(!petaBuka()); if (e.code === 'Escape' || e.code === 'KeyP') return pause(true);
     keys.add(e.code); hit.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -1580,12 +1580,26 @@
   }
   const KAD = {
     kuat: ['Boleh angkat, baling dan tumbuk', 'Bawa bintang naik ke atas'], panjat: ['Lompat paling tinggi, dan pasang tangga', 'Ambil kunci, dan buat tangga untuk kawan'],
-    selam: ['Seorang sahaja yang boleh berenang', 'Ambil kunci dan bintang di dalam tasik'], juru: ['Boleh baiki lif dan mesin', 'Baiki lif dahulu, kemudian buka Bilik Mesin'],
+    selam: ['Seorang sahaja yang boleh berenang', 'Ambil kunci dan bintang di dalam tasik'], juru: ['Boleh baiki lif dan mesin', 'Baiki lif, kemudian buka Bilik Mesin'],
   };
-  let kadT = 0; const kenal = new Set();
-  function kadStep(dt) {   // sekali bagi setiap watak: siapa saya, apa yang saya boleh buat, dan tugas saya
-    const r = me().role; if (!S.khemah && !S.lawat && !S.over && !S.won && !S.esc && !kenal.has(r.id)) { kenal.add(r.id); kadT = 7; const [a, b] = KAD[r.id]; $('kad').innerHTML = `<i class="ic" data-s="hud_player_${r.col}" data-z="54"></i><span><b>Awak ${r.name}</b>${a}.<em>Tugas: ${b.charAt(0).toLowerCase() + b.slice(1)}.</em></span>`; $('kad').style.setProperty('--c', r.hex); $('kad').dataset.w = r.id; icons($('kad')); }
-    kadT -= dt; $('kad').hidden = kadT <= 0 || $('kad').dataset.w !== r.id || !!S.lawat;
+  const kenal = new Set(), SUDUT = { kuat: 'bomb', panjat: 'ladder_middle', selam: 'water_top', juru: 'saw' }; let kadAda = 0, kadTutupT = 0;
+  const kadBuka = () => !$('kad').hidden && !kadTutupT;
+  // Kad watak: datang tertutup, terbalik menunjukkan siapa saya. Ketuk untuk tutup; ketuk muka sendiri di atas untuk buka semula
+  function kad() {
+    const r = me().role, e = $('kad'), [a, b] = KAD[r.id]; clearTimeout(kadTutupT); kadTutupT = 0; kenal.add(r.id); kadAda = performance.now(); e.className = 'hud'; e.dataset.w = r.id; e.style.setProperty('--c', r.hex); e.hidden = false; stick.x = stick.y = 0; tJ = false; const z = parseFloat(getComputedStyle(e).fontSize), ic = (n, k) => `<i class="ic" data-s="${n}" data-z="${Math.round(z * k)}"></i>`;
+    e.innerHTML = `<div class="kotak"><div class="putar"><div class="muka depan"><span class="sudut">${ic(SUDUT[r.id], 2.3)}</span><div class="bujur"></div><div class="orang">${ic(`character_${r.col}_front`, 8.4)}</div><b class="nama">${r.name}</b><p>${a}.<em>Tugas: ${b.charAt(0).toLowerCase() + b.slice(1)}.</em></p></div><div class="muka blkg"><div class="bujur"></div><div class="orang">${ic('star', 6)}</div><b class="nama">Lombong Lama</b></div></div><button aria-label="Tutup kad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    icons(e); sfx('throw', 0.4); void e.offsetWidth; e.classList.add('masuk');
+  }
+  function tutupKad(terus) {
+    const e = $('kad'); if (e.hidden || kadTutupT && !terus) return; if (terus) { clearTimeout(kadTutupT); kadTutupT = 0; e.hidden = true; return; }
+    const m = $('crew').querySelector('.on'); if (m) { e.style.setProperty('--kx', `${$('crew').offsetLeft + m.offsetLeft + 24 - e.clientWidth / 2}px`); e.style.setProperty('--ky', `${$('crew').offsetTop + m.offsetTop + 24 - e.clientHeight / 2}px`); }
+    e.classList.remove('masuk'); e.classList.add('keluar'); sfx('select', 0.3); kadTutupT = setTimeout(() => { kadTutupT = 0; e.hidden = true; }, kurangGerak.matches ? 0 : 420);
+  }
+  const ketukKad = (e) => { if (performance.now() - kadAda > 700 || e.target.closest('button')) tutupKad(); };   // ketukan yang tertinggal dari skrin sebelumnya tak menutup kad
+  function kadStep() {   // sekali bagi setiap watak, bila dia berpijak
+    const p = me(), r = p.role, boleh = !S.khemah && !S.lawat && !S.over && !S.won;
+    if (boleh && !S.esc && !kenal.has(r.id) && (p.ground || p.climb || wet(p)) && !petaBuka() && !layar()) kad();
+    if (kadBuka()) { if (!boleh || $('kad').dataset.w !== r.id) tutupKad(true); else if (p.hitT > 0 || S.esc && !S.sentak) tutupKad(); }
     const t = ayatTugas(); if ($('tugas').textContent !== t) $('tugas').textContent = t; $('tugas').hidden = !t;
   }
   let petaT = 0; const petaBuka = () => !$('peta').hidden;
@@ -1645,8 +1659,9 @@
     $('gems').textContent = S.khemah ? P.permata : S.got; $('cores').textContent = `${S.bank}/${NC}`; { const n = S.maxRetak - S.crack; $('crackd').innerHTML = Array.from({ length: S.maxRetak }, (_, k) => `<i class="ic${k < n ? '' : k === n && !S.baiki ? ' boleh' : ' no'}" data-s="${k < n ? 'terrain_grass_block' : 'block_fall'}" data-z="20"></i>`).join(''); $('crackd').setAttribute('aria-label', `Planet boleh retak ${n} kali lagi`); icons($('crackd')); } $('lad').textContent = S.maxTangga - S.ladders.length; $('ladd').hidden = S.cur !== 1; icons($('crew'));
     denyut();
   }
-  $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); swap(+b.dataset.i); } });
+  $('crew').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (b) { e.preventDefault(); if (+b.dataset.i !== S.cur) swap(+b.dataset.i); else if (!S.khemah && !S.lawat && !S.over && !S.won) kad(); } });
   $('kunci').parentNode.addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on && !S.over && !S.won) tunjuk(); });
+  $('kad').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); $('kad').addEventListener('click', ketukKad);
   $('bPeta').addEventListener('click', () => peta(!petaBuka())); $('peta').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); }); $('peta').addEventListener('click', () => peta(false)); $('tugas').addEventListener('click', () => peta(true));
   $('crackd').addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on && !S.over && !S.esc && !S.won) { if (ketul()) petuaKetul(); } });
   // Gambar bagi setiap tindakan: [benda, arah anak panah kecil, pusingan gambar]
@@ -1663,7 +1678,7 @@
   let shown = '', hpKey = '';
   let tikT = 0;
   function hudTick() {
-    { const t = performance.now(), dt = Math.min(0.1, (t - tikT) / 1000); tikT = t; if (N && !N.main) { $('kad').hidden = $('tugas').hidden = true; peta(false); } else { kadStep(dt); petaTick(dt); } }
+    { const t = performance.now(), dt = Math.min(0.1, (t - tikT) / 1000); tikT = t; if (N && !N.main) { tutupKad(true); $('tugas').hidden = true; peta(false); } else { kadStep(); petaTick(dt); } }
     document.body.classList.toggle('lawat', !!S.lawat);
     const a = S.over || S.won ? null : action(me()), t = a ? a[0] : '', idle = !a || a[2], g = a ? gambarAksi(t, me()) : ['', 0], k = t + idle + g;
     if (k !== shown) { shown = k; const h = g[0] ? `<i class="ic" data-s="${g[0]}" data-z="46"${g[2] === undefined ? '' : ` data-r="${g[2]}"`}></i>${g[1] === undefined ? '' : `<i class="ic lk" data-s="sign_right" data-z="26" data-r="${g[1]}"></i>`}` : ''; $('bE').innerHTML = h; $('bE').setAttribute('aria-label', t || 'Tindakan'); $('bE').classList.toggle('on', !idle); $('do').hidden = idle; $('do').innerHTML = `<kbd>E</kbd>${h}`; icons($('bE')); icons($('do')); }
@@ -1675,7 +1690,7 @@
     $('help').textContent = (!bolehSimpan ? 'Peranti ini tak benarkan simpanan, jadi kemajuan hilang bila game ditutup. ' : S.esc ? 'Kalau balik sekarang, teras yang diangkat balik ke tempat asal. ' : '') + (S.khemah ? `Terjun ke dalam lubang lombong untuk ${w ? 'sambung' : 'mula'}. ` : '')
       + (sentuh ? 'Si Kuat: tumbuk, angkat, baling. Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.' : 'A D jalan, W S panjat, Space lompat, E guna, Tab tukar watak. Si Kuat: tumbuk, angkat, baling (tahan W untuk tinggi, S untuk letak). Pemanjat: panjat pasir, pasang tangga di tepi lubang. Penyelam: berenang. Jurutera: baiki lif.'); fokus('cont');
   }
-  function start(o) { init(o && o.type ? {} : o); S.on = true; for (const s of document.querySelectorAll('.screen')) s.hidden = true; document.body.classList.add('playing'); document.body.classList.remove('menang', 'khemah'); $('say').classList.remove('on'); tajuk(false); papar(''); peta(false); hud(); icons(document.body); }
+  function start(o) { init(o && o.type ? {} : o); S.on = true; for (const s of document.querySelectorAll('.screen')) s.hidden = true; document.body.classList.add('playing'); document.body.classList.remove('menang', 'khemah'); $('say').classList.remove('on'); tajuk(false); papar(''); peta(false); tutupKad(true); hud(); icons(document.body); }
   // Butang yang membuang pusingan perlu ditekan dua kali
   let pasti = null; function lupa() { if (pasti) pasti.b.textContent = pasti.t; pasti = null; }
   function duaKali(id, soal, f) { $(id).addEventListener('click', () => { const b = $(id); if (pasti && pasti.b === b) { lupa(); return f(); } lupa(); pasti = { b, t: b.textContent }; b.textContent = soal; }); }
@@ -1720,7 +1735,7 @@
     last = now;
     if (A && F && atlas.complete && far.complete && far.naturalWidth) {
       if (!sheet) { sheets(); rumah(true); if (N) N.sedia(); }
-      if (auto) { if (S.on && (N ? N.main : !layar() && !petaBuka())) update(dt); else hit.clear(); }   // main ramai tak berhenti bila menu dibuka
+      if (auto) { if (S.on && (N ? N.main : !layar() && !petaBuka() && !kadBuka())) update(dt); else hit.clear(); }   // main ramai tak berhenti bila menu dibuka
       draw(); if (S.on) hudTick();
     }
     requestAnimationFrame(loop);
@@ -1728,5 +1743,5 @@
   if (N) N.pasang({ get S() { return S; }, get L() { return L; }, me, step, action, hurt, camera, hud, icons, start, mkFoe, mkItem, isyarat: guide, release, kenaLava, liftStep, killFoe, wet, LAKE, PANEL, TOP, sfx, bits, amaran, $, tap, aim, clamp, dist, HATI, bantuStep, rancangStep, aimBantu, pindah, muat, panggil, catatTapak, larianAkhir, KHEMAH_X, pesan, pesanKini,
     selesai: () => hit.clear(), belajar: (v) => { learned = v; }, sebagai(i, arah, f) { const c = S.cur; S.cur = i; pinjam = arah; try { f(); } finally { S.cur = c; pinjam = null; } } });
   requestAnimationFrame(loop);
-  window.__lb = { cariJalan, hujung, urutJalan, rancang, barang, pindah, kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
+  window.__lb = { kadDiam() { for (const k in KAD) kenal.add(k); tutupKad(true); }, cariJalan, hujung, urutJalan, rancang, barang, pindah, kumpul, diKumpul, turun, masa, PINTU, lawat, perluTukar, tunjuk, kerjaLawat, mulaBaru, set lawatan(v) { lawatan = v; }, ketul, KETUL, caught, LAMA, terkurung, gambarAksi, GUA, KHEMAH,  get S() { return S; }, get L() { return L; }, get P() { return P; }, start, sambung, potret, rumah, satuRekod, BENGKEL, LENCANA, update, openDoor, LIFT, KUNCI3, MANGGA, GERBANG, WARNA, kawasan, penghuni, KERJA_IDS, LAMA3, keluarBawah, diBawah, HAIWAN, BENIH, TANAM, STESEN, SUAR, basah: inLake, TIANG, BARA, BATU, RUMAH, PASANG, TUAS, PADANG, mulaKerja, siapKerja, oborKerja, kerjaSasaran, sasaran, lantai, guide, set belajar(v) { learned = v; }, isyarat, tapak, PAGAR, nextStep, wayOut, papanTanda, grabCore, set auto(v) { auto = v; }, keys, hit, action, tileAt, solid, hits, bank, core, REST, swap, LW, LH, boom, breakTile, setLava: (v) => { S.lava = v; } };
 })();

@@ -4,6 +4,9 @@ const { chromium } = require('playwright'); const LAMAN = process.env.LAMAN || '
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 800, height: 370 }, hasTouch: true, isMobile: true }), p = await c.newPage(), ralat = []; let gagal = 0; p.on('pageerror', (e) => ralat.push(e.message));
   const uji = (n, ok, x = '') => { console.log(ok ? 'ok   ' : 'GAGAL', n, ok ? '' : x); if (!ok) gagal++; }, sedia = () => p.waitForFunction(() => window.__lb && __lb.S && __lb.S.on), tunggu = (f) => p.waitForFunction(f, null, { timeout: 9000 }).then(() => true, () => false);
   await p.goto(LAMAN); await sedia(); await p.evaluate(() => { __lb.lawatan = false; __lb.belajar = false; __lb.start(); });
+  uji('kad watak muncul dan dunia berhenti', await p.waitForSelector('#kad:not([hidden])').then(() => true) && await p.evaluate(async () => { const t = __lb.S.t; await new Promise((r) => setTimeout(r, 400)); return __lb.S.t === t; }));
+  await p.locator('#kad button').tap(); uji('kad boleh ditutup', await tunggu(() => document.querySelector('#kad').hidden)); await p.waitForTimeout(200);
+  await p.locator('#crew button.on').tap(); uji('ketuk muka sendiri buka kad semula', await tunggu(() => !document.querySelector('#kad').hidden)); await p.evaluate(() => __lb.kadDiam());
   const a = await p.evaluate(() => { const S = __lb.S; return { bebas: S.players.every((q) => !q.lost), sel: S.doors[0].open, bata: __lb.L[30][49], tiada: S.kerja.tiada }; });
   uji('empat watak bebas, laluan terbuka, tiada kerja', a.bebas && a.sel && a.bata === '.' && a.tiada, JSON.stringify(a));
   uji('titik panduan ada dari saat pertama', await tunggu(() => __lb.S.rc && __lb.S.rc.titik && __lb.S.rc.titik.length > 1));
