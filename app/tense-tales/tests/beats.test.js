@@ -29,9 +29,22 @@ Object.keys(beats.stories).forEach((id) => {
         const s = beats.sentenceFor(id, i, tense);
         assert.strictEqual(s.time + s.before + s.verb + s.after, s.full);
         assert.strictEqual(s.verb, right);
-        assert.ok(/^(Yesterday|Every day), (she|he|Aina|Amir) .+\.$/.test(s.full), s.full);
+        assert.ok(/^(Yesterday|Every day), (she|he|Aina|Amir|the boy|the children) .+\.$/.test(s.full), s.full);
       });
     });
   });
+});
+const words = (id, i, tense) => beats.verbsFor(id, i, tense).filter((c) => !c.right).map((c) => c.text);
+test('every story has beats', () => assert.deepStrictEqual(Object.keys(beats.stories).sort(), Object.keys(stories).filter((k) => stories[k].panels).sort()));
+test('read and put on: the past looks like the base form, so the third card is a real mistake', () => {
+  assert.deepStrictEqual(words('reading-under-the-tree', 2, 'pastSimple'), ['reads', 'readed']);
+  assert.deepStrictEqual(words('reading-under-the-tree', 2, 'presentSimple'), ['read', 'reading']);
+  assert.deepStrictEqual(words('getting-ready', 1, 'pastSimple'), ['puts on', 'putted on']);
+  assert.deepStrictEqual(words('getting-ready', 1, 'presentSimple'), ['put on', 'putting on']);
+});
+test('the children cheer: no -s, and the hint talks about two children', () => {
+  const cards = beats.verbsFor('the-new-phone', 3, 'presentSimple');
+  assert.strictEqual(cards.find((c) => c.right).text, 'cheer');
+  assert.match(cards.find((c) => c.text === 'cheers').hint, /two children/);
 });
 console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed === 0 ? 0 : 1);
