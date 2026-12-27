@@ -1,6 +1,6 @@
 // Shared set-up for the browser checks. They need Playwright, so they are
 // not part of `node --test tests/*.test.js`; run each with plain `node`.
-// PHASER=/path/to/phaser.min.js serves Phaser locally when the CDN is blocked.
+// Script CDNs are blocked: the game must run from its own files alone.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -28,9 +28,7 @@ async function withGame(run) {
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(error.message));
     page.on('response', (r) => { if (r.status() >= 400) page.problems.push(`${r.status()} ${r.url()}`); });
-    if (process.env.PHASER) {
-      await page.route('**/cdn.jsdelivr.net/**', (route) => route.fulfill({ path: process.env.PHASER, contentType: 'text/javascript' }));
-    }
+    await page.route(/jsdelivr|unpkg|cdnjs/, (route) => { page.problems.push(`asked for ${route.request().url()}`); route.abort(); });
     await page.goto(url);
     return page;
   }

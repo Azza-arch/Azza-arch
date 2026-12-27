@@ -1,8 +1,10 @@
 (function () {
   const STORY_IDS = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework'];
   const state = { screen: 'home', tense: null, mode: null, level: 1, teacherSession: { active: false, saveProgress: false, assistance: null } };
-  const titles = { presentSimple: 'Present', pastSimple: 'Past', storyOrder: 'Order the Story', wordOrder: 'Build the Sentence' };
-  const shells = ['home-shell', 'menu-shell', 'story-order-shell', 'word-order-shell', 'practice-shell', 'ts-shell', 'game-root'];
+  // The picture on each story's film box.
+  const COVERS = [1, 2, 3, 3, 2];
+  const titles = { presentSimple: 'Present', pastSimple: 'Past', storyOrder: 'Fix the Film', wordOrder: 'Build the Sentence' };
+  const shells = ['home-shell', 'menu-shell', 'word-order-shell', 'practice-shell', 'ts-shell'];
 
   function hideAll() { shells.forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; }); }
   function focusScreen(id) { requestAnimationFrame(() => { const root = document.getElementById(id); const heading = root && root.querySelector('h1'); if (heading) { heading.tabIndex = -1; heading.focus(); } }); }
@@ -10,7 +12,7 @@
     const controls = document.querySelector('.sound-controls');
     if (!controls) return;
     const header = root.querySelector('.flow-header, .so-header');
-    if (!header) { (root.querySelector('.home-copy') || root).appendChild(controls); return; }
+    if (!header) { (root.querySelector('.home-theatre') || root).appendChild(controls); return; }
 
     // Keep controls beside dynamic context text, never inside it: screens
     // update tense chips with textContent when the next level opens.
@@ -54,24 +56,32 @@
     const unlocked = progress[state.tense][state.mode];
     const grid = document.getElementById('level-grid');
     grid.textContent = '';
+    const strips = [];
     STORY_IDS.forEach((storyId, index) => {
       const story = window.TenseTales.data.stories[storyId];
       const level = index + 1;
-      // Every authored story is directly selectable. Progress is still saved
-      // for completion/mastery labels, but it no longer blocks exploration.
-      const locked = false;
+      // Every story is open. Progress only fills the film.
       const learning = mastery[state.tense][state.mode][level];
-      const status = learning
-        ? (learning.mastered ? 'Mastered' : 'Practising')
-        : (level < unlocked ? 'Complete' : (level === unlocked ? 'Ready' : 'Available'));
+      const done = Boolean(learning) || level < unlocked;
+      const status = learning ? (learning.mastered ? 'Mastered' : 'Keep practising') : (done ? 'Complete' : 'Not played yet');
+      const still = window.TenseTales.stage.still;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `level-button${locked ? ' is-locked' : ''}${level < unlocked ? ' is-complete' : ''}${learning && learning.mastered ? ' is-mastered' : ''}${learning && !learning.mastered ? ' is-practising' : ''}`;
-      button.disabled = locked;
-      button.innerHTML = `<span class="level-number">${level}</span><strong>${story.title}</strong><small>${status}</small>`;
+      button.className = `level-button film-box${done ? ' is-complete' : ''}${learning && learning.mastered ? ' is-mastered' : ''}`;
+      const cover = document.createElement('span'); cover.className = 'film-cover'; cover.appendChild(still.picture(storyId, COVERS[index], state.tense));
+      const title = document.createElement('strong'); title.textContent = `${level}. ${story.title}`;
+      const note = document.createElement('small'); note.textContent = status;
+      const strip = document.createElement('span'); strip.className = 'film-strip'; strip.setAttribute('aria-hidden', 'true');
+      for (let panel = 0; panel < 4; panel += 1) {
+        const cell = document.createElement('span'); strip.appendChild(cell);
+        if (done) strips.push(() => cell.appendChild(still.picture(storyId, panel, state.tense)));
+      }
+      button.append(cover, strip, title, note);
       button.addEventListener('click', () => openLevel(level));
       grid.appendChild(button);
     });
+    // Covers are developed first, then the finished films.
+    strips.forEach((fill) => fill());
   }
 
   function showLevelMap(mode) {
@@ -114,8 +124,7 @@
     state.level = level;
     const storyId = STORY_IDS[level - 1];
     if (state.mode === 'wordOrder') window.TenseTales.gameplay.openWordOrderPage(storyId, state.tense);
-    else if (window.TenseTales.gameplay.timeStory.has(storyId)) window.TenseTales.gameplay.timeStory.open(storyId, state.tense);
-    else window.TenseTales.gameplay.openStoryOrderPage(storyId, state.tense);
+    else window.TenseTales.gameplay.timeStory.open(storyId, state.tense);
   }
 
   function openNext() {

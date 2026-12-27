@@ -7,11 +7,18 @@
     return { w: 17.5, h: 4.6, html: '<svg viewBox="0 0 88 23" aria-hidden="true"><rect x="6" y="4" width="80" height="15" fill="#fff6e2"/><path d="M8 8h76M8 11.500h76M8 15h76" stroke="#dccdae" stroke-width="1.200"/><path d="M10 0h76v4.500H12a7 7 0 0 0 0 14h74V23H10A10 10 0 0 1 0 13v-3A10 10 0 0 1 10 0z" fill="' + main + '"/><path d="M10 0C4 0 0 5 0 11.500S4 23 10 23h4V18.500h-2a7 7 0 0 1 0-14h2V0z" fill="' + dark + '"/></svg>' };
   }
   function star(x, y, r) { var p = ''; for (var i = 0; i < 10; i += 1) { var a = i * Math.PI / 5 - Math.PI / 2; var d = i % 2 ? r * 0.45 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * d).toFixed(1) + ' ' + (y + Math.sin(a) * d).toFixed(1); } return '<path d="' + p + 'z" fill="#ffd75e"/>'; }
+  // Fingers that curl round an edge from behind, so a book that hides the hands
+  // still looks held. Halfway up, so they also fit a book that is upside down.
+  function fingers(x, y, dir) {
+    var out = '';
+    for (var i = 0; i < 4; i += 1) out += '<rect x="' + (dir > 0 ? x - 9 : x - 17 + (i === 3 ? 4 : 0)) + '" y="' + (y + i * 12) + '" width="' + (i === 3 ? 22 : 26) + '" height="12.500" rx="6.200" fill="#ffd7b1" stroke="#d9a883" stroke-width="1.800"/>';
+    return out;
+  }
   function storyBook(main, dark) {
     return {
       flat: flatBook(main, dark),
-      cover: svg(12, 14.5, '<path d="M8 6h106v132H8z" fill="#fff6e2"/><rect width="112" height="145" rx="7" fill="' + main + '"/><path d="M7 0h11v145H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z" fill="' + dark + '"/><rect x="32" y="16" width="66" height="7" rx="3.500" fill="#fff6e2"/>' + star(65, 78, 30)),
-      open: svg(25, 13.5, '<path d="M125 20C95 0 45 0 12 10v110h226V10C205 0 155 0 125 20z" fill="#fff6e2"/><path d="M125 20C95 2 45 2 12 12M125 20C155 2 205 2 238 12" stroke="#dccdae" stroke-width="3" fill="none"/><path d="M0 20C45 8 92 14 118 30v105H8a8 8 0 0 1-8-8zM250 20C205 8 158 14 132 30v105h110a8 8 0 0 0 8-8z" fill="' + main + '"/><path d="M116 28q9 6 18 0v107h-18z" fill="' + dark + '"/>' + star(190, 82, 27) + '<rect x="32" y="66" width="54" height="8" rx="4" fill="#fff6e2"/><rect x="32" y="84" width="38" height="8" rx="4" fill="#fff6e2"/>'),
+      cover: svg(12, 14.5, '<path d="M8 6h106v132H8z" fill="#fff6e2"/><rect width="112" height="145" rx="7" fill="' + main + '"/><path d="M7 0h11v145H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z" fill="' + dark + '"/><rect x="32" y="16" width="66" height="7" rx="3.500" fill="#fff6e2"/>' + star(65, 78, 30) + fingers(0, 62, 1) + fingers(112, 62, -1)),
+      open: svg(25, 13.5, '<path d="M125 20C95 0 45 0 12 10v110h226V10C205 0 155 0 125 20z" fill="#fff6e2"/><path d="M125 20C95 2 45 2 12 12M125 20C155 2 205 2 238 12" stroke="#dccdae" stroke-width="3" fill="none"/><path d="M0 20C45 8 92 14 118 30v105H8a8 8 0 0 1-8-8zM250 20C205 8 158 14 132 30v105h110a8 8 0 0 0 8-8z" fill="' + main + '"/><path d="M116 28q9 6 18 0v107h-18z" fill="' + dark + '"/>' + star(190, 82, 27) + '<rect x="32" y="66" width="54" height="8" rx="4" fill="#fff6e2"/><rect x="32" y="84" width="38" height="8" rx="4" fill="#fff6e2"/>' + fingers(0, 50, 1) + fingers(250, 50, -1)),
     };
   }
   function phone(screen) { return svg(7, 12.5, '<rect width="70" height="125" rx="13" fill="#27313d"/>' + screen); }

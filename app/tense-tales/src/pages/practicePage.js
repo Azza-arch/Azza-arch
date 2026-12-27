@@ -1,5 +1,6 @@
 (function () {
   var tense, activity, stories, round, current, answered;
+  var picture = null;
   var els = {};
   function cache() {
     ['practice-shell','practice-back','practice-tense','practice-picker','practice-session','practice-complete','practice-recommendation','practice-verb','practice-time','practice-round','practice-story','practice-picture','practice-prompt','practice-options','practice-feedback','practice-feedback-title','practice-feedback-body','practice-next','practice-again','practice-games'].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -13,13 +14,13 @@
     var queue = window.TenseTales.gameplay.practiceEngine.queue(window.TenseTales.data.stories, tense, mastery, errors);
     var top = queue[0];
     var item = errors[tense][top.id];
-    if (item && item.total > 0) return 'Recommended: practise ' + top.title + ' again based on earlier answers.';
-    return 'Recommended: begin with ' + top.title + ' to strengthen both game modes.';
+    if (item && item.total > 0) return 'Practise ' + top.title + ' again.';
+    return 'Start with ' + top.title + '.';
   }
   function open(selectedTense) {
     cache(); tense = selectedTense; activity = null; round = 0; answered = false;
     window.TenseTales.gameplay.appFlow.state.screen = 'practice';
-    document.querySelectorAll('body > main, #game-root, #story-order-shell').forEach(function (el) { el.hidden = true; });
+    document.querySelectorAll('body > main').forEach(function (el) { el.hidden = true; });
     els['practice-shell'].hidden = false;
     els['practice-tense'].textContent = tense === 'pastSimple' ? 'Past Simple' : 'Present Simple';
     window.TenseTales.gameplay.appFlow.placeSoundControls(els['practice-shell']);
@@ -35,9 +36,11 @@
     show('practice-session'); renderRound(); requestAnimationFrame(function(){els['practice-prompt'].tabIndex=-1;els['practice-prompt'].focus();});
   }
   function renderPicture(story, panelId) {
-    var panel = story.panels.find(function (item) { return item.id === panelId; });
+    var still = window.TenseTales.stage.still;
+    if (picture) picture.stop();
     els['practice-picture'].setAttribute('aria-label', 'Picture from ' + story.title);
-    window.TenseTales.utils.sceneComposition.renderDom(els['practice-picture'], panel.scene, window.TenseTales.data.assetCatalog);
+    // The light says when it happens, so it stays neutral until the answer.
+    picture = still.theatre(els['practice-picture'], story.id, still.panelIndex(story, panelId), 'neutral');
   }
   function renderRound() {
     answered = false;
@@ -73,8 +76,10 @@
     if (!correct) button.classList.add('is-wrong');
     els['practice-feedback'].hidden = false;
     els['practice-feedback'].className = 'learning-feedback ' + (correct ? 'is-correct' : 'is-hint');
-    els['practice-feedback-title'].textContent = correct ? 'Correct: that answer fits.' : 'Not yet: try this form next time.';
+    els['practice-feedback-title'].textContent = correct ? 'Yes, that fits.' : 'Not this time.';
     els['practice-feedback-body'].textContent = current.explanation;
+    var happens = current.type === 'timeSort' ? current.answer : tense;
+    if (correct) picture.act(happens); else picture.show(happens);
     var store = window.TenseTales.gameplay.practiceStore;
     if (correct) { store.recordSuccess(tense, current.storyId, current.type); window.TenseTales.utils.audioManager.tone('correct'); }
     else { store.recordError(tense, current.storyId, current.type); window.TenseTales.utils.audioManager.tone('retry'); }

@@ -30,13 +30,25 @@
   };
   var BOOT_SHAPE = '<path d="M-6.200-3H6.200V1L11.500 4V6H-6.500z" fill="' + BOOT + '"/><path d="M-6.400 3.800H11.300V6H-6.500z" fill="#8f5c46"/>';
 
+  // One skin gradient for the whole page. A gradient inside a hidden screen
+  // paints nothing, so it must not live in any character's own drawing.
+  function sharedSkin() {
+    if (!document.getElementById('ts-skin')) {
+      var defs = document.createElement('div');
+      defs.setAttribute('aria-hidden', 'true'); defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      defs.innerHTML = '<svg width="0" height="0"><defs><linearGradient id="ts-skin" x1="0" y1="0" x2="0.300" y2="1"><stop offset="0.200" stop-color="' + SKIN + '"/><stop offset="1" stop-color="' + SKIN_DARK + '"/></linearGradient></defs></svg>';
+      document.body.appendChild(defs);
+    }
+    return 'ts-skin';
+  }
+
   function create(name) {
-    var look = LOOKS[name]; var skin = 'skin-' + name;
+    var look = LOOKS[name]; var skin = sharedSkin();
     var arm = '<g class="r-fore"><path d="M-5.200-3Q0-6 5.200-3L6.500 8q3 2.500 2.500 7l-1.500 8.500Q7 26 4 26H-4.500Q-7.500 26-8 23L-8.700 12z" fill="url(#' + skin + ')"/><path d="M-3.800 25.500v-4M-0.400 25.800v-4.300M3 25.500v-4" stroke="#c99f7c" stroke-width="0.900" stroke-linecap="round"/><path d="M5.500 9.500Q10 11 9.300 16.500 8.700 20 6.300 19.300 4.600 18.600 5.200 15z" fill="#f7cda6" stroke="#cfa27e" stroke-width="0.800"/></g><g class="r-upper">' + look.sleeve + '</g>';
     var leg = '<path class="r-shin" fill="none" stroke="' + look.shin + '" stroke-width="12" stroke-linejoin="round"/><path class="r-thigh" fill="none" stroke="' + look.thigh + '" stroke-width="12.400" stroke-linejoin="round" stroke-linecap="round"/><g class="r-boot">' + BOOT_SHAPE + '</g>';
     var box = document.createElement('span');
     box.className = 'ts-actor ts-' + name;
-    box.innerHTML = '<svg viewBox="0 0 96 128" aria-hidden="true"><defs><linearGradient id="' + skin + '" x1="0" y1="0" x2="0.300" y2="1"><stop offset="0.200" stop-color="' + SKIN + '"/><stop offset="1" stop-color="' + SKIN_DARK + '"/></linearGradient></defs>'
+    box.innerHTML = '<svg viewBox="0 0 96 128" aria-hidden="true">'
       + '<g class="r-root"><g class="r-hairback">' + look.hairBack + '</g><g class="r-leg">' + leg + '</g><g class="r-leg">' + leg + '</g>'
       + '<g class="r-hips"><g class="r-chest">' + look.torso + '</g><g class="r-head">' + look.headBack + '<g class="r-face">' + EYES + EYES + BROW + BROW + FACE_PARTS + '</g>' + look.headFront + '</g><g class="r-chest"><g class="r-arm">' + arm + '</g><g class="r-arm">' + arm + '</g></g></g></g></svg>';
     var one = function (s) { return box.querySelector(s); };

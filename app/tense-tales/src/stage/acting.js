@@ -3,7 +3,7 @@
 (function () {
   function create(stage) {
     var clock = stage.clock;
-    var sfx = function (name) { window.TenseTales.stage.sfx.play(name); };
+    var sfx = function (name) { if (!clock.silent) window.TenseTales.stage.sfx.play(name); };
     var onPhoto = null; var napping = null;
     function be(actor, pose, mood, look) { actor.pose = pose; if (mood) actor.mood = mood; actor.look = look || null; }
     function holding(who) { return stage.props.some(function (b) { return b.holder === who; }); }
