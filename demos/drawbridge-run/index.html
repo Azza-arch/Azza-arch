@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#22303a">
+  <meta name="theme-color" content="#ffd640">
   <meta name="robots" content="noindex, follow">
   <meta name="description" content="A fictional running event website in Kuala Terengganu, designed by haziqbuilds. The event, fees and times are examples.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'none'; upgrade-insecure-requests">
@@ -21,14 +21,14 @@
 <body>
 <header class="top"><a class="name" href="#start">Drawbridge Run</a><nav aria-label="Main"><a href="#distance">Distances</a><a href="#pace">Pace</a><a href="#morning">Race morning</a></nav></header>
 <main>
-<section class="hero" id="start"><h1>Cross the bridge before the sun does</h1><img src="images/bridge.webp" width="1400" height="787" fetchpriority="high" alt="The Kuala Terengganu Drawbridge with its four towers under heavy dawn cloud"><div class="intro"><p>5, 10 or 21 kilometres through Kuala Terengganu, with the river on both sides and the road closed for you.</p><a class="b" href="#distance">Choose a distance</a></div></section>
+<section class="hero" id="start"><h1><span>Cross the bridge</span><span>before the sun does</span></h1><div class="shot"><img src="images/bridge.webp" width="1400" height="787" fetchpriority="high" alt="The Kuala Terengganu Drawbridge with its four towers under heavy dawn cloud"></div><div class="intro"><p>5, 10 or 21 kilometres through Kuala Terengganu, with the river on both sides and the road closed for you.</p><a class="b" href="#distance">Choose a distance</a></div></section>
 <section class="distance" id="distance"><h2>How far?</h2>
-<div class="pick" role="group" aria-label="Distance"><button type="button" data-d="5" aria-pressed="false">5</button><button type="button" data-d="10" aria-pressed="true">10</button><button type="button" data-d="21" aria-pressed="false">21</button></div>
+<div class="pick" role="group" aria-label="Distance"><button type="button" data-d="5" aria-pressed="false" aria-label="5 kilometres"><span>5</span></button><button type="button" data-d="10" aria-pressed="true" aria-label="10 kilometres"><span>10</span></button><button type="button" data-d="21" aria-pressed="false" aria-label="21 kilometres"><span>21</span></button></div>
 <dl id="info" aria-live="polite"><div><dt>Flag-off</dt><dd id="off">6.35 am</dd></div><div><dt>Bridge crossings</dt><dd id="cross">2</dd></div><div><dt>Cut-off</dt><dd id="cut">1 hr 45 min</dd></div><div><dt>Water points</dt><dd id="water">3</dd></div><div><dt>Fee, shirt and medal included</dt><dd id="fee">RM75</dd></div></dl></section>
 <section class="pace" id="pace"><div><h2>Know your pace</h2><p>Pick the time you want. The number is the pace to hold on every kilometre, bridge climb included.</p></div>
 <form id="f"><label for="t">Finish <span id="dn">10 km</span> in <output id="to">60 min</output></label><input id="t" type="range" min="35" max="105" value="60"><p class="big" id="p">6:00</p><p>minutes per kilometre</p></form></section>
 <section class="morning" id="morning"><h2>Race morning</h2><ol><li><b>4.45 am</b><span>Parking opens. Come early, the bridge road closes at 5.30.</span></li><li><b>5.50 am</b><span>Subuh prayers at the start area.</span></li><li><b>6.20 am</b><span>21 km starts, then 10 km at 6.35 and 5 km at 6.50.</span></li><li><b>7.30 am</b><span>Nasi dagang and teh tarik at the finish.</span></li><li><b>9.30 am</b><span>Road reopens to cars.</span></li></ol></section>
 </main>
-<footer><div class="name">Drawbridge Run</div><div class="end"><p>Fictional event. The route, fees and times are examples, and no registration is taken. Not connected to the bridge operator or any organiser.</p><p><a href="../../index.html#demos">Concept by haziqbuilds</a></p></div></footer>
+<footer><div class="go"><p>See you on the bridge.</p><a class="b" href="#distance">Choose a distance</a></div><div class="end"><p>Fictional event. The route, fees and times are examples, and no registration is taken. Not connected to the bridge operator or any organiser.</p><p><a href="../../index.html#demos">Concept by haziqbuilds</a></p></div></footer>
 </body>
 </html>

@@ -10,6 +10,7 @@
     const p = pilihan();
     const bil = p.reduce((s, i) => s + i.bil, 0);
     ringkas.textContent = bil ? bil + ' item, ' + rm(jumlah(p)) : 'Belum pilih apa-apa.';
+    ringkas.parentElement.classList.toggle('ada', bil > 0);
     mesej.hidden = true;
   };
   items.forEach(li => {

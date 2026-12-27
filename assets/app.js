@@ -10,29 +10,69 @@
     }, { passive: true });
   }
 
-  // The character in the hero jumps when pressed.
-  var pal = document.getElementById('pal');
-  if (pal) {
+  // THE CREW: press one and it jumps; their eyes follow the pointer, or the
+  // form field being filled in.
+  document.querySelectorAll('.pal').forEach(function (pal) {
     pal.addEventListener('click', function () {
       pal.classList.remove('hop');
       void pal.offsetWidth;
       pal.classList.add('hop');
     });
+  });
+  var crew = [].slice.call(document.querySelectorAll('.m'));
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var target = null;
+  var queued = false;
+  function look() {
+    queued = false;
+    crew.forEach(function (m) {
+      var r = m.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight || !r.width) return;
+      var dx = target.x - (r.left + r.width / 2);
+      var dy = target.y - (r.top + r.height * 0.45);
+      var d = Math.max(Math.hypot(dx, dy), 1);
+      var reach = Math.min(d / 260, 1);
+      m.style.setProperty('--x', (dx / d * 20 * reach).toFixed(1) + 'px');
+      m.style.setProperty('--y', (dy / d * 13 * reach).toFixed(1) + 'px');
+    });
   }
+  function lookAt(x, y) {
+    if (still) return;
+    target = { x: x, y: y };
+    if (!queued) { queued = true; requestAnimationFrame(look); }
+  }
+  window.addEventListener('pointermove', function (e) { lookAt(e.clientX, e.clientY); }, { passive: true });
+  window.addEventListener('pointerdown', function (e) { lookAt(e.clientX, e.clientY); }, { passive: true });
+  document.addEventListener('focusin', function (e) {
+    if (!e.target.closest('form')) return;
+    var r = e.target.getBoundingClientRect();
+    lookAt(r.left + r.width / 2, r.top + r.height / 2);
+  });
 
-  // DEMO PICKER: pointing at (or tabbing to) a business shows its website and
-  // takes on its colour. Every row is a normal link, so it works without this.
-  var pick = document.getElementById('pick');
-  if (pick) {
-    var show = function (e) {
-      var item = e.target.closest('li');
-      if (!item || item.classList.contains('on')) return;
-      pick.querySelector('.on').classList.remove('on');
-      item.classList.add('on');
-      if (window.innerWidth > 900) pick.parentNode.style.setProperty('--c', item.getAttribute('data-c'));
-    };
-    pick.addEventListener('mouseover', function (e) { if (e.target.closest('strong, span, a')) show(e); });
-    pick.addEventListener('focusin', show);
+  // DEMO STAGE: one tab per business. The stage takes the colour of that demo.
+  var tabs = document.getElementById('tabs');
+  var stage = document.getElementById('stage');
+  if (tabs && stage) {
+    tabs.addEventListener('click', function (e) {
+      var tab = e.target.closest('button');
+      if (!tab || tab.getAttribute('aria-pressed') === 'true') return;
+      var d = tab.dataset;
+      [].forEach.call(tabs.children, function (b) { b.setAttribute('aria-pressed', b === tab ? 'true' : 'false'); });
+      var img = stage.querySelector('.view img');
+      stage.querySelector('.view source').srcset = 'assets/images/demos/' + d.s + '-phone.webp';
+      img.src = 'assets/images/demos/' + d.s + '.webp';
+      img.alt = d.n + ' website';
+      stage.style.setProperty('--c', d.c);
+      document.getElementById('sName').textContent = d.n;
+      document.getElementById('sLine').textContent = d.l;
+      document.getElementById('sOpen').href = document.getElementById('viewLink').href = 'demos/' + d.s + '/';
+      document.getElementById('viewLink').setAttribute('aria-label', 'Open ' + d.n);
+      stage.querySelectorAll('.seat .m').forEach(function (m) { m.classList.toggle('on', m.classList.contains(d.m)); });
+      stage.classList.remove('go');
+      void stage.offsetWidth;
+      stage.classList.add('go');
+      tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
   }
 
   // MOBILE NAV

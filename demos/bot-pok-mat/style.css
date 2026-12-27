@@ -33,3 +33,20 @@ footer{background:var(--laut);color:#e9f1ee;padding:70px 0 28px;overflow:hidden}
 h1 span{animation:naik .7s cubic-bezier(.22,1,.36,1) both}h1 span+span{animation-delay:.09s}.intro>div{animation:naik .7s cubic-bezier(.22,1,.36,1) .2s both}@keyframes naik{from{opacity:0;transform:translateY(28px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:700px){.hero{background-position:100% 50%}h1{font-size:clamp(56px,17.2vw,84px)!important}h1 span+span{margin-left:0!important}}
 .isi{flex:1;display:flex;flex-direction:column}header .nama{text-decoration:none}
+
+/* the sea is seen through a rounded window; portholes and pills follow from the boat */
+body{padding:clamp(8px,1.1vw,16px)}
+.hero{border-radius:clamp(28px,3.4vw,52px);overflow:hidden;min-height:min(840px,calc(100svh - 32px))}
+.b,form .b{border-radius:99px;padding-inline:26px}.intro>div{border-radius:30px}
+header nav{background:#0a4a5299;border-radius:99px;padding:0 20px;align-self:center}
+input{border-radius:16px!important}
+.jadual{background:none;color:var(--teks);display:grid;grid-template-columns:5fr 7fr;gap:0 clamp(30px,7vw,120px);padding:clamp(70px,9vw,130px) clamp(12px,3vw,46px)}
+.jadual p{max-width:40ch;margin:22px 0 44px;color:var(--redup)}
+.tepi img{position:sticky;top:16px;height:min(860px,calc(100svh - 32px));object-fit:cover;object-position:100% 50%;border-radius:999px}
+ol{list-style:none;margin:0;padding:0;position:relative}ol:before{content:"";position:absolute;left:11px;top:14px;bottom:50px;border-left:3px dashed #0d8e8c}
+li{position:relative;padding:0 0 34px 54px;display:grid}li:before{content:"";position:absolute;left:0;top:5px;width:25px;height:25px;border-radius:50%;background:var(--pasir);border:6px solid var(--laut)}
+time{font:800 34px/1 "Darker Grotesque",sans-serif;color:#0b7674}li b{font-size:20px}li span{color:var(--redup)}
+.penyu{gap:clamp(20px,4vw,70px);align-items:center;padding:0 clamp(12px,3vw,46px)}.penyu img{border-radius:50%;aspect-ratio:1;height:auto;width:min(760px,100%)}.penyu div{padding:0}
+.harga{background:var(--laut);color:#fff;border-radius:clamp(28px,3.4vw,52px);margin-top:clamp(70px,9vw,130px);--garis:#ffffff38;--redup:#b5cfcd}.harga .b{background:#f0e8df;color:var(--laut)}.harga .b:hover{background:#fff}#hasil{font-size:21px;font-weight:700}
+footer{background:none;color:var(--teks);text-align:center;padding:clamp(80px,10vw,150px) 12px 20px}footer .nama{font-size:clamp(54px,9vw,132px);white-space:normal;margin:0 0 14px;line-height:.86}footer .kaki{color:var(--redup);margin-top:80px;text-align:left}
+@media(max-width:720px){header nav{padding:0 16px}.jadual{grid-template-columns:1fr;gap:40px}.tepi img{position:static;height:300px;object-position:80% 50%}.penyu img{height:auto}.penyu div{padding:20px 0 0}.intro>div{width:100%}}
