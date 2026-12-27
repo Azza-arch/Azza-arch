@@ -2,7 +2,7 @@
   const STORY_IDS = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework'];
   const state = { screen: 'home', tense: null, mode: null, level: 1, teacherSession: { active: false, saveProgress: false, assistance: null } };
   const titles = { presentSimple: 'Present', pastSimple: 'Past', storyOrder: 'Order the Story', wordOrder: 'Build the Sentence' };
-  const shells = ['home-shell', 'menu-shell', 'story-order-shell', 'word-order-shell', 'practice-shell', 'game-root'];
+  const shells = ['home-shell', 'menu-shell', 'story-order-shell', 'word-order-shell', 'practice-shell', 'ts-shell', 'game-root'];
 
   function hideAll() { shells.forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; }); }
   function focusScreen(id) { requestAnimationFrame(() => { const root = document.getElementById(id); const heading = root && root.querySelector('h1'); if (heading) { heading.tabIndex = -1; heading.focus(); } }); }
@@ -94,8 +94,10 @@
 
   function startRecommended() {
     state.teacherSession.active = false;
-    const pick = window.TenseTales.gameplay.learnerProfile.recommendation(window.TenseTales.gameplay.learnerProfile.load());
-    state.tense = pick.tense; state.mode = pick.mode; state.level = pick.level; openLevel(pick.level);
+    const profile = window.TenseTales.gameplay.learnerProfile.load();
+    const pick = window.TenseTales.gameplay.learnerProfile.recommendation(profile);
+    // A first story starts with something that already happened.
+    state.tense = profile.lastActivity ? pick.tense : 'pastSimple'; state.mode = pick.mode; state.level = pick.level; openLevel(pick.level);
   }
 
   function shouldSaveProgress() { return window.TenseTales.gameplay.sessionPolicy.shouldSaveProgress(state.teacherSession); }
@@ -112,6 +114,7 @@
     state.level = level;
     const storyId = STORY_IDS[level - 1];
     if (state.mode === 'wordOrder') window.TenseTales.gameplay.openWordOrderPage(storyId, state.tense);
+    else if (window.TenseTales.gameplay.timeStory.has(storyId)) window.TenseTales.gameplay.timeStory.open(storyId, state.tense);
     else window.TenseTales.gameplay.openStoryOrderPage(storyId, state.tense);
   }
 

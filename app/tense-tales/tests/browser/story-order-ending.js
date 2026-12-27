@@ -1,9 +1,10 @@
 // The ending of "Order the Story" must show the sentences and save progress.
+// Story 1 has moved to the Time Machine (see time-machine.js).
 const assert = require('assert');
 const { withGame } = require('./helpers.js');
 
 withGame(async (open) => {
-  await Promise.all([1, 2, 3, 4, 5].map(async (level) => {
+  await Promise.all([2, 3, 4, 5].map(async (level) => {
     const page = await open({ viewport: { width: 390, height: 844 } });
     await page.click('#home-explore');
     await page.click('[data-tense=pastSimple]');

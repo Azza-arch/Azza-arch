@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   soundVolume.addEventListener('change', () => audio.tone('tap'));
   document.addEventListener('click', (event) => {
-    if (event.target.closest('button') && event.target !== soundToggle) audio.tone('tap');
+    if (event.target.closest('button') && !event.target.closest('.ts-cards, .ts-dial') && event.target !== soundToggle) audio.tone('tap');
   });
   renderSoundState();
   const params = new URLSearchParams(window.location.search);
