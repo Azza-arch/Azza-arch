@@ -15,6 +15,10 @@
 /audits/*   /  302
 /workers/*  /  302
 
+# Scripts that built the Anjung Nyiur 3D house: kept in the repo, not part of the website.
+/demos/anjung-nyiur/model/build.py     /demos/anjung-nyiur/  302
+/demos/anjung-nyiur/model/textures.py  /demos/anjung-nyiur/  302
+
 # DENAI unified game (/denai/game/): its test files and package.json are not part of the website.
 /denai/game/tests/*      /  302
 /denai/game/package.json /  302
