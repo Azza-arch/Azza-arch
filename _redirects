@@ -33,3 +33,6 @@
 /denai/main             /denai/game/  302
 /denai/main/            /denai/game/  302
 /denai/main/index.html  /denai/game/  302
+# Tense Tales build script and tests are for developers only.
+/app/tense-tales/tools/*  /app/tense-tales/  302
+/app/tense-tales/tests/*  /app/tense-tales/  302
