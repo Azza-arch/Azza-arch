@@ -42,12 +42,21 @@ async function measure(open, id) {
     const rewinds = [];
     for (const [act, n] of list.map((name) => [name, name === 'drop' ? 54 : 42])) {
       acts.setup(act); before = null; for (let i = 0; i < 50; i += 1) await frame(`settle ${act}`);
-      const start = points(); stage.record(true); acts.play(act); for (let i = 0; i < n; i += 1) await frame(act);
+      const start = points(); const lifeAt = JSON.stringify(stage.snapshot().life); stage.record(true); acts.play(act); for (let i = 0; i < n; i += 1) await frame(act);
       clock.cancel(); stage.record(false); stage.restore(stage.snapshot()); await frame(`jam ${act}`);
       before = null; let done = false; stage.rewind().then(() => { done = true; }); while (!done) { clock.tick(1000 / 60); await new Promise((r) => setTimeout(r, 0)); }
+      if (JSON.stringify(stage.snapshot().life) !== lifeAt) jumps.push(`rewind ${act}: the background did not go back`);
       const end = points(); Object.keys(end).filter((k) => start[k]).forEach((k) => { const d = Math.hypot(end[k].x - start[k].x, end[k].y - start[k].y); if (d >= 1.5) jumps.push(`rewind ${act}: ${k} ${d.toFixed(1)}`); }); rewinds.push(Math.max(...Object.keys(end).filter((k) => start[k]).map((k) => Math.hypot(end[k].x - start[k].x, end[k].y - start[k].y))));
       acts.setup(act); for (let i = 0; i < 20; i += 1) await frame(`after rewind ${act}`);
     }
+    // Visitors leave the stage to the cast, and never two at a time.
+    acts.setup(list[0]); stage.state.resting = true; let seen = 0;
+    for (let i = 0; i < 1500; i += 1) { clock.tick(33); const on = [...stage.root.querySelectorAll('.ts-visitor')].filter((n) => Number(n.style.opacity) > 0).length; seen = Math.max(seen, on); }
+    if (story !== 'doing-homework' && seen !== 1) jumps.push(`${seen} visitors at once`);
+    stage.state.resting = false; for (let i = 0; i < 20; i += 1) clock.tick(33);
+    if ([...stage.root.querySelectorAll('.ts-visitor')].some((n) => Number(n.style.opacity) > 0)) jumps.push('a visitor stays during the act');
+    clock.reduced = true; const still = () => [...stage.root.querySelectorAll('.ts-tree, .ts-tuft, .ts-visitor')].map((n) => n.style.transform + n.style.opacity).join();
+    stage.state.resting = true; clock.tick(33); const first = still(); for (let i = 0; i < 60; i += 1) clock.tick(100); if (still() !== first) jumps.push('the background moves with reduced motion'); clock.reduced = false; before = null;
     // The gags too: every action picked too early, and every kind of wrong verb.
     for (const beat of window.TenseTales.data.beats.stories[story]) {
       const who = acts.actorFor(beat.act);
