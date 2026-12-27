@@ -4,6 +4,13 @@ This replaces the earlier pixel-art-family version of this file. That
 direction (Kenney Pixel Platformer + astronaut mascot) was rejected; its
 vendor files have been deleted from the repo.
 
+## What the game loads now
+
+Characters, props and most scenery are drawn in code (`src/stage/`). The
+characters are redrawn from Kenney's Toon Characters (CC0). The only image files
+loaded are the six in `assets/stage/`, resized from the Kenney background packs
+below (CC0). Everything else listed here is kept for the earlier version.
+
 ## Primary family (in use)
 
 All three packs below are 2D flat vector, front-facing/icon perspective,

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tense Tales - Story-Based English Grammar Game | haziqbuilds</title>
-<meta name="description" content="A free browser game that teaches English tenses through picture stories. Put the story in order and build sentences across five illustrated levels. A learning game by haziqbuilds.">
+<meta name="description" content="A free browser game that teaches English verbs through five acted stories. Pick what happened, pick the verb that fits the time, and watch the scene play out. A learning game by haziqbuilds.">
 <link rel="canonical" href="https://haziqbuilds.com/app/tense-tales/">
 <link rel="icon" href="data:," />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles/main.css" />
 <link rel="stylesheet" href="styles/stage.css" />
+<link rel="stylesheet" href="styles/screens.css" />
 </head>
 <body>
   <div class="sound-controls" aria-label="Sound controls">
@@ -25,44 +26,26 @@
   </div>
   <main id="home-shell" class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
-      <div class="home-copy">
-        <p class="home-label">A STORY GAME ABOUT TIME</p>
-        <h1 id="home-title">Tense <span>Tales</span></h1>
-        <p class="home-subtitle">Learn grammar through stories.</p>
-        <p class="home-support">See the story. Put it in order. Discover how verbs change with time.</p>
-        <div class="home-actions">
-          <button id="home-play" class="so-primary-btn home-play-btn" type="button">Start Playing</button>
-          <button id="home-explore" class="so-secondary-btn" type="button">Explore Activities</button>
-          <button id="home-teacher" class="so-text-btn" type="button">Teacher Quick Launch</button>
-        </div>
+      <div class="home-theatre">
+        <div id="home-stage" class="home-stage" role="img"></div>
+        <h1 id="home-title">Tense Tales</h1>
       </div>
-
-      <div class="home-world" aria-label="A boy beginning a story beside a tree">
-        <img class="home-cloud home-cloud-one" src="assets/vendor/kenney-background-elements/PNG/cloud3.png" alt="" />
-        <img class="home-cloud home-cloud-two" src="assets/vendor/kenney-background-elements/PNG/cloud6.png" alt="" />
-        <img class="home-sun" src="assets/vendor/kenney-background-elements/PNG/sun.png" alt="" />
-        <img class="home-hills" src="assets/vendor/kenney-background-elements/PNG/hills2.png" alt="" />
-        <img class="home-distant-tree home-distant-tree-one" src="assets/vendor/kenney-background-elements-remastered/PNG/treeSmall_green2.png" alt="" />
-        <img class="home-distant-tree home-distant-tree-two" src="assets/vendor/kenney-background-elements-remastered/PNG/treeSmall_green2.png" alt="" />
-        <img class="home-distant-tree home-distant-tree-three" src="assets/vendor/kenney-background-elements-remastered/PNG/treeSmall_green2.png" alt="" />
-        <img class="home-distant-tree home-distant-tree-four" src="assets/vendor/kenney-background-elements-remastered/PNG/treeSmall_green2.png" alt="" />
-        <img class="home-tree" src="assets/vendor/kenney-background-elements-remastered/PNG/tree.png" alt="" />
-        <span class="home-character" role="img" aria-label="A boy walking towards a tree">
-          <img class="home-character-frame home-character-frame-a" src="assets/vendor/kenney-toon-characters/Male adventurer/Poses/character_maleAdventurer_walk0.png" alt="" />
-          <img class="home-character-frame home-character-frame-b" src="assets/vendor/kenney-toon-characters/Male adventurer/Poses/character_maleAdventurer_walk1.png" alt="" />
-        </span>
-        <img class="home-bush home-bush-one" src="assets/vendor/kenney-background-elements-remastered/PNG/bush1.png" alt="" />
-        <img class="home-bush home-bush-two" src="assets/vendor/kenney-background-elements-remastered/PNG/bush2.png" alt="" />
-        <span class="home-ground" aria-hidden="true"></span>
+      <div class="home-copy">
+        <p class="home-subtitle">Five little films with the verbs missing. Pick the right one and Aina and Amir act it out.</p>
+        <div class="home-actions">
+          <button id="home-play" class="so-primary-btn home-play-btn" type="button">Play</button>
+          <button id="home-explore" class="so-secondary-btn" type="button">Choose a story</button>
+          <button id="home-teacher" class="so-text-btn" type="button">For teachers</button>
+        </div>
       </div>
     </section>
 
     <section class="home-how" aria-labelledby="home-how-title">
       <h2 id="home-how-title">How it works</h2>
-      <ol>
-        <li><strong>Look</strong><span>Read the pictures</span></li>
-        <li><strong>Order</strong><span>Build the story</span></li>
-        <li><strong>Learn</strong><span>See the verbs change</span></li>
+      <ol class="home-film">
+        <li><span class="home-frame" data-still="climbing-the-tree 0 pastSimple"></span><strong>Pick what happened</strong></li>
+        <li><span class="home-frame"><span class="home-dial" data-dial="pastSimple"></span></span><strong>Pick the verb that fits the time</strong></li>
+        <li><span class="home-frame" data-still="climbing-the-tree 1 pastSimple"></span><strong>Watch it happen</strong></li>
       </ol>
     </section>
   </main>
@@ -78,8 +61,8 @@
         <h1>Choose a time</h1>
         <p>When does your story happen?</p>
         <div class="choice-grid choice-grid-two">
-          <button class="choice-card choice-present" data-tense="presentSimple" type="button"><span class="choice-chip">EVERY DAY</span><strong>Present</strong><small>Things that happen now or often</small></button>
-          <button class="choice-card choice-past" data-tense="pastSimple" type="button"><span class="choice-chip">YESTERDAY</span><strong>Past</strong><small>Things that already happened</small></button>
+          <button class="choice-card choice-present" data-tense="presentSimple" type="button"><span class="choice-dial" data-dial="presentSimple"></span><strong>Present</strong><small>Things that happen every day</small></button>
+          <button class="choice-card choice-past" data-tense="pastSimple" type="button"><span class="choice-dial" data-dial="pastSimple"></span><strong>Past</strong><small>Things that already happened</small></button>
         </div>
       </div>
       <div id="game-screen" class="choice-screen" hidden>
@@ -87,23 +70,23 @@
         <h1>Choose a game</h1>
         <p>How would you like to practise?</p>
         <div class="choice-grid choice-grid-two">
-          <button class="choice-card" data-mode="storyOrder" type="button"><span class="mode-number">4</span><strong>Order the Story</strong><small>Put four pictures in the right order</small></button>
-          <button class="choice-card" data-mode="wordOrder" type="button"><span class="mode-number mode-number-words">Aa</span><strong>Build the Sentence</strong><small>Put each word in the right place</small></button>
-          <button id="practice-entry" class="choice-card choice-practice" type="button"><span class="mode-number mode-number-practice">P</span><strong>Practice Mode</strong><small>Review verbs and recognise when an action happens</small></button>
+          <button class="choice-card" data-mode="storyOrder" type="button"><span class="choice-picture" data-still="the-new-phone 3 presentSimple"></span><strong>Fix the Film</strong><small>Pick the actions and the verbs, then watch the story</small></button>
+          <button class="choice-card" data-mode="wordOrder" type="button"><span class="choice-picture" data-still="doing-homework 2 presentSimple"></span><strong>Build the Sentence</strong><small>Put each word in the right place</small></button>
+          <button id="practice-entry" class="choice-card choice-practice" type="button"><strong>Practice</strong><small>Five quick questions about verbs and time</small></button>
         </div>
       </div>
       <div id="level-screen" class="choice-screen" hidden>
         <p id="level-context" class="screen-context"></p>
-        <h1>Choose a level</h1>
-        <p>Choose any story. We recommend starting here.</p>
+        <h1>Choose a story</h1>
+        <p>Every story is open. Finish one to fill its film.</p>
         <div id="level-grid" class="level-grid"></div>
       </div>
       <div id="teacher-screen" class="choice-screen teacher-screen" hidden>
-        <p class="screen-context">TEACHER QUICK LAUNCH</p><h1>Start an activity</h1>
+        <h1>Start an activity</h1>
         <p>Choose everything on one screen. No account is needed.</p>
         <form id="teacher-form" class="teacher-form">
           <label>Tense<select id="teacher-tense"><option value="presentSimple">Present Simple</option><option value="pastSimple">Past Simple</option></select></label>
-          <label>Game<select id="teacher-mode"><option value="storyOrder">Order the Story</option><option value="wordOrder">Build the Sentence</option></select></label>
+          <label>Game<select id="teacher-mode"><option value="storyOrder">Fix the Film</option><option value="wordOrder">Build the Sentence</option></select></label>
           <label>Story<select id="teacher-level"><option value="1">1 · The Fallen Books</option><option value="2">2 · Reading Under the Tree</option><option value="3">3 · The New Phone</option><option value="4">4 · Getting Ready</option><option value="5">5 · Doing Homework</option></select></label>
           <label>Assistance<select id="teacher-assistance"><option value="guided">Guided</option><option value="standard">Standard</option><option value="challenge">Challenge</option></select></label>
           <label class="teacher-save"><input id="teacher-save" type="checkbox"> Save progress on this device</label>
@@ -117,7 +100,7 @@
     <section class="practice-stage">
       <header class="flow-header">
         <button id="practice-back" class="so-back-btn" type="button"><span aria-hidden="true">&larr;</span><span>Back</span></button>
-        <span class="flow-brand">Practice Mode</span>
+        <span class="flow-brand">Practice</span>
         <span id="practice-tense" class="flow-tense-chip">Present Simple</span>
       </header>
       <div id="practice-picker" class="choice-screen">
@@ -125,8 +108,8 @@
         <p id="practice-recommendation" class="practice-recommendation"></p>
         <button class="help-link" data-help="practice" type="button">Help / Bantuan</button>
         <div class="choice-grid choice-grid-two">
-          <button id="practice-verb" class="choice-card" type="button"><span class="mode-number mode-number-words">Aa</span><strong>Choose the Verb</strong><small>Pick the verb form that completes the sentence</small></button>
-          <button id="practice-time" class="choice-card" type="button"><span class="mode-number mode-number-practice">T</span><strong>Now or Before</strong><small>Decide whether each sentence happens every day or yesterday</small></button>
+          <button id="practice-verb" class="choice-card" type="button"><span class="choice-picture" data-still="getting-ready 2 presentSimple"></span><strong>Choose the Verb</strong><small>Pick the verb form that completes the sentence</small></button>
+          <button id="practice-time" class="choice-card" type="button"><span class="choice-picture" data-still="reading-under-the-tree 2 pastSimple"></span><strong>Yesterday or Every Day</strong><small>Decide whether each sentence happens every day or yesterday</small></button>
         </div>
       </div>
       <div id="practice-session" class="practice-session" hidden>
@@ -171,8 +154,8 @@
   <main id="word-order-shell" class="wo-page" hidden>
     <section class="wo-stage">
       <header class="flow-header">
-        <button id="wo-back" class="so-back-btn" type="button"><span aria-hidden="true">&larr;</span><span>Levels</span></button>
-        <span id="wo-level-label" class="flow-brand">Level 1 of 5</span>
+        <button id="wo-back" class="so-back-btn" type="button"><span aria-hidden="true">&larr;</span><span>Stories</span></button>
+        <span id="wo-level-label" class="flow-brand">Story 1 of 5</span>
         <span id="wo-tense-chip" class="flow-tense-chip">Present</span>
       </header>
       <div id="wo-gameplay">
@@ -190,109 +173,31 @@
         </div>
       </div>
       <div id="wo-complete" class="wo-complete" hidden>
-        <span class="completion-star" aria-hidden="true">✓</span>
-        <h1>Sentence complete!</h1>
+        <h1>That is the sentence!</h1>
         <div id="wo-complete-picture" class="wo-picture wo-complete-picture" role="img"></div>
         <div id="wo-final-sentence" class="wo-final-sentence"></div>
         <div id="wo-tense-compare" class="tense-compare" aria-label="Compare present and past tense"></div>
         <div class="so-completion-actions">
-          <button id="wo-listen" class="so-secondary-btn" type="button">Hear Sentence</button>
-          <button id="wo-next" class="so-primary-btn" type="button">Next Level</button>
-          <button id="wo-replay" class="so-secondary-btn" type="button">Replay</button>
-          <button id="wo-levels" class="so-secondary-btn" type="button">Level Map</button>
+          <button id="wo-listen" class="so-secondary-btn" type="button">Watch again</button>
+          <button id="wo-next" class="so-primary-btn" type="button">Next story</button>
+          <button id="wo-replay" class="so-secondary-btn" type="button">Play again</button>
+          <button id="wo-levels" class="so-secondary-btn" type="button">All stories</button>
         </div>
       </div>
     </section>
   </main>
 
-  <main id="scene-audit-shell" class="audit-page" hidden>
-    <header class="audit-header"><div><h1>Scene composition audit</h1><p>20 canonical Story Order frames at desktop and mobile card sizes</p></div><a href="./">Exit audit</a></header>
-    <fieldset class="audit-controls"><legend>Debug overlays</legend><label><input type="checkbox" data-overlay="anchors"> Anchor points</label><label><input type="checkbox" data-overlay="zones"> Attachment zones</label><label><input type="checkbox" data-overlay="face"> Face exclusion zone</label><label><input type="checkbox" data-overlay="bounds"> Bounding boxes</label></fieldset>
-    <div id="scene-audit-grid" class="audit-grid"></div>
-  </main>
-
-  <div id="game-root" hidden></div>
-
-  <div id="story-order-shell" class="so-page" hidden>
-    <div class="so-stage">
-      <header class="so-header">
-        <button id="so-back" class="so-back-btn" type="button">
-          <span class="so-back-icon" aria-hidden="true">&larr;</span>
-          <span>Back</span>
-        </button>
-        <div id="so-title" class="so-title">Story 01</div>
-        <div id="so-progress" class="so-progress" role="img" aria-label="Progress">
-          <span class="so-dot" data-dot="0"></span>
-          <span class="so-dot" data-dot="1"></span>
-          <span class="so-dot" data-dot="2"></span>
-          <span class="so-dot" data-dot="3"></span>
-        </div>
-      </header>
-
-      <div id="so-context-block" class="so-context-block">
-        <span class="so-context-badge">YESTERDAY</span>
-        <h1 id="so-question" class="so-question">What happened?</h1>
-        <p id="so-story-name" class="so-story-name">The Fallen Books</p>
-        <div id="so-feedback" class="learning-feedback" aria-live="polite" hidden>
-          <strong id="so-feedback-title"></strong>
-          <span id="so-feedback-body"></span>
-        </div>
-      </div>
-      <h2 id="so-completion-heading" class="so-completion-heading" hidden>Story complete!</h2>
-
-      <div class="so-stage-wrap">
-        <div id="so-canvas-mount"></div>
-      </div>
-
-      <p id="so-instruction" class="so-instruction">The pictures start mixed up. Move them into the correct story order. <button class="help-link" data-help="storyOrder" type="button">Help / Bantuan</button></p>
-      <details class="so-keyboard-panel"><summary>Keyboard controls</summary><p>Select two slots to swap their pictures.</p><div id="so-keyboard-slots" class="so-keyboard-slots"></div><p id="so-slot-status" class="sr-only" aria-live="polite"></p></details>
-      <div id="so-gameplay-actions" class="so-actions">
-        <button id="so-check" class="so-primary-btn" type="button">Check Story</button>
-        <button id="so-continue" class="so-primary-btn" type="button" hidden>Continue</button>
-      </div>
-
-      <div id="so-completion-block" class="so-completion-block" hidden>
-        <div class="so-recap-panel">
-          <div id="so-recap" class="so-recap"></div>
-          <div id="so-tense-compare" class="tense-compare" aria-label="Compare present and past tense"></div>
-        </div>
-        <div class="so-completion-actions">
-          <button id="so-read-story" class="so-secondary-btn" type="button">Read Story</button>
-          <button id="so-next-level" class="so-primary-btn" type="button">Next Level</button>
-          <button id="so-play-again" class="so-secondary-btn" type="button">Replay</button>
-          <button id="so-back-menu" class="so-secondary-btn" type="button">Level Map</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <aside id="learning-help" class="learning-help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div><button id="help-close" class="help-close" type="button" aria-label="Close help">×</button><h2 id="help-title"></h2><p data-help-en></p><p class="help-bm" data-help-bm></p></div></aside>
 
-  <script src="https://cdn.jsdelivr.net/npm/phaser@4/dist/phaser.min.js"></script>
-  <script src="src/data/asset-manifest.js"></script>
-  <script src="src/data/tenses.js"></script>
-  <script src="src/data/legacy-subjects.js"></script>
-  <script src="src/data/verbs.js"></script>
-  <script src="src/data/time-cues.js"></script>
-  <script src="src/data/sentence-templates.js"></script>
-  <script src="src/data/legacy-stories.js"></script>
-  <script src="src/grammar/legacy-grammar-engine.js"></script>
-  <script src="src/grammar/legacy-sentence-chunks.js"></script>
 
-  <!-- NEW system (Phase 2+) — namespaced under window.TenseTales so it
-       cannot collide with the legacy globals above. See MIGRATION.md. -->
   <script src="src/tenseTalesNamespace.js"></script>
   <script src="src/grammar/grammarConstants.js"></script>
   <script src="src/grammar/verbCatalog.js"></script>
   <script src="src/data/subjects.js"></script>
   <script src="src/data/stories.js"></script>
-  <script src="src/data/assetCatalog.js"></script>
   <script src="src/grammar/grammarEngine.js"></script>
   <script src="src/grammar/sentenceBuilder.js"></script>
   <script src="src/data/beats.js"></script>
-  <script src="src/gameplay/storyShuffle.js"></script>
-  <script src="src/gameplay/storyValidation.js"></script>
-  <script src="src/gameplay/storyOrderController.js"></script>
   <script src="src/gameplay/progressStore.js"></script>
   <script src="src/gameplay/masteryStore.js"></script>
   <script src="src/gameplay/wordOrder.js"></script>
@@ -304,24 +209,7 @@
 
   <script src="src/utils/reduced-motion.js"></script>
   <script src="src/utils/audioManager.js"></script>
-  <script src="src/utils/sceneMotion.js"></script>
-  <script src="src/utils/homeMotion.js"></script>
   <script src="src/utils/helpSupport.js"></script>
-  <script src="src/utils/characterAnchors.js"></script>
-  <script src="src/utils/sceneValidation.js"></script>
-  <script src="src/utils/sceneComposition.js"></script>
-  <script src="src/utils/placeholder-icons.js"></script>
-  <script src="src/components/Button.js"></script>
-  <script src="src/components/StoryCard.js"></script>
-  <script src="src/components/WordChip.js"></script>
-  <script src="src/components/SentenceBuilder.js"></script>
-  <script src="src/components/TimeSwitch.js"></script>
-  <script src="src/components/KenneySceneCard.js"></script>
-  <script src="src/scenes/BootScene.js"></script>
-  <script src="src/scenes/MenuScene.js"></script>
-  <script src="src/scenes/GameScene.js"></script>
-  <script src="src/scenes/SentenceScene.js"></script>
-  <script src="src/scenes/StoryOrderGridScene.js"></script>
   <script src="src/stage/timeline.js"></script>
   <script src="src/stage/sfx.js"></script>
   <script src="src/stage/poses.js"></script>
@@ -336,13 +224,12 @@
   <script src="src/stage/newPhone.js"></script>
   <script src="src/stage/gettingReady.js"></script>
   <script src="src/stage/homework.js"></script>
+  <script src="src/stage/still.js"></script>
+  <script src="src/utils/homeMotion.js"></script>
   <script src="src/pages/storyPage.js"></script>
-  <script src="src/pages/storyOrderPage.js"></script>
   <script src="src/pages/wordOrderPage.js"></script>
   <script src="src/pages/practicePage.js"></script>
   <script src="src/pages/appFlow.js"></script>
-  <script src="src/pages/sceneAuditPage.js"></script>
-  <script src="src/config.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

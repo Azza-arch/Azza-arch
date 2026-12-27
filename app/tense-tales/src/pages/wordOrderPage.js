@@ -6,7 +6,6 @@
   let orderedIds = [];
   let draggedId = null;
   let attempts = 0;
-  let challengePanel = null;
   let transitionInProgress = false;
   const els = {};
 
@@ -14,11 +13,15 @@
     ['word-order-shell', 'wo-back', 'wo-level-label', 'wo-tense-chip', 'wo-context', 'wo-story-title', 'wo-picture', 'wo-complete-picture', 'wo-gameplay', 'wo-answer', 'wo-empty', 'wo-bank', 'wo-feedback', 'wo-feedback-title', 'wo-feedback-body', 'wo-check', 'wo-complete', 'wo-final-sentence', 'wo-tense-compare', 'wo-listen', 'wo-next', 'wo-replay', 'wo-levels'].forEach((id) => { els[id] = document.getElementById(id); });
   }
 
-  function renderPicture(panel) {
-    els['wo-picture'].textContent = '';
-    els['wo-picture'].setAttribute('aria-label', `Picture from ${story.title}`);
-    const composition = window.TenseTales.utils.sceneComposition;
-    composition.renderDom(els['wo-picture'], panel.scene, window.TenseTales.data.assetCatalog);
+  // One picture before the answer, and the same moment acted out after it.
+  let picture = null; let performance = null;
+  function renderPictures() {
+    const still = window.TenseTales.stage.still;
+    const index = still.panelIndex(story, story.wordChallenge.panelId);
+    ['wo-picture', 'wo-complete-picture'].forEach((id) => els[id].setAttribute('aria-label', `Picture from ${story.title}`));
+    if (picture) { picture.stop(); performance.stop(); }
+    picture = still.theatre(els['wo-picture'], story.id, index, tense);
+    performance = still.theatre(els['wo-complete-picture'], story.id, index, tense);
   }
 
   function sentenceForChallenge() {
@@ -94,7 +97,6 @@
     els['wo-next'].disabled = false;
     els['wo-final-sentence'].textContent = '';
     els['wo-tense-compare'].textContent = '';
-    els['wo-complete-picture'].classList.remove('is-story-focus');
     renderTokens();
   }
 
@@ -188,7 +190,7 @@
   }
 
   function playCompletedSentence() {
-    window.TenseTales.utils.sceneMotion.playDom(els['wo-complete-picture'], challengePanel);
+    performance.act();
     return window.TenseTales.utils.audioManager.speak(sentenceForChallenge());
   }
 
@@ -203,18 +205,14 @@
     flowState.tense = tense;
     els['wo-complete'].hidden = true;
     els['wo-gameplay'].hidden = false;
-    document.querySelectorAll('body > main, #game-root, #story-order-shell').forEach((el) => { el.hidden = true; });
+    document.querySelectorAll('body > main').forEach((el) => { el.hidden = true; });
     els['word-order-shell'].hidden = false;
-    els['wo-level-label'].textContent = `Level ${story.level} of 5`;
+    els['wo-level-label'].textContent = `Story ${story.level} of 5`;
     els['wo-tense-chip'].textContent = tense === 'pastSimple' ? 'Past' : 'Present';
     window.TenseTales.gameplay.appFlow.placeSoundControls(els['word-order-shell']);
-    els['wo-context'].textContent = tense === 'pastSimple' ? 'YESTERDAY' : 'EVERY DAY';
+    els['wo-context'].textContent = tense === 'pastSimple' ? 'Yesterday' : 'Every day';
     els['wo-story-title'].textContent = story.title;
-    challengePanel = story.panels.find((panel) => panel.id === story.wordChallenge.panelId);
-    renderPicture(challengePanel);
-    els['wo-complete-picture'].textContent = '';
-    els['wo-complete-picture'].setAttribute('aria-label', `Picture from ${story.title}`);
-    window.TenseTales.utils.sceneComposition.renderDom(els['wo-complete-picture'], challengePanel.scene, window.TenseTales.data.assetCatalog);
+    renderPictures();
     reset();
     if (window.TenseTales.gameplay.appFlow.assistance() === 'guided') window.TenseTales.utils.audioManager.speak('Tap or drag the words into the correct order.');
   }

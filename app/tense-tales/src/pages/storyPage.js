@@ -333,7 +333,7 @@
     if (clock) clock.stop();
     storyId = id; story = window.TenseTales.data.stories[id]; beats = window.TenseTales.data.beats.stories[id];
     tense = startTense || 'pastSimple'; round = 1; beatMissed = false;
-    document.querySelectorAll('body > main, #game-root, #story-order-shell').forEach(function (n) { n.hidden = true; });
+    document.querySelectorAll('body > main').forEach(function (n) { n.hidden = true; });
     flow().state.screen = 'timeStory';
     els.shell.hidden = false; els.end.hidden = true; els.skip.hidden = true;
     els.shell.classList.remove('is-cinema', 'is-ended'); els.stage.classList.remove('is-dozing', 'is-jammed');

@@ -15,6 +15,7 @@
   }
   // place: a key of sets.js. things: [[kind, id], ...] from props.js.
   function create(root, clock, place, things) {
+    function sfx(name) { if (!clock.silent) window.TenseTales.stage.sfx.play(name); }
     root.textContent = '';
     var world = el('ts-world', root);
     el('ts-sky ts-sky-day', world);
@@ -101,7 +102,7 @@
       if (P.GAITS[a.cycle] && !clock.reduced) {
         // One full cycle covers four half-strides, whatever the speed.
         var before = Math.floor(a.step * 2); a.step += Math.abs(moved) / (P.GAITS[a.cycle].stride * 2);
-        if (Math.floor(a.step * 2) !== before) window.TenseTales.stage.sfx.play('step');
+        if (Math.floor(a.step * 2) !== before) sfx('step');
         want.gait = true; want.body = P.stride(a.cycle, a.step).body;
         return want;
       }
@@ -236,7 +237,7 @@
       var a = actors[name];
       return reach(name, function () { return wrist(b, slotPosition(a, slot)); }, ms, 5).then(function () {
         attach(b, { holder: name, slot: slot }); b.moving = false;
-        window.TenseTales.stage.sfx.play('pick');
+        sfx('pick');
         return letGo(name, 150);
       });
     }
@@ -302,7 +303,7 @@
     function rewind() {
       var frames = tape || []; tape = null; recording = false;
       if (!frames.length) return Promise.resolve();
-      window.TenseTales.stage.sfx.play('rewind');
+      sfx('rewind');
       root.classList.add('is-rewinding');
       return clock.tween(Math.min(700, 200 + frames.length * 7), function (t) {
         restore(frames[Math.max(0, Math.round((1 - t) * (frames.length - 1)))]);
