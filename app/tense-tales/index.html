@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles/main.css" />
+<link rel="stylesheet" href="styles/stage.css" />
 </head>
 <body>
   <div class="sound-controls" aria-label="Sound controls">
@@ -145,6 +146,28 @@
     </section>
   </main>
 
+  <main id="ts-shell" class="ts" hidden>
+    <header class="flow-header ts-header">
+      <button id="ts-back" class="so-back-btn" type="button"><span aria-hidden="true">&larr;</span><span>Stories</span></button>
+      <span id="ts-title" class="flow-brand">The Fallen Books</span>
+      <span class="flow-spacer" aria-hidden="true"></span>
+    </header>
+    <div class="ts-theatre">
+      <div id="ts-stage" class="ts-stage" role="img" aria-label="Aina and Amir in the park"></div>
+      <button id="ts-dial" class="ts-dial" type="button" disabled></button>
+      <button id="ts-skip" class="ts-skip" type="button" hidden>Skip film</button>
+      <p id="ts-caption" class="ts-caption" aria-live="polite" hidden></p>
+    </div>
+    <ol id="ts-film" class="ts-film" aria-label="Your film"></ol>
+    <section class="ts-panel">
+      <h1 id="ts-prompt" class="ts-prompt" tabindex="-1"></h1>
+      <p id="ts-hint" class="ts-hint" aria-live="polite"></p>
+      <div id="ts-cards" class="ts-cards"></div>
+      <div id="ts-end" class="ts-end" hidden></div>
+      <button class="help-link ts-help" data-help="timeStory" type="button">Help / Bantuan</button>
+    </section>
+  </main>
+
   <main id="word-order-shell" class="wo-page" hidden>
     <section class="wo-stage">
       <header class="flow-header">
@@ -266,6 +289,7 @@
   <script src="src/data/assetCatalog.js"></script>
   <script src="src/grammar/grammarEngine.js"></script>
   <script src="src/grammar/sentenceBuilder.js"></script>
+  <script src="src/data/beats.js"></script>
   <script src="src/gameplay/storyShuffle.js"></script>
   <script src="src/gameplay/storyValidation.js"></script>
   <script src="src/gameplay/storyOrderController.js"></script>
@@ -298,6 +322,12 @@
   <script src="src/scenes/GameScene.js"></script>
   <script src="src/scenes/SentenceScene.js"></script>
   <script src="src/scenes/StoryOrderGridScene.js"></script>
+  <script src="src/stage/timeline.js"></script>
+  <script src="src/stage/sfx.js"></script>
+  <script src="src/stage/actor.js"></script>
+  <script src="src/stage/timeDial.js"></script>
+  <script src="src/stage/fallenBooks.js"></script>
+  <script src="src/pages/storyPage.js"></script>
   <script src="src/pages/storyOrderPage.js"></script>
   <script src="src/pages/wordOrderPage.js"></script>
   <script src="src/pages/practicePage.js"></script>

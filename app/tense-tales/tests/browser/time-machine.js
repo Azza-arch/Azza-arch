@@ -1,0 +1,125 @@
+// Plays the Time Machine story the way pupils will: right, wrong, too fast,
+// by keyboard, with reduced motion, and walking out half way.
+const assert = require('assert');
+const { withGame } = require('./helpers.js');
+
+const ready = (page) => page.waitForFunction(() => {
+  const game = window.TenseTales.gameplay.timeStory.inspect();
+  return !game.busy && document.querySelector('.ts-card:not(:disabled)');
+}, null, { timeout: 30000 });
+const speed = (page, rate) => page.evaluate((r) => {
+  // Only the clock is faster. Every step still runs.
+  const clock = window.TenseTales.gameplay.timeStory.inspect().clock; const tick = clock.tick;
+  clock.tick = (ms) => { for (let i = 0; i < r; i += 1) tick(ms); };
+}, rate);
+const pick = async (page, right) => { await ready(page); await page.click(`.ts-card[data-right=${right}]:not(:disabled) >> nth=0`); };
+const fits = async (page, name) => {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(wide <= 0, `${name}: sideways overflow ${wide}`);
+};
+async function begin(open, options) {
+  const page = await open(options);
+  await page.click('#home-play');
+  await speed(page, 5);
+  return page;
+}
+async function finish(page) {
+  await page.waitForSelector('.ts-dial.is-ready', { timeout: 40000 });
+  await page.click('#ts-dial');
+}
+
+async function rightAnswers(open, width, height) {
+  const page = await begin(open, { viewport: { width, height } });
+  for (let i = 0; i < 8; i += 1) { await pick(page, true); await fits(page, width); }
+  await finish(page);
+  for (let i = 0; i < 4; i += 1) await pick(page, true);
+  await page.waitForSelector('#ts-end table');
+  assert.strictEqual(await page.locator('.ts-frame.is-first-try').count(), 4);
+  await fits(page, width);
+  await page.reload();
+  const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
+  assert.ok(saved.pastSimple.storyOrder[1].mastered && saved.presentSimple.storyOrder[1].mastered, 'both rounds saved');
+  assert.deepStrictEqual(page.problems, []);
+}
+
+async function everyMistake(open) {
+  const page = await begin(open, { viewport: { width: 390, height: 844 } });
+  const wrongFirst = async () => {
+    for (let k = 0; k < 2; k += 1) {
+      await pick(page, false); await ready(page);
+      assert.ok(await page.textContent('#ts-hint'), 'a mistake explains itself');
+    }
+    await pick(page, true);
+  };
+  for (let i = 0; i < 8; i += 1) await wrongFirst();
+  await finish(page);
+  for (let i = 0; i < 4; i += 1) await wrongFirst();
+  await page.waitForSelector('#ts-end table');
+  assert.strictEqual(await page.locator('.ts-frame.is-first-try').count(), 0);
+  const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
+  assert.strictEqual(saved.pastSimple.storyOrder[1].mastered, false);
+  assert.strictEqual(saved.pastSimple.storyOrder[1].bestAttempts, 16);
+  assert.deepStrictEqual(page.problems, []);
+}
+
+async function hammering(open) {
+  const page = await begin(open, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  const end = Date.now() + 45000;
+  while (Date.now() < end && !(await page.locator('#ts-end table').count())) {
+    await page.evaluate(() => {
+      document.querySelectorAll('.ts-card').forEach((c) => { c.click(); c.click(); });
+      document.getElementById('ts-dial').click(); document.getElementById('ts-dial').click();
+    });
+    await page.waitForTimeout(40);
+  }
+  assert.strictEqual(await page.locator('#ts-end table').count(), 1, 'survives tapping everything');
+  assert.strictEqual(await page.locator('#ts-cards .ts-card').count(), 0);
+  assert.deepStrictEqual(page.problems, []);
+}
+
+async function keyboardAndReducedMotion(open) {
+  const page = await begin(open, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  for (let i = 0; i < 12; i += 1) {
+    if (i === 8) {
+      await page.waitForSelector('.ts-dial.is-ready', { timeout: 40000 });
+      assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'ts-dial');
+      await page.keyboard.press('Enter');
+    }
+    await ready(page);
+    if (i % 2) {
+      const number = await page.evaluate(() => [...document.querySelectorAll('.ts-card')].findIndex((c) => c.dataset.right === 'true') + 1);
+      await page.keyboard.press(String(number));
+    } else {
+      for (let t = 0; t < 4; t += 1) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement.dataset.right === 'true')) break; }
+      await page.keyboard.press('Enter');
+    }
+  }
+  await page.waitForSelector('#ts-end table');
+  assert.deepStrictEqual(page.problems, []);
+}
+
+async function leaving(open) {
+  const page = await begin(open, { viewport: { width: 360, height: 640 } });
+  await pick(page, true); await pick(page, true);
+  await page.waitForTimeout(100);
+  await page.click('#ts-back');
+  assert.ok(await page.isVisible('#level-screen'));
+  await page.waitForTimeout(1500);
+  assert.ok(await page.isHidden('#ts-shell'));
+  await page.click('.level-button >> nth=0');
+  await ready(page);
+  assert.strictEqual(await page.locator('.ts-frame.is-filled').count(), 0, 'starts clean');
+  await fits(page, 360);
+  // The other stories still open the older screens.
+  await page.click('#ts-back'); await page.click('.level-button >> nth=1');
+  await page.waitForSelector('#story-order-shell:visible');
+  assert.deepStrictEqual(page.problems, []);
+}
+
+const all = { small: (o) => rightAnswers(o, 360, 640), phone: (o) => rightAnswers(o, 390, 844), desktop: (o) => rightAnswers(o, 1280, 800), everyMistake, hammering, keyboardAndReducedMotion, leaving };
+withGame(async (open) => {
+  const only = process.argv.slice(2);
+  const names = Object.keys(all).filter((n) => !only.length || only.includes(n));
+  const results = await Promise.allSettled(names.map((n) => all[n](open)));
+  results.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', names[i], r.reason ? r.reason.message.slice(0, 400) : ''); if (r.reason) process.exitCode = 1; });
+}).catch((error) => { console.error(error); process.exitCode = 1; });

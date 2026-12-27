@@ -12,4 +12,5 @@
 if (typeof window !== 'undefined') {
   window.TenseTales = window.TenseTales || { grammar: {}, data: {}, gameplay: {}, utils: {} };
   window.TenseTales.utils = window.TenseTales.utils || {};
+  window.TenseTales.stage = window.TenseTales.stage || {};
 }

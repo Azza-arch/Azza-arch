@@ -3,8 +3,11 @@
 A visual English grammar game where players read a 4-picture story and build
 grammatically correct sentences in Present, Past, and Future tense.
 
-Status: **Phase 0 — Foundation**. No gameplay, grammar logic, or scoring yet.
-This phase just sets up a clean, extensible project shell.
+Story 1, "The Fallen Books", is the **Time Machine**: the player picks what
+happened, picks the verb that fits the dial, and the cast acts it out. Wrong
+verbs jam the dial and rewind the scene. Turning the dial from Yesterday to
+Every day replays the story in the other tense. Stories 2 to 5 still use the
+older "Order the Story" screen until they are moved over.
 
 ## Running locally
 
@@ -47,6 +50,25 @@ tense-tales/
 │   └── audio/
 └── styles/
     └── main.css          Page-level layout (canvas centering, no scroll)
+```
+
+## Time Machine files
+
+| File | Job |
+|---|---|
+| `src/data/beats.js` | Choices, wrong answers and hints. Right answers come from the grammar engine |
+| `src/stage/timeline.js` | Clock and tweens (no Phaser) |
+| `src/stage/actor.js` | Scenery, actors, books, light, rewind, film stills |
+| `src/stage/fallenBooks.js` | Choreography for story 1 |
+| `src/stage/timeDial.js`, `sfx.js` | The dial and the sounds |
+| `src/pages/storyPage.js` | The flow of a story |
+
+## Tests
+
+```
+for t in tests/*.test.js; do node $t; done
+node tests/browser/time-machine.js        # needs Playwright
+node tests/browser/story-order-ending.js  # needs Playwright and Phaser
 ```
 
 ## Adding assets
