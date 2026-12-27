@@ -42,10 +42,10 @@
     ['aina', 'amir'].forEach(function (name, i) {
       var shadow = el('ts-shadow', cast);
       var rig = window.TenseTales.stage.rig.create(name);
-      cast.appendChild(rig.el);
+      cast.appendChild(rig.el); cast.appendChild(rig.front);
       actors[name] = {
         name: name, x: 0, y: 0, base: 0, hidden: false, flip: 1, facing: 1, pose: 'idle', mood: 'calm', cycle: null, step: 0, quick: 0, sx: 1, sy: 1, look: null, reach: null,
-        rig: rig, body: P.createBody(), shown: null, shadow: shadow, el: rig.el, phase: i * 900, blink: 1500 + i * 700, whim: null, nextWhim: 0, lastX: 0,
+        rig: rig, body: P.createBody(), shown: null, hands: null, shadow: shadow, el: rig.el, phase: i * 900, blink: 1500 + i * 700, whim: null, nextWhim: 0, lastX: 0,
       };
     });
     var props = things.map(function (t) { return window.TenseTales.stage.props.create(t[0], t[1], el, cast); });
@@ -115,6 +115,19 @@
       return want;
     }
 
+    // The pose decides what the hands do, until they reach for or hold something.
+    function handsOf(a) {
+      var small = a.whim ? a.whim.pose : a.pose;
+      var pose = P.handsOf(a.cycle === 'cheer' ? 'cheerA' : a.cycle || small); var out = { l: pose[0], r: pose[1], lf: false, rf: false };
+      ['l', 'r'].forEach(function (side) { var r = a.reach && a.reach[side]; if (r && r.w > 0.25) out[side] = 'open'; });
+      props.forEach(function (b) {
+        if (b.hidden) return;
+        if (b.grip === a.name) { out[b.side] = b.hold; out[b.side + 'f'] = !b.behind && !b.hasFingers(); }
+        if (b.holder === a.name && b.slot === 0) ['l', 'r'].forEach(function (side) { if (out[side] === 'rest') { out[side] = 'fist'; out[side + 'f'] = !b.hasFingers(); } });
+      });
+      return out;
+    }
+
     function draw(dt, posed) {
       Object.keys(actors).forEach(function (name) {
         var a = actors[name];
@@ -128,7 +141,7 @@
           }
           lids = posed || a.mood === 'asleep' ? 1 : eyelids(a);
           breath = clock.reduced ? 0 : Math.sin((clock.time + a.phase) / (a.mood === 'asleep' ? 700 : 430)) * 0.7;
-          a.shown = Object.assign({}, a.body.value);
+          a.shown = Object.assign({}, a.body.value); a.hands = handsOf(a);
           // A hand goes where the story needs it, whatever the pose.
           ['l', 'r'].forEach(function (side) {
             var r = a.reach && a.reach[side]; if (!r) return;
@@ -136,9 +149,9 @@
             a.shown['h' + side + 'x'] += (local.x - a.shown['h' + side + 'x']) * r.w; a.shown['h' + side + 'y'] += (local.y - a.shown['h' + side + 'y']) * r.w;
           });
         }
-        a.rig.draw(a.shown, lids, breath);
-        a.el.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), ' + (-a.y - a.base).toFixed(2) + 'cqh) scale(' + (a.facing * a.sx).toFixed(3) + ',' + a.sy.toFixed(3) + ')';
-        a.el.style.visibility = a.shadow.style.visibility = a.hidden ? 'hidden' : '';
+        a.rig.draw(a.shown, lids, breath, a.hands);
+        a.rig.front.style.transform = a.el.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), ' + (-a.y - a.base).toFixed(2) + 'cqh) scale(' + (a.facing * a.sx).toFixed(3) + ',' + a.sy.toFixed(3) + ')';
+        a.el.style.visibility = a.rig.front.style.visibility = a.shadow.style.visibility = a.hidden ? 'hidden' : '';
         a.shadow.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), 50%) scale(' + Math.max(0.3, 1 - a.y / 60).toFixed(2) + ')';
       });
       state.cold = false;
@@ -286,7 +299,7 @@
 
     function snapshot() {
       return {
-        actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, facing: a.facing, sx: a.sx, sy: a.sy, shown: a.shown }; }),
+        actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, facing: a.facing, sx: a.sx, sy: a.sy, shown: a.shown, hands: a.hands }; }),
         props: props.map(function (b) { return b.save(); }),
       };
     }

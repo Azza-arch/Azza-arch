@@ -54,6 +54,16 @@
   };
   Object.keys(POSES).forEach(function (name) { POSES[name] = Object.assign({}, STAND, POSES[name]); });
 
+  // What each hand does, left then right. Anything not listed is at rest.
+  var HANDS = {
+    trip: ['open', 'open'], windA: ['open', 'open'], windB: ['open', 'open'], sit: ['rest', 'open'], cheerA: ['open', 'open'], cheerB: ['open', 'open'],
+    headhold: ['open', 'open'], shrug: ['open', 'open'], startle: ['open', 'open'], wave: ['rest', 'open'], offer: ['rest', 'open'], pat: ['rest', 'open'],
+    think: ['rest', 'point'], deskThink: ['rest', 'point'], scratch: ['rest', 'point'], scratchHold: ['rest', 'point'], straps: ['fist', 'fist'], overShoulder: ['rest', 'fist'],
+    run: ['fist', 'fist'],
+  };
+  var AT_REST = ['rest', 'rest'];
+  function handsOf(pose) { return HANDS[pose] || AT_REST; }
+
   // brow lift and tilt, eye opening, cheeks (lower lids), mouth curve / opening / width.
   // Everyday smiles keep the mouth shut: an open grin that never ends looks eerie.
   var FACES = {
@@ -101,7 +111,7 @@
   var FACE = Object.keys(FACES.calm).concat(['lookx', 'looky']);
 
   function createBody() {
-    var value = Object.assign({}, STAND, FACES.calm, { lookx: 0, looky: 0, hair: 0 });
+    var value = Object.assign({}, STAND, FACES.calm, { lookx: 0, looky: 0, hair: 0, wl: 0, wr: 0 });
     var speed = {}; Object.keys(value).forEach(function (k) { speed[k] = 0; });
     var blend = 0;
     function spring(key, target, dt, rate, damping) {
@@ -115,6 +125,7 @@
         var count = Math.max(1, Math.ceil(ms / 8)); var dt = ms / 1000 / count;
         blend = want.gait ? Math.min(1, blend + ms / 170) : 0;
         for (var n = 0; n < count; n += 1) {
+          var was = { hlx: value.hlx, hly: value.hly, hrx: value.hrx, hry: value.hry };
           BODY.forEach(function (k) {
             if (!want.gait) { spring(k, want.body[k], dt, want.quick || 13, 0.66); return; }
             // Ease on to the stride, then follow it exactly.
@@ -125,13 +136,20 @@
             var target = k === 'lookx' ? want.look.x : k === 'looky' ? want.look.y : want.face[k];
             spring(k, target, dt, 24, 0.85);
           });
+          // Loose wrists: the hand trails a little behind the arm that moves it.
+          ['l', 'r'].forEach(function (side) {
+            var x = 'h' + side + 'x'; var y = 'h' + side + 'y';
+            var ax = value[x] - (side === 'l' ? 31.5 : 66); var ay = value[y] - 85.5; var far = Math.max(8, Math.hypot(ax, ay));
+            var across = ((value[x] - was[x]) * ay - (value[y] - was[y]) * ax) / far / dt;
+            spring('w' + side, Math.max(-24, Math.min(24, across * 0.13)), dt, 17, 0.5);
+          });
           spring('hair', (want.push || 0) - value.lean * 0.5 - value.head * 0.5, dt, 9, 0.35);
         }
       },
       snap: function (want) {
         BODY.forEach(function (k) { value[k] = want.body[k]; speed[k] = 0; });
         Object.keys(want.face).forEach(function (k) { value[k] = want.face[k]; speed[k] = 0; });
-        value.lookx = want.look.x; value.looky = want.look.y; value.hair = 0; speed.hair = 0;
+        value.lookx = want.look.x; value.looky = want.look.y; ['hair', 'wl', 'wr'].forEach(function (k) { value[k] = 0; speed[k] = 0; });
       },
       load: function (saved) { Object.assign(value, saved); Object.keys(speed).forEach(function (k) { speed[k] = 0; }); },
     };
@@ -155,7 +173,7 @@
   function fromChest(v, x, y) { var p = turn(x, y, HIP.x, HIP.y, v.lean); return { x: p.x, y: p.y - v.lift }; }
   function toChest(v, x, y) { return turn(x, y + v.lift, HIP.x, HIP.y, -v.lean); }
 
-  var api = { POSES: POSES, FACES: FACES, GAITS: GAITS, BODY: BODY, stride: stride, createBody: createBody, joint: joint, turn: turn, fromChest: fromChest, toChest: toChest, HIP: HIP };
+  var api = { POSES: POSES, FACES: FACES, GAITS: GAITS, handsOf: handsOf, BODY: BODY, stride: stride, createBody: createBody, joint: joint, turn: turn, fromChest: fromChest, toChest: toChest, HIP: HIP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.TenseTales.stage.poses = api;
 })();

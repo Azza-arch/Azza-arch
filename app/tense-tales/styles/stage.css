@@ -60,6 +60,7 @@
 .ts-shadow { left: 0; bottom: 0; width: 26cqh; height: 4cqh; border-radius: 50%; background: rgba(20, 60, 30, 0.26); }
 .ts-shadow-prop { width: 18cqh; height: 2.500cqh; }
 .ts-actor { z-index: 1; }
+.ts-front { z-index: 4; pointer-events: none; }
 .ts-prop { left: 0; bottom: 0; will-change: transform; }
 .ts-prop i { display: block; }
 .ts-prop svg, .ts-piece svg { display: block; width: 100%; overflow: visible; }
