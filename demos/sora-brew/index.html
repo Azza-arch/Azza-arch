@@ -12,17 +12,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
-<script src="demo.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script src="demo.js?v=3" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><a class="name" href="#main">Sora Brew</a><p id="status">Open daily, 7.30 am to 6 pm</p><nav aria-label="Main"><a href="#menu">Menu</a><a href="#visit">Visit</a></nav></header>
 <main id="main">
 <section class="hero" id="hero" data-sky="0">
-  <div class="sky"><div class="cup" id="cup" aria-hidden="true"><img class="on c1" src="images/menu/long-black.webp" alt="" width="480" height="480"><img class="c2" src="images/menu/cafe-latte.webp" alt="" width="480" height="480"><img class="c3" src="images/menu/cold-brew.webp" alt="" width="480" height="480"><img class="c4" src="images/menu/iced-spanish-latte.webp" alt="" width="480" height="480"><img class="c5" src="images/menu/mocha.webp" alt="" width="480" height="480"></div></div>
+  <div class="sky" id="sky"><button type="button" class="cup" data-h="8.5" aria-label="8.30 am, a long black"><img class="c1" src="images/menu/long-black.webp" alt="" width="480" height="480"></button><button type="button" class="cup" data-h="10.5" aria-label="10.30 am, a cafe latte"><img class="c2" src="images/menu/cafe-latte.webp" alt="" width="480" height="480"></button><button type="button" class="cup" data-h="13" aria-label="1 pm, cold brew"><img class="c3" src="images/menu/cold-brew.webp" alt="" width="480" height="480"></button><button type="button" class="cup" data-h="15" aria-label="3 pm, a Spanish latte"><img class="c4" src="images/menu/iced-spanish-latte.webp" alt="" width="480" height="480"></button><button type="button" class="cup" data-h="17" aria-label="5 pm, a warm mocha"><img class="c5" src="images/menu/mocha.webp" alt="" width="480" height="480"></button></div>
   <div class="sea">
-    <div class="hours"><label for="hour">Slide to your hour</label><input type="range" id="hour" min="7.5" max="18" step="0.5" value="8"><div class="ticks" aria-hidden="true"><span>7.30 am</span><span>11 am</span><span>2.30 pm</span><span>6 pm</span></div></div>
+    <div class="hours"><label for="hour">Slide to your hour</label><input type="range" id="hour" min="7.5" max="18" step="0.5" value="8"><div class="ticks" aria-hidden="true"><span>8.30 am</span><span>10.30 am</span><span>1 pm</span><span>3 pm</span><span>5 pm</span></div></div>
     <div class="say"><h1><span id="time">8 am</span> is for <span id="drink">a long black</span></h1>
     <div class="why"><p id="why" aria-live="polite">Two shots over hot water, before the phone starts.</p><p class="cost" id="cost">RM10</p><a class="b" href="#menu">See the whole menu</a></div></div>
   </div>
@@ -31,13 +31,13 @@
 <section class="menu" id="menu">
   <div class="mhead"><h2>All day, any hour</h2><div class="filter" id="filter" role="group" aria-label="Show drinks"><button type="button" aria-pressed="true" data-f="all">Everything</button><button type="button" aria-pressed="false" data-f="hot">Hot</button><button type="button" aria-pressed="false" data-f="iced">Iced</button><button type="button" aria-pressed="false" data-f="light">One shot only</button></div></div>
   <ul class="drinks" id="drinks">
-    <li data-k="hot"><img src="images/menu/long-black.webp" class="c1" width="480" height="480" loading="lazy" alt="Long black seen from above"><h3>Long Black</h3><p>Hot, two shots</p><b>RM10</b></li>
-    <li data-k="hot light"><img src="images/menu/americano.webp" width="480" height="480" loading="lazy" alt="Americano in a white mug"><h3>Americano</h3><p>Hot, one shot</p><b>RM9</b></li>
-    <li data-k="hot"><img src="images/menu/flat-white.webp" width="480" height="480" loading="lazy" alt="Flat white with a heart in the foam"><h3>Flat White</h3><p>Hot, two shots</p><b>RM12</b></li>
-    <li data-k="hot light"><img src="images/menu/cafe-latte.webp" class="c2" width="480" height="480" loading="lazy" alt="Cafe latte with leaf latte art"><h3>Cafe Latte</h3><p>Hot, one shot</p><b>RM13</b></li>
-    <li data-k="iced"><img src="images/menu/cold-brew.webp" width="480" height="480" loading="lazy" alt="Milk poured into a glass of cold brew"><h3>Cold Brew</h3><p>Iced, steeped overnight</p><b>RM13</b></li>
-    <li data-k="iced light"><img src="images/menu/iced-spanish-latte.webp" class="c4" width="480" height="480" loading="lazy" alt="Three glasses of iced Spanish latte in the sun"><h3>Spanish Latte</h3><p>Iced, one shot</p><b>RM14</b></li>
-    <li data-k="hot light"><img src="images/menu/mocha.webp" width="480" height="480" loading="lazy" alt="Chocolate poured into a mug of mocha"><h3>Mocha</h3><p>Hot, one shot</p><b>RM14</b></li>
+    <li data-k="hot"><div class="pic"><img src="images/menu/long-black.webp" class="c1" width="480" height="480" loading="lazy" alt="Long black seen from above"></div><h3>Long Black</h3><p>Hot, two shots</p><b>RM10</b></li>
+    <li data-k="hot light"><div class="pic"><img src="images/menu/americano.webp" width="480" height="480" loading="lazy" alt="Americano in a white mug"></div><h3>Americano</h3><p>Hot, one shot</p><b>RM9</b></li>
+    <li data-k="hot"><div class="pic"><img src="images/menu/flat-white.webp" width="480" height="480" loading="lazy" alt="Flat white with a heart in the foam"></div><h3>Flat White</h3><p>Hot, two shots</p><b>RM12</b></li>
+    <li data-k="hot light"><div class="pic"><img src="images/menu/cafe-latte.webp" class="c2" width="480" height="480" loading="lazy" alt="Cafe latte with leaf latte art"></div><h3>Cafe Latte</h3><p>Hot, one shot</p><b>RM13</b></li>
+    <li data-k="iced"><div class="pic"><img src="images/menu/cold-brew.webp" width="480" height="480" loading="lazy" alt="Milk poured into a glass of cold brew"></div><h3>Cold Brew</h3><p>Iced, steeped overnight</p><b>RM13</b></li>
+    <li data-k="iced light"><div class="pic"><img src="images/menu/iced-spanish-latte.webp" class="c4" width="480" height="480" loading="lazy" alt="Three glasses of iced Spanish latte in the sun"></div><h3>Spanish Latte</h3><p>Iced, one shot</p><b>RM14</b></li>
+    <li data-k="hot light"><div class="pic"><img src="images/menu/mocha.webp" width="480" height="480" loading="lazy" alt="Chocolate poured into a mug of mocha"></div><h3>Mocha</h3><p>Hot, one shot</p><b>RM14</b></li>
   </ul>
   <p class="count" id="count" aria-live="polite"></p>
   <div class="lists"><section><h3>No coffee</h3><dl><div><dt>Hojicha latte</dt><dd>RM14</dd></div><div><dt>Uji matcha</dt><dd>RM15</dd></div><div><dt>Yuzu, honey and soda</dt><dd>RM13</dd></div></dl></section>

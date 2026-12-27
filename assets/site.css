@@ -26,7 +26,7 @@ h1{font-size:clamp(42px,6vw,92px);line-height:.98}h2{font-size:clamp(36px,4.7vw,
 /* nav */
 .nav{position:fixed;z-index:20;inset:12px var(--gut) auto;color:#fff;border-radius:22px;transition:background .2s,box-shadow .2s}.nav.scrolled{background:var(--night);box-shadow:0 8px 30px #0b143340}
 .nav>div{display:flex;align-items:center;gap:28px;padding:5px 18px}
-.wordmark{display:flex;align-items:center;gap:9px;margin-right:auto;font-size:22px;letter-spacing:-.03em;text-decoration:none;min-height:50px}.wordmark b{color:var(--lime);font-weight:inherit}.wordmark img{width:46px;height:46px;object-fit:contain}
+.wordmark{display:flex;align-items:center;gap:9px;margin-right:auto;font-size:22px;letter-spacing:-.03em;text-decoration:none;min-height:50px}.wordmark b{color:var(--lime);font-weight:inherit}.wordmark img{width:44px;height:44px;padding:3px;background:var(--lime);border-radius:13px}
 .links{display:flex;gap:6px}.links a{text-decoration:none;font-weight:700;font-size:15px;padding:10px 14px;border-radius:13px}.links a:hover,.links [aria-current]{background:#ffffff24}
 #navToggle{display:none;border:0;background:#ffffff24;border-radius:13px;color:inherit;font:700 15px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:0 16px;cursor:pointer}#mobileMenu{display:none}
 /* hero: Juru looks over the edge, two friends look in from the sides */
