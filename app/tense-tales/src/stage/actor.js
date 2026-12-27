@@ -20,12 +20,13 @@
     var world = el('ts-world', root);
     el('ts-sky ts-sky-day', world);
     var warmSky = el('ts-sky ts-sky-warm', world);
+    var dawnSky = el('ts-sky ts-sky-dawn', world);
     var nightSky = el('ts-sky ts-sky-night', world);
     var wheel = el('ts-wheel', world, '<i class="ts-sun"></i><i class="ts-moon"></i>');
     var clouds = [['ts-cloud ts-cloud-a', -46, 0.0016], ['ts-cloud ts-cloud-b', 38, 0.0010], ['ts-cloud ts-cloud-c', 104, 0.0013]].map(function (c) {
       return { el: el(c[0], world), x: c[1], speed: c[2] };
     });
-    var light = { warm: 0, night: 0, angle: 0, wind: 1 };
+    var light = { warm: 0, dawn: 0, night: 0, angle: 0, wind: 1 };
     var life = window.TenseTales.stage.life.create(light, clock);
     var set = window.TenseTales.stage.sets[place];
     var cast = document.createElement('span');
@@ -186,9 +187,11 @@
         c.el.style.transform = 'translate(calc(-50% + ' + c.x.toFixed(2) + 'cqh), 0)';
       });
       warmSky.style.opacity = light.warm;
+      dawnSky.style.opacity = light.dawn;
       nightSky.style.opacity = light.night;
-      tint.style.opacity = Math.max(light.warm * 0.5, light.night * 0.75);
-      tint.classList.toggle('is-night', light.night > light.warm);
+      tint.style.opacity = Math.max(light.warm * 0.5, light.dawn * 0.4, light.night * 0.75);
+      tint.classList.toggle('is-dawn', light.dawn > light.warm);
+      tint.classList.toggle('is-night', light.night > Math.max(light.warm, light.dawn));
       wheel.style.transform = 'rotate(' + light.angle.toFixed(1) + 'deg)';
     }
 
@@ -299,6 +302,20 @@
       return clock.tween(420, function (t) { flashLight.style.opacity = 0.85 * (1 - t); }, 'out').then(function () { flashLight.style.opacity = 0; });
     }
 
+    // Something they are only thinking of: a picture in a cloud beside the head.
+    function think(name, picture) {
+      var a = actors[name]; var bubble = el('ts-thought', root, '<i></i><i></i>'); var view = el('ts-thought-view', bubble);
+      view.appendChild(picture);
+      var side = a.x > 12 ? -1 : 1; var x = Math.max(-34, Math.min(34, a.x + side * 40));
+      bubble.classList.toggle('is-left', side < 0);
+      function size(s) { bubble.style.transform = 'translate(calc(-50% + ' + x + 'cqh), 0) scale(' + s.toFixed(3) + ')'; bubble.style.opacity = Math.min(1, s * 1.6); }
+      size(0);
+      sfx('pick');
+      return clock.tween(280, function (e) { size(e); }, 'out').then(function () {
+        return function () { return clock.tween(200, function (e) { size(1 - e); }).then(function () { bubble.remove(); }); };
+      });
+    }
+
     function snapshot() {
       return {
         actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, facing: a.facing, sx: a.sx, sy: a.sy, shown: a.shown, hands: a.hands }; }),
@@ -335,11 +352,11 @@
       copy.querySelectorAll('.ts-dust-layer').forEach(function (n) { n.textContent = ''; });
       return copy;
     }
-    function clear() { dustLayer.textContent = ''; root.classList.remove('is-rewinding', 'is-jammed'); tape = null; recording = false; state.frozen = false; flashLight.style.opacity = 0; props.forEach(function (b) { b.moving = false; b.gapX = 0; b.gapY = 0; }); }
+    function clear() { root.querySelectorAll('.ts-thought').forEach(function (n) { n.remove(); }); dustLayer.textContent = ''; root.classList.remove('is-rewinding', 'is-jammed'); tape = null; recording = false; state.frozen = false; flashLight.style.opacity = 0; props.forEach(function (b) { b.moving = false; b.gapX = 0; b.gapY = 0; }); }
 
     return {
       root: root, clock: clock, light: light, actors: actors, props: props, prop: prop, draw: draw, setActor: setActor, giveBooks: giveBooks, layBooks: layBooks,
-      move: move, squash: squash, hop: hop, throwBook: throwBook, bounceBook: bounceBook, attach: attach, grab: grab, wrist: wrist, handOf: handOf, putOnPile: putOnPile, flash: flash, pickBook: pickBook, passBook: passBook, reach: reach, letGo: letGo, state: state, dust: dust,
+      move: move, squash: squash, hop: hop, throwBook: throwBook, bounceBook: bounceBook, attach: attach, grab: grab, wrist: wrist, handOf: handOf, putOnPile: putOnPile, flash: flash, think: think, pickBook: pickBook, passBook: passBook, reach: reach, letGo: letGo, state: state, dust: dust,
       snapshot: snapshot, restore: restore, record: record, rewind: rewind, photo: photo, clear: clear,
     };
   }

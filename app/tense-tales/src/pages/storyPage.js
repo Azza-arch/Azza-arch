@@ -1,5 +1,5 @@
 // The Time Machine story: choose what happened, choose the verb that fits the
-// dial, and watch the cast act it out. Two rounds per story, one per tense.
+// dial, and watch the cast act it out. Three rounds per story, one per tense.
 (function () {
   var REST = 25000; // ms without a tap before Amir dozes off
   var els = {};
@@ -10,7 +10,8 @@
   var run = 0;
   var restTimer = null;
 
-  var other = function (t) { return t === 'pastSimple' ? 'presentSimple' : 'pastSimple'; };
+  var order = []; // the three tenses, in the order this game plays them
+  var data = function () { return window.TenseTales.data.beats; };
   var sfx = function (name) { window.TenseTales.stage.sfx.play(name); };
   var flow = function () { return window.TenseTales.gameplay.appFlow; };
 
@@ -62,10 +63,10 @@
   }
   function hint(text) { els.hint.textContent = text || ''; }
   function caption(filled) {
-    var parts = window.TenseTales.data.beats.sentenceFor(storyId, beatIndex, tense);
+    var parts = data().sentenceFor(storyId, beatIndex, tense);
     els.caption.textContent = '';
     var time = document.createElement('b'); time.textContent = parts.time;
-    var verb = document.createElement('mark'); verb.className = filled ? 'is-filled' : 'is-gap'; verb.textContent = filled ? parts.verb : '\u00a0';
+    var verb = document.createElement('mark'); verb.className = filled ? 'is-filled' : 'is-gap' + (tense === 'futureSimple' ? ' is-long' : ''); verb.textContent = filled ? parts.verb : '\u00a0';
     if (!filled) verb.setAttribute('aria-label', 'blank');
     els.caption.append(time, parts.before, verb, parts.after);
     els.caption.hidden = false;
@@ -120,7 +121,7 @@
   function markFrame() { frames.forEach(function (f, i) { f.classList.toggle('is-now', i === beatIndex); }); }
   function develop(index, picture) {
     var frame = frames[index];
-    var verb = window.TenseTales.data.beats.sentenceFor(storyId, index, tense).verb;
+    var verb = data().sentenceFor(storyId, index, tense).verb;
     frame.textContent = '';
     if (picture) { var view = document.createElement('span'); view.className = 'ts-photo'; view.appendChild(picture); frame.appendChild(view); }
     var label = document.createElement('span'); label.className = 'ts-frame-verb'; label.textContent = verb;
@@ -141,7 +142,7 @@
 
   function askAction() {
     lock(false); markFrame(); hint(''); openCaption();
-    say(tense === 'pastSimple' ? beats[beatIndex].ask : beats[beatIndex].ask.replace('happened', 'happens').replace('did it end', 'does it end'));
+    say(data().askFor(storyId, beatIndex, tense));
     showCards('actions', window.TenseTales.data.beats.actionsFor(storyId, beatIndex), pickAction);
     rest();
   }
@@ -167,7 +168,8 @@
 
   function askVerb() {
     lock(false); markFrame(); hint(''); caption(false);
-    if (round === 2) beatMissed = false;
+    if (round > 1) beatMissed = false;
+    if (tense === 'futureSimple') window.TenseTales.stage.still.photo(storyId, beatIndex, tense); // ready for the thought
     say('Choose the verb that fits the dial.');
     showCards('verbs', window.TenseTales.data.beats.verbsFor(storyId, beatIndex, tense), pickVerb);
     rest();
@@ -213,6 +215,16 @@
     var full = caption(true);
     sfx('right');
     var voice = narrate(full);
+    if (tense === 'futureSimple') {
+      // Tomorrow is only an idea until the night has passed.
+      var idea = await window.TenseTales.stage.still.photo(storyId, beatIndex, tense);
+      if (!alive(token)) return;
+      var close = await stage.think(acts.actorFor(act), idea);
+      await clock.wait(900);
+      if (!alive(token)) return;
+      await Promise.all([close(), dial.nextDay()]);
+      if (!alive(token)) return;
+    }
     await acts.play(act, function () { picture = stage.photo(); });
     if (!alive(token)) return;
     if (tense === 'presentSimple') {
@@ -245,12 +257,12 @@
 
   async function finishRound(token) {
     save();
-    if (round === 1) {
-      say('Here is your film.'); hint(''); els.cards.textContent = '';
-      await playFilm(token);
-      if (!alive(token)) return;
+    if (round < order.length) {
+      hint(''); els.cards.textContent = '';
+      if (round === 1) { say('Here is your film.'); await playFilm(token); if (!alive(token)) return; }
+      acts.setup('end');
       els.dial.disabled = false; els.dial.classList.add('is-ready');
-      els.dial.setAttribute('aria-label', 'Turn the dial to ' + window.TenseTales.data.beats.TIME[other(tense)]);
+      els.dial.setAttribute('aria-label', 'Turn the dial to ' + data().TIME[order[round]]);
       openCaption();
       say('Same story, new time. Turn the dial.', false);
       els.dial.focus({ preventScroll: true });
@@ -284,33 +296,33 @@
     els.dial.disabled = true; els.dial.classList.add('is-turning');
     var from = tense;
     say('');
-    await dial.turn(from, other(from));
+    await dial.turn(from, order[round]);
     if (!alive(token)) return;
     els.dial.classList.remove('is-ready', 'is-turning');
-    tense = other(from); round = 2;
+    tense = order[round]; round += 1;
     startRound();
   }
 
   function finishStory() {
-    var data = window.TenseTales.data.beats;
+    var times = window.TenseTales.data.times;
     acts.setup('end');
     acts.finale(); sfx('cheer');
     els.shell.classList.add('is-ended'); els.cards.textContent = ''; hint('');
     say('You fixed the film!');
     els.end.textContent = '';
     var table = document.createElement('table');
-    table.innerHTML = '<caption class="sr-only">How each verb changes</caption><thead><tr><th scope="col">Yesterday</th><th scope="col">Every day</th></tr></thead>';
+    table.innerHTML = '<caption class="sr-only">How each verb changes</caption><thead><tr>' + times.ORDER.map(function (t) { return '<th scope="col">' + times.of(t).time + '</th>'; }).join('') + '</tr></thead>';
     var body = document.createElement('tbody');
     for (var i = 0; i < 4; i += 1) {
       var row = document.createElement('tr');
-      ['pastSimple', 'presentSimple'].forEach(function (t) { var cell = document.createElement('td'); cell.textContent = data.sentenceFor(storyId, i, t).verb; row.appendChild(cell); });
+      times.ORDER.forEach(function (t) { var cell = document.createElement('td'); cell.textContent = data().sentenceFor(storyId, i, t).verb; row.appendChild(cell); });
       body.appendChild(row);
     }
     table.appendChild(body);
     var actions = document.createElement('div'); actions.className = 'ts-end-actions';
     [['Next story', 'so-primary-btn', function () { leave(); flow().openNext(); }],
       ['Watch the film', 'so-secondary-btn', async function () { var token = run; els.end.hidden = true; els.shell.classList.remove('is-ended'); say('Here is your film.'); await playFilm(token); if (alive(token)) finishStory(); }],
-      ['Play again', 'so-secondary-btn', function () { open(storyId, other(tense)); }]].forEach(function (item) {
+      ['Play again', 'so-secondary-btn', function () { open(storyId, order[1]); }]].forEach(function (item) {
       var button = document.createElement('button'); button.type = 'button'; button.className = item[1]; button.textContent = item[0];
       button.addEventListener('click', item[2]); actions.appendChild(button);
     });
@@ -332,7 +344,7 @@
     run += 1;
     if (clock) clock.stop();
     storyId = id; story = window.TenseTales.data.stories[id]; beats = window.TenseTales.data.beats.stories[id];
-    tense = startTense || 'pastSimple'; round = 1; beatMissed = false;
+    order = window.TenseTales.data.times.from(startTense || 'pastSimple'); tense = order[0]; round = 1; beatMissed = false;
     document.querySelectorAll('body > main').forEach(function (n) { n.hidden = true; });
     flow().state.screen = 'timeStory';
     els.shell.hidden = false; els.end.hidden = true; els.skip.hidden = true;

@@ -1,11 +1,12 @@
 (function () {
   var KEY = 'tenseTales.practice.v1';
-  function empty() { return { presentSimple: {}, pastSimple: {} }; }
+  var times = (typeof module !== 'undefined' && module.exports) ? require('../data/times.js') : window.TenseTales.data.times;
+  function empty() { return times.each(function () { return {}; }); }
   function load(storage) {
     var result = empty();
     try {
       var parsed = JSON.parse((storage || localStorage).getItem(KEY) || 'null');
-      ['presentSimple', 'pastSimple'].forEach(function (tense) {
+      times.ORDER.forEach(function (tense) {
         var branch = parsed && parsed[tense];
         if (!branch || typeof branch !== 'object') return;
         Object.keys(branch).forEach(function (storyId) {

@@ -22,7 +22,7 @@
     window.TenseTales.gameplay.appFlow.state.screen = 'practice';
     document.querySelectorAll('body > main').forEach(function (el) { el.hidden = true; });
     els['practice-shell'].hidden = false;
-    els['practice-tense'].textContent = tense === 'pastSimple' ? 'Past Simple' : 'Present Simple';
+    els['practice-tense'].textContent = window.TenseTales.data.times.of(tense).name;
     window.TenseTales.gameplay.appFlow.placeSoundControls(els['practice-shell']);
     els['practice-recommendation'].textContent = recommendation();
     show('practice-picker');
@@ -47,7 +47,7 @@
     var story = stories[round % stories.length];
     current = activity === 'verbChoice'
       ? window.TenseTales.gameplay.practiceEngine.verbQuestion(story, tense)
-      : window.TenseTales.gameplay.practiceEngine.timeQuestion(story, round % 2 === 0 ? tense : window.TenseTales.gameplay.practiceEngine.otherTense(tense));
+      : window.TenseTales.gameplay.practiceEngine.timeQuestion(story, window.TenseTales.gameplay.practiceEngine.tenseForRound(tense, round));
     els['practice-round'].textContent = 'Round ' + (round + 1) + ' of 5';
     els['practice-story'].textContent = story.title;
     els['practice-prompt'].textContent = current.prompt;
@@ -60,7 +60,7 @@
     current.options.forEach(function (option) {
       var button = document.createElement('button');
       button.type = 'button'; button.className = 'practice-option'; button.dataset.value = option;
-      button.textContent = current.type === 'timeSort' ? (option === 'pastSimple' ? 'Yesterday' : 'Every day') : option;
+      button.textContent = current.type === 'timeSort' ? window.TenseTales.data.times.of(option).time : option;
       button.addEventListener('click', function () { answer(option, button); });
       els['practice-options'].appendChild(button);
     });

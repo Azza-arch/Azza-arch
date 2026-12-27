@@ -152,7 +152,7 @@
     els['wo-final-sentence'].textContent = '';
     appendMarkedSentence(els['wo-final-sentence'], comparison.selected);
     els['wo-tense-compare'].textContent = '';
-    [comparison.selected, comparison.other].forEach((parts) => {
+    [comparison.selected].concat(comparison.others).forEach((parts) => {
       const column = document.createElement('div');
       const label = document.createElement('span'); label.className = 'tense-compare-label'; label.textContent = parts.timeLabel;
       const reason = document.createElement('p'); reason.className = 'tense-compare-reason'; reason.textContent = parts.reason;
@@ -208,9 +208,9 @@
     document.querySelectorAll('body > main').forEach((el) => { el.hidden = true; });
     els['word-order-shell'].hidden = false;
     els['wo-level-label'].textContent = `Story ${story.level} of 5`;
-    els['wo-tense-chip'].textContent = tense === 'pastSimple' ? 'Past' : 'Present';
+    els['wo-tense-chip'].textContent = window.TenseTales.data.times.of(tense).short;
     window.TenseTales.gameplay.appFlow.placeSoundControls(els['word-order-shell']);
-    els['wo-context'].textContent = tense === 'pastSimple' ? 'Yesterday' : 'Every day';
+    els['wo-context'].textContent = window.TenseTales.data.times.of(tense).time;
     els['wo-story-title'].textContent = story.title;
     renderPictures();
     reset();

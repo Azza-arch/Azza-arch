@@ -7,7 +7,7 @@
   var stages = {}; var cache = {}; var queue = Promise.resolve();
   function lightUp(stage, light) {
     var look = window.TenseTales.stage.timeDial.LOOK[light];
-    stage.light.warm = look ? look.warm : 0.5; stage.light.angle = look ? look.angle : -20; stage.light.night = 0;
+    stage.light.warm = look ? look.warm : 0.5; stage.light.dawn = look ? look.dawn : 0; stage.light.angle = look ? look.angle : -20; stage.light.night = 0;
   }
   function build(id, root) {
     var play = window.TenseTales.stage.stories[id];

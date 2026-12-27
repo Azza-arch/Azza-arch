@@ -1,6 +1,6 @@
 (function(){
   var content={
-    timeStory:{title:'Fix the film / Baiki filem',en:'Pick what happened, then pick the verb that fits the dial. Yesterday needs a past verb. Every day needs a present verb.',bm:'Pilih apa yang berlaku, kemudian pilih kata kerja yang sesuai dengan dail. Yesterday perlukan kata kerja lampau (past). Every day perlukan kata kerja kini (present).'},
+    timeStory:{title:'Fix the film / Baiki filem',en:'Pick what happened, then pick the verb that fits the dial. Yesterday needs a past verb. Every day needs a present verb. Tomorrow needs “will”, and the verb after it never changes.',bm:'Pilih apa yang berlaku, kemudian pilih kata kerja yang sesuai dengan dail. Yesterday perlukan kata kerja lampau (past). Every day perlukan kata kerja kini (present). Tomorrow perlukan “will”, dan kata kerja selepasnya tidak berubah.'},
     wordOrder:{title:'Build the sentence / Bina ayat',en:'Move every English word into the answer area. Use Left and Right arrows to reorder a selected word.',bm:'Pindahkan setiap perkataan English ke ruang jawapan. Gunakan anak panah Kiri dan Kanan untuk menyusun semula perkataan.'},
     practice:{title:'Practice help / Bantuan latihan',en:'Look at the picture and time clue, then choose the English answer that fits.',bm:'Lihat gambar dan petunjuk masa, kemudian pilih jawapan English yang sesuai.'}
   };

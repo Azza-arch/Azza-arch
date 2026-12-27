@@ -35,6 +35,7 @@
 .ts-sky { inset: 0; }
 .ts-sky-day { background: linear-gradient(#63bdf0, #c9ecfa 70%); }
 .ts-sky-warm { background: linear-gradient(#f0a04e, #fbd08a 45%, #fff0c9 74%); }
+.ts-sky-dawn { background: linear-gradient(#8f9fe6, #f7a9c4 52%, #ffe6c6 76%); }
 .ts-sky-night { background: linear-gradient(#0d1c44, #35528a 74%); }
 .ts-wheel { left: 50%; top: 88cqh; width: 0; height: 0; }
 .ts-sun, .ts-moon { position: absolute; left: -9cqh; width: 18cqh; height: 18cqh; border-radius: 50%; }
@@ -72,9 +73,17 @@
 .ts-cast .ts-piece { left: 0; }
 .ts-piece.is-front { z-index: 2; }
 .ts-tree.ts-tree-big { margin-left: 16cqh; bottom: 15cqh; width: 44cqh; }
+.ts-thought { position: absolute; left: 50%; top: 8cqh; z-index: 2; width: 50cqh; height: 38cqh; padding: 2cqh; border-radius: 17cqh; background: #fff; transform-origin: 0 100%; }
+.ts-thought.is-left { transform-origin: 100% 100%; }
+.ts-thought i { position: absolute; left: 3cqh; bottom: -3cqh; width: 6cqh; height: 6cqh; border-radius: 50%; background: #fff; }
+.ts-thought i + i { left: 0; bottom: -7cqh; width: 3.500cqh; height: 3.500cqh; }
+.ts-thought.is-left i { left: auto; right: 3cqh; }
+.ts-thought.is-left i + i { right: 0; }
+.ts-thought-view { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 15cqh; container-type: size; isolation: isolate; }
 .ts-flash { inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .ts-dust { position: absolute; left: 0; bottom: 0; width: 5cqh; height: 5cqh; border-radius: 50%; background: #f3ecd3; }
 .ts-tint { inset: 0; pointer-events: none; mix-blend-mode: multiply; background: #ffcf8f; }
+.ts-tint.is-dawn { background: #ffc4d6; }
 .ts-tint.is-night { background: #5a70b4; }
 
 .ts-stage.is-jammed .ts-world { animation: ts-shake 0.09s linear infinite; }
@@ -100,6 +109,7 @@
 .ts-caption b { color: var(--amber); }
 .ts-caption mark { display: inline-block; min-width: 3.600em; padding: 0 0.300em; border-radius: 8px; color: #10272e; background: var(--amber); line-height: 1.250; }
 .ts-caption mark.is-gap { background: none; box-shadow: inset 0 -3px 0 var(--amber); border-radius: 0; }
+.ts-caption mark.is-long { min-width: 5.400em; }
 .ts-caption mark.is-filled { min-width: 0; animation: ts-stamp 0.32s cubic-bezier(0.2, 1.500, 0.4, 1); }
 @keyframes ts-stamp { from { transform: scale(1.700) rotate(-4deg); } }
 .ts-skip { position: absolute; right: 10px; top: 10px; z-index: 3; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 10px; background: rgba(10, 32, 39, 0.82); color: #fff; font: 700 15px 'Quicksand', sans-serif; cursor: pointer; }
@@ -143,7 +153,8 @@
 .ts-end { display: grid; gap: 14px; width: min(100%, 560px); }
 .ts-end table { width: 100%; border-collapse: collapse; font: 700 18px/1.300 'Quicksand', sans-serif; }
 .ts-end th { padding: 6px 12px; color: var(--amber); font: 800 17px 'Baloo 2', sans-serif; text-align: left; }
-.ts-end td { width: 50%; padding: 7px 12px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.ts-end td { width: 33.300%; padding: 7px 12px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+@media (max-width: 480px) { .ts-end table { font-size: 16px; } .ts-end th, .ts-end td { padding-inline: 7px; } }
 .ts-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .ts-end-actions button { flex: 1 1 150px; min-width: 0; padding-inline: 14px; }
 .ts-end-actions .so-primary-btn { flex-basis: 100%; }

@@ -1,4 +1,5 @@
 (function () {
+  var times = (typeof module !== 'undefined' && module.exports) ? require('../data/times.js') : window.TenseTales.data.times;
   var builder, catalog;
   if (typeof module !== 'undefined' && module.exports) {
     builder = require('../grammar/sentenceBuilder.js');
@@ -8,7 +9,8 @@
     catalog = window.TenseTales.grammar.verbCatalog;
   }
 
-  function otherTense(tense) { return tense === 'pastSimple' ? 'presentSimple' : 'pastSimple'; }
+  // Three rounds in five are about the chosen time; the other two times get one each.
+  function tenseForRound(tense, round) { var all = times.from(tense); return round % 2 === 0 ? tense : all[1 + ((round - 1) / 2) % 2]; }
   function unique(values) { return values.filter(function (value, index, list) { return value && list.indexOf(value) === index; }); }
   function deterministicShuffle(values, seed) {
     var result = values.slice();
@@ -21,16 +23,17 @@
   function verbQuestion(story, tense) {
     var panel = story.wordChallenge;
     var answer = builder.resolvePanelSentence(panel, tense);
-    var alternate = builder.resolvePanelSentence(panel, otherTense(tense));
+    var alternate = builder.resolvePanelSentence(panel, tense === 'pastSimple' ? 'presentSimple' : 'pastSimple');
     var verb = catalog[panel.verbId];
     var options = unique([answer.verbForm, alternate.verbForm, verb.base, verb.thirdPerson, verb.past, verb.base + 'ing']).slice(0, 3);
+    if (tense === 'futureSimple') options = [answer.verbForm, 'will ' + verb.thirdPerson, alternate.verbForm === verb.base ? verb.thirdPerson : alternate.verbForm];
     if (options.length < 3) options.push('will ' + verb.base);
     return {
       type: 'verbChoice', storyId: story.id, panelId: panel.panelId,
       prompt: answer.sentence.replace(answer.verbForm, '_____'),
       answer: answer.verbForm,
-      options: deterministicShuffle(unique(options).slice(0, 3), story.level + (tense === 'pastSimple' ? 3 : 0)),
-      explanation: (tense === 'pastSimple' ? 'Past Simple shows an action that already happened.' : 'Present Simple shows an action that happens now or regularly.'),
+      options: deterministicShuffle(unique(options).slice(0, 3), story.level + times.ORDER.indexOf(tense) * 3),
+      explanation: times.of(tense).name + ' shows ' + times.of(tense).shows + '.' + (tense === 'futureSimple' ? ' After “will”, the verb never changes.' : ''),
     };
   }
   function timeQuestion(story, tense) {
@@ -40,8 +43,8 @@
       type: 'timeSort', storyId: story.id, panelId: panel.panelId,
       prompt: resolved.sentence,
       answer: tense,
-      options: ['presentSimple', 'pastSimple'],
-      explanation: '“' + resolved.verbForm + '” is the ' + (tense === 'pastSimple' ? 'Past Simple' : 'Present Simple') + ' form.',
+      options: times.ORDER.slice(),
+      explanation: '“' + resolved.verbForm + '” is the ' + times.of(tense).name + ' form.',
     };
   }
   function queue(stories, tense, mastery, errors) {
@@ -54,7 +57,7 @@
       return { story: story, weight: errorCount * 10 + (mastered ? 0 : 5) + (6 - story.level) / 10 };
     }).sort(function (a, b) { return b.weight - a.weight; }).map(function (item) { return item.story; });
   }
-  var api = { otherTense: otherTense, verbQuestion: verbQuestion, timeQuestion: timeQuestion, queue: queue };
+  var api = { tenseForRound: tenseForRound, verbQuestion: verbQuestion, timeQuestion: timeQuestion, queue: queue };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.TenseTales.gameplay.practiceEngine = api;
 })();

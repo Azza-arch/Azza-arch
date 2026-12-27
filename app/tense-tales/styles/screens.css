@@ -146,3 +146,20 @@ html, body { background: #11303a; }
 @media (prefers-reduced-motion: reduce) {
   .ts-still, .film-box, .choice-card { transition: none; }
 }
+
+/* Three times: side by side when there is room, rows on a phone. */
+.choice-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choice-future .choice-dial { background: linear-gradient(#8f9fe6, #f7a9c4 60%, #ffe6c6); }
+.practice-options.is-time-sort { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tense-compare { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px) {
+  .choice-grid-three { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .choice-grid-three .choice-card { display: grid; grid-template-columns: 38% 1fr; grid-template-rows: 1fr auto auto 1fr; padding: 0; text-align: left; }
+  .choice-grid-three .choice-dial { grid-row: 1 / -1; height: clamp(116px, 19vh, 160px); }
+  .choice-grid-three .choice-dial svg { width: clamp(76px, 13vh, 108px); }
+  .choice-grid-three strong { grid-area: 2 / 2; margin: 0 14px 2px; }
+  .choice-grid-three small { grid-area: 3 / 2; margin: 0 14px; }
+  .practice-options.is-time-sort { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .practice-options.is-time-sort .practice-option { font-size: clamp(16px, 4.600vw, 22px); }
+  .tense-compare { grid-template-columns: minmax(0, 1fr); }
+}

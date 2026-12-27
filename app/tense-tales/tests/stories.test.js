@@ -57,8 +57,8 @@ storyList.forEach((story) => {
     assert.strictEqual(sentences.length, 4);
   });
 
-  test(`"${story.title}" supports Present and Past only`, () => {
-    assert.deepStrictEqual(story.supportedTenses, [Tenses.PRESENT_SIMPLE, Tenses.PAST_SIMPLE]);
+  test(`"${story.title}" supports all three times`, () => {
+    assert.deepStrictEqual(story.supportedTenses, [Tenses.PRESENT_SIMPLE, Tenses.PAST_SIMPLE, Tenses.FUTURE_SIMPLE]);
     assert.ok(story.wordChallenge);
   });
 });
@@ -101,19 +101,20 @@ test('Reading Under the Tree, panel 3, Present Simple -> "He reads the book."', 
   assert.strictEqual(sentences[2].sentence, 'He reads the book.');
 });
 
-test('The five standalone word challenges generate exact Present and Past sentences', () => {
+test('The five standalone word challenges generate exact sentences in all three times', () => {
   const expected = {
-    'climbing-the-tree': ['Amir picks up the books.', 'Amir picked up the books.'],
-    'reading-under-the-tree': ['The boy reads the book.', 'The boy read the book.'],
-    'the-new-phone': ['The boy shows the phone to Aina.', 'The boy showed the phone to Aina.'],
-    'getting-ready': ['The boy leaves the house.', 'The boy left the house.'],
-    'doing-homework': ['Aina writes with a pencil.', 'Aina wrote with a pencil.'],
+    'climbing-the-tree': ['Amir picks up the books.', 'Amir picked up the books.', 'Amir will pick up the books.'],
+    'reading-under-the-tree': ['The boy reads the book.', 'The boy read the book.', 'The boy will read the book.'],
+    'the-new-phone': ['The boy shows the phone to Aina.', 'The boy showed the phone to Aina.', 'The boy will show the phone to Aina.'],
+    'getting-ready': ['The boy leaves the house.', 'The boy left the house.', 'The boy will leave the house.'],
+    'doing-homework': ['Aina writes with a pencil.', 'Aina wrote with a pencil.', 'Aina will write with a pencil.'],
   };
   Object.keys(expected).forEach((id) => {
     const story = Stories[id];
     const panel = Object.assign({ id: `${id}-word` }, story.wordChallenge);
     assert.strictEqual(SentenceBuilder.resolvePanelSentence(panel, Tenses.PRESENT_SIMPLE).sentence, expected[id][0]);
     assert.strictEqual(SentenceBuilder.resolvePanelSentence(panel, Tenses.PAST_SIMPLE).sentence, expected[id][1]);
+    assert.strictEqual(SentenceBuilder.resolvePanelSentence(panel, Tenses.FUTURE_SIMPLE).sentence, expected[id][2]);
   });
 });
 

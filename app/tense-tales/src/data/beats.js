@@ -9,7 +9,8 @@
   var stories = isNode ? require('./stories.js') : window.TenseTales.data.stories;
   var builder = isNode ? require('../grammar/sentenceBuilder.js') : window.TenseTales.grammar.sentenceBuilder;
 
-  var TIME = { pastSimple: 'Yesterday', presentSimple: 'Every day' };
+  var times = isNode ? require('./times.js') : window.TenseTales.data.times;
+  var TIME = times.each(function (tense) { return times.of(tense).time; });
 
   var Beats = {
     'climbing-the-tree': [
@@ -107,6 +108,11 @@
       wrong(now, 'otherTime', '“' + capital(now) + '” is for every day. The dial says yesterday.');
       if (beat.misspelt) wrong(beat.misspelt, 'notAWord', beat.misspeltHint);
       else wrong(verb.base, 'noTime', '“' + capital(verb.base) + '” has no time in it. Yesterday needs the past form.');
+    } else if (tense === 'futureSimple') {
+      wrong('will ' + (many ? verb.past : verb.thirdPerson), 'wrongWho', 'After “will”, the verb never changes: “' + right + '”.');
+      // Half the time the other card is from yesterday, half from every day.
+      if (index % 2 === 0 && verb.past !== verb.base) wrong(verb.past, 'otherTime', '“' + capital(verb.past) + '” already happened. The dial says tomorrow.');
+      else wrong(now, 'otherTime', '“' + capital(now) + '” is for every day. The dial says tomorrow.');
     } else {
       // "Read" and "put on" look the same in the past as with no ending at all.
       var same = verb.past === verb.base;
@@ -117,6 +123,13 @@
       else wrong(verb.base, 'noTime', 'Only one person does it, so the verb needs an -s.');
     }
     return choices;
+  }
+
+  function askFor(storyId, index, tense) {
+    var ask = Beats[storyId][index].ask;
+    if (tense === 'presentSimple') return ask.replace('happened', 'happens').replace('did it end', 'does it end');
+    if (tense === 'futureSimple') return ask.replace('happened', 'will happen').replace('did it end', 'will it end');
+    return ask;
   }
 
   // "Yesterday, she ___ the books." split around the gap.
@@ -133,7 +146,7 @@
     };
   }
 
-  var api = { TIME: TIME, stories: Beats, has: function (id) { return Boolean(Beats[id]); }, actionsFor: actionsFor, verbsFor: verbsFor, sentenceFor: sentenceFor };
+  var api = { TIME: TIME, stories: Beats, has: function (id) { return Boolean(Beats[id]); }, askFor: askFor, actionsFor: actionsFor, verbsFor: verbsFor, sentenceFor: sentenceFor };
   if (isNode) module.exports = api;
   else window.TenseTales.data.beats = api;
 })();
