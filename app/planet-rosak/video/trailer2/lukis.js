@@ -1,13 +1,13 @@
 // Trailer DENAI versi 2: semuanya dilukis pada satu kanvas sebagai fungsi masa, jadi setiap bingkai boleh diulang dengan tepat.
 // Bahasa gerakan: masuk dan keluar melalui cermin topi maskot. Satu benda bertukar jadi benda seterusnya (topi, bintang, butang).
-const TEGAK = location.search === '?tegak', pt = (landskap, tegak) => TEGAK ? tegak : landskap;   // satu cerita, dua susun atur. Menegak: teks di antara y 200 dan 1480, di luar butang dan kapsyen TikTok
+const TEGAK = location.search.startsWith('?tegak'), pt = (landskap, tegak) => TEGAK ? tegak : landskap;   // satu cerita, dua susun atur. Menegak: teks di antara y 200 dan 1480, di luar butang dan kapsyen TikTok
 const W = pt(1920, 1080), H = pt(1080, 1920), INK = '#353541', TINTA = '#2b1d1a', GUA = '#2a1a1c', EMAS = '#ffc83d', KRIM = '#fff6ea', PANJANG = 37.5;
 const WARNA = { hijau: ['#5ad6a8', '#49bd92', '#7ddcbb'], merah: ['#ff8aae', '#ea6f97', '#ffa6c2'], kuning: ['#f9b92b', '#eca222', '#fcc94f'], ungu: ['#c6b3ff', '#b09af0', '#d6c8ff'] };
 const kv = document.querySelector('canvas'), g = kv.getContext('2d', { willReadFrequently: true }); kv.width = W; kv.height = H;
 // Masa dan lengkung
 const T = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), campur = (a, b, u) => a + (b - a) * u, henti = (u) => 1 - (1 - u) ** 4, mula = (u) => u * u * u, dua = (u) => u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2, lantun = (u, k = 1.6) => u <= 0 ? 0 : 1 + (k + 1) * (u - 1) ** 3 + k * (u - 1) ** 2;
 // Bingkai game: dimuat bila diperlukan
-const KLIP = { camp: 300, kuat: 192, panjat: 192, selam: 192, juru: 192, ambil: 300, lari: 342, lari2: 84, lari3: 84, lif: 270 }, stor = new Map(); let kurang = [];
+const KLIP = { camp: 300, kuat: 192, panjat: 192, selam: 192, juru: 192, ambil: 300, lari: 342, lari2: 84, lari3: 84, lif: 270, larian: 744 }, stor = new Map(); let kurang = [];
 function gambar(n, s) { const k = Math.min(KLIP[n] - 1, Math.max(0, Math.round(s * 60))), kunci = `${n}/${String(k).padStart(4, '0')}`, b = stor.get(kunci); if (!b) kurang.push(kunci); return b; }
 async function muat() { for (const k of new Set(kurang)) { stor.set(k, await createImageBitmap(await (await fetch(`/f/${k}.jpg`)).blob())); if (stor.size > 8) { const [a] = stor.keys(); stor.get(a).close(); stor.delete(a); } } kurang = []; }
 function game(n, s, { z = 1, x = W / 2, y = H / 2, dx = 0, dy = 0 } = {}) { const b = gambar(n, s); if (!b) return; g.save(); g.translate(x + dx, y + dy); g.scale(z, z); g.imageSmoothingQuality = 'high'; g.drawImage(b, -x, -y); g.restore(); }
@@ -91,12 +91,13 @@ function lukis(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; kurang 
   if (t > 21.9 && t < 25.3) { const u = T(t, 21.95, 22.3), o = T(t, 24.6, 25.2), s = .6 + .4 * lantun(u, 2.4) + .05 * o; g.save(); g.globalAlpha = Math.min(1, u * 6) * (1 - o); g.translate(W / 2, pt(240, 470)); g.rotate(-.03); g.scale(s * pt(1, 1.3), s * pt(1, 1.3)); g.drawImage(LARI, -700, -300); g.restore(); }
   if (t > 28.4 && t < 31.3) kotak(t, 28.55, 30.85, [['Balik'], ['bersama.']], { y: pt(930, 1400), z: 84, t: 158 });
 }
+let AKHIR = ['lif', 27.3, 400];   // [adegan dalam topi, saat klip bermula, tinggi watak]
 function penutup(t) { // 31 s: bulatan mengecil semula jadi topi maskot, topi jadi logo, butang masuk
   senja(); const s = S1 * (S0 / S1) ** dua(T(t, 31.02, 31.95)) * (1 - .035 * Math.sin(Math.PI * T(t, 31.95, 32.3))), p = dua(T(t, 32.45, 33.05)), sk = campur(s, pt(1.24, 1.75), p), x = campur(W / 2, pt(574, W / 2), p), y = campur(campur(H / 2, pt(480, 860), T(t, 31.02, 31.95)), pt(330, 500), p), naik = 1 - lantun(T(t, 31.58, 32.02), 1.1), lif = T(t, 31.02, 31.9);
   // DENAI keluar dari belakang topi, huruf demi huruf
   const zd = pt(260, 290), yd = pt(330, 900); if (TEGAK) { g.fillStyle = '#e07f45'; g.fillRect(0, 1790, W, 200); g.fillStyle = '#ffe1b8'; g.fillRect(0, 1762, W, 34); g.fillStyle = INK; g.fillRect(0, 1756, W, 8); }
   fon(zd, 700); g.textAlign = 'left'; let k = pt(800, W / 2 - g.measureText('DENAI').width / 2); [...'DENAI'].forEach((h, i) => { const w = g.measureText(h).width, u = T(t, 32.7 + i * .07, 33.12 + i * .07); if (u > 0) { const e = .5 + .5 * lantun(u, 1.8); g.save(); g.globalAlpha = Math.min(1, u * 5); g.translate(k + w / 2, yd + (1 - henti(u)) * 90); g.scale(e, e); g.textAlign = 'center'; g.fillStyle = TINTA; g.fillText(h, 0, zd * .354); g.restore(); } k += w; });
-  maskot('hijau', x, y, sk, { kelip: kelip(t, 32.3, 33.7, 35.9), sengih: T(t, 32.1, 32.4) * .6, turun: Math.max(0, naik), pandang: [7 * Math.sin(Math.PI * T(t, 33.3, 34.6)), 5 * Math.sin(Math.PI * T(t, 33.3, 34.6))], isi: t < 32.4 ? () => { penuh(INK); g.save(); g.globalAlpha = 1 - T(t, 31.62, 31.85); const q = T(95 * s, 230, 600), v = 1 - q; game('lif', t - 27.3, { z: campur(.72, 1, q), x: W / 2, y: campur(H / 2, 400, v), dy: campur(0, y - H / 2, v) }); g.restore(); } : null });
+  maskot('hijau', x, y, sk, { kelip: kelip(t, 32.3, 33.7, 35.9), sengih: T(t, 32.1, 32.4) * .6, turun: Math.max(0, naik), pandang: [7 * Math.sin(Math.PI * T(t, 33.3, 34.6)), 5 * Math.sin(Math.PI * T(t, 33.3, 34.6))], isi: t < 32.4 ? () => { penuh(INK); g.save(); g.globalAlpha = 1 - T(t, 31.62, 31.85); const q = T(95 * s, 230, 600), v = 1 - q; game(AKHIR[0], t - AKHIR[1], { z: campur(.72, 1, q), x: W / 2, y: campur(H / 2, AKHIR[2], v), dy: campur(0, y - H / 2, v) }); g.restore(); } : null });
   const ayat = (l, y, a) => kata(l.split(' ').map((q) => [q, TINTA]), pt(56, 62), W / 2, y, t, a, 99, { tebal: 500, jarak: .06 });
   if (TEGAK) { ayat('Game co-op 2 hingga 4 orang.', 1110, 33.45); ayat('Percuma.', 1194, 33.8); } else ayat('Game co-op 2 hingga 4 orang. Percuma.', 610, 33.45);
   kotak(t, 33.9, 99, [['haziqbuilds.com/denai', TINTA, 700]], { y: pt(745, 1330), z: 68, t: 136, warna: '#fff' });
