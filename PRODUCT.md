@@ -39,6 +39,12 @@ The site is deployed to Cloudflare Pages from GitHub for `haziqbuilds.com`. Cont
   Anjung Nyiur joinery-soft corners. Do not reuse one layout for all.
 - Demos start from a photo: no suitable photo, no demo. Colours come from the
   photo. Every business in `demos/` is fictional and says so in its footer.
+- Demo photo sources (all Unsplash, from commits `7e22903` and `89a1da0`): Redang beach
+  `dFBK4wQU7d0` and turtles `fhYWii3Yk4s` by Nazarizal Mohammad, KT drawbridge
+  `VDGY-hTW9yA` by Zhen zz, timber house by Ainur Iman
+  (`BNlHp0VbpTQ` no longer opens, so link the profile). Coffee and bread
+  photographers are listed in the private `sora-brew-design-notes.md`. Record the
+  source of every new photo here.
 - `assets/images/demos/*.webp` are screenshots of the demos, used by the
   homepage picker and work page. Retake them when a demo changes.
 - Official accent color is lime `#c7ff41`.
