@@ -237,7 +237,7 @@
 
     const sentences = window.TenseTales.grammar.sentenceBuilder.buildStorySentences(currentStory, currentTense);
     els.recap.textContent = '';
-    sentences.forEach((parts) => appendMarkedSentence(els.recap, Object.assign({ tense: currentTense }, parts)));
+    sentences.forEach((parts) => appendMarkedSentence(els.recap, { subject: parts.subject, verb: parts.verbForm, sentence: parts.sentence }));
     renderComparison(els.tenseCompare, currentStory.wordChallenge);
     const attempts = scene.getState().attempts;
     if (window.TenseTales.gameplay.appFlow.shouldSaveProgress()) {
