@@ -39,6 +39,10 @@ The site is deployed to Cloudflare Pages from GitHub for `haziqbuilds.com`. Cont
   Anjung Nyiur joinery-soft corners. Do not reuse one layout for all.
 - Demos start from a photo: no suitable photo, no demo. Colours come from the
   photo. Every business in `demos/` is fictional and says so in its footer.
+- Anjung Nyiur has a 3D house (`demos/anjung-nyiur/rumah3d.js`). Its shape and colour follow
+  `images/timber-house.webp`; roof pitch and post spacing are estimates from that photo and the
+  back half is invented to fit the four bedrooms. It is an interpretation, not a survey, and the
+  footer says so. Rebuild: `model/textures.py`, then `model/build.py` (usage at the top of each).
 - Demo photo sources (all Unsplash, from commits `7e22903` and `89a1da0`): Redang beach
   `dFBK4wQU7d0` and turtles `fhYWii3Yk4s` by Nazarizal Mohammad, KT drawbridge
   `VDGY-hTW9yA` by Zhen zz, timber house by Ainur Iman

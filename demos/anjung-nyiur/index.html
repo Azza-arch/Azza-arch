@@ -12,8 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="booking-preview.js?v=2" defer></script>
+<script type="module" src="rumah3d.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Terus ke kandungan</a>
@@ -33,7 +34,17 @@
   </div>
 </section>
 
-<section class="jalan" id="rumah">
+<section class="tiga" id="rumah">
+  <div class="kepala"><h2>Pusing rumah ini dulu</h2><p>Seret untuk pusing. Pilih satu bahagian untuk tengok lebih dekat, atau buka bumbungnya.</p></div>
+  <div class="kanvas" id="kanvas3d" tabindex="0" role="group" aria-label="Model 3D rumah kayu Anjung Nyiur. Anak panah kiri dan kanan memusingkannya.">
+    <picture><source media="(max-width:820px)" srcset="model/rumah-telefon.webp"><img src="model/rumah.webp" width="1600" height="900" loading="lazy" alt="Rumah kayu bertiang dengan bumbung tanah liat, serambi berpagar dan tangga di sisi"></picture>
+    <p class="status" id="status3d" role="status"></p>
+    <div class="zum"><button type="button" id="dekat3d" aria-label="Dekatkan">+</button><button type="button" id="jauh3d" aria-label="Jauhkan">&minus;</button></div>
+  </div>
+  <div class="papar"><div class="pilih" id="paparan" role="group" aria-label="Bahagian rumah"><button type="button" data-p="semua" aria-pressed="true">Seluruh rumah</button><button type="button" data-p="bumbung" aria-pressed="false">Bumbung</button><button type="button" data-p="dinding" aria-pressed="false">Dinding</button><button type="button" data-p="serambi" aria-pressed="false">Serambi</button><button type="button" data-p="tangga" aria-pressed="false">Tangga</button><button type="button" data-p="dalam" aria-pressed="false">Dalam rumah</button></div><p id="teks3d" aria-live="polite">Rumah ibu di depan, rumah dapur di belakang, dan semuanya berdiri atas tiang.</p></div>
+</section>
+
+<section class="jalan" id="ruang-dalam">
   <div class="kepala"><h2>Naik tangga, masuk rumah</h2><div class="pergi"><button type="button" id="undur" aria-label="Ruang sebelum">Sebelum</button><button type="button" id="maju" aria-label="Ruang seterusnya">Seterusnya</button></div></div>
   <ol class="ruang" id="ruang" tabindex="0" aria-label="Ruang dalam rumah, skrol ke sisi">
     <li><img src="images/outdoor-deck.webp" width="1200" height="850" loading="lazy" alt="Dek kayu dengan meja dan kerusi lipat"><h3>Dek luar</h3><p>Meja untuk enam orang. Tempat minum kopi pagi dan bakar ikan malam.</p></li>
@@ -68,7 +79,7 @@
   </div>
 </section>
 </main>
-<footer><p>Anjung Nyiur bukan homestay sebenar. Harga dan kemudahan ini rekaan, foto dari tempat berbeza untuk rujukan, dan tiada tempahan diterima. <a href="../../index.html#demos">Konsep oleh haziqbuilds</a></p><p class="kredit">Foto Unsplash: <a href="https://unsplash.com/@mynameisiknow" rel="noopener">Rumah kayu</a> oleh Ainur Iman, <a href="https://unsplash.com/photos/interior-of-a-living-room-XyGvEj587Mc" rel="noopener">Ruang tamu</a> oleh Francesca Tosolini, <a href="https://unsplash.com/photos/bright-bedroom-with-wooden-walls-a-bed-sofa-and-windows-DsBUrDxMRak" rel="noopener">Bilik tidur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/modern-kitchen-with-wooden-cabinets-and-stainless-steel-appliances-htmZWzApbJE/" rel="noopener">Dapur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-bathroom-with-a-sink-and-a-mirror-ZJghebNZhDk" rel="noopener">Bilik air</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-wooden-deck-with-a-table-and-chairs-under-an-umbrella-rprqxtRWMvw" rel="noopener">Dek luar</a> oleh Annie Hatuanh.</p></footer>
+<footer><p>Anjung Nyiur bukan homestay sebenar. Harga dan kemudahan ini rekaan, foto dari tempat berbeza untuk rujukan, model 3D ialah tafsiran daripada foto rumah kayu itu, dan tiada tempahan diterima. <a href="../../index.html#demos">Konsep oleh haziqbuilds</a></p><p class="kredit">Foto Unsplash: <a href="https://unsplash.com/@mynameisiknow" rel="noopener">Rumah kayu</a> oleh Ainur Iman, <a href="https://unsplash.com/photos/interior-of-a-living-room-XyGvEj587Mc" rel="noopener">Ruang tamu</a> oleh Francesca Tosolini, <a href="https://unsplash.com/photos/bright-bedroom-with-wooden-walls-a-bed-sofa-and-windows-DsBUrDxMRak" rel="noopener">Bilik tidur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/modern-kitchen-with-wooden-cabinets-and-stainless-steel-appliances-htmZWzApbJE/" rel="noopener">Dapur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-bathroom-with-a-sink-and-a-mirror-ZJghebNZhDk" rel="noopener">Bilik air</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-wooden-deck-with-a-table-and-chairs-under-an-umbrella-rprqxtRWMvw" rel="noopener">Dek luar</a> oleh Annie Hatuanh.</p></footer>
 <div class="bawah" id="bawah"><span id="bjumlah"></span><a class="b" href="#tempah">Ubah tarikh</a></div>
 </body>
 </html>
