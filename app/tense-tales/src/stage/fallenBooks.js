@@ -6,13 +6,10 @@
   var REACH = 13; // how far in front of Amir a book is when he bends for it
 
   function create(stage) {
-    var clock = stage.clock;
-    var sfx = function (name) { window.TenseTales.stage.sfx.play(name); };
-    var aina = stage.actors.aina;
-    var amir = stage.actors.amir;
-    var shot = null;
-    function be(actor, pose, mood, look) { actor.pose = pose; if (mood) actor.mood = mood; actor.look = look || null; }
-    function holding(who) { return stage.books.some(function (b) { return b.holder === who; }); }
+    var play = window.TenseTales.stage.acting.create(stage);
+    var clock = stage.clock; var sfx = play.sfx; var be = play.be; var shot = play.shot;
+    var aina = stage.actors.aina; var amir = stage.actors.amir;
+    var books = stage.props;
 
     var setups = {
       carry: function () {
@@ -43,7 +40,7 @@
         await stage.squash('aina', 220, 0.08);
         var walk = stage.move('aina', -17, 'carry', 1700);
         clock.wait(700).then(function () { aina.mood = 'happy'; aina.look = null; });
-        clock.wait(950).then(function () { if (shot) shot(); });
+        clock.wait(950).then(shot);
         await walk;
         be(aina, 'hold', 'happy');
         await stage.squash('aina', 200, 0.05);
@@ -56,15 +53,15 @@
         await clock.tween(200, function (t) { aina.x = -9 + 3 * t; }, 'out');
         var landed = SCATTER.map(function (place, i) {
           return clock.wait((2 - i) * 80).then(function () {
-            return stage.throwBook(i, { x: place[0] - 1.5, y: 0, rot: place[1] }, 26 + i * 8, 760 + i * 90, 340 + i * 60, function () {
+            return stage.throwBook(books[i], { x: place[0] - 1.5, y: 0, rot: place[1] }, 26 + i * 8, 760 + i * 90, 340 + i * 60, function () {
               sfx('thud'); stage.dust(place[0], 3);
             });
-          }).then(function () { return stage.bounceBook(i, 6 - i, 340); });
+          }).then(function () { return stage.bounceBook(books[i], 6 - i, 340); });
         });
         clock.wait(230).then(function () { be(amir, 'startle', 'shock'); return stage.hop('amir', 4, 240); });
         // Arms go round to find her balance ...
         be(aina, 'windA', 'shock'); await clock.wait(190);
-        if (shot) shot();
+        shot();
         be(aina, 'windB', 'shock'); await clock.wait(190);
         be(aina, 'windA', 'shock'); await clock.wait(150);
         // ... and do not find it.
@@ -91,10 +88,10 @@
           be(amir, n ? 'crouchHold' : 'crouch', 'focus', { x: place, y: 0 });
           aina.look = { x: place, y: 0 };
           await clock.wait(120);
-          if (n === 1 && shot) clock.wait(300).then(function () { if (shot) shot(); });
+          if (n === 1) clock.wait(300).then(shot);
           // One hand under the pile, the other on the book.
           clock.wait(200).then(function () { amir.pose = 'crouchHold'; });
-          await stage.pickBook(i, 'amir', n);
+          await stage.pickBook(books[i], 'amir', n);
           be(amir, 'hold', 'focus', { x: place - 14, y: 0 });
           await clock.wait(130);
         }
@@ -106,8 +103,8 @@
         be(amir, 'hold', 'happy'); be(aina, 'hold', 'relief');
         await clock.wait(160);
         for (var n = 0; n < 3; n += 1) {
-          if (n === 0) clock.wait(430).then(function () { if (shot) shot(); });
-          await stage.passBook(n, 'amir', 'aina', n);
+          if (n === 0) clock.wait(430).then(shot);
+          await stage.passBook(books[n], 'amir', 'aina', n);
           if (n === 2) amir.pose = 'idle';
         }
         aina.mood = 'joy';
@@ -121,54 +118,23 @@
       },
     };
 
-    // "Did I do that right?" with or without books in their arms.
-    async function puzzle(who) {
-      var actor = stage.actors[who];
-      be(actor, holding(who) ? 'scratchHold' : 'scratch', 'puzzled', { x: actor.x + actor.flip * 20, y: 90 });
-      await clock.wait(850);
-    }
-    // A toy with no spring in it: one twitch, then it runs down.
-    async function limp(who) {
-      var actor = stage.actors[who]; var full = holding(who);
-      be(actor, full ? 'peek' : 'offer', 'calm');
-      await clock.wait(220);
-      actor.quick = 5; be(actor, full ? 'limpHold' : 'limp', 'asleep');
-      await clock.wait(900);
-      actor.quick = 0;
-    }
-
     // What happens when the player picks an action the story is not ready for.
-    async function tryTooEarly(name) {
-      var who = name === 'carry' || name === 'drop' ? 'aina' : 'amir';
-      var actor = stage.actors[who]; var front = actor.x + actor.flip * 14;
+    async function tooEarly(name, who) {
+      var actor = stage.actors[who];
       // The other one can see that this will not work yet.
       stage.actors[who === 'aina' ? 'amir' : 'aina'].mood = 'puzzled';
-      await stage.squash(who, 160, 0.08);
-      if (holding(who)) { await puzzle(who); return; }
-      if (name === 'pickUp') {
-        // Pats the grass, looks both ways: nothing there.
-        be(actor, 'pat', 'focus', { x: front, y: 0 });
-        await clock.wait(330); actor.pose = 'crouch'; await clock.wait(150); actor.pose = 'pat'; await clock.wait(260);
-        be(actor, 'crouch', 'puzzled', { x: front - 60, y: 20 }); await clock.wait(330);
-        actor.look = { x: actor.x + 70, y: 20 }; await clock.wait(330);
-      } else {
-        // Holds out a hand, then sees that it is empty.
-        be(actor, 'offer', 'happy'); await clock.wait(480);
-        be(actor, 'offer', 'puzzled', { x: front, y: 16 }); await clock.wait(420);
-      }
-      be(actor, 'shrug', 'puzzled');
-      sfx('trip');
-      await stage.hop(who, 2, 180);
-      await clock.wait(450);
+      if (play.holding(who)) { await play.puzzle(who); return; }
+      if (name === 'pickUp') await play.patGround(who);
+      else await play.emptyHand(who);
+      await play.shrug(who);
     }
 
-    return {
+    return play.cast({
+      setups: setups, acts: acts, tooEarly: tooEarly,
       actorFor: function (act) { return act === 'carry' || act === 'drop' ? 'aina' : 'amir'; },
-      setup: function (act) { stage.clear(); setups[act](); stage.draw(0); },
-      play: function (act, onPhoto) { shot = onPhoto || null; return acts[act]().then(function () { shot = null; }); },
-      tryTooEarly: tryTooEarly, puzzle: puzzle, limp: limp,
-    };
+      finale: function () { amir.cycle = 'cheer'; amir.mood = 'joy'; aina.mood = 'joy'; },
+    });
   }
 
-  window.TenseTales.stage.fallenBooks = { create: create };
+  window.TenseTales.stage.stories['climbing-the-tree'] = { place: 'forest', things: [['bookRed', 'red'], ['bookYellow', 'yellow'], ['bookBlue', 'blue']], create: create };
 })();
