@@ -17,9 +17,9 @@ const fits = async (page, name) => {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(wide <= 0, `${name}: sideways overflow ${wide}`);
 };
-async function begin(open, options) {
+async function begin(open, options, level) {
   const page = await open(options);
-  await page.click('#home-play');
+  await page.evaluate((n) => { const app = window.TenseTales.gameplay.appFlow; app.state.mode = 'storyOrder'; app.state.tense = 'pastSimple'; app.openLevel(n); }, level || 1);
   await speed(page, 5);
   return page;
 }
@@ -28,8 +28,8 @@ async function finish(page) {
   await page.click('#ts-dial');
 }
 
-async function rightAnswers(open, width, height) {
-  const page = await begin(open, { viewport: { width, height } });
+async function rightAnswers(open, width, height, level) {
+  const page = await begin(open, { viewport: { width, height } }, level);
   for (let i = 0; i < 8; i += 1) { await pick(page, true); await fits(page, width); }
   await finish(page);
   for (let i = 0; i < 4; i += 1) await pick(page, true);
@@ -38,12 +38,12 @@ async function rightAnswers(open, width, height) {
   await fits(page, width);
   await page.reload();
   const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
-  assert.ok(saved.pastSimple.storyOrder[1].mastered && saved.presentSimple.storyOrder[1].mastered, 'both rounds saved');
+  assert.ok(saved.pastSimple.storyOrder[level].mastered && saved.presentSimple.storyOrder[level].mastered, 'both rounds saved');
   assert.deepStrictEqual(page.problems, []);
 }
 
-async function everyMistake(open) {
-  const page = await begin(open, { viewport: { width: 390, height: 844 } });
+async function everyMistake(open, level) {
+  const page = await begin(open, { viewport: { width: 390, height: 844 } }, level);
   const wrongFirst = async () => {
     for (let k = 0; k < 2; k += 1) {
       await pick(page, false); await ready(page);
@@ -57,13 +57,13 @@ async function everyMistake(open) {
   await page.waitForSelector('#ts-end table');
   assert.strictEqual(await page.locator('.ts-frame.is-first-try').count(), 0);
   const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
-  assert.strictEqual(saved.pastSimple.storyOrder[1].mastered, false);
-  assert.strictEqual(saved.pastSimple.storyOrder[1].bestAttempts, 16);
+  assert.strictEqual(saved.pastSimple.storyOrder[level].mastered, false);
+  assert.strictEqual(saved.pastSimple.storyOrder[level].bestAttempts, 16);
   assert.deepStrictEqual(page.problems, []);
 }
 
-async function hammering(open) {
-  const page = await begin(open, { viewport: { width: 390, height: 844 }, hasTouch: true });
+async function hammering(open, level) {
+  const page = await begin(open, { viewport: { width: 390, height: 844 }, hasTouch: true }, level);
   const end = Date.now() + 45000;
   while (Date.now() < end && !(await page.locator('#ts-end table').count())) {
     await page.evaluate(() => {
@@ -77,8 +77,8 @@ async function hammering(open) {
   assert.deepStrictEqual(page.problems, []);
 }
 
-async function keyboardAndReducedMotion(open) {
-  const page = await begin(open, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+async function keyboardAndReducedMotion(open, level) {
+  const page = await begin(open, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, level);
   for (let i = 0; i < 12; i += 1) {
     if (i === 8) {
       await page.waitForSelector('.ts-dial.is-ready', { timeout: 40000 });
@@ -110,16 +110,20 @@ async function leaving(open) {
   await ready(page);
   assert.strictEqual(await page.locator('.ts-frame.is-filled').count(), 0, 'starts clean');
   await fits(page, 360);
-  // The other stories still open the older screens.
-  await page.click('#ts-back'); await page.click('.level-button >> nth=1');
-  await page.waitForSelector('#story-order-shell:visible');
   assert.deepStrictEqual(page.problems, []);
 }
 
-const all = { small: (o) => rightAnswers(o, 360, 640), phone: (o) => rightAnswers(o, 390, 844), desktop: (o) => rightAnswers(o, 1280, 800), everyMistake, hammering, keyboardAndReducedMotion, leaving };
+const all = { leaving };
+[1, 2, 3, 4, 5].forEach((n) => {
+  all[`right-${n}`] = (o) => rightAnswers(o, ...[[360, 640], [390, 844], [1280, 800], [360, 640], [1280, 800]][n - 1], n);
+  all[`mistakes-${n}`] = (o) => everyMistake(o, n);
+  all[`hammering-${n}`] = (o) => hammering(o, n);
+  all[`keyboard-${n}`] = (o) => keyboardAndReducedMotion(o, n);
+});
+// `node time-machine.js 3` runs story 3 only; a name runs that check.
 withGame(async (open) => {
   const only = process.argv.slice(2);
-  const names = Object.keys(all).filter((n) => !only.length || only.includes(n));
+  const names = Object.keys(all).filter((n) => !only.length || only.some((o) => n === o || n.endsWith(`-${o}`)));
   const results = await Promise.allSettled(names.map((n) => all[n](open)));
   results.forEach((r, i) => { console.log(r.status === 'fulfilled' ? 'ok  ' : 'FAIL', names[i], r.reason ? r.reason.message.slice(0, 400) : ''); if (r.reason) process.exitCode = 1; });
 }).catch((error) => { console.error(error); process.exitCode = 1; });

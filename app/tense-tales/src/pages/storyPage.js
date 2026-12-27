@@ -42,15 +42,15 @@
   function rest() {
     clearTimeout(restTimer);
     restTimer = setTimeout(function () {
-      if (busy || stage.books.some(function (b) { return b.holder === 'amir'; })) return;
-      stage.actors.amir.pose = 'doze'; stage.actors.amir.mood = 'asleep'; stage.actors.amir.quick = 5; els.stage.classList.add('is-dozing');
+      if (busy || els.shell.classList.contains('is-ended')) return;
+      var sleeper = acts.nap();
+      els.stage.style.setProperty('--nap', Math.round((sleeper.x + 10) / 100 * els.stage.clientHeight) + 'px'); els.stage.classList.add('is-dozing');
     }, REST);
   }
   function wake() {
     if (els.stage.classList.contains('is-dozing')) {
       els.stage.classList.remove('is-dozing');
-      Object.assign(stage.actors.amir, { pose: 'startle', mood: 'shock', quick: 0 });
-      stage.hop('amir', 5, 240).then(function () { if (stage.actors.amir.pose === 'startle') Object.assign(stage.actors.amir, { pose: 'idle', mood: 'happy' }); });
+      acts.wake();
     }
     rest();
   }
@@ -93,7 +93,7 @@
       ['pointerenter', 'pointerdown', 'focus'].forEach(function (type) { button.addEventListener(type, function () { watch(button); }); });
       if (kind === 'actions') {
         button.dataset.act = choice.act;
-        var notice = function () { if (!busy) { var who = acts.actorFor(choice.act); if (stage.actors[who].pose !== 'doze') stage.squash(who, 260, 0.06); } };
+        var notice = function () { if (!busy) { var who = acts.actorFor(choice.act); if (!acts.isNapping()) stage.squash(who, 260, 0.06); } };
         button.addEventListener('pointerenter', notice);
       }
       button.addEventListener('click', function () { if (!busy && !button.disabled) onPick(choice, button); });
@@ -156,7 +156,7 @@
       return;
     }
     beatMiss();
-    await acts.tryTooEarly(choice.act);
+    await acts.tryTooEarly(choice.act, acts.actorFor(choice.act));
     if (!alive(token)) return;
     acts.setup(beats[beatIndex].act);
     button.disabled = true; hint(choice.hint); lock(false); rest();
@@ -198,8 +198,9 @@
       // A toy with no spring in it: one twitch, then nothing.
       await acts.limp(who);
     } else {
-      button.classList.add('is-crumbling'); sfx('trip');
-      await acts.puzzle(who);
+      if (choice.kind === 'notAWord') button.classList.add('is-crumbling');
+      sfx('trip');
+      await acts.puzzle(who, act);
     }
     if (!alive(token)) return;
     acts.setup(act);
@@ -293,7 +294,7 @@
   function finishStory() {
     var data = window.TenseTales.data.beats;
     acts.setup('end');
-    stage.actors.amir.cycle = 'cheer'; sfx('cheer');
+    acts.finale(); sfx('cheer');
     els.shell.classList.add('is-ended'); els.cards.textContent = ''; hint('');
     say('You fixed the film!');
     els.end.textContent = '';
@@ -340,9 +341,10 @@
     flow().placeSoundControls(els.shell);
     clock = window.TenseTales.stage.timeline.create();
     clock.reduced = prefersReducedMotion();
-    stage = window.TenseTales.stage.actor.create(els.stage, clock);
+    var play = window.TenseTales.stage.stories[id];
+    stage = window.TenseTales.stage.actor.create(els.stage, clock, play.place, play.things);
     dial = window.TenseTales.stage.timeDial.create(els.dial, stage);
-    acts = window.TenseTales.stage.fallenBooks.create(stage);
+    acts = play.create(stage);
     clock.start();
     window.scrollTo(0, 0);
     startRound();
