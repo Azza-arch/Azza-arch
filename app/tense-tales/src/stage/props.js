@@ -31,9 +31,9 @@
     bookRed: { views: { flat: flatBook('#d8503f', '#a93527') }, hang: -3.4 },
     bookYellow: { views: { flat: flatBook('#f2b632', '#c58a12') }, hang: -3.4 },
     bookBlue: { views: { flat: flatBook('#3f7fc4', '#2a5f9a') }, hang: -3.4 },
-    storyBook: { views: storyBook('#8a5cc0', '#64409a'), hang: -5 },
-    studyBook: { views: storyBook('#3f7fc4', '#2a5f9a'), hang: -5 },
-    leaf: { views: { one: svg(6, 4, '<path d="M2 30C8 6 34 0 58 6 50 30 28 42 10 34z" fill="#58b84a"/><path d="M4 32C20 24 36 16 56 7" stroke="#3b8f35" stroke-width="3" fill="none"/>') }, hang: 0 },
+    storyBook: { views: storyBook('#8a5cc0', '#64409a'), fingers: { cover: 1, open: 1 }, hang: -5 },
+    studyBook: { views: storyBook('#3f7fc4', '#2a5f9a'), fingers: { cover: 1, open: 1 }, hang: -5 },
+    leaf: { hold: 'point', views: { one: svg(6, 4, '<path d="M2 30C8 6 34 0 58 6 50 30 28 42 10 34z" fill="#58b84a"/><path d="M4 32C20 24 36 16 56 7" stroke="#3b8f35" stroke-width="3" fill="none"/>') }, hang: 0 },
     phone: {
       hang: 0.5,
       views: {
@@ -44,7 +44,7 @@
       },
     },
     backpack: { hang: -17, views: { one: svg(18, 20, '<path d="M66 22Q66 4 90 4t24 18" stroke="#8c3a2c" stroke-width="9" fill="none"/><rect x="10" y="16" width="160" height="180" rx="44" fill="#d8503f"/><path d="M10 88V60q0-44 44-44h72q44 0 44 44v28q-80 26-160 0z" fill="#e8705c"/><rect x="34" y="108" width="112" height="70" rx="18" fill="#a93527"/><path d="M46 126h88" stroke="#f3b9ab" stroke-width="6" stroke-linecap="round"/><rect x="82" y="78" width="16" height="26" rx="6" fill="#ffd75e"/>') } },
-    keys: { hang: -8.5, views: { one: svg(7, 9, '<circle cx="35" cy="17" r="13" stroke="#c9ced6" stroke-width="6" fill="none"/><g transform="rotate(16 35 30)"><circle cx="35" cy="42" r="12" fill="#ffd24a"/><circle cx="35" cy="39" r="4" fill="#a5760f"/><path d="M31 52h8v34h-8zM39 66h9v7h-9zM39 77h7v7h-7z" fill="#ffd24a"/></g><g transform="rotate(-24 35 30)"><circle cx="35" cy="42" r="11" fill="#e2a92a"/><path d="M31 52h8v28h-8zM22 66h9v7h-9z" fill="#e2a92a"/></g>') } },
+    keys: { hold: 'point', hang: -8.5, views: { one: svg(7, 9, '<circle cx="35" cy="17" r="13" stroke="#c9ced6" stroke-width="6" fill="none"/><g transform="rotate(16 35 30)"><circle cx="35" cy="42" r="12" fill="#ffd24a"/><circle cx="35" cy="39" r="4" fill="#a5760f"/><path d="M31 52h8v34h-8zM39 66h9v7h-9zM39 77h7v7h-7z" fill="#ffd24a"/></g><g transform="rotate(-24 35 30)"><circle cx="35" cy="42" r="11" fill="#e2a92a"/><path d="M31 52h8v28h-8zM22 66h9v7h-9z" fill="#e2a92a"/></g>') } },
     laptop: {
       hang: 0,
       views: {
@@ -52,7 +52,7 @@
         open: svg(25, 17.5, '<rect x="14" width="222" height="152" rx="12" fill="#aebac6"/><rect x="22" y="8" width="206" height="136" rx="7" fill="#c6d0d9"/><circle cx="125" cy="76" r="17" fill="#fff"/><rect y="152" width="250" height="22" rx="8" fill="#7e8d9c"/>'),
       },
     },
-    pencil: { hang: -9.5, views: { one: svg(2.6, 13, '<path d="M3 14h20v86L13 128 3 100z" fill="#ffc83d"/><path d="M10 14h6v86h-6z" fill="#e6a51f"/><path d="M3 100h20L13 128z" fill="#ffe3bd"/><path d="M9.500 118h7L13 128z" fill="#2c2c34"/><rect x="3" width="20" height="10" rx="4" fill="#ef7f8d"/><rect x="3" y="9" width="20" height="7" fill="#b9c2ca"/>') } },
+    pencil: { hold: 'point', hang: -9.5, views: { one: svg(2.6, 13, '<path d="M3 14h20v86L13 128 3 100z" fill="#ffc83d"/><path d="M10 14h6v86h-6z" fill="#e6a51f"/><path d="M3 100h20L13 128z" fill="#ffe3bd"/><path d="M9.500 118h7L13 128z" fill="#2c2c34"/><rect x="3" width="20" height="10" rx="4" fill="#ef7f8d"/><rect x="3" y="9" width="20" height="7" fill="#b9c2ca"/>') } },
     folder: { hang: 0, views: { blank: folder(''), some: folder(ink(1)), more: folder(ink(2)), full: folder(ink(3)), shut: svg(27, 6, '<path d="M14 0h84l12 9h144q9 0 10 9l6 32q1 9-8 9H8q-9 0-8-9L6 8q1-8 8-8z" fill="#c07f22"/><path d="M8 16h254l8 34q1 9-8 9H8q-9 0-8-9z" fill="#e8a33d"/><rect x="92" y="26" width="86" height="18" rx="5" fill="#fff6e2"/>') } },
   };
 
@@ -60,7 +60,7 @@
     var def = PROPS[kind];
     var names = Object.keys(def.views);
     var b = {
-      id: id, kind: kind, hang: def.hang, view: names[0], shownView: names[0], turn: 1, x: 0, y: 0, rot: 0, tilt: 0, flip: 1, hidden: false, behind: false,
+      id: id, kind: kind, hang: def.hang, hold: def.hold || 'fist', view: names[0], shownView: names[0], turn: 1, x: 0, y: 0, rot: 0, tilt: 0, flip: 1, hidden: false, behind: false,
       holder: null, slot: 0, lag: 0, grip: null, side: 'r', worn: null, flying: false,
       shadow: el('ts-shadow ts-shadow-prop', layer), el: el('ts-prop', layer, names.map(function (n) { return '<i data-view="' + n + '" style="width:' + def.views[n].w + 'cqh">' + def.views[n].html + '</i>'; }).join('')),
     };
@@ -81,6 +81,8 @@
       b.shadow.style.opacity = b.hidden || b.holder || b.worn || b.shelf ? 0 : 1;
       b.shadow.style.transform = 'translate(calc(-50% + ' + b.x.toFixed(2) + 'cqh), 50%) scale(' + (Math.max(0.3, 1 - b.y / 40) * Math.min(1, b.size().w / 17)).toFixed(2) + ')';
     };
+    // Some views draw the fingers that hold them.
+    b.hasFingers = function () { return Boolean(def.fingers && def.fingers[b.shownView]); };
     b.free = function () { b.holder = null; b.grip = null; b.worn = null; b.flying = false; b.lag = 0; return b; };
     b.put = function (values) { b.free(); Object.assign(b, { y: 0, rot: 0, tilt: 0, flip: 1, hidden: false, behind: false, shelf: false }, values); b.shownView = b.view; b.turn = 1; return b; };
     b.save = function () { return { x: b.x, y: b.y, rot: b.rot, tilt: b.tilt, flip: b.flip, view: b.shownView, hidden: b.hidden, behind: b.behind, shelf: b.shelf, holder: b.holder, grip: b.grip, side: b.side, worn: b.worn, slot: b.slot, flying: false }; };

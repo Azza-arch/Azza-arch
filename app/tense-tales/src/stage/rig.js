@@ -30,35 +30,48 @@
   };
   var BOOT_SHAPE = '<path d="M-6.200-3H6.200V1L11.500 4V6H-6.500z" fill="' + BOOT + '"/><path d="M-6.400 3.800H11.300V6H-6.500z" fill="#8f5c46"/>';
 
-  // One skin gradient for the whole page. A gradient inside a hidden screen
-  // paints nothing, so it must not live in any character's own drawing.
-  function sharedSkin() {
-    if (!document.getElementById('ts-skin')) {
-      var defs = document.createElement('div');
-      defs.setAttribute('aria-hidden', 'true'); defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-      defs.innerHTML = '<svg width="0" height="0"><defs><linearGradient id="ts-skin" x1="0" y1="0" x2="0.300" y2="1"><stop offset="0.200" stop-color="' + SKIN + '"/><stop offset="1" stop-color="' + SKIN_DARK + '"/></linearGradient></defs></svg>';
-      document.body.appendChild(defs);
-    }
-    return 'ts-skin';
-  }
+  // Hands. The wrist is at 0,0, fingers point down and the thumb is on the right;
+  // the middle of the palm (0, GRIP) is what holds things. Flat colours only: a
+  // gradient defined inside a hidden screen paints nothing.
+  var GRIP = 5.4; var EDGE = '#cf9c76';
+  var LINE = ' stroke="' + EDGE + '" stroke-width="0.900" stroke-linecap="round" stroke-linejoin="round"';
+  function finger(d, width) { return '<path d="' + d + '" stroke="' + EDGE + '" stroke-width="' + (width + 1.5) + '" stroke-linecap="round" fill="none"/><path d="' + d + '" stroke="' + SKIN + '" stroke-width="' + width + '" stroke-linecap="round" fill="none"/>'; }
+  var FIST = '<path d="M-3.400-1.500H3.400Q6.800 0.500 6.500 5.500T2.600 11.200H-2.600Q-6.400 11-6.500 5.500-6.800 0.500-3.400-1.500z" fill="' + SKIN + '"' + LINE + '/>';
+  var KNUCKLES = '<path d="M-3.300 11v-3.600M-0.200 11.300v-3.900M2.900 11v-3.600" fill="none"' + LINE + '/>';
+  var WRIST = '<path d="M-3.300-3H3.300V1.200H-3.300z" fill="' + SKIN + '"/>';
+  var HANDS = {
+    rest: '<path d="M-3.400-1.500H3.400Q6 2.500 5.600 7.300 5 12 1.200 12.600H-1.800Q-5.600 12.300-5.800 7.300-6 2.500-3.400-1.500z" fill="' + SKIN + '"' + LINE + '/><path d="M-3 12v-3.900M-0.300 12.500v-4.300M2.500 12v-3.900" fill="none"' + LINE + '/><path d="M4.200 1.600Q8.300 3.200 7.700 7.400 7 10.200 5 9.200 4.600 6 3.200 4.200" fill="' + SKIN + '"' + LINE + '/>' + WRIST,
+    fist: FIST + KNUCKLES + finger('M4.600 2.800Q3.600 6 0 6', 3) + WRIST,
+    open: finger('M-2.600 4L-6.300 10.800', 3) + finger('M-1 5L-2.200 13.600', 3) + finger('M1.200 5L2 13.700', 3) + finger('M3 4L5.700 11.400', 3) + finger('M2.500 3L8.700 4.600', 3.200) + '<path d="M-3.400-1.500H3.400Q5.700 2 4.700 5.500 3 8.500 0 8.500T-4.700 5.500Q-5.700 2-3.400-1.500z" fill="' + SKIN + '"/>' + WRIST,
+    point: finger('M3.400 7L4.300 13.600', 3) + FIST + '<path d="M-3.300 11v-3.600M-0.200 11.300v-3.900" fill="none"' + LINE + '/>' + finger('M4.800 2.600L3 7.600', 2.900) + WRIST,
+  };
+  // The thumb again, on top of whatever the hand is holding.
+  var THUMB = finger('M5.200 2.400Q4 6 0.600 6', 3.100);
+  var NAMES = Object.keys(HANDS);
 
   function create(name) {
-    var look = LOOKS[name]; var skin = sharedSkin();
-    var arm = '<g class="r-fore"><path d="M-5.200-3Q0-6 5.200-3L6.500 8q3 2.500 2.500 7l-1.500 8.500Q7 26 4 26H-4.500Q-7.500 26-8 23L-8.700 12z" fill="url(#' + skin + ')"/><path d="M-3.800 25.500v-4M-0.400 25.800v-4.300M3 25.500v-4" stroke="#c99f7c" stroke-width="0.900" stroke-linecap="round"/><path d="M5.500 9.500Q10 11 9.300 16.500 8.700 20 6.300 19.300 4.600 18.600 5.200 15z" fill="#f7cda6" stroke="#cfa27e" stroke-width="0.800"/></g><g class="r-upper">' + look.sleeve + '</g>';
+    var look = LOOKS[name];
+    var arm = '<path class="r-fore" d="M-5-3Q0-6 5-3L3.500 14H-3.500z" fill="' + SKIN + '"/><path class="r-shade" d="M-5 1.500H4.900L4.400 5.500Q0 7.500-4.600 5.500z" fill="' + SKIN_DARK + '"/><g class="r-hand">' + NAMES.map(function (h) { return '<g data-hand="' + h + '">' + HANDS[h] + '</g>'; }).join('') + '</g><g class="r-upper">' + look.sleeve + '</g>';
     var leg = '<path class="r-shin" fill="none" stroke="' + look.shin + '" stroke-width="12" stroke-linejoin="round"/><path class="r-thigh" fill="none" stroke="' + look.thigh + '" stroke-width="12.400" stroke-linejoin="round" stroke-linecap="round"/><g class="r-boot">' + BOOT_SHAPE + '</g>';
     var box = document.createElement('span');
     box.className = 'ts-actor ts-' + name;
     box.innerHTML = '<svg viewBox="0 0 96 128" aria-hidden="true">'
       + '<g class="r-root"><g class="r-hairback">' + look.hairBack + '</g><g class="r-leg">' + leg + '</g><g class="r-leg">' + leg + '</g>'
       + '<g class="r-hips"><g class="r-chest">' + look.torso + '</g><g class="r-head">' + look.headBack + '<g class="r-face">' + EYES + EYES + BROW + BROW + FACE_PARTS + '</g>' + look.headFront + '</g><g class="r-chest"><g class="r-arm">' + arm + '</g><g class="r-arm">' + arm + '</g></g></g></g></svg>';
+    // A second sheet above the props: only the thumbs that hold them.
+    var front = document.createElement('span');
+    front.className = 'ts-actor ts-front';
+    front.innerHTML = '<svg viewBox="0 0 96 128" aria-hidden="true"><g class="r-hips"><g class="r-chest"><g class="r-thumb">' + THUMB + '</g><g class="r-thumb">' + THUMB + '</g></g></g></svg>';
+    var thumbs = Array.prototype.slice.call(front.querySelectorAll('.r-thumb'));
     var one = function (s) { return box.querySelector(s); };
     var all = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-    var n = { hairBack: one('.r-hairback'), hips: one('.r-hips'), chest: all('.r-chest'), head: one('.r-head'), face: one('.r-face'), eyes: all('.r-eye'), whites: all('.r-eye > :first-child'), pupils: all('.r-pupil'), brows: all('.r-brow'), nose: one('.r-nose'), mouth: one('.r-mouth'), teeth: one('.r-teeth'), tongue: one('.r-tongue'), cheeks: all('.r-cheek'), fore: all('.r-fore'), upper: all('.r-upper'), shin: all('.r-shin'), thigh: all('.r-thigh'), boot: all('.r-boot') };
+    var n = { hairBack: one('.r-hairback'), hips: one('.r-hips'), chest: all('.r-chest'), head: one('.r-head'), face: one('.r-face'), eyes: all('.r-eye'), whites: all('.r-eye > :first-child'), pupils: all('.r-pupil'), brows: all('.r-brow'), nose: one('.r-nose'), mouth: one('.r-mouth'), teeth: one('.r-teeth'), tongue: one('.r-tongue'), cheeks: all('.r-cheek'), fore: all('.r-fore'), shade: all('.r-shade'), hand: all('.r-hand'), upper: all('.r-upper'), shin: all('.r-shin'), thigh: all('.r-thigh'), boot: all('.r-boot') };
+    var hands = n.hand.map(function (g) { return { shown: '', all: Array.prototype.slice.call(g.children) }; });
     var f = function (v) { return v.toFixed(2); };
     function put(node, x, y, angle, sx, sy) {
       node.setAttribute('transform', 'translate(' + f(x) + ' ' + f(y) + ') rotate(' + f(angle || 0) + ')' + (sx === undefined ? '' : ' scale(' + f(sx) + ' ' + f(sy) + ')'));
     }
-    function limb(i, shoulderX, hx, hy, bend) {
+    function limb(i, shoulderX, hx, hy, bend, wrist, kind, holds) {
       var sy = 85.5;
       // Close to the body the arm foreshortens instead of poking its elbow out.
       var fold = Math.max(0.66, Math.min(1, Math.hypot(hx - shoulderX, hy - sy) / 27));
@@ -66,7 +79,14 @@
       var angle = function (dx, dy) { return Math.atan2(dy, dx) * 180 / Math.PI - 90; };
       var fore = Math.hypot(hx - e.x, hy - e.y); var upper = Math.hypot(e.x - shoulderX, e.y - sy);
       put(n.upper[i], shoulderX, sy, angle(e.x - shoulderX, e.y - sy), i ? -1 : 1, Math.max(0.6, upper / 14));
-      put(n.fore[i], e.x, e.y, angle(hx - e.x, hy - e.y), i ? -1 : 1, Math.max(0.6, fore / 17));
+      var aim = angle(hx - e.x, hy - e.y); var side = i ? -1 : 1; var long = Math.max(0.6, fore / 17);
+      put(n.fore[i], e.x, e.y, aim, side, long); put(n.shade[i], e.x, e.y, aim, side, long);
+      // The palm stays exactly on the spot; the hand turns around it.
+      var bent = aim + wrist; var r = bent * Math.PI / 180;
+      var wx = hx + Math.sin(r) * GRIP; var wy = hy - Math.cos(r) * GRIP;
+      put(n.hand[i], wx, wy, bent, side, 1); put(thumbs[i], wx, wy, bent, side, 1);
+      thumbs[i].style.display = holds ? '' : 'none';
+      if (hands[i].shown !== kind) { hands[i].shown = kind; hands[i].all.forEach(function (g) { g.style.display = g.dataset.hand === kind ? '' : 'none'; }); }
     }
     function legAt(i, hipX, v, x, y, angle, toe) {
       var hy = 107 - v.lift; var ankle = y;
@@ -77,10 +97,12 @@
       n.thigh[i].setAttribute('d', 'M' + f(hipX) + ' ' + f(hy) + 'L' + knee + 'L' + f(k.x + (x - k.x) * t) + ' ' + f(k.y + (ankle - k.y) * t));
       put(n.boot[i], x, y, angle, Math.abs(toe) < 0.15 ? 0.15 : toe, 1);
     }
-    function draw(v, blink, breath) {
-      n.hips.setAttribute('transform', 'translate(0 ' + f(-v.lift) + ')');
+    function draw(v, blink, breath, holding) {
+      holding = holding || { l: 'rest', r: 'rest' };
+      var rise = 'translate(0 ' + f(-v.lift) + ')';
+      n.hips.setAttribute('transform', rise); front.querySelector('.r-hips').setAttribute('transform', rise);
       var chest = 'rotate(' + f(v.lean) + ' 48 104)';
-      n.chest.forEach(function (c) { c.setAttribute('transform', chest); });
+      n.chest.forEach(function (c) { c.setAttribute('transform', chest); }); front.querySelector('.r-chest').setAttribute('transform', chest);
       var neck = P.turn(48, 81, 48, 104, v.lean);
       var head = 'translate(' + f(neck.x - 48) + ' ' + f(neck.y - 81 - breath * 0.7) + ') rotate(' + f(v.lean * 0.45 + v.head) + ' 48 81)';
       n.head.setAttribute('transform', head);
@@ -112,10 +134,10 @@
       var floor = y0 + (low - y0) * 0.75;
       var lick = o > 3 && smile > 0.6 ? 1 : 0;
       n.tongue.setAttribute('cy', f(floor - o * 0.16)); n.tongue.setAttribute('rx', f(lick * w * 0.4)); n.tongue.setAttribute('ry', f(lick * o * 0.14));
-      limb(0, 31.5, v.hlx, v.hly - breath, v.bl); limb(1, 66, v.hrx, v.hry - breath, -v.br);
+      limb(0, 31.5, v.hlx, v.hly - breath, v.bl, v.wl || 0, holding.l, holding.lf); limb(1, 66, v.hrx, v.hry - breath, -v.br, v.wr || 0, holding.r, holding.rf);
       legAt(0, 40.5, v, v.flx, v.fly, v.fla, v.tl); legAt(1, 55.5, v, v.frx, v.fry, v.fra, v.tr);
     }
-    return { el: box, draw: draw, head: look.eyes[0] };
+    return { el: box, front: front, draw: draw, head: look.eyes[0] };
   }
 
   window.TenseTales.stage.rig = { create: create };

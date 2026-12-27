@@ -51,6 +51,14 @@ test('chest space converts both ways', () => {
   poses.forEach((n) => { const v = P.POSES[n]; const p = P.fromChest(v, 70, 90); const q = P.toChest(v, p.x, p.y); assert.ok(Math.hypot(q.x - 70, q.y - 90) < 1e-9); });
 });
 
+test('hands have a known shape and wrists swing, then settle', () => {
+  poses.concat(Object.keys(P.GAITS)).forEach((n) => { assert.strictEqual(P.handsOf(n).length, 2); P.handsOf(n).forEach((h) => assert.ok(['rest', 'fist', 'open', 'point'].includes(h), n)); });
+  const body = P.createBody(); body.snap({ body: P.POSES.idle, face: P.FACES.calm, look: LOOK });
+  let most = 0; let step = 0;
+  for (let i = 0; i < 120; i += 1) { const was = body.value.wr; body.step(1000 / 60, { body: P.POSES.cheerB, face: P.FACES.joy, look: LOOK }); most = Math.max(most, Math.abs(body.value.wr)); step = Math.max(step, Math.abs(body.value.wr - was)); }
+  assert.ok(most > 4 && most < 32, `swing ${most}`); assert.ok(step < 7, `step ${step}`); assert.ok(Math.abs(body.value.wr) < 0.5);
+});
+
 test('long frames stay stable', () => {
   const body = P.createBody();
   for (let i = 0; i < 40; i += 1) body.step(700, { body: P.POSES[poses[i % poses.length]], face: P.FACES.joy, look: LOOK, push: 14, quick: 21 });

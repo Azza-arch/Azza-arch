@@ -81,16 +81,13 @@ const checks = {
 };
 // Every visible hand needs a paint that is not inside a hidden screen.
 async function hands(page, name) {
-  const found = await page.evaluate(async () => {
-    const visible = [...document.querySelectorAll('.r-fore > path:first-child')].filter((n) => n.getClientRects().length);
-    return { count: visible.length, broken: visible.filter((n) => {
-      const id = (n.getAttribute('fill').match(/#([^)]+)/) || [])[1]; const paint = id && document.getElementById(id);
-      for (let e = paint; e; e = e.parentElement) if (getComputedStyle(e).display === 'none' && e.tagName.toLowerCase() !== 'lineargradient' && e.tagName.toLowerCase() !== 'defs') return true;
-      return !paint;
-    }).length };
+  const found = await page.evaluate(() => {
+    const visible = [...document.querySelectorAll('.r-hand')].filter((n) => n.getClientRects().length);
+    const solid = (n) => [...n.querySelectorAll('path')].every((p) => !/url/.test(p.getAttribute('fill') || ''));
+    return { count: visible.length, broken: visible.filter((hand) => [...hand.children].filter((g) => g.getClientRects().length && solid(g)).length !== 1).length };
   });
   assert.ok(found.count > 0, `${name}: no hands on screen`);
-  assert.strictEqual(found.broken, 0, `${name}: ${found.broken} hands without skin`);
+  assert.strictEqual(found.broken, 0, `${name}: ${found.broken} hands not showing exactly one shape`);
 }
 async function fits(page, name) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
