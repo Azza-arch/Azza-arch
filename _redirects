@@ -7,6 +7,10 @@
 /app/addmath/denai/            /denai/  301
 /app/addmath/denai/index.html  /denai/  301
 
+# Kafeteori redesign concept was taken down (no permission from the cafe).
+/demos/kafeteori    /work  301
+/demos/kafeteori/*  /work  301
+
 # Not part of the website: internal audit notes and Worker source. Send visitors to the home page.
 /audits/*   /  302
 /workers/*  /  302

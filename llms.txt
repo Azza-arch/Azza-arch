@@ -28,6 +28,7 @@ Payment: 50% development deposit and 50% when the agreed site is accepted, befor
 ## Portfolio notes
 
 - Sora Brew (https://haziqbuilds.com/demos/sora-brew/) is a self-initiated concept with a fictional cafe. It is not a client project.
+- Bot Pok Mat (island day trips), Long Kabinet (kitchen cabinets), Bakar Subuh (home bakery), Drawbridge Run (running event) and Anjung Nyiur (homestay), all under https://haziqbuilds.com/demos/, are also self-initiated concepts with fictional businesses.
 - Tense Tales (https://haziqbuilds.com/app/tense-tales/) is a browser-playable grammar game.
 
 ## Experience

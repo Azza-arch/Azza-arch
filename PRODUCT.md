@@ -25,11 +25,17 @@ The site is deployed to Cloudflare Pages from GitHub for `haziqbuilds.com`. Cont
 ## Capabilities and Constraints
 
 - Static hand-written HTML/CSS/JS only for now; no build step.
-- `assets/tailwind.css` is a pre-generated Tailwind 3.4 subset, not rebuilt on
-  deploy. Only the opacity steps `/10`-`/60` and `/70` exist for `text-white`;
-  new utility classes must be added by hand to the end of that file (see the
-  "utilities added after the last Tailwind build" block) or the whole file
-  regenerated. Page-specific CSS lives in each page's `<style>` block.
+- `assets/site.css` holds the shared styles for index, work, about and 404. There
+  is no AOS or icon library any more. `assets/tailwind.css` stays only because
+  `demos/sora-brew/` still loads it. Other demos have their own CSS.
+- Colour: night blue `#0b1433` and white lead, blue `#1b3288` supports, lime is
+  for one main button per screen.
+- DENAI characters may appear in the hero and the games section only, never
+  inside a demo or near prices. Haziq himself appears as a photo, not a cartoon.
+- Demos start from a photo: no suitable photo, no demo. Colours come from the
+  photo. Every business in `demos/` is fictional and says so in its footer.
+- `assets/images/demos/*.webp` are screenshots of the demos, used by the
+  homepage picker and work page. Retake them when a demo changes.
 - Official accent color is lime `#c7ff41`.
 - KadMeHQ / KadMe is Haziq's own product.
 - Tafaqquh and FoTLI are Oxford EduVision work and must be credited that way.

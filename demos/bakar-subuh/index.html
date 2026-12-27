@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e0c04">
+  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="Demo rekaan laman bakeri rumah dengan pesanan awal oleh haziqbuilds. Bisnes, menu dan harga ialah contoh.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'none'; upgrade-insecure-requests">
+  <title>Bakar Subuh: demo laman bakeri rumah | haziqbuilds</title>
+  <meta property="og:title" content="Bakar Subuh: demo laman bakeri rumah | haziqbuilds">
+  <meta property="og:description" content="Demo rekaan laman bakeri rumah dengan pesanan awal oleh haziqbuilds. Bisnes, menu dan harga ialah contoh.">
+  <meta property="og:image" content="https://haziqbuilds.com/assets/images/demos/bakar-subuh.webp">
+  <link rel="icon" type="image/png" href="../../favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<header class="atas"><a class="nama" href="#mula">Bakar Subuh</a><nav aria-label="Utama"><a href="#pesan">Pesan</a><a href="#ambil">Tempat ambil</a></nav></header>
+<main>
+<section class="hero" id="mula"><img src="images/pain-au-chocolat.webp" width="480" height="480" fetchpriority="high" alt="Pain au chocolat dipatahkan, coklat nampak di tengah"><h1>Bakar subuh, habis tengah hari</h1><div class="kata"><p>Bakeri rumah di Marang. Pesan sebelum 9 malam, ambil esok pagi masa roti masih panas.</p><a class="b" href="#pesan">Pilih roti esok</a></div></section>
+<section class="pesan" id="pesan"><div class="kepala"><h2>Untuk esok pagi</h2><p>Empat jenis sahaja. Dapur kecil, jadi setiap satu dibakar ikut jumlah pesanan.</p></div>
+<ul id="menu"><li data-harga="6.5" data-nama="Croissant mentega"><img src="images/butter-croissant.webp" width="480" height="480" loading="lazy" alt="Croissant mentega"><div><h3>Croissant mentega</h3><p>Sebiji. Tiga hari dari doh sampai ketuhar.</p><p class="masa">Keluar ketuhar 4.30 pagi</p></div><div class="beli"><strong>RM6.50</strong><div class="bil"><button type="button" aria-label="Kurangkan Croissant mentega">−</button><output>0</output><button type="button" aria-label="Tambah Croissant mentega">+</button></div></div></li><li data-harga="8" data-nama="Pain au chocolat"><img src="images/pain-au-chocolat.webp" width="480" height="480" loading="lazy" alt="Pain au chocolat"><div><h3>Pain au chocolat</h3><p>Sebiji. Dua batang coklat gelap di dalam.</p><p class="masa">Keluar ketuhar 5.00 pagi</p></div><div class="beli"><strong>RM8.00</strong><div class="bil"><button type="button" aria-label="Kurangkan Pain au chocolat">−</button><output>0</output><button type="button" aria-label="Tambah Pain au chocolat">+</button></div></div></li><li data-harga="24" data-nama="Roti pisang"><img src="images/banana-bread.webp" width="480" height="480" loading="lazy" alt="Roti pisang"><div><h3>Roti pisang</h3><p>Sebuku. Pisang berangan dan walnut.</p><p class="masa">Keluar ketuhar 5.45 pagi</p></div><div class="beli"><strong>RM24.00</strong><div class="bil"><button type="button" aria-label="Kurangkan Roti pisang">−</button><output>0</output><button type="button" aria-label="Tambah Roti pisang">+</button></div></div></li><li data-harga="14" data-nama="Kek keju hangus"><img src="images/basque-cheesecake.webp" width="480" height="480" loading="lazy" alt="Kek keju hangus"><div><h3>Kek keju hangus</h3><p>Sepotong. Tengahnya masih lembut.</p><p class="masa">Keluar ketuhar 6.30 pagi</p></div><div class="beli"><strong>RM14.00</strong><div class="bil"><button type="button" aria-label="Kurangkan Kek keju hangus">−</button><output>0</output><button type="button" aria-label="Tambah Kek keju hangus">+</button></div></div></li></ul>
+<div class="jumlah"><p id="ringkas" aria-live="polite">Belum pilih apa-apa.</p><button class="b" id="semak" type="button">Semak pesanan</button></div><pre id="mesej" hidden tabindex="-1"></pre></section>
+<section class="ambil" id="ambil"><img src="images/banana-bread.webp" width="480" height="480" loading="lazy" alt="Roti pisang yang dihiris atas papan kayu"><div><h2>Ambil di pintu dapur</h2><dl><div><dt>Selasa hingga Ahad</dt><dd>7.00 pagi sampai habis</dd></div><div><dt>Isnin</dt><dd>Cuti, buat doh</dd></div><div><dt>Hantar</dt><dd>Sekitar Marang, RM5</dd></div></dl><p>Simpan croissant dalam beg kertas. Esoknya, panaskan lima minit pada 160 darjah. Jangan guna microwave.</p></div></section>
+</main>
+<footer><div class="nama">Bakar Subuh</div><div class="kaki"><p>Bakeri, menu, harga dan waktu ini rekaan. Foto ialah rujukan. Pesanan tidak dihantar ke mana-mana.</p><p><a href="../../index.html#demos">Konsep oleh haziqbuilds</a></p></div></footer>
+</body>
+</html>

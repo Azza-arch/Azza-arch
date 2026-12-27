@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e3e6e4">
+  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="Demo rekaan laman tukang kabinet dapur oleh haziqbuilds. Bisnes, harga dan foto ialah contoh.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'none'; upgrade-insecure-requests">
+  <title>Long Kabinet: demo laman tukang kabinet | haziqbuilds</title>
+  <meta property="og:title" content="Long Kabinet: demo laman tukang kabinet | haziqbuilds">
+  <meta property="og:description" content="Demo rekaan laman tukang kabinet dapur oleh haziqbuilds. Bisnes, harga dan foto ialah contoh.">
+  <meta property="og:image" content="https://haziqbuilds.com/assets/images/demos/long-kabinet.webp">
+  <link rel="icon" type="image/png" href="../../favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<header class="atas"><a class="nama" href="#mula">Long Kabinet</a><nav aria-label="Utama"><a href="#kira">Kira harga</a><a href="#kerja">Contoh</a><a href="#ukur">Cara ukur</a></nav></header>
+<main>
+<section class="hero" id="mula">
+  <div class="kata"><h1>Kabinet ikut dinding rumah awak</h1><p>Long datang ukur, potong di bengkel, pasang dalam sehari dua. Dapur sempit atau dinding senget pun boleh.</p><a class="b" href="#kira">Kira harga dapur</a></div>
+  <img src="images/kitchen.webp" width="1400" height="933" fetchpriority="high" alt="Dapur kecil dengan kabinet kayu di sepanjang dua dinding">
+</section>
+<section class="kira" id="kira">
+  <figure><img src="images/bathroom.webp" width="1400" height="933" loading="lazy" alt="Kabinet singki kayu gelap dengan enam pintu"><div class="ukuran" aria-hidden="true"><span id="label">4 kaki</span></div></figure>
+  <form id="f"><h2>Harga dikira ikut kaki</h2>
+    <label for="p">Panjang kabinet <output id="po">4 kaki</output></label><input id="p" type="range" min="3" max="24" value="4">
+    <fieldset><legend>Bahan pintu</legend>
+      <label><input type="radio" name="b" value="190" checked><span>Melamine</span><b>RM190</b></label>
+      <label><input type="radio" name="b" value="280"><span>Akrilik</span><b>RM280</b></label>
+      <label><input type="radio" name="b" value="430"><span>Kayu nyatoh</span><b>RM430</b></label>
+    </fieldset>
+    <label class="cek"><input type="checkbox" id="a"><span>Tambah kabinet atas, sama panjang</span></label>
+    <p class="jumlah" aria-live="polite"><span>Anggaran</span><strong id="j">RM760</strong></p>
+    <p class="kecil">Termasuk engsel, pemegang dan pasang. Meja batu dan singki dikira lain selepas Long datang ukur.</p>
+  </form>
+</section>
+<section class="kerja" id="kerja"><h2>Bukan dapur saja</h2>
+  <figure class="besar"><img src="images/dining.webp" width="1400" height="933" loading="lazy" alt="Ruang makan tinggi dengan kabinet putih dan pulau dapur"><figcaption><b>Dapur terbuka.</b> Kabinet putih sampai ke tepi tingkap, pulau di tengah untuk simpan periuk besar.</figcaption></figure>
+  <figure class="kecilan"><img src="images/living-room.webp" width="1400" height="933" loading="lazy" alt="Ruang tamu dengan lantai kayu dan meja makan"><figcaption><b>Ruang tamu.</b> Almari TV dan rak dinding ikut warna lantai.</figcaption></figure>
+</section>
+<section class="ukur" id="ukur"><h2>Ukur dulu, baru telefon</h2>
+  <ol><li><b>Ukur dinding dari bucu ke bucu.</b> Buat dekat lantai dan sekali lagi dekat siling. Rumah lama selalunya tak sama.</li><li><b>Tanda paip dan plag.</b> Ambil gambar dari depan supaya Long nampak kedudukannya.</li><li><b>Kira tinggi peti ais.</b> Tambah dua inci supaya pintunya boleh dibuka.</li></ol>
+  <p>Hantar tiga gambar dan ukuran tadi. Long balas dengan tarikh datang ukur betul-betul, tak kena bayar.</p>
+</section>
+</main>
+<footer><div class="nama">Long Kabinet</div><div class="kaki"><p>Bisnes, harga dan servis ini rekaan. Foto ialah rujukan Unsplash daripada <a href="https://unsplash.com/photos/modern-kitchen-with-wooden-cabinets-and-stainless-steel-appliances-htmZWzApbJE/">Clay Banks</a> (dapur, <a href="https://unsplash.com/photos/a-bathroom-with-a-sink-and-a-mirror-ZJghebNZhDk">bilik air</a>), <a href="https://unsplash.com/photos/a-dining-room-and-kitchen-area-of-a-modern-home-mPPL5rAOZsQ">Alex Tyson</a> dan <a href="https://unsplash.com/photos/interior-of-a-living-room-XyGvEj587Mc">Francesca Tosolini</a>, bukan hasil kerja sebuah bengkel.</p><p><a href="../../index.html#demos">Konsep oleh haziqbuilds</a></p></div></footer>
+</body>
+</html>

@@ -1,82 +1,39 @@
-/* Site behaviour for haziqbuilds.com
-   Loaded with `defer` after aos.js and feather.min.js, so both globals exist
-   and the DOM is fully parsed by the time this runs. Kept as an external file
-   so the Content-Security-Policy can use `script-src 'self'` with no
-   'unsafe-inline'. */
+/* Site behaviour for haziqbuilds.com, loaded with `defer`. Kept as an external
+   file so the Content-Security-Policy can use `script-src 'self'`. */
 (function () {
   'use strict';
-
-  var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // With AOS disabled the data-aos attributes are removed, so content is simply visible.
-  if (window.AOS) AOS.init({ duration: 650, once: true, offset: 40, disable: function () { return prefersReducedMotion; } });
-  if (window.feather) feather.replace();
 
   var navbar = document.getElementById('navbar');
   if (navbar) {
     window.addEventListener('scroll', function () {
       navbar.classList.toggle('scrolled', window.scrollY > 24);
     }, { passive: true });
-
-    // Hide the nav "Request a Quote" button while the hero is on screen —
-    // the hero already carries its own quote CTA. Falls back to always
-    // showing it if IntersectionObserver is unavailable.
-    var heroEl = document.getElementById('top');
-    if (heroEl && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        navbar.classList.toggle('at-hero', entries[0].intersectionRatio > 0.12);
-      }, { threshold: [0, 0.12, 0.4, 1] }).observe(heroEl);
-    }
   }
 
-  // HERO PORTRAIT PARALLAX
-  // Subtle pointer + scroll depth, desktop fine-pointer only. Skips entirely
-  // under prefers-reduced-motion, and never attaches on touch (mobile) devices.
-  (function () {
-    var portrait = document.getElementById('heroPortrait');
-    var hero = document.getElementById('top');
-    if (!portrait || !hero) return;
-
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var finePointer = window.matchMedia('(pointer: fine)').matches;
-    if (reducedMotion || !finePointer) return;
-
-    var MAX_POINTER_X = 6;
-    var MAX_POINTER_Y = 4;
-    var MAX_SCROLL_SHIFT = 10;
-    var pointerX = 0, pointerY = 0, scrollShift = 0;
-
-    // Explicit clamps so head/crop safety holds even if this gets tuned later.
-    // Written as --px/--py custom properties (not style.transform directly) so the
-    // mobile centering transform (translateX(-50%), set in CSS) never gets clobbered
-    // on narrow viewports with a fine pointer - e.g. a laptop window resized narrow.
-    function render() {
-      var clampedY = Math.max(-MAX_POINTER_Y, Math.min(MAX_POINTER_Y, pointerY)) + scrollShift;
-      portrait.style.setProperty('--px', pointerX + 'px');
-      portrait.style.setProperty('--py', clampedY + 'px');
-    }
-
-    hero.addEventListener('mousemove', function (e) {
-      var rect = hero.getBoundingClientRect();
-      var relX = (e.clientX - rect.left) / rect.width - 0.5;
-      var relY = (e.clientY - rect.top) / rect.height - 0.5;
-      pointerX = relX * MAX_POINTER_X * 2;
-      pointerY = relY * MAX_POINTER_Y * 2;
-      render();
+  // The character in the hero jumps when pressed.
+  var pal = document.getElementById('pal');
+  if (pal) {
+    pal.addEventListener('click', function () {
+      pal.classList.remove('hop');
+      void pal.offsetWidth;
+      pal.classList.add('hop');
     });
+  }
 
-    hero.addEventListener('mouseleave', function () {
-      pointerX = 0;
-      pointerY = 0;
-      render();
-    });
-
-    window.addEventListener('scroll', function () {
-      var heroHeight = hero.offsetHeight || 1;
-      var progress = Math.min(Math.max(window.scrollY / heroHeight, 0), 1);
-      scrollShift = progress * MAX_SCROLL_SHIFT;
-      render();
-    }, { passive: true });
-  })();
+  // DEMO PICKER: pointing at (or tabbing to) a business shows its website and
+  // takes on its colour. Every row is a normal link, so it works without this.
+  var pick = document.getElementById('pick');
+  if (pick) {
+    var show = function (e) {
+      var item = e.target.closest('li');
+      if (!item || item.classList.contains('on')) return;
+      pick.querySelector('.on').classList.remove('on');
+      item.classList.add('on');
+      if (window.innerWidth > 900) pick.parentNode.style.setProperty('--c', item.getAttribute('data-c'));
+    };
+    pick.addEventListener('mouseover', function (e) { if (e.target.closest('strong, span, a')) show(e); });
+    pick.addEventListener('focusin', show);
+  }
 
   // MOBILE NAV
   var navToggle = document.getElementById('navToggle');
