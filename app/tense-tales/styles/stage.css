@@ -65,6 +65,10 @@
 .ts-prop i { display: block; }
 .ts-prop svg, .ts-piece svg { display: block; width: 100%; overflow: visible; }
 .ts-piece { left: 50%; }
+.ts-visitor, .ts-smoke, .ts-speck { left: 50%; bottom: 0; }
+.ts-smoke { width: 7cqh; height: 7cqh; border-radius: 50%; background: #dfe5e8; }
+.ts-speck { width: 0.900cqh; height: 0.900cqh; border-radius: 50%; background: #fff; }
+.ts-tree, .ts-bush, .ts-fern, .ts-pine, .ts-visitor, .ts-tuft { will-change: transform; }
 .ts-cast .ts-piece { left: 0; }
 .ts-piece.is-front { z-index: 2; }
 .ts-tree.ts-tree-big { margin-left: 16cqh; bottom: 15cqh; width: 44cqh; }

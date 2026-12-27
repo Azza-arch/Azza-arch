@@ -25,17 +25,18 @@
     var clouds = [['ts-cloud ts-cloud-a', -46, 0.0016], ['ts-cloud ts-cloud-b', 38, 0.0010], ['ts-cloud ts-cloud-c', 104, 0.0013]].map(function (c) {
       return { el: el(c[0], world), x: c[1], speed: c[2] };
     });
+    var light = { warm: 0, night: 0, angle: 0, wind: 1 };
+    var life = window.TenseTales.stage.life.create(light, clock);
     var set = window.TenseTales.stage.sets[place];
     var cast = document.createElement('span');
     cast.className = 'ts-cast';
-    set.build(function (c, html) { return el(c, world, html); }, function (c, html) { return el(c, cast, html); });
+    set.build(function (c, html) { return el(c, world, html); }, function (c, html) { return el(c, cast, html); }, life);
     root.setAttribute('aria-label', set.label);
     world.appendChild(cast);
     var dustLayer = el('ts-dust-layer', world);
     var tint = el('ts-tint', world);
     var flashLight = el('ts-flash', world);
 
-    var light = { warm: 0, night: 0, angle: 0, wind: 1 };
     var actors = {};
 
     var P = window.TenseTales.stage.poses;
@@ -178,6 +179,7 @@
         }
         b.draw(dt, state.frozen, clock.reduced);
       });
+      if (state.frozen) life.draw(); else life.step(dt, state.resting);
       clouds.forEach(function (c) {
         if (!clock.reduced) c.x += dt * c.speed * light.wind;
         if (c.x > 130) c.x -= 260;
@@ -300,13 +302,14 @@
     function snapshot() {
       return {
         actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, facing: a.facing, sx: a.sx, sy: a.sy, shown: a.shown, hands: a.hands }; }),
-        props: props.map(function (b) { return b.save(); }),
+        props: props.map(function (b) { return b.save(); }), life: life.save(),
       };
     }
     // Shows a remembered moment and holds it there until the next `clear`.
     function restore(moment) {
       state.frozen = true;
       moment.actors.forEach(function (s) { var a = actors[s.name]; Object.assign(a, s, { cycle: null, reach: null, lastX: s.x }); a.body.load(s.shown); });
+      life.load(moment.life);
       moment.props.forEach(function (s, i) { Object.assign(props[i], s, { moving: false, gapX: 0, gapY: 0 }); });
     }
 
