@@ -1,280 +1,74 @@
 <!doctype html>
 <html lang="ms">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07879c">
-  <meta name="robots" content="noindex, follow">
-  <meta name="description" content="Demo rekaan laman homestay keluarga Anjung Nyiur oleh haziqbuilds. Semua maklumat, foto dan harga ialah contoh demonstrasi.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; form-action 'none'; upgrade-insecure-requests">
-  <title>Anjung Nyiur — Demo laman homestay | haziqbuilds</title>
-  <link rel="icon" type="image/png" href="../../favicon-32.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Lato:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="motion.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c8d3cf">
+<meta name="robots" content="noindex, follow">
+<meta name="description" content="Anjung Nyiur, konsep laman homestay rumah kayu di Kuala Terengganu. Kira harga ikut tarikh dan lihat siapa tidur di bilik mana.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; form-action 'none'; upgrade-insecure-requests">
+<title>Anjung Nyiur, homestay rumah kayu | Konsep oleh haziqbuilds</title>
+<link rel="icon" type="image/png" href="../../favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<script src="booking-preview.js?v=2" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Terus ke kandungan</a>
+<a class="skip" href="#main">Terus ke kandungan</a>
+<main id="main">
+<section class="muka" id="utama">
+  <img class="rumah" src="images/timber-house.webp" width="1000" height="1250" fetchpriority="high" alt="Rumah kayu kampung dengan tangga di depan dan pokok nyiur di sekeliling">
+  <div class="kanan">
+    <header><a class="nama" href="#utama">Anjung Nyiur</a><nav aria-label="Navigasi utama"><a href="#rumah">Rumah</a><a href="#tidur">Bilik</a><a href="#tanya">Soalan</a></nav></header>
+    <div class="isi"><h1><span>Satu rumah,</span> <span>satu keluarga besar</span></h1><p>Rumah kayu empat bilik di Kuala Terengganu. Sewa seluruh rumah, muat sampai sepuluh orang.</p>
+    <form id="tempah" novalidate>
+      <div class="dua"><div><label for="masuk">Masuk</label><input id="masuk" type="date" required></div><div><label for="keluar">Keluar</label><input id="keluar" type="date" required></div></div>
+      <div class="orang"><span id="lorang">Berapa orang?</span><div class="bil" role="group" aria-labelledby="lorang"><button type="button" id="kurang" aria-label="Kurang seorang">&minus;</button><output id="orang">6</output><button type="button" id="tambah" aria-label="Tambah seorang">+</button></div></div>
+      <div class="kira" aria-live="polite"><p id="pecahan">Pilih tarikh untuk kira harga.</p><strong id="jumlah"></strong></div>
+      <button class="b" type="submit">Tengok mesej tempahan</button>
+      <div id="mesej" tabindex="-1" hidden><pre id="teks"></pre><p>Ini contoh mesej WhatsApp. Demo ini tidak menghantarnya.</p></div>
+    </form></div>
+  </div>
+</section>
 
-  <header class="site-header" id="utama">
-    <div class="wrap header-row">
-      <a class="brand" href="#utama" aria-label="Anjung Nyiur, ke halaman utama">Anjung <em>Nyiur</em></a>
-      <nav class="desktop-nav" aria-label="Navigasi utama">
-        <a href="#utama">Utama</a>
-        <a href="#penginapan">Penginapan</a>
-        <a href="#kemudahan">Kemudahan</a>
-        <a href="#galeri">Galeri</a>
-        <a href="#lokasi">Lokasi</a>
-        <a href="#faq">FAQ</a>
-        <a href="#tempahan">Tempahan</a>
-      </nav>
-      <a class="btn btn-primary header-cta" href="#tempahan">Lihat borang pertanyaan</a>
-      <details class="mobile-menu">
-        <summary aria-label="Buka menu navigasi">Menu</summary>
-        <nav class="mobile-menu-panel" aria-label="Navigasi telefon">
-          <a href="#utama">Utama</a>
-          <a href="#penginapan">Penginapan</a>
-          <a href="#kemudahan">Kemudahan</a>
-          <a href="#galeri">Galeri</a>
-          <a href="#lokasi">Lokasi</a>
-          <a href="#faq">FAQ</a>
-          <a href="#tempahan">Tempahan</a>
-        </nav>
-      </details>
-    </div>
-  </header>
+<section class="jalan" id="rumah">
+  <div class="kepala"><h2>Naik tangga, masuk rumah</h2><div class="pergi"><button type="button" id="undur" aria-label="Ruang sebelum">Sebelum</button><button type="button" id="maju" aria-label="Ruang seterusnya">Seterusnya</button></div></div>
+  <ol class="ruang" id="ruang" tabindex="0" aria-label="Ruang dalam rumah, skrol ke sisi">
+    <li><img src="images/outdoor-deck.webp" width="1200" height="850" loading="lazy" alt="Dek kayu dengan meja dan kerusi lipat"><h3>Dek luar</h3><p>Meja untuk enam orang. Tempat minum kopi pagi dan bakar ikan malam.</p></li>
+    <li><img src="images/living-room.webp" width="1400" height="933" loading="lazy" alt="Ruang tamu berlantai kayu dengan tingkap besar"><h3>Ruang tamu</h3><p>Televisyen, Wi-Fi dan penyaman udara. Cukup luas untuk solat berjemaah.</p></li>
+    <li><img src="images/bedroom.webp" width="1400" height="933" loading="lazy" alt="Bilik tidur berdinding kayu dengan pintu kaca ke luar"><h3>Bilik tidur</h3><p>Empat bilik, semua ada penyaman udara. Tuala dan selimut disediakan.</p></li>
+    <li><img src="images/kitchen.webp" width="1400" height="933" loading="lazy" alt="Dapur dengan kabinet kayu dan rak pinggan"><h3>Dapur</h3><p>Boleh masak berat. Periuk besar, peti sejuk, dapur gas dan pinggan untuk sepuluh orang.</p></li>
+    <li><img src="images/bathroom.webp" width="1400" height="933" loading="lazy" alt="Bilik air dengan kabinet sinki kayu"><h3>Bilik air</h3><p>Dua bilik air dengan pemanas. Mesin basuh ada di belakang dapur.</p></li>
+  </ol>
+</section>
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-grid">
-        <div class="hero-copy" data-reveal>
-          <h1 id="hero-title">Rumah untuk <em>masa bersama.</em></h1>
-          <p class="lede">Anjung Nyiur ialah konsep rekaan laman homestay. Butiran penginapan di halaman ini hanya contoh.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#penginapan">Lihat penginapan</a>
-            <a class="text-link" href="#tempahan">Lihat borang pertanyaan</a>
-          </div>
-        </div>
-        <figure class="hero-photo" data-reveal>
-          <img src="images/timber-house.webp" width="1000" height="1250" fetchpriority="high" decoding="async" alt="Rumah kayu tradisional, foto rujukan untuk konsep Anjung Nyiur">
-          <span class="image-label">Foto rujukan · bukan foto hartanah</span>
-          <figcaption>Suasana rumah kayu sebagai rujukan visual.</figcaption>
-        </figure>
-      </div>
-    </section>
+<section class="tidur" id="tidur">
+  <div><h2>Siapa tidur mana?</h2><p id="ringkas">Untuk 6 orang, tiga bilik sudah cukup.</p>
+  <div class="bil" role="group" aria-label="Bilangan orang"><button type="button" id="kurang2" aria-label="Kurang seorang">&minus;</button><output id="orang2">6</output><button type="button" id="tambah2" aria-label="Tambah seorang">+</button></div></div>
+  <ul id="bilik">
+    <li><h3>Bilik ibu</h3><p>Satu katil queen, dekat bilik air</p><b></b></li>
+    <li><h3>Bilik depan</h3><p>Satu katil queen, tingkap ke halaman</p><b></b></li>
+    <li><h3>Bilik tengah</h3><p>Dua katil bujang</p><b></b></li>
+    <li><h3>Bilik belakang</h3><p>Dua katil bujang, dekat dapur</p><b></b></li>
+    <li><h3>Ruang tamu</h3><p>Tilam tambahan, RM30 satu malam</p><b></b></li>
+  </ul>
+</section>
 
-    <section class="welcome-section" id="penginapan" aria-labelledby="welcome-title">
-      <div class="wrap welcome-grid">
-        <div class="welcome-title" data-reveal>
-          <h2 id="welcome-title">Selamat datang ke Anjung Nyiur.</h2>
-        </div>
-        <div class="welcome-copy" data-reveal>
-          <p>Anjung Nyiur membayangkan sebuah banglo keluarga untuk penginapan satu kumpulan. Warisan tropika moden menjadi arah suasana: bahan semula jadi, ruang yang lapang dan sudut yang mengundang tetamu untuk berkumpul.</p>
-          <p>Semua butiran di halaman ini ialah kandungan contoh untuk demonstrasi reka bentuk, bukan spesifikasi hartanah sebenar.</p>
-        </div>
-      </div>
-      <div class="wrap stay-facts" aria-label="Butiran contoh penginapan">
-        <div><span>Jenis contoh</span><strong>Banglo · seluruh rumah</strong></div>
-        <div><span>Kapasiti contoh</span><strong>Sehingga 8 tetamu</strong></div>
-        <div><span>Bilik tidur contoh</span><strong>4 bilik</strong></div>
-        <div><span>Bilik air contoh</span><strong>2 bilik air</strong></div>
-        <div><span>Susunan katil contoh</span><strong>2 katil queen · 4 katil bujang</strong></div>
-        <div><span>Parkir contoh</span><strong>2 kenderaan</strong></div>
-      </div>
-    </section>
-
-    <section class="facilities-section" id="kemudahan" aria-labelledby="facilities-title">
-      <div class="wrap facilities-layout">
-        <div class="section-heading" data-reveal>
-          <h2 id="facilities-title">Kemudahan untuk rutin yang mudah.</h2>
-          <p>Contoh kemudahan untuk menunjukkan cara maklumat penginapan boleh dipaparkan.</p>
-        </div>
-        <div class="facility-groups" aria-label="Contoh kemudahan">
-          <section class="facility-group" aria-labelledby="comfort-title">
-            <h3 id="comfort-title">Keselesaan</h3>
-            <ul class="facility-list"><li>Penyaman udara</li><li>Wi-Fi</li><li>Pemanas air</li></ul>
-          </section>
-          <section class="facility-group" aria-labelledby="kitchen-title">
-            <h3 id="kitchen-title">Dapur &amp; makan</h3>
-            <ul class="facility-list"><li>Dapur untuk memasak</li><li>Peti sejuk</li><li>Ruang makan</li></ul>
-          </section>
-          <section class="facility-group" aria-labelledby="shared-title">
-            <h3 id="shared-title">Ruang &amp; kemudahan lain</h3>
-            <ul class="facility-list"><li>Televisyen</li><li>Mesin basuh</li><li>Ruang tamu</li><li>Parkir di premis</li></ul>
-          </section>
-        </div>
-        <p class="sample-note facilities-note">Senarai ini rekaan dan tidak mengesahkan kemudahan di mana-mana hartanah.</p>
-      </div>
-    </section>
-
-    <section class="gallery-section" id="galeri" aria-labelledby="gallery-title">
-      <div class="wrap">
-        <div class="section-heading gallery-heading" data-reveal>
-          <h2 id="gallery-title">Ruang untuk berehat dan berkumpul.</h2>
-          <p>Foto rujukan bagi ruang dalaman dan sudut santai.</p>
-        </div>
-        <div class="gallery-grid">
-          <figure class="gallery-item gallery-living" data-reveal>
-            <img src="images/living-room.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Ruang tamu terang dengan kerusi, meja dan tingkap, foto rujukan">
-            <figcaption><span>Ruang tamu</span>Contoh ruang untuk berkumpul</figcaption>
-          </figure>
-          <figure class="gallery-item gallery-bedroom" data-reveal>
-            <img src="images/bedroom.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Bilik tidur berpanel kayu dengan katil dan cahaya semula jadi, foto rujukan">
-            <figcaption><span>Bilik tidur</span>Contoh suasana bilik</figcaption>
-          </figure>
-          <figure class="gallery-item gallery-kitchen" data-reveal>
-            <img src="images/kitchen.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Dapur dengan kabinet kayu, sinki dan peralatan memasak, foto rujukan">
-            <figcaption><span>Dapur</span>Contoh ruang memasak</figcaption>
-          </figure>
-          <figure class="gallery-item gallery-dining" data-reveal>
-            <img src="images/dining.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Ruang makan bersebelahan dapur, foto rujukan">
-            <figcaption><span>Ruang makan</span>Contoh ruang berkongsi hidangan</figcaption>
-          </figure>
-          <figure class="gallery-item gallery-bathroom" data-reveal>
-            <img src="images/bathroom.webp" width="1400" height="933" loading="lazy" decoding="async" alt="Bilik air dengan singki dan cermin, foto rujukan">
-            <figcaption><span>Bilik air</span>Contoh kemasan ruang</figcaption>
-          </figure>
-          <figure class="gallery-item gallery-outdoor" data-reveal>
-            <img src="images/outdoor-deck.webp" width="1200" height="850" loading="lazy" decoding="async" alt="Dek kayu luar dengan meja dan kerusi di bawah payung, foto rujukan">
-            <figcaption><span>Ruang luar</span>Contoh sudut bersantai</figcaption>
-          </figure>
-        </div>
-        <p class="image-disclosure">Semua foto galeri ialah rujukan Unsplash daripada lokasi berbeza. Foto tersebut tidak menggambarkan Anjung Nyiur atau mengesahkan ciri hartanah ini.</p>
-      </div>
-    </section>
-
-    <section class="rates-section" aria-labelledby="rates-title">
-      <div class="wrap rates-layout">
-        <div class="section-heading" data-reveal>
-          <h2 id="rates-title">Kadar contoh penginapan.</h2>
-          <p>Contoh struktur harga untuk menunjukkan cara kadar boleh dipaparkan dengan jelas.</p>
-        </div>
-        <div class="rate-list" aria-label="Kadar contoh demonstrasi">
-          <div><span>Hari biasa</span><strong>RM350 <small>/ malam</small></strong></div>
-          <div><span>Hujung minggu</span><strong>RM450 <small>/ malam</small></strong></div>
-          <div><span>Cuti umum</span><strong>RM550 <small>/ malam</small></strong></div>
-          <div><span>Tilam tambahan</span><strong>RM30 <small>/ malam</small></strong></div>
-        </div>
-        <p class="sample-note">Semua harga ialah angka rekaan untuk demonstrasi; ia bukan tawaran atau kadar sebenar.</p>
-      </div>
-    </section>
-
-    <section class="location-section" id="lokasi" aria-labelledby="location-title">
-      <div class="wrap location-grid">
-        <div class="section-heading" data-reveal>
-          <h2 id="location-title">Lokasi yang akan ditentukan oleh pemilik.</h2>
-          <p>Kawasan contoh belum ditetapkan. Laman sebenar perlu menyatakan kawasan, titik rujukan dan pautan peta selepas pemilik mengesahkan lokasi.</p>
-        </div>
-        <div class="location-placeholder" data-reveal>
-          <span class="location-mark" aria-hidden="true"></span>
-          <p>Kawasan contoh belum ditetapkan</p>
-          <small>Peta ditambah selepas alamat sebenar disahkan.</small>
-        </div>
-        <div class="nearby-list" data-reveal>
-          <h3>Butiran untuk tetamu</h3>
-          <p>Selepas lokasi disahkan, pemilik boleh tambah kedai makan, pasar raya, tempat ibadah dan tarikan berdekatan berserta jarak yang tepat.</p>
-          <span class="sample-note">Tiada tempat atau jarak direka untuk demonstrasi ini.</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="faq-section" id="faq" aria-labelledby="faq-title">
-      <div class="wrap faq-grid">
-        <div class="section-heading" data-reveal>
-          <h2 id="faq-title">Soalan sebelum merancang penginapan.</h2>
-          <p>Semua jawapan di bawah ialah contoh; polisi sebenar perlu disahkan oleh pemilik hartanah.</p>
-        </div>
-        <div class="faq-list">
-          <details><summary>Daftar masuk &amp; tempahan</summary>
-            <div class="faq-answers">
-              <div><h3>Apakah waktu daftar masuk dan daftar keluar?</h3><p>Daftar masuk selepas 3.00 petang dan daftar keluar sebelum 12.00 tengah hari.</p></div>
-              <div><h3>Adakah deposit diperlukan?</h3><p>Contoh deposit tempahan ialah 30% daripada jumlah penginapan.</p></div>
-              <div><h3>Bagaimana jika saya perlu membatalkan tempahan?</h3><p>Pembatalan lebih awal daripada 7 hari mungkin layak untuk bayaran balik deposit.</p></div>
-            </div>
-          </details>
-          <details><summary>Kapasiti &amp; kemudahan</summary>
-            <div class="faq-answers">
-              <div><h3>Berapakah jumlah tetamu yang boleh menginap?</h3><p>Kapasiti contoh ialah sehingga 8 tetamu.</p></div>
-              <div><h3>Bolehkah tetamu memasak?</h3><p>Contoh polisi membenarkan penggunaan dapur; tetamu diminta membersihkan ruang selepas digunakan.</p></div>
-              <div><h3>Adakah parkir disediakan?</h3><p>Contoh kapasiti parkir ialah 2 kenderaan.</p></div>
-            </div>
-          </details>
-          <details><summary>Peraturan rumah</summary>
-            <div class="faq-answers">
-              <div><h3>Apakah peraturan rumah?</h3><p>Peraturan contoh merangkumi waktu senyap, larangan merokok di dalam rumah dan had tetamu.</p></div>
-            </div>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <section class="booking-section" id="tempahan" aria-labelledby="booking-title">
-      <div class="wrap booking-grid">
-        <div class="booking-copy" data-reveal>
-          <h2 id="booking-title">Semak keperluan penginapan anda.</h2>
-          <p>Isikan butiran contoh untuk melihat draf pertanyaan homestay.</p>
-        </div>
-        <div class="booking-form" data-reveal>
-          <div class="booking-fields">
-            <div class="field field-wide">
-              <label for="guest-name">Nama tetamu</label>
-              <input id="guest-name" name="name" autocomplete="name" maxlength="80" required>
-            </div>
-            <div class="field">
-              <label for="check-in">Tarikh daftar masuk</label>
-              <input id="check-in" name="check-in" type="date" required>
-            </div>
-            <div class="field">
-              <label for="check-out">Tarikh daftar keluar</label>
-              <input id="check-out" name="check-out" type="date" required>
-            </div>
-            <div class="field">
-              <label for="guest-count">Bilangan tetamu</label>
-              <input id="guest-count" name="guests" type="number" min="1" max="8" value="2" required>
-              <small>Nilai contoh, maksimum 8 tetamu.</small>
-            </div>
-            <div class="field field-wide">
-              <label for="guest-question">Soalan tambahan <span>(pilihan)</span></label>
-              <textarea id="guest-question" name="question" rows="3" maxlength="300" placeholder="Contoh: Adakah dapur boleh digunakan?"></textarea>
-            </div>
-          </div>
-          <p class="form-error" id="booking-error" role="alert" hidden></p>
-          <p class="booking-disclosure">Pratonton sahaja. Ia tidak membuka WhatsApp, menghantar mesej atau menyimpan maklumat.</p>
-          <button class="btn btn-light preview-button" id="preview-booking" type="button" aria-controls="message-preview" disabled>Pratonton mesej WhatsApp</button>
-          <noscript><p class="form-error">Aktifkan JavaScript untuk melihat pratonton mesej. Tiada tempahan atau mesej akan dihantar.</p></noscript>
-          <div class="message-preview" id="message-preview" aria-live="polite" hidden>
-            <h3>Pratonton mesej</h3>
-            <p>Mesej contoh ini tidak dihantar.</p>
-            <pre id="message-text"></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-top">
-      <div><a class="brand" href="#utama">Anjung <em>Nyiur</em></a><p>Contoh laman penginapan keluarga.</p></div>
-      <a href="../../index.html#contact">Bina laman untuk penginapan anda</a>
-    </div>
-    <div class="wrap credits">
-      <div>
-        <p class="credits-label">Kredit foto rujukan</p>
-        <ul>
-          <li><a href="https://unsplash.com/@mynameisiknow" rel="noopener">Rumah kayu · profil Ainur Iman</a></li>
-          <li><a href="https://unsplash.com/photos/interior-of-a-living-room-XyGvEj587Mc" rel="noopener">Ruang tamu</a> — Francesca Tosolini</li>
-          <li><a href="https://unsplash.com/photos/bright-bedroom-with-wooden-walls-a-bed-sofa-and-windows-DsBUrDxMRak" rel="noopener">Bilik tidur</a> — Clay Banks</li>
-          <li><a href="https://unsplash.com/photos/modern-kitchen-with-wooden-cabinets-and-stainless-steel-appliances-htmZWzApbJE/" rel="noopener">Dapur</a> — Clay Banks</li>
-          <li><a href="https://unsplash.com/photos/a-dining-room-and-kitchen-area-of-a-modern-home-mPPL5rAOZsQ" rel="noopener">Ruang makan</a> — Alex Tyson</li>
-          <li><a href="https://unsplash.com/photos/a-bathroom-with-a-sink-and-a-mirror-ZJghebNZhDk" rel="noopener">Bilik air</a> — Clay Banks</li>
-          <li><a href="https://unsplash.com/photos/a-wooden-deck-with-a-table-and-chairs-under-an-umbrella-rprqxtRWMvw" rel="noopener">Dek luar</a> — Annie Hatuanh</li>
-        </ul>
-      </div>
-      <p class="footer-note">Demo rekaan oleh haziqbuilds. Anjung Nyiur bukan hartanah sebenar. Maklumat, kemudahan, harga dan foto ialah contoh demonstrasi; tiada tempahan sebenar diterima.</p>
-    </div>
-  </footer>
-  <script src="booking-preview.js" defer></script>
+<section class="tanya" id="tanya">
+  <div class="harga"><h2>Harga satu malam</h2><dl><div><dt>Sabtu hingga Rabu</dt><dd>RM350</dd></div><div><dt>Khamis dan Jumaat</dt><dd>RM450</dd></div><div><dt>Cuti umum</dt><dd>RM550</dd></div></dl><p>Hujung minggu di Terengganu jatuh pada Jumaat dan Sabtu, jadi malam Khamis dan Jumaat lebih mahal.</p></div>
+  <div class="soal"><h2>Yang selalu orang tanya</h2>
+    <details open><summary>Pukul berapa boleh masuk?</summary><p>Masuk selepas 3 petang, keluar sebelum 12 tengah hari. Kalau tiada tetamu sebelum awak, boleh masuk awal.</p></details>
+    <details><summary>Berapa deposit?</summary><p>30% untuk tahan tarikh. Baki dibayar semasa ambil kunci.</p></details>
+    <details><summary>Kalau terpaksa batal?</summary><p>Beritahu lebih awal daripada 7 hari, deposit dipulangkan.</p></details>
+    <details><summary>Boleh parkir berapa kereta?</summary><p>Dua kereta di dalam pagar.</p></details>
+    <details><summary>Ada peraturan rumah?</summary><p>Jangan merokok di dalam rumah, dan perlahankan suara selepas 11 malam sebab jiran dekat.</p></details>
+    <details><summary>Di mana alamatnya?</summary><p>Kuala Terengganu. Alamat penuh dan pin peta dihantar selepas deposit diterima.</p></details>
+  </div>
+</section>
+</main>
+<footer><p>Anjung Nyiur bukan homestay sebenar. Harga dan kemudahan ini rekaan, foto dari tempat berbeza untuk rujukan, dan tiada tempahan diterima. <a href="../../index.html#demos">Konsep oleh haziqbuilds</a></p><p class="kredit">Foto Unsplash: <a href="https://unsplash.com/@mynameisiknow" rel="noopener">Rumah kayu</a> oleh Ainur Iman, <a href="https://unsplash.com/photos/interior-of-a-living-room-XyGvEj587Mc" rel="noopener">Ruang tamu</a> oleh Francesca Tosolini, <a href="https://unsplash.com/photos/bright-bedroom-with-wooden-walls-a-bed-sofa-and-windows-DsBUrDxMRak" rel="noopener">Bilik tidur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/modern-kitchen-with-wooden-cabinets-and-stainless-steel-appliances-htmZWzApbJE/" rel="noopener">Dapur</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-bathroom-with-a-sink-and-a-mirror-ZJghebNZhDk" rel="noopener">Bilik air</a> oleh Clay Banks, <a href="https://unsplash.com/photos/a-wooden-deck-with-a-table-and-chairs-under-an-umbrella-rprqxtRWMvw" rel="noopener">Dek luar</a> oleh Annie Hatuanh.</p></footer>
+<div class="bawah" id="bawah"><span id="bjumlah"></span><a class="b" href="#tempah">Ubah tarikh</a></div>
 </body>
 </html>

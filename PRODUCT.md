@@ -26,8 +26,7 @@ The site is deployed to Cloudflare Pages from GitHub for `haziqbuilds.com`. Cont
 
 - Static hand-written HTML/CSS/JS only for now; no build step.
 - `assets/site.css` holds the shared styles for index, work, about and 404. There
-  is no AOS or icon library any more. `assets/tailwind.css` stays only because
-  `demos/sora-brew/` still loads it. Other demos have their own CSS.
+  is no AOS or icon library any more. Every demo has its own CSS.
 - Colour: night blue `#0b1433` and white lead, blue `#2746c7` supports, lime is
   for one main button per screen.
 - The DENAI crew leads the brand: Juru is huge in the hero, all of them close
@@ -36,7 +35,8 @@ The site is deployed to Cloudflare Pages from GitHub for `haziqbuilds.com`. Cont
   They never appear inside a demo. Haziq himself appears as a photo, not a cartoon.
 - Main site shapes are round with thick buttons (Rubik headings). Each demo has its
   own shape language: Bot Pok Mat portholes and pills, Long Kabinet square-cut,
-  Bakar Subuh loaf domes, Drawbridge Run slanted. Do not reuse one layout for all.
+  Bakar Subuh loaf domes, Drawbridge Run slanted, Sora Brew full circles (cup as sun),
+  Anjung Nyiur joinery-soft corners. Do not reuse one layout for all.
 - Demos start from a photo: no suitable photo, no demo. Colours come from the
   photo. Every business in `demos/` is fictional and says so in its footer.
 - `assets/images/demos/*.webp` are screenshots of the demos, used by the
