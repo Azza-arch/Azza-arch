@@ -1,30 +1,20 @@
 (function () {
   var sentenceBuilder;
+  var times = (typeof module !== 'undefined' && module.exports) ? require('../data/times.js') : window.TenseTales.data.times;
   if (typeof module !== 'undefined' && module.exports) {
     sentenceBuilder = require('../grammar/sentenceBuilder.js');
   } else {
     sentenceBuilder = window.TenseTales.grammar.sentenceBuilder;
   }
 
-  function otherTense(tense) {
-    return tense === 'pastSimple' ? 'presentSimple' : 'pastSimple';
-  }
-
-  function tenseName(tense) {
-    return tense === 'pastSimple' ? 'Past Simple' : 'Present Simple';
-  }
-
-  function timeLabel(tense) {
-    return tense === 'pastSimple' ? 'Yesterday' : 'Every day';
-  }
+  function tenseName(tense) { return times.of(tense).name; }
+  function timeLabel(tense) { return times.of(tense).time; }
 
   // A short, plain-language reason the verb form changes — not just that it
   // does. Shown under each sentence in the tense-comparison panel so a
   // player sees WHY "writes" becomes "wrote", not only that it does.
   function reason(tense) {
-    return tense === 'pastSimple'
-      ? 'Use this because it already happened.'
-      : 'Use this because it happens regularly, not just right now.';
+    return times.of(tense).reason;
   }
 
   function sentenceParts(panel, tense) {
@@ -43,7 +33,7 @@
   function comparison(panel, selectedTense) {
     return {
       selected: sentenceParts(panel, selectedTense),
-      other: sentenceParts(panel, otherTense(selectedTense)),
+      others: times.from(selectedTense).slice(1).map(function (tense) { return sentenceParts(panel, tense); }),
     };
   }
 
@@ -83,7 +73,8 @@
         body: 'Put “' + parts.subject + '” first. A sentence begins with its subject.',
       };
     }
-    if (actualWords[verbIndex] !== parts.verb) {
+    // “Picks up” and “will carry” are two words, so compare them one by one.
+    if (!tokenize(parts.verb).every(function (word, i) { return actualWords[verbIndex + i] === word; })) {
       return {
         title: 'Put the action after the subject.',
         body: 'For ' + parts.tenseName + ', place “' + parts.verb + '” after “' + parts.subject + '”.',
@@ -100,7 +91,6 @@
   }
 
   var api = {
-    otherTense: otherTense,
     tenseName: tenseName,
     timeLabel: timeLabel,
     sentenceParts: sentenceParts,

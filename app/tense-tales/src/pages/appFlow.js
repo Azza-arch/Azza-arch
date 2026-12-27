@@ -3,7 +3,8 @@
   const state = { screen: 'home', tense: null, mode: null, level: 1, teacherSession: { active: false, saveProgress: false, assistance: null } };
   // The picture on each story's film box.
   const COVERS = [1, 2, 3, 3, 2];
-  const titles = { presentSimple: 'Present', pastSimple: 'Past', storyOrder: 'Fix the Film', wordOrder: 'Build the Sentence' };
+  const tenseName = (tense) => window.TenseTales.data.times.of(tense).name;
+  const titles = { storyOrder: 'Fix the Film', wordOrder: 'Build the Sentence' };
   const shells = ['home-shell', 'menu-shell', 'word-order-shell', 'practice-shell', 'ts-shell'];
 
   function hideAll() { shells.forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; }); }
@@ -47,7 +48,7 @@
     document.getElementById('game-screen').hidden = false;
     document.getElementById('level-screen').hidden = true;
     document.getElementById('teacher-screen').hidden = true;
-    document.getElementById('game-tense-label').textContent = `${titles[state.tense]} Simple`;
+    document.getElementById('game-tense-label').textContent = tenseName(state.tense);
   }
 
   function renderLevels() {
@@ -92,7 +93,7 @@
     document.getElementById('game-screen').hidden = true;
     document.getElementById('level-screen').hidden = false;
     document.getElementById('teacher-screen').hidden = true;
-    document.getElementById('level-context').textContent = `${titles[state.tense]} Simple · ${titles[state.mode]}`;
+    document.getElementById('level-context').textContent = `${tenseName(state.tense)} · ${titles[state.mode]}`;
     renderLevels();
   }
 

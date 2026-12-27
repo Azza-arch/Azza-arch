@@ -1,15 +1,18 @@
 // The dial that owns the tense. The needle, the sky and the light always
-// agree, so "Yesterday" and "Every day" look different before any reading.
+// agree, so the three times look different before any reading: a low evening sun,
+// a bright day, and a pink dawn.
 (function () {
   var LOOK = {
-    pastSimple: { label: 'Yesterday', needle: -52, warm: 1, angle: -48 },
-    presentSimple: { label: 'Every day', needle: 52, warm: 0, angle: 14 },
+    pastSimple: { needle: -120, warm: 1, dawn: 0, angle: -48 },
+    presentSimple: { needle: 0, warm: 0, dawn: 0, angle: 14 },
+    futureSimple: { needle: 120, warm: 0, dawn: 1, angle: 40 },
   };
+  Object.keys(LOOK).forEach(function (tense) { LOOK[tense].label = window.TenseTales.data.times.of(tense).time; });
   var teeth = '';
   for (var i = 0; i < 12; i += 1) teeth += '<rect x="45" y="0" width="10" height="14" rx="3" transform="rotate(' + i * 30 + ' 50 50)"/>';
 
   function create(button, stage) {
-    button.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="ts-dial-gear" fill="#d9952b">' + teeth + '<circle cx="50" cy="50" r="42"/></g><circle cx="50" cy="50" r="35" fill="#fffaf0"/><path d="M50 50V18A32 32 0 0 0 18 50a32 32 0 0 0 32 32z" fill="#f6b45c"/><path d="M50 50V18a32 32 0 0 1 32 32 32 32 0 0 1-32 32z" fill="#7cc7ee"/><path d="M40 40a11 11 0 1 0 0 20 13 13 0 0 1 0-20z" transform="translate(-6 0)" fill="#fff4d6"/><circle cx="67" cy="50" r="7" fill="#ffe27a"/><g class="ts-dial-needle"><path d="M50 14l6 36a6 6 0 0 1-12 0z" fill="#22383f"/><circle cx="50" cy="50" r="6" fill="#fffaf0" stroke="#22383f" stroke-width="4"/></g></svg><span class="ts-dial-label"></span>';
+    button.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="ts-dial-gear" fill="#d9952b">' + teeth + '<circle cx="50" cy="50" r="42"/></g><circle cx="50" cy="50" r="35" fill="#fffaf0"/><path d="M50 50V18A32 32 0 0 0 22.290 66z" transform="rotate(-60 50 50)" fill="#f6b45c"/><path d="M50 50V18A32 32 0 0 0 22.290 66z" transform="rotate(60 50 50)" fill="#7cc7ee"/><path d="M50 50V18A32 32 0 0 0 22.290 66z" transform="rotate(180 50 50)" fill="#f7a9c4"/><path d="M29 54a7.500 7.500 0 1 0 7 10 8 8 0 0 1-7-10z" fill="#fff4d6"/><circle cx="50" cy="32" r="7" fill="#ffe27a"/><path d="M61 63a7 7 0 0 1 14 0z" fill="#fff0c9"/><path d="M58 65.500h20M68 53v-3M60.500 56l-2-2M75.500 56l2-2" stroke="#fff0c9" stroke-width="2.200" stroke-linecap="round"/><g class="ts-dial-needle"><path d="M50 14l6 36a6 6 0 0 1-12 0z" fill="#22383f"/><circle cx="50" cy="50" r="6" fill="#fffaf0" stroke="#22383f" stroke-width="4"/></g></svg><span class="ts-dial-label"></span>';
     var needle = button.querySelector('.ts-dial-needle');
     var gear = button.querySelector('.ts-dial-gear');
     var label = button.querySelector('.ts-dial-label');
@@ -22,7 +25,7 @@
     function set(tense) {
       var look = LOOK[tense];
       label.textContent = look.label;
-      stage.light.warm = look.warm; stage.light.night = 0; stage.light.angle = look.angle; stage.light.wind = 1;
+      stage.light.warm = look.warm; stage.light.dawn = look.dawn; stage.light.night = 0; stage.light.angle = look.angle; stage.light.wind = 1;
       point(look.needle, turnBy);
     }
     // One big sweep: gears, sky wheel, clouds and light move together.
@@ -35,7 +38,7 @@
       return clock.tween(1500, function (e) {
         point(a.needle + (b.needle - a.needle) * e, turnBy + (b.needle - a.needle) * 3 * e);
         stage.light.angle = a.angle + (b.angle + sweep - a.angle) * e;
-        stage.light.warm = a.warm + (b.warm - a.warm) * e;
+        stage.light.warm = a.warm + (b.warm - a.warm) * e; stage.light.dawn = a.dawn + (b.dawn - a.dawn) * e;
         stage.light.night = Math.pow(Math.sin(e * Math.PI * 2), 2) * 0.9;
       }).then(function () { turnBy += (b.needle - a.needle) * 3; set(to); });
     }

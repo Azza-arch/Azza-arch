@@ -7,9 +7,9 @@ const sizes = { phone: { width: 360, height: 640 }, desktop: { width: 1280, heig
 const checks = {
   async home(page) {
     await page.waitForFunction(() => document.querySelectorAll('.home-how .is-developed').length === 2);
-    const pose = () => page.evaluate(() => [...document.querySelectorAll('#home-stage .ts-actor')].map((n) => n.innerHTML).join('').length + document.querySelector('#home-stage .ts-actor').innerHTML);
-    const before = await pose(); await page.waitForTimeout(300);
-    assert.notStrictEqual(await pose(), before, 'the cast is alive');
+    const cast = '#home-stage .r-head';
+    const before = await page.evaluate((c) => document.querySelector(c).getAttribute('transform'), cast);
+    await page.waitForFunction(([c, was]) => document.querySelector(c).getAttribute('transform') !== was, [cast, before], { timeout: 4000 }); // the cast is alive
     const box = await page.locator('#home-stage').boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.7);
     await page.focus('#home-play');
@@ -25,18 +25,18 @@ const checks = {
     await page.click('.film-box >> nth=4');
     assert.strictEqual(await page.textContent('#ts-title'), 'Doing Homework'); await hands(page, 'story');
   },
-  async word(page) {
-    await page.click('#home-explore'); await page.click('[data-tense=presentSimple]'); await page.click('[data-mode=wordOrder]');
+  async word(page, tense = 'presentSimple') {
+    await page.click('#home-explore'); await page.click(`[data-tense=${tense}]`); await page.click('[data-mode=wordOrder]');
     await page.click('.level-button >> nth=0');
     for (let level = 1; level <= 5; level += 1) {
       await page.waitForSelector('#wo-picture .is-developed');
       await page.click('#wo-check');
       assert.match(await page.textContent('#wo-feedback-title'), /not complete/);
-      const words = await page.evaluate((n) => {
+      const words = await page.evaluate(([n, tense]) => {
         const story = Object.values(window.TenseTales.data.stories).find((s) => s.level === n);
-        const { sentence } = window.TenseTales.grammar.sentenceBuilder.resolvePanelSentence(Object.assign({ id: 'x' }, story.wordChallenge), 'presentSimple');
+        const { sentence } = window.TenseTales.grammar.sentenceBuilder.resolvePanelSentence(Object.assign({ id: 'x' }, story.wordChallenge), tense);
         return window.TenseTales.gameplay.wordOrder.tokenize(sentence);
-      }, level);
+      }, [level, tense]);
       for (const word of words) await page.locator('#wo-bank').getByText(word, { exact: true }).first().click();
       await fits(page, `word ${level}`);
       await page.click('#wo-check');
@@ -45,13 +45,14 @@ const checks = {
       await fits(page, `word ${level} done`); await hands(page, `word ${level}`);
       if (level < 5) await page.click('#wo-next');
     }
-    const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load().presentSimple.wordOrder);
+    const saved = await page.evaluate((t) => window.TenseTales.gameplay.masteryStore.load()[t].wordOrder, tense);
     assert.strictEqual(Object.values(saved).filter((s) => s && s.mastered).length, 5);
     await page.click('#wo-levels');
     assert.ok(await page.isVisible('#level-screen'));
   },
-  async practice(page) {
-    await page.click('#home-explore'); await page.click('[data-tense=pastSimple]'); await page.click('#practice-entry'); await fits(page, 'practice');
+  futureWord(page) { return checks.word(page, 'futureSimple'); },
+  async practice(page, tense = 'pastSimple') {
+    await page.click('#home-explore'); await page.click(`[data-tense=${tense}]`); await page.click('#practice-entry'); await fits(page, 'practice');
     for (const kind of ['#practice-verb', '#practice-time']) {
       await page.click(kind);
       for (let i = 0; i < 5; i += 1) {
@@ -66,6 +67,7 @@ const checks = {
       await page.click('#practice-back');
     }
   },
+  futurePractice(page) { return checks.practice(page, 'futureSimple'); },
   async teacher(page) {
     await page.click('#home-teacher'); await fits(page, 'teacher');
     await page.selectOption('#teacher-tense', 'presentSimple'); await page.selectOption('#teacher-level', '3');

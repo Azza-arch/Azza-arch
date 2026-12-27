@@ -21,5 +21,16 @@ test('adaptive queue prioritises a story with recorded errors', () => {
   const mastery = { presentSimple: { storyOrder: {}, wordOrder: {} }, pastSimple: { storyOrder: {}, wordOrder: {} } };
   assert.strictEqual(engine.queue(stories, 'presentSimple', mastery, errors)[0].id, 'doing-homework');
 });
-test('other tense switches only between public tenses', () => { assert.strictEqual(engine.otherTense('presentSimple'), 'pastSimple'); assert.strictEqual(engine.otherTense('pastSimple'), 'presentSimple'); });
+test('five rounds: mostly the chosen time, and each other time once', () => {
+  ['presentSimple', 'pastSimple', 'futureSimple'].forEach((tense) => {
+    const rounds = [0, 1, 2, 3, 4].map((n) => engine.tenseForRound(tense, n));
+    assert.strictEqual(rounds.filter((t) => t === tense).length, 3); assert.strictEqual(new Set(rounds).size, 3);
+  });
+});
+test('future questions: three different options, one right', () => {
+  Object.values(require('../src/data/stories.js')).forEach((story) => {
+    const q = engine.verbQuestion(story, 'futureSimple');
+    assert.strictEqual(new Set(q.options).size, 3); assert.ok(q.options.includes(q.answer)); assert.match(q.answer, /^will /); assert.match(q.prompt, /_____/);
+  });
+});
 console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed === 0 ? 0 : 1);

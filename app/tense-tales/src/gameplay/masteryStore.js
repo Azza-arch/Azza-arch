@@ -1,10 +1,11 @@
 (function () {
   var KEY = 'tenseTales.mastery.v1';
-  var TENSES = ['presentSimple', 'pastSimple'];
+  var times = (typeof module !== 'undefined' && module.exports) ? require('../data/times.js') : window.TenseTales.data.times;
+  var TENSES = times.ORDER;
   var MODES = ['storyOrder', 'wordOrder'];
 
   function empty() {
-    return { presentSimple: { storyOrder: {}, wordOrder: {} }, pastSimple: { storyOrder: {}, wordOrder: {} } };
+    return times.each(function () { return { storyOrder: {}, wordOrder: {} }; });
   }
 
   function load(storage) {

@@ -5,7 +5,7 @@ const engine = require('../src/grammar/grammarEngine.js');
 const subjects = require('../src/data/subjects.js');
 let passed = 0; let failed = 0;
 function test(name, fn) { try { fn(); passed += 1; console.log(`PASS  ${name}`); } catch (error) { failed += 1; console.log(`FAIL  ${name}`); console.log(`      ${error.message}`); } }
-const TENSES = ['pastSimple', 'presentSimple'];
+const TENSES = ['pastSimple', 'presentSimple', 'futureSimple'];
 Object.keys(beats.stories).forEach((id) => {
   const panels = stories[id].panels.slice().sort((a, b) => a.order - b.order);
   test(`${id}: one beat per panel`, () => assert.strictEqual(beats.stories[id].length, panels.length));
@@ -29,7 +29,7 @@ Object.keys(beats.stories).forEach((id) => {
         const s = beats.sentenceFor(id, i, tense);
         assert.strictEqual(s.time + s.before + s.verb + s.after, s.full);
         assert.strictEqual(s.verb, right);
-        assert.ok(/^(Yesterday|Every day), (she|he|Aina|Amir|the boy|the children) .+\.$/.test(s.full), s.full);
+        assert.ok(/^(Yesterday|Every day|Tomorrow), (she|he|Aina|Amir|the boy|the children) .+\.$/.test(s.full), s.full);
       });
     });
   });
@@ -41,6 +41,13 @@ test('read and put on: the past looks like the base form, so the third card is a
   assert.deepStrictEqual(words('reading-under-the-tree', 2, 'presentSimple'), ['read', 'reading']);
   assert.deepStrictEqual(words('getting-ready', 1, 'pastSimple'), ['puts on', 'putted on']);
   assert.deepStrictEqual(words('getting-ready', 1, 'presentSimple'), ['put on', 'putting on']);
+});
+test('the future: will and the base form, against will + s and another time', () => {
+  assert.deepStrictEqual(words('climbing-the-tree', 0, 'futureSimple'), ['will carries', 'carried']);
+  assert.deepStrictEqual(words('reading-under-the-tree', 2, 'futureSimple'), ['will reads', 'reads']);
+  assert.deepStrictEqual(words('the-new-phone', 3, 'futureSimple'), ['will cheered', 'cheer']);
+  assert.strictEqual(beats.askFor('climbing-the-tree', 0, 'futureSimple'), 'What will happen first?');
+  assert.strictEqual(beats.askFor('climbing-the-tree', 3, 'futureSimple'), 'How will it end?');
 });
 test('the children cheer: no -s, and the hint talks about two children', () => {
   const cards = beats.verbsFor('the-new-phone', 3, 'presentSimple');

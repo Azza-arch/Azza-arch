@@ -31,14 +31,13 @@ async function finish(page) {
 async function rightAnswers(open, width, height, level) {
   const page = await begin(open, { viewport: { width, height } }, level);
   for (let i = 0; i < 8; i += 1) { await pick(page, true); await fits(page, width); }
-  await finish(page);
-  for (let i = 0; i < 4; i += 1) await pick(page, true);
+  for (let turn = 0; turn < 2; turn += 1) { await finish(page); for (let i = 0; i < 4; i += 1) { await pick(page, true); await fits(page, width); } }
   await page.waitForSelector('#ts-end table');
   assert.strictEqual(await page.locator('.ts-frame.is-first-try').count(), 4);
   await fits(page, width);
   await page.reload();
   const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
-  assert.ok(saved.pastSimple.storyOrder[level].mastered && saved.presentSimple.storyOrder[level].mastered, 'both rounds saved');
+  assert.ok(saved.pastSimple.storyOrder[level].mastered && saved.presentSimple.storyOrder[level].mastered && saved.futureSimple.storyOrder[level].mastered, 'all three rounds saved');
   assert.deepStrictEqual(page.problems, []);
 }
 
@@ -52,8 +51,7 @@ async function everyMistake(open, level) {
     await pick(page, true);
   };
   for (let i = 0; i < 8; i += 1) await wrongFirst();
-  await finish(page);
-  for (let i = 0; i < 4; i += 1) await wrongFirst();
+  for (let turn = 0; turn < 2; turn += 1) { await finish(page); for (let i = 0; i < 4; i += 1) await wrongFirst(); }
   await page.waitForSelector('#ts-end table');
   assert.strictEqual(await page.locator('.ts-frame.is-first-try').count(), 0);
   const saved = await page.evaluate(() => window.TenseTales.gameplay.masteryStore.load());
@@ -64,7 +62,7 @@ async function everyMistake(open, level) {
 
 async function hammering(open, level) {
   const page = await begin(open, { viewport: { width: 390, height: 844 }, hasTouch: true }, level);
-  const end = Date.now() + 45000;
+  const end = Date.now() + 70000;
   while (Date.now() < end && !(await page.locator('#ts-end table').count())) {
     await page.evaluate(() => {
       document.querySelectorAll('.ts-card').forEach((c) => { c.click(); c.click(); });
@@ -79,8 +77,8 @@ async function hammering(open, level) {
 
 async function keyboardAndReducedMotion(open, level) {
   const page = await begin(open, { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, level);
-  for (let i = 0; i < 12; i += 1) {
-    if (i === 8) {
+  for (let i = 0; i < 16; i += 1) {
+    if (i === 8 || i === 12) {
       await page.waitForSelector('.ts-dial.is-ready', { timeout: 40000 });
       assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'ts-dial');
       await page.keyboard.press('Enter');
@@ -99,6 +97,13 @@ async function keyboardAndReducedMotion(open, level) {
 }
 
 async function leaving(open) {
+  // Walking out while tomorrow is still only a thought.
+  const later = await open({ viewport: { width: 390, height: 844 } });
+  await later.evaluate(() => { const app = window.TenseTales.gameplay.appFlow; app.state.mode = 'storyOrder'; app.state.tense = 'futureSimple'; app.openLevel(1); });
+  await pick(later, true); await pick(later, true);
+  await later.waitForSelector('.ts-thought'); await later.click('#ts-back'); await later.waitForTimeout(1500);
+  assert.ok(await later.isVisible('#level-screen')); await later.click('.level-button >> nth=1'); await ready(later);
+  assert.strictEqual(await later.locator('.ts-thought').count(), 0); assert.deepStrictEqual(later.problems, []);
   const page = await begin(open, { viewport: { width: 360, height: 640 } });
   await pick(page, true); await pick(page, true);
   await page.waitForTimeout(100);
