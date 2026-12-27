@@ -6,7 +6,7 @@ h1,h2,.name,.pick button,.big,.go p{font-weight:900;font-stretch:125%;letter-spa
 :focus-visible{outline:3px solid var(--storm);outline-offset:4px}
 .top{display:flex;align-items:center;gap:20px;padding:16px clamp(20px,4vw,60px)}.top .name{font-size:22px;text-decoration:none;margin-right:auto}.top nav{display:flex;gap:26px;font-weight:700;font-size:15px}.top nav a{text-decoration:none;padding:10px 0}.top nav a:hover{text-decoration:underline}
 .hero h1{padding:clamp(16px,3svh,40px) clamp(20px,4vw,60px) 0;font-size:clamp(33px,6.9vw,112px);position:relative;z-index:1}.hero h1 span{display:block;animation:in .55s cubic-bezier(.22,1,.36,1) both}.hero h1 span+span{padding-left:1.1em;animation-delay:.08s}@keyframes in{from{transform:translateX(-14%);opacity:0}}
-.shot{margin-top:1vw;height:min(60svh,54vw);clip-path:polygon(0 17%,100% 0,100% 83%,0 100%)}.shot img{height:100%;object-fit:cover;object-position:50% 78%}
+.shot{margin-top:1vw;height:min(48svh,54vw);clip-path:polygon(0 17%,100% 0,100% 83%,0 100%)}.shot img{height:100%;object-fit:cover;object-position:50% 78%}
 .intro{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:26px clamp(20px,4vw,60px) clamp(56px,7vw,100px)}.intro p{max-width:46ch;font-size:19px}
 .b{flex:none;display:inline-block;background:var(--storm);color:#fff;font-weight:800;padding:17px 30px;text-decoration:none;transform:skewX(var(--lean))}.b:hover{background:#33495a}
 h2{font-size:clamp(38px,5.4vw,86px)}
