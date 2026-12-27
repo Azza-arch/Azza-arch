@@ -4,8 +4,8 @@
   var P = window.TenseTales.stage.poses;
   var HAIR = '#bf7958'; var HAIR_LIGHT = '#db855c'; var SKIN = '#ffd7b1'; var SKIN_DARK = '#d9b796'; var BOOT = '#a36e55';
 
-  var EYES = '<g class="r-eye"><ellipse rx="5.300" ry="6.500" fill="#fff"/><ellipse class="r-pupil" rx="2.600" ry="3.700" fill="#a65f42"/></g>';
-  var FACE_PARTS = '<ellipse class="r-nose" rx="3.400" ry="2" fill="#e6b687"/><path class="r-mouth" fill="#a85c42" stroke="#a85c42" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/><path class="r-teeth" fill="#fff"/>';
+  var EYES = '<g class="r-eye"><ellipse rx="5" ry="6" fill="#fff"/><g class="r-pupil"><ellipse rx="3.300" ry="4.400" fill="#8a4a33"/><circle cx="1.100" cy="-1.700" r="1.150" fill="#fff"/></g></g><path class="r-cheek" d="M-6.200 2.500Q0-2.200 6.200 2.500Q5 4.800 0 4.800T-6.200 2.500z" fill="' + SKIN + '"/>';
+  var FACE_PARTS = '<ellipse class="r-nose" rx="3.200" ry="1.900" fill="#e6b687"/><path class="r-mouth" stroke="#a0533b" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round"/><path class="r-teeth" fill="#fff"/><ellipse class="r-tongue" fill="#e08a78"/>';
   var BROW = '<rect class="r-brow" x="-4.700" y="-1.500" width="9.400" height="3" rx="0.500" fill="#b0694b"/>';
 
   var LOOKS = {
@@ -24,7 +24,7 @@
       hairBack: '<path d="M25 52C24 68 25 78 27.500 84h44C74 77 75 66 74 52z" fill="#b37152"/>',
       torso: '<path d="M31 80h35l-4 23H34z" fill="#71a2be"/><path d="M34 90l4 12h-4zM62 90l-4 12h4z" fill="#558baa"/><path d="M39 79h18q-2 9-9 9t-9-9z" fill="#cfa883"/><path d="M34 105h28v7H50.500L48 109.500 45.500 112H34z" fill="#e69b5d"/><path d="M34 101.500h28v6H34z" fill="#bf7958"/><path d="M32 80h7l24 23.500-.5 10q-2.500 3-5 0L56 104 33.500 82z" fill="#bd6f50"/>',
       sleeve: '<path d="M-6.200-2Q0-8 6.200-2L7.200 12H-7.200z" fill="#71a2be"/><rect x="-8" y="10.500" width="16" height="4.600" rx="0.600" fill="#558baa"/>',
-      headBack: '<path d="M30 50v16c0 10 10 16 19 16s20-6 20-16V50z" fill="' + SKIN + '"/>',
+      headBack: '<path d="M30 46v20c0 10 10 16 19 16s20-6 20-16V46z" fill="' + SKIN + '"/>',
       headFront: '<path d="M24.500 57C23 41 34 33 49 33s26 8 24.800 24l-4.300 0-1 8.500C58 65 50 59 45.500 48 42 52 38 54 32 54.500z" fill="' + HAIR + '"/><path d="M26.500 46C30 37 39 33 49 33s19 4 22.500 13C66 40 58 38 49 38s-17 2-22.500 8z" fill="' + HAIR_LIGHT + '"/><path d="M31 48.500C34 43 40 40.300 49 40.300S64 43 67 48.500C60 45 38 44.500 31 48.500z" fill="#71a2be"/><path d="M45.500 48C50 59 58 65 68.500 65.500l1-9.500C58 56.500 50 53 45.500 48z" fill="' + HAIR_LIGHT + '"/><ellipse cx="28.500" cy="62.500" rx="5.500" ry="8" fill="#f2cda9"/><ellipse cx="29.700" cy="62.500" rx="2.800" ry="5" fill="#dcb48d"/><ellipse cx="71" cy="62.500" rx="5" ry="7.800" fill="#f2cda9"/><ellipse cx="70.300" cy="63" rx="2.600" ry="5" fill="#dcb48d"/>',
     },
   };
@@ -32,7 +32,7 @@
 
   function create(name) {
     var look = LOOKS[name]; var skin = 'skin-' + name;
-    var arm = '<g class="r-fore"><path d="M-5.200-3Q0-6 5.200-3L6.500 8q3 2.500 2.500 7l-1.500 8.500Q7 26 4 26H-4.500Q-7.500 26-8 23L-8.700 12z" fill="url(#' + skin + ')"/></g><g class="r-upper">' + look.sleeve + '</g>';
+    var arm = '<g class="r-fore"><path d="M-5.200-3Q0-6 5.200-3L6.500 8q3 2.500 2.500 7l-1.500 8.500Q7 26 4 26H-4.500Q-7.500 26-8 23L-8.700 12z" fill="url(#' + skin + ')"/><path d="M-3.800 25.500v-4M-0.400 25.800v-4.300M3 25.500v-4" stroke="#c99f7c" stroke-width="0.900" stroke-linecap="round"/><path d="M5.500 9.500Q10 11 9.300 16.500 8.700 20 6.300 19.300 4.600 18.600 5.200 15z" fill="#f7cda6" stroke="#cfa27e" stroke-width="0.800"/></g><g class="r-upper">' + look.sleeve + '</g>';
     var leg = '<path class="r-shin" fill="none" stroke="' + look.shin + '" stroke-width="12" stroke-linejoin="round"/><path class="r-thigh" fill="none" stroke="' + look.thigh + '" stroke-width="12.400" stroke-linejoin="round" stroke-linecap="round"/><g class="r-boot">' + BOOT_SHAPE + '</g>';
     var box = document.createElement('span');
     box.className = 'ts-actor ts-' + name;
@@ -41,7 +41,7 @@
       + '<g class="r-hips"><g class="r-chest">' + look.torso + '</g><g class="r-head">' + look.headBack + '<g class="r-face">' + EYES + EYES + BROW + BROW + FACE_PARTS + '</g>' + look.headFront + '</g><g class="r-chest"><g class="r-arm">' + arm + '</g><g class="r-arm">' + arm + '</g></g></g></g></svg>';
     var one = function (s) { return box.querySelector(s); };
     var all = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
-    var n = { hairBack: one('.r-hairback'), hips: one('.r-hips'), chest: all('.r-chest'), head: one('.r-head'), face: one('.r-face'), eyes: all('.r-eye'), whites: all('.r-eye > :first-child'), pupils: all('.r-pupil'), brows: all('.r-brow'), nose: one('.r-nose'), mouth: one('.r-mouth'), teeth: one('.r-teeth'), fore: all('.r-fore'), upper: all('.r-upper'), shin: all('.r-shin'), thigh: all('.r-thigh'), boot: all('.r-boot') };
+    var n = { hairBack: one('.r-hairback'), hips: one('.r-hips'), chest: all('.r-chest'), head: one('.r-head'), face: one('.r-face'), eyes: all('.r-eye'), whites: all('.r-eye > :first-child'), pupils: all('.r-pupil'), brows: all('.r-brow'), nose: one('.r-nose'), mouth: one('.r-mouth'), teeth: one('.r-teeth'), tongue: one('.r-tongue'), cheeks: all('.r-cheek'), fore: all('.r-fore'), upper: all('.r-upper'), shin: all('.r-shin'), thigh: all('.r-thigh'), boot: all('.r-boot') };
     var f = function (v) { return v.toFixed(2); };
     function put(node, x, y, angle, sx, sy) {
       node.setAttribute('transform', 'translate(' + f(x) + ' ' + f(y) + ') rotate(' + f(angle || 0) + ')' + (sx === undefined ? '' : ' scale(' + f(sx) + ' ' + f(sy) + ')'));
@@ -79,15 +79,27 @@
         put(n.eyes[i], look.eyes[i][0], look.eyes[i][1], 0, 1, Math.max(0.09, v.eye * blink));
         // Shut eyes read as a dark lash line, not a white slit.
         n.whites[i].setAttribute('fill', v.eye * blink < 0.2 ? '#a65f42' : '#fff');
-        n.pupils[i].setAttribute('transform', 'translate(' + f(v.lookx * 2.3) + ' ' + f(v.looky * 2.3) + ')');
+        n.pupils[i].style.display = v.eye * blink < 0.2 ? 'none' : '';
+        n.pupils[i].setAttribute('transform', 'translate(' + f(v.lookx * 1.6) + ' ' + f(v.looky * 1.5) + ')');
+        n.cheeks[i].setAttribute('transform', 'translate(' + look.eyes[i][0] + ' ' + f(look.eyes[i][1] + 5.4 - v.cheek * 3.6) + ')');
         put(n.brows[i], look.brows[i][0], look.brows[i][1] - v.by + (1 - blink) * 0.8, look.brows[i][2] + (i ? 1 : -1) * v.ba);
       }
       put(n.nose, look.nose[0], look.nose[1]);
-      var w = 6.3 * v.wide; var c = v.curve * 2.2; var o = Math.max(0, v.open) * 4.2;
-      put(n.mouth, look.mouth[0], look.mouth[1]); put(n.teeth, look.mouth[0], look.mouth[1]);
-      n.mouth.setAttribute('d', 'M' + f(-w) + ' ' + f(-c / 2) + 'Q0 ' + f(c) + ' ' + f(w) + ' ' + f(-c / 2) + 'Q' + f(w * 0.7) + ' ' + f(c + o * 1.3) + ' 0 ' + f(c * 0.6 + o * 1.3) + 'T' + f(-w) + ' ' + f(-c / 2) + 'Z');
-      var bite = v.curve > 0.6 ? Math.min(3.2, o * 0.6) : 0;
-      n.teeth.setAttribute('d', bite < 0.3 ? 'M0 0' : 'M' + f(-w * 0.86) + ' ' + f(-c * 0.2) + 'Q0 ' + f(c * 0.95) + ' ' + f(w * 0.55) + ' ' + f(-c * 0.02) + 'V' + f(-c * 0.02 + bite) + 'Q0 ' + f(c * 0.9 + bite) + ' ' + f(-w * 0.72) + ' ' + f(-c * 0.2 + bite) + 'Z');
+      // One rounded shape for every mouth: a soft line when shut, and a round-
+      // bottomed bowl, a small "o" or a wobbly frown when it opens.
+      var w = 7 * v.wide; var c = v.curve * 2.6; var o = Math.max(0, v.open) * 6; var smile = Math.max(0, Math.min(1, v.curve));
+      var y0 = -c * 0.45; var top = y0 + c * (o > 0.4 ? 0.55 : 1.25) - o * 0.75 * (1 - smile); var low = Math.max(top, y0 + c * 1.25 + o * (0.7 + 0.45 * smile));
+      var spot = 'translate(' + look.mouth[0] + ' ' + look.mouth[1] + ')';
+      [n.mouth, n.teeth, n.tongue].forEach(function (m) { m.setAttribute('transform', spot); });
+      var shut = o < 0.4;
+      n.mouth.setAttribute('fill', shut ? 'none' : '#8d4533');
+      n.mouth.setAttribute('d', 'M' + f(-w) + ' ' + f(y0) + 'C' + f(-w * 0.55) + ' ' + f(top) + ' ' + f(w * 0.55) + ' ' + f(top) + ' ' + f(w) + ' ' + f(y0) + (shut ? '' : 'C' + f(w) + ' ' + f(low) + ' ' + f(-w) + ' ' + f(low) + ' ' + f(-w) + ' ' + f(y0) + 'Z'));
+      var bite = smile > 0.6 ? Math.min(1.9, o * 0.34) : 0;
+      var edge = y0 + (top - y0) * 0.55 + 0.7;
+      n.teeth.setAttribute('d', bite < 0.4 ? 'M0 0' : 'M' + f(-w * 0.72) + ' ' + f(edge - 0.3) + 'Q0 ' + f(edge + 0.7) + ' ' + f(w * 0.72) + ' ' + f(edge - 0.3) + 'Q' + f(w * 0.66) + ' ' + f(edge + bite) + ' ' + f(w * 0.45) + ' ' + f(edge + bite) + 'H' + f(-w * 0.45) + 'Q' + f(-w * 0.66) + ' ' + f(edge + bite) + ' ' + f(-w * 0.72) + ' ' + f(edge - 0.3) + 'Z');
+      var floor = y0 + (low - y0) * 0.75;
+      var lick = o > 3 && smile > 0.6 ? 1 : 0;
+      n.tongue.setAttribute('cy', f(floor - o * 0.16)); n.tongue.setAttribute('rx', f(lick * w * 0.4)); n.tongue.setAttribute('ry', f(lick * o * 0.14));
       limb(0, 31.5, v.hlx, v.hly - breath, v.bl); limb(1, 66, v.hrx, v.hry - breath, -v.br);
       legAt(0, 40.5, v, v.flx, v.fly, v.fla, v.tl); legAt(1, 55.5, v, v.frx, v.fry, v.fra, v.tr);
     }

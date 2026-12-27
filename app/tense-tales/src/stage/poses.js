@@ -39,18 +39,19 @@
   };
   Object.keys(POSES).forEach(function (name) { POSES[name] = Object.assign({}, STAND, POSES[name]); });
 
-  // brow lift and tilt, eye opening, mouth curve / opening / width
+  // brow lift and tilt, eye opening, cheeks (lower lids), mouth curve / opening / width.
+  // Everyday smiles keep the mouth shut: an open grin that never ends looks eerie.
   var FACES = {
-    calm: { by: 0, ba: 0, eye: 1, curve: 0.5, open: 0, wide: 0.85 },
-    happy: { by: 1.2, ba: 0, eye: 1, curve: 1.5, open: 1, wide: 1 },
-    joy: { by: 2.6, ba: 2, eye: 0.86, curve: 1.9, open: 1.7, wide: 1.15 },
-    shock: { by: 4, ba: 6, eye: 1.22, curve: -0.1, open: 2, wide: 0.5 },
-    hurt: { by: 0.6, ba: 18, eye: 0.3, curve: -1.3, open: 0.8, wide: 1 },
-    worried: { by: 2, ba: 17, eye: 1.05, curve: -1.1, open: 0.35, wide: 0.75 },
-    puzzled: { by: 1.6, ba: -9, eye: 1, curve: -0.5, open: 0, wide: 0.6 },
-    focus: { by: -1.4, ba: -10, eye: 0.88, curve: 0.1, open: 0, wide: 0.7 },
-    relief: { by: 1.8, ba: 10, eye: 0.8, curve: 1.6, open: 0.7, wide: 1 },
-    asleep: { by: 0, ba: 5, eye: 0.04, curve: 0.3, open: 0.4, wide: 0.4 },
+    calm: { by: 0, ba: 0, eye: 0.96, cheek: 0.05, curve: 0.75, open: 0, wide: 0.62 },
+    happy: { by: 0.8, ba: 1, eye: 0.98, cheek: 0.34, curve: 1.45, open: 0, wide: 0.85 },
+    joy: { by: 2, ba: 2, eye: 0.96, cheek: 0.72, curve: 1.15, open: 0.68, wide: 0.8 },
+    shock: { by: 3.4, ba: 5, eye: 1.12, cheek: 0, curve: 0, open: 0.8, wide: 0.42 },
+    hurt: { by: 0.4, ba: 14, eye: 0.14, cheek: 0.2, curve: -1, open: 0.35, wide: 0.62 },
+    worried: { by: 1.6, ba: 13, eye: 1, cheek: 0, curve: -0.9, open: 0, wide: 0.6 },
+    puzzled: { by: 1.4, ba: -7, eye: 0.98, cheek: 0, curve: -0.45, open: 0, wide: 0.48 },
+    focus: { by: -0.9, ba: -6, eye: 0.88, cheek: 0.12, curve: 0.25, open: 0, wide: 0.55 },
+    relief: { by: 1.2, ba: 7, eye: 0.9, cheek: 0.6, curve: 1.3, open: 0, wide: 0.78 },
+    asleep: { by: 0, ba: 4, eye: 0.04, cheek: 0, curve: 0.2, open: 0.25, wide: 0.3 },
   };
 
   // Walking is driven by distance, not time: while a foot is down it moves

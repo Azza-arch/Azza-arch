@@ -17,11 +17,11 @@
     var setups = {
       carry: function () {
         stage.setActor('aina', { x: -40, flip: 1, pose: 'hold', mood: 'happy' }); stage.giveBooks('aina');
-        stage.setActor('amir', { x: 43, flip: -1, pose: 'idle', mood: 'happy' });
+        stage.setActor('amir', { x: 43, flip: -1, pose: 'idle' });
       },
       drop: function () {
         stage.setActor('aina', { x: -17, flip: 1, pose: 'hold', mood: 'happy' }); stage.giveBooks('aina');
-        stage.setActor('amir', { x: 43, flip: -1, pose: 'idle', mood: 'happy' });
+        stage.setActor('amir', { x: 43, flip: -1, pose: 'idle' });
       },
       pickUp: function () {
         stage.setActor('aina', { x: -13, flip: 1, pose: 'headhold', mood: 'worried' }); stage.layBooks(SCATTER);
@@ -103,7 +103,7 @@
       },
       give: async function () {
         await stage.move('amir', 20, 'carry', 480);
-        be(amir, 'hold', 'happy'); be(aina, 'hold', 'happy');
+        be(amir, 'hold', 'happy'); be(aina, 'hold', 'relief');
         await clock.wait(160);
         for (var n = 0; n < 3; n += 1) {
           if (n === 0) clock.wait(430).then(function () { if (shot) shot(); });
