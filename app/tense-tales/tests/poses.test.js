@@ -64,4 +64,8 @@ test('long frames stay stable', () => {
   for (let i = 0; i < 40; i += 1) body.step(700, { body: P.POSES[poses[i % poses.length]], face: P.FACES.joy, look: LOOK, push: 14, quick: 21 });
   Object.values(body.value).forEach((v) => assert.ok(Math.abs(v) < 400));
 });
+test('props never bring hands of their own', () => {
+  const props = require('fs').readFileSync(require('path').join(__dirname, '../src/stage/props.js'), 'utf8');
+  assert.ok(!/#ffd7b1/i.test(props), 'skin colour in a prop draws a second pair of hands');
+});
 console.log(`${passed} passed`);
