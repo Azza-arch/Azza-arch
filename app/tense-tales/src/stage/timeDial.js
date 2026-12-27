@@ -47,10 +47,12 @@
         .then(function () { button.classList.remove('is-jammed'); point(look.needle, turnBy); });
     }
     // Sun down, sun up: what "every day" means.
-    function nextDay() {
+    // `atNight` runs in the dark, so the scene can reset unseen.
+    function nextDay(atNight) {
       var start = stage.light.angle;
       stage.light.wind = 14;
       return clock.tween(900, function (e) {
+        if (e >= 0.5 && atNight) { atNight(); atNight = null; }
         stage.light.angle = start + 360 * e;
         stage.light.night = Math.sin(e * Math.PI) * 0.95;
       }).then(function () { stage.light.angle = start; stage.light.night = 0; stage.light.wind = 1; });

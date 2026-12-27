@@ -3,21 +3,9 @@
 // stage height, x = 0 is the middle and y = 0 is the ground, so a scene looks
 // the same on a phone and a projector.
 (function () {
-  // Order matches POSES in tools/sharpen.py.
-  var POSES = ['walk0', 'walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6', 'walk7',
-    'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carry5', 'carry6', 'carry7',
-    'idle', 'hold', 'hit', 'fall', 'down', 'slide', 'duck', 'show',
-    'cheer0', 'cheer1', 'wide', 'think', 'interact', 'talk', 'run0', 'run2'];
-  var CYCLES = {
-    walk: { frames: ['walk0', 'walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6', 'walk7'], ms: 75 },
-    carry: { frames: ['carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carry5', 'carry6', 'carry7'], ms: 85 },
-    run: { frames: ['run0', 'run2'], ms: 110 },
-    cheer: { frames: ['cheer0', 'cheer1'], ms: 190 },
-  };
-  var HEIGHT = 64;
-  var WIDTH = HEIGHT * 0.75;
+  var HEIGHT = 64; // units; the drawing is 128 tall, so 1 unit is 2 of its pixels
   var BOOK = 4.6;
-  var HAND = { x: 7.5, y: 14.5 };
+  var GRIP = 3.4; // a carried book hangs this far below the wrist
   var BOOKS = [['#d8503f', '#a93527'], ['#f2b632', '#c58a12'], ['#3f7fc4', '#2a5f9a']];
 
   function el(className, parent, html) {
@@ -57,52 +45,114 @@
     var light = { warm: 0, night: 0, angle: 0, wind: 1 };
     var actors = {};
 
-    ['aina', 'amir'].forEach(function (name) {
+    var P = window.TenseTales.stage.poses;
+    ['aina', 'amir'].forEach(function (name, i) {
+      var shadow = el('ts-shadow', cast);
+      var rig = window.TenseTales.stage.rig.create(name);
+      cast.appendChild(rig.el);
       actors[name] = {
-        name: name, x: 0, y: 0, flip: 1, pose: 'idle', cycle: null, since: 0, sx: 1, sy: 1, rot: 0, books: [], breathe: name === 'aina' ? 0 : 900,
-        shadow: el('ts-shadow', cast), el: el('ts-actor ts-' + name, cast),
+        name: name, x: 0, y: 0, flip: 1, facing: 1, pose: 'idle', mood: 'calm', cycle: null, step: 0, quick: 0, sx: 1, sy: 1, look: null, reach: null,
+        rig: rig, body: P.createBody(), shown: null, shadow: shadow, el: rig.el, phase: i * 900, blink: 1500 + i * 700, whim: null, nextWhim: 0, lastX: 0,
       };
     });
     var books = BOOKS.map(function (colours, i) {
-      return { id: i, x: 0, y: 0, rot: 0, holder: null, slot: 0, lag: 0, shadow: el('ts-shadow ts-shadow-book', cast), el: el('ts-book', cast, bookSvg(colours)) };
+      return { id: i, x: 0, y: 0, rot: 0, holder: null, grip: null, slot: 0, lag: 0, shadow: el('ts-shadow ts-shadow-book', cast), el: el('ts-book', cast, bookSvg(colours)) };
     });
+    // frozen: hold the drawn bodies still (a jam, or film running backwards).
+    // resting: the player is choosing, so the cast may fidget and watch the cards.
+    var state = { frozen: false, resting: false, attention: null, cold: true };
 
-    function handOf(actor) {
-      return { x: actor.x + actor.flip * HAND.x * actor.sx, y: actor.y + HAND.y * actor.sy };
-    }
-    function slotPosition(actor, slot, lean) {
-      var hand = handOf(actor);
-      return { x: hand.x + (lean || 0) * slot, y: hand.y + slot * BOOK };
+    // ---- drawing space <-> stage units ----
+    function toStage(a, px, py) { return { x: a.x + a.facing * a.sx * (px - 48) / 2, y: a.y + a.sy * (128 - py) / 2 }; }
+    function toDrawing(a, x, y) { var w = a.facing * a.sx; if (Math.abs(w) < 0.2) w = w < 0 ? -0.2 : 0.2; return { x: 48 + (x - a.x) / w * 2, y: 128 - (y - a.y) / a.sy * 2 }; }
+    function handOf(a) { var p = P.fromChest(a.shown, a.shown.hrx, a.shown.hry); return toStage(a, p.x, p.y); }
+    function slotPosition(a, slot, lag) {
+      var p = P.fromChest(a.shown, a.shown.px, a.shown.py); var at = toStage(a, p.x, p.y);
+      var tilt = -(a.shown.lean + 4) * a.facing * 0.6;
+      return { x: at.x + slot * (BOOK * Math.sin(-tilt * Math.PI / 180) + (lag || 0)), y: at.y + slot * BOOK, rot: -tilt };
     }
 
-    function draw(dt) {
+    // ---- life: where they look, when they blink, what they do while waiting ----
+    function lookAt(a) {
+      if (a.look && a.look.away) return { x: a.look.away, y: a.look.y || 0 };
+      var flying = books.filter(function (b) { return b.flying || b.grip; })[0];
+      var other = actors[a.name === 'aina' ? 'amir' : 'aina'];
+      var goal = a.look || (flying && { x: flying.x, y: flying.y }) || (state.resting && state.attention) || (a.whim && a.whim.look) || { x: other.x, y: other.y + 32 };
+      var dx = (goal.x - a.x) * (a.facing < 0 ? -1 : 1); var dy = a.y + 32 - goal.y; var d = Math.max(14, Math.hypot(dx, dy));
+      return { x: dx / d, y: dy / d };
+    }
+    var WHIMS = {
+      idle: [{ pose: 'shift', ms: 1500 }, { pose: 'scratch', ms: 1300, tap: true }, { pose: 'think', ms: 1500, look: { x: 0, y: 95 } }, { pose: 'idle', ms: 1100, look: { x: -90, y: 40 } }, { pose: 'idle', ms: 1100, look: { x: 90, y: 40 } }],
+      hold: [{ pose: 'peek', ms: 1300 }, { pose: 'hold', ms: 1100, look: { x: 90, y: 60 } }, { pose: 'hold', ms: 1100, look: { x: 0, y: 0 } }],
+      headhold: [{ pose: 'headhold', ms: 1400, look: { x: 22, y: 0 } }],
+    };
+    function whim(a) {
+      if (!state.resting || clock.reduced || a.cycle || !WHIMS[a.pose]) { a.whim = null; a.nextWhim = clock.time + 1600 + a.phase * 2; return null; }
+      if (a.whim && clock.time > a.whim.until) { a.whim = null; a.nextWhim = clock.time + 1800 + Math.random() * 2600; }
+      if (!a.whim && clock.time > a.nextWhim) { var list = WHIMS[a.pose]; a.whim = Object.assign({ until: 0 }, list[Math.floor(Math.random() * list.length)]); a.whim.until = clock.time + a.whim.ms; }
+      return a.whim;
+    }
+    function eyelids(a) {
+      if (clock.reduced) return 1;
+      var t = clock.time - a.blink;
+      if (t > 170) { a.blink = clock.time + (Math.random() < 0.18 ? 120 : 1500 + Math.random() * 2800); return 1; }
+      return t < 0 ? 1 : Math.abs(t / 85 - 1);
+    }
+
+    function wantOf(a, dt) {
+      var moved = (a.x - a.lastX) * a.flip; a.lastX = a.x;
+      var want = { face: P.FACES[a.mood], look: lookAt(a), quick: a.quick, push: dt ? Math.max(-14, Math.min(14, moved / dt * -260)) : 0 };
+      if (P.GAITS[a.cycle] && !clock.reduced) {
+        // One full cycle covers four half-strides, whatever the speed.
+        var before = Math.floor(a.step * 2); a.step += Math.abs(moved) / (P.GAITS[a.cycle].stride * 2);
+        if (Math.floor(a.step * 2) !== before) window.TenseTales.stage.sfx.play('step');
+        want.gait = true; want.body = P.stride(a.cycle, a.step).body;
+        return want;
+      }
+      var small = whim(a);
+      var pose = small ? small.pose : a.pose;
+      if (a.cycle === 'cheer') pose = Math.floor(clock.time / 230) % 2 && !clock.reduced ? 'cheerB' : 'cheerA';
+      if (a.cycle === 'carry') pose = 'hold';
+      want.body = P.POSES[pose];
+      if (small && small.tap) want.body = Object.assign({}, want.body, { hry: want.body.hry + Math.sin(clock.time / 55) * 3 });
+      return want;
+    }
+
+    function draw(dt, posed) {
       Object.keys(actors).forEach(function (name) {
         var a = actors[name];
-        var pose = a.pose;
-        if (a.cycle) {
-          a.since += dt;
-          var cycle = CYCLES[a.cycle];
-          var index = Math.floor(a.since / cycle.ms) % cycle.frames.length;
-          pose = clock.reduced ? cycle.frames[0] : cycle.frames[index];
-          if ((a.cycle === 'walk' || a.cycle === 'carry') && index % 4 === 1 && a.lastStep !== index) window.TenseTales.stage.sfx.play('step');
-          if (a.cycle === 'run' && a.lastStep !== index) window.TenseTales.stage.sfx.play('step');
-          a.lastStep = index;
+        var lids = 1; var breath = 0;
+        if (!state.frozen) {
+          var want = wantOf(a, dt);
+          if (state.cold || clock.reduced) { a.body.snap(want); a.facing = a.flip; } else {
+            a.body.step(dt, want);
+            a.facing += (a.flip - a.facing) * Math.min(1, dt / 55);
+            if (Math.abs(a.flip - a.facing) < 0.02) a.facing = a.flip;
+          }
+          lids = posed || a.mood === 'asleep' ? 1 : eyelids(a);
+          breath = clock.reduced ? 0 : Math.sin((clock.time + a.phase) / (a.mood === 'asleep' ? 700 : 430)) * 0.7;
+          a.shown = Object.assign({}, a.body.value);
+          if (a.reach) {
+            // The free hand goes where the story needs it, whatever the pose.
+            var goal = toDrawing(a, a.reach.x, a.reach.y); var local = P.toChest(a.shown, goal.x, goal.y);
+            a.shown.hrx += (local.x - a.shown.hrx) * a.reach.w; a.shown.hry += (local.y - a.shown.hry) * a.reach.w;
+          }
         }
-        var breath = a.cycle || clock.reduced ? 0 : Math.sin((clock.time + a.breathe) / 420) * 0.012;
-        var cell = POSES.indexOf(pose);
-        a.shown = pose;
-        a.el.style.backgroundPosition = (cell % 8) / 7 * 100 + '% ' + Math.floor(cell / 8) / 3 * 100 + '%';
-        a.el.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), ' + (-a.y).toFixed(2) + 'cqh) rotate(' + a.rot.toFixed(1) + 'deg) scale(' + (a.flip * (a.sx - breath)).toFixed(3) + ',' + (a.sy + breath).toFixed(3) + ')';
+        a.rig.draw(a.shown, lids, breath);
+        a.el.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), ' + (-a.y).toFixed(2) + 'cqh) scale(' + (a.facing * a.sx).toFixed(3) + ',' + a.sy.toFixed(3) + ')';
         a.shadow.style.transform = 'translate(calc(-50% + ' + a.x.toFixed(2) + 'cqh), 50%) scale(' + Math.max(0.3, 1 - a.y / 60).toFixed(2) + ')';
       });
+      state.cold = false;
       books.forEach(function (b) {
-        if (b.holder) {
+        if (b.holder && !state.frozen) {
           var a = actors[b.holder];
-          var moving = a.cycle ? Math.sin(a.since / 95) * 0.5 : 0;
           // The top of the pile trails behind the hands.
-          b.lag += ((moving * a.flip) - b.lag) * Math.min(1, dt / 90);
+          b.lag += (a.body.value.hair * a.facing * 0.06 - b.lag) * Math.min(1, dt / 90);
           var at = slotPosition(a, b.slot, b.lag);
-          b.x = at.x; b.y = at.y + (a.cycle ? Math.abs(Math.sin(a.since / 170)) * 0.7 : 0); b.rot = b.lag * 3 * b.slot;
+          b.x = at.x; b.y = at.y; b.rot = at.rot + b.lag * 4 * b.slot;
+        } else if (b.grip && !state.frozen) {
+          var hand = handOf(actors[b.grip]);
+          b.x = hand.x; b.y = hand.y - GRIP; b.rot += (0 - b.rot) * Math.min(1, dt / 80);
         }
         b.el.style.transform = 'translate(calc(-50% + ' + b.x.toFixed(2) + 'cqh), ' + (-b.y).toFixed(2) + 'cqh) rotate(' + b.rot.toFixed(1) + 'deg)';
         b.shadow.style.opacity = b.holder ? 0 : 1;
@@ -120,16 +170,24 @@
       wheel.style.transform = 'rotate(' + light.angle.toFixed(1) + 'deg)';
     }
 
-    function setActor(name, values) { Object.assign(actors[name], { cycle: null, y: 0, sx: 1, sy: 1, rot: 0 }, values); }
-    function giveBooks(name, upsideDown) { books.forEach(function (b, i) { b.holder = name; b.slot = upsideDown ? 2 - i : i; b.lag = 0; }); }
-    function layBooks(places) { books.forEach(function (b, i) { b.holder = null; b.x = places[i][0]; b.y = 0; b.rot = places[i][1]; }); }
+    // Changes what an actor is doing; the body itself eases over.
+    function setActor(name, values) {
+      Object.assign(actors[name], { cycle: null, y: 0, sx: 1, sy: 1, look: null, reach: null, quick: 0, mood: 'calm' }, values);
+      actors[name].lastX = actors[name].x;
+    }
+    function giveBooks(name, upsideDown) { books.forEach(function (b, i) { b.holder = name; b.grip = null; b.flying = false; b.slot = upsideDown ? 2 - i : i; b.lag = 0; }); }
+    function layBooks(places) { books.forEach(function (b, i) { b.holder = null; b.grip = null; b.flying = false; b.x = places[i][0]; b.y = 0; b.rot = places[i][1]; }); }
 
     // ---- movements every act is built from ----
-    function move(name, to, cycle, ms) {
+    function move(name, to, cycle, ms, backwards) {
       var a = actors[name]; var from = a.x;
-      if (Math.abs(to - from) > 0.5) a.flip = to > from ? 1 : -1;
-      a.cycle = cycle; a.since = 0;
-      return clock.tween(ms, function (t) { a.x = from + (to - from) * t; }, 'linear').then(function () { a.cycle = null; });
+      if (Math.abs(to - from) > 0.5 && !backwards) a.flip = to > from ? 1 : -1;
+      a.cycle = cycle;
+      // Short run-up and slow-down, steady in between.
+      return clock.tween(ms, function (e, t) {
+        var k = 0.2; var s = t < k ? t * t / (2 * k) : t > 1 - k ? 1 - k - (1 - t) * (1 - t) / (2 * k) : t - k / 2;
+        a.x = from + (to - from) * s / (1 - k);
+      }, 'linear').then(function () { a.x = to; a.cycle = null; });
     }
     function squash(name, ms, amount) {
       var a = actors[name];
@@ -137,30 +195,63 @@
     }
     function hop(name, height, ms) {
       var a = actors[name];
-      return clock.tween(ms, function (e, t) {
-        a.y = Math.sin(t * Math.PI) * height;
-        a.sy = 1 + Math.sin(t * Math.PI) * 0.06; a.sx = 1 / a.sy;
-      }, 'linear').then(function () { a.y = 0; return squash(name, 150, 0.1); });
+      return squash(name, 110, 0.08).then(function () {
+        return clock.tween(ms, function (e, t) {
+          a.y = Math.sin(t * Math.PI) * height;
+          a.sy = 1 + Math.sin(t * Math.PI) * 0.06; a.sx = 1 / a.sy;
+        }, 'linear');
+      }).then(function () { a.y = 0; return squash(name, 150, 0.1); });
+    }
+    // Move the free hand to a point (or to wherever `to()` says it is now).
+    function reach(name, to, ms, arc) {
+      var a = actors[name]; var from = a.reach;
+      var goal = typeof to === 'function' ? to : function () { return to; };
+      if (!from) { a.reach = { x: goal().x, y: goal().y, w: 0 }; return clock.tween(ms, function (t) { var g = goal(); a.reach = { x: g.x, y: g.y, w: t }; }); }
+      return clock.tween(ms, function (e, t) { var g = goal(); a.reach = { x: from.x + (g.x - from.x) * e, y: from.y + (g.y - from.y) * e + Math.sin(t * Math.PI) * (arc || 0), w: 1 }; });
+    }
+    function letGo(name, ms) {
+      var a = actors[name]; var from = a.reach;
+      if (!from) return Promise.resolve();
+      return clock.tween(ms || 170, function (t) { a.reach = { x: from.x, y: from.y, w: 1 - t }; }).then(function () { a.reach = null; });
+    }
+    function above(point) { return { x: point.x, y: point.y + GRIP }; }
+    function putOnPile(i, name, slot, ms) {
+      var a = actors[name];
+      return reach(name, function () { return above(slotPosition(a, slot)); }, ms, 5).then(function () {
+        Object.assign(books[i], { grip: null, holder: name, slot: slot, lag: 0 });
+        window.TenseTales.stage.sfx.play('pick');
+        return letGo(name, 150);
+      });
+    }
+    // Bend, close the hand on the book, lift it on to the pile.
+    function pickBook(i, name, slot) {
+      var b = books[i];
+      return reach(name, function () { return above(b); }, 260).then(function () { b.grip = name; return putOnPile(i, name, slot, 330); });
+    }
+    // Both hands meet in the middle before the book changes owner.
+    function passBook(i, from, to, slot) {
+      var b = books[i]; var g = actors[from]; var t = actors[to];
+      var meet = { x: (g.x + t.x) / 2, y: 21 };
+      return reach(from, function () { return above(slotPosition(g, b.slot)); }, 170).then(function () {
+        b.holder = null; b.grip = from;
+        return Promise.all([reach(from, meet, 250, 2), reach(to, meet, 250)]);
+      }).then(function () {
+        b.grip = to;
+        return Promise.all([letGo(from, 200), putOnPile(i, to, slot, 250)]);
+      });
     }
     function throwBook(i, to, height, ms, spin, land) {
       var b = books[i]; var fx = b.x; var fy = b.y; var fr = b.rot;
-      b.holder = null;
+      b.holder = null; b.flying = true;
       return clock.tween(ms, function (e, t) {
         b.x = fx + (to.x - fx) * t;
         b.y = fy + (to.y - fy) * t + Math.sin(t * Math.PI) * height;
         b.rot = fr + ((to.rot || 0) + spin - fr) * t;
-      }, 'linear').then(function () { b.rot = to.rot || 0; if (land) land(); });
+      }, 'linear').then(function () { b.flying = false; b.rot = to.rot || 0; if (land) land(); });
     }
     function bounceBook(i, height, ms) {
-      var b = books[i]; var x = b.x;
-      return clock.tween(ms, function (e, t) { b.y = Math.abs(Math.sin(t * Math.PI * 2)) * height * (1 - t); b.x = x + t * 1.5; }, 'linear').then(function () { b.y = 0; });
-    }
-    function handBook(i, name, slot, ms) {
-      var a = actors[name]; var at = slotPosition(a, slot);
-      return throwBook(i, { x: at.x, y: at.y }, 9, ms, 0, function () {
-        books[i].holder = name; books[i].slot = slot; books[i].lag = 0;
-        window.TenseTales.stage.sfx.play('pick');
-      });
+      var b = books[i]; var x = b.x; var r = b.rot;
+      return clock.tween(ms, function (e, t) { b.y = Math.abs(Math.sin(t * Math.PI * 2)) * height * (1 - t); b.x = x + t * 1.5; b.rot = r + Math.sin(t * Math.PI * 3) * height * (1 - t); }, 'linear').then(function () { b.y = 0; b.rot = r; });
     }
     function dust(x, count) {
       if (clock.reduced) return;
@@ -175,13 +266,15 @@
 
     function snapshot() {
       return {
-        actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, pose: a.shown || a.pose, sx: a.sx, sy: a.sy, rot: a.rot }; }),
-        books: books.map(function (b) { return { x: b.x, y: b.y, rot: b.rot, holder: b.holder, slot: b.slot }; }),
+        actors: Object.keys(actors).map(function (n) { var a = actors[n]; return { name: n, x: a.x, y: a.y, flip: a.flip, facing: a.facing, sx: a.sx, sy: a.sy, shown: a.shown }; }),
+        books: books.map(function (b) { return { x: b.x, y: b.y, rot: b.rot, holder: b.holder, grip: b.grip, slot: b.slot }; }),
       };
     }
-    function restore(state) {
-      state.actors.forEach(function (s) { setActor(s.name, s); });
-      state.books.forEach(function (s, i) { Object.assign(books[i], s); });
+    // Shows a remembered moment and holds it there until the next `clear`.
+    function restore(moment) {
+      state.frozen = true;
+      moment.actors.forEach(function (s) { var a = actors[s.name]; Object.assign(a, s, { cycle: null, reach: null, lastX: s.x }); a.body.load(s.shown); });
+      moment.books.forEach(function (s, i) { Object.assign(books[i], s, { flying: false }); });
     }
 
     // Film tape: remembers the last moments so a wrong verb can run backwards.
@@ -201,19 +294,19 @@
 
     // A still for the film strip. The copy scales by itself (container units).
     function photo() {
-      draw(0);
+      draw(0, true); // nobody blinks in a photo
       var copy = world.cloneNode(true);
       copy.querySelectorAll('.ts-dust-layer').forEach(function (n) { n.textContent = ''; });
       return copy;
     }
-    function clear() { dustLayer.textContent = ''; root.classList.remove('is-rewinding', 'is-jammed'); tape = null; recording = false; }
+    function clear() { dustLayer.textContent = ''; root.classList.remove('is-rewinding', 'is-jammed'); tape = null; recording = false; state.frozen = false; }
 
     return {
       root: root, clock: clock, light: light, actors: actors, books: books, draw: draw, setActor: setActor, giveBooks: giveBooks, layBooks: layBooks,
-      move: move, squash: squash, hop: hop, throwBook: throwBook, bounceBook: bounceBook, handBook: handBook, dust: dust,
+      move: move, squash: squash, hop: hop, throwBook: throwBook, bounceBook: bounceBook, pickBook: pickBook, passBook: passBook, reach: reach, letGo: letGo, state: state, dust: dust,
       snapshot: snapshot, restore: restore, record: record, rewind: rewind, photo: photo, clear: clear,
     };
   }
 
-  window.TenseTales.stage.actor = { create: create, POSES: POSES, CYCLES: CYCLES, WIDTH: WIDTH, HEIGHT: HEIGHT };
+  window.TenseTales.stage.actor = { create: create, HEIGHT: HEIGHT };
 })();

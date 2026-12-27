@@ -43,13 +43,14 @@
     clearTimeout(restTimer);
     restTimer = setTimeout(function () {
       if (busy || stage.books.some(function (b) { return b.holder === 'amir'; })) return;
-      stage.actors.amir.pose = 'slide'; els.stage.classList.add('is-dozing');
+      stage.actors.amir.pose = 'doze'; stage.actors.amir.mood = 'asleep'; stage.actors.amir.quick = 5; els.stage.classList.add('is-dozing');
     }, REST);
   }
   function wake() {
     if (els.stage.classList.contains('is-dozing')) {
       els.stage.classList.remove('is-dozing');
-      stage.actors.amir.pose = 'idle'; stage.hop('amir', 5, 240);
+      Object.assign(stage.actors.amir, { pose: 'startle', mood: 'shock', quick: 0 });
+      stage.hop('amir', 5, 240).then(function () { if (stage.actors.amir.pose === 'startle') Object.assign(stage.actors.amir, { pose: 'idle', mood: 'happy' }); });
     }
     rest();
   }
@@ -88,16 +89,25 @@
       var button = document.createElement('button');
       button.type = 'button'; button.className = 'ts-card'; button.textContent = choice.text || choice.label;
       button.dataset.right = String(choice.right);
+      // The cast watches the card you are thinking about.
+      ['pointerenter', 'pointerdown', 'focus'].forEach(function (type) { button.addEventListener(type, function () { watch(button); }); });
       if (kind === 'actions') {
         button.dataset.act = choice.act;
-        var notice = function () { if (!busy) { var who = acts.actorFor(choice.act); if (stage.actors[who].pose !== 'slide') stage.squash(who, 260, 0.06); } };
+        var notice = function () { if (!busy) { var who = acts.actorFor(choice.act); if (stage.actors[who].pose !== 'doze') stage.squash(who, 260, 0.06); } };
         button.addEventListener('pointerenter', notice);
       }
       button.addEventListener('click', function () { if (!busy && !button.disabled) onPick(choice, button); });
       els.cards.appendChild(button);
     });
   }
-  function lock(on) { busy = on; els.cards.classList.toggle('is-busy', on); }
+  function watch(node) {
+    var box = els.stage.getBoundingClientRect(); var at = node.getBoundingClientRect();
+    stage.state.attention = { x: (at.left + at.width / 2 - box.left - box.width / 2) / box.height * 100, y: (box.bottom - at.top) / box.height * 100 - 9 };
+    var until = clock.time + 2600; stage.state.attention.until = until;
+    var token = run;
+    clock.wait(2600).then(function () { if (token === run && stage.state.attention && stage.state.attention.until === until) stage.state.attention = null; });
+  }
+  function lock(on) { busy = on; stage.state.resting = !on; stage.state.attention = null; els.cards.classList.toggle('is-busy', on); }
 
   // ---- film strip ----
   function buildFilm() {
@@ -186,14 +196,10 @@
       await stage.rewind();
     } else if (choice.kind === 'noTime') {
       // A toy with no spring in it: one twitch, then nothing.
-      await stage.squash(who, 160, 0.08);
-      await clock.wait(200);
-      await stage.squash(who, 420, 0.3);
-      await clock.wait(250);
+      await acts.limp(who);
     } else {
       button.classList.add('is-crumbling'); sfx('trip');
-      await stage.squash(who, 240, 0.12);
-      await clock.wait(320);
+      await acts.puzzle(who);
     }
     if (!alive(token)) return;
     acts.setup(act);
@@ -210,9 +216,9 @@
     if (!alive(token)) return;
     if (tense === 'presentSimple') {
       // Every day: the sun goes round and the same thing happens again.
-      await dial.nextDay();
+      await dial.nextDay(function () { if (alive(token)) acts.setup(act); });
       if (!alive(token)) return;
-      acts.setup(act); clock.rate = 1.7;
+      clock.rate = 1.7;
       await acts.play(act);
       clock.rate = 1;
       if (!alive(token)) return;

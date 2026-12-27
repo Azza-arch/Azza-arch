@@ -58,6 +58,8 @@ tense-tales/
 |---|---|
 | `src/data/beats.js` | Choices, wrong answers and hints. Right answers come from the grammar engine |
 | `src/stage/timeline.js` | Clock and tweens (no Phaser) |
+| `src/stage/poses.js` | Poses, faces, walking and springs, as numbers |
+| `src/stage/rig.js` | Draws a jointed character from those numbers |
 | `src/stage/actor.js` | Scenery, actors, books, light, rewind, film stills |
 | `src/stage/fallenBooks.js` | Choreography for story 1 |
 | `src/stage/timeDial.js`, `sfx.js` | The dial and the sounds |
@@ -68,6 +70,7 @@ tense-tales/
 ```
 for t in tests/*.test.js; do node $t; done
 node tests/browser/time-machine.js        # needs Playwright
+node tests/browser/motion.js              # needs Playwright
 node tests/browser/story-order-ending.js  # needs Playwright and Phaser
 ```
 
