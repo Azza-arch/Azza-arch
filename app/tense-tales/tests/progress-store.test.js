@@ -6,7 +6,7 @@ function memory(initial) { let value = initial || null; return { getItem: () => 
 test('defaults unlock level 1 independently for every branch', () => { assert.deepStrictEqual(store.load(memory()), store.defaults()); });
 test('malformed storage safely returns defaults', () => { assert.deepStrictEqual(store.load(memory('{bad json')), store.defaults()); });
 test('unlock advances only the selected tense and mode', () => { const storage = memory(); const result = store.unlock('presentSimple', 'storyOrder', 1, storage); assert.strictEqual(result.presentSimple.storyOrder, 2); assert.strictEqual(result.presentSimple.wordOrder, 1); assert.strictEqual(result.pastSimple.storyOrder, 1); });
-test('unlock never regresses and caps at level 5', () => { const storage = memory(); store.unlock('pastSimple', 'wordOrder', 5, storage); store.unlock('pastSimple', 'wordOrder', 1, storage); assert.strictEqual(store.load(storage).pastSimple.wordOrder, 5); });
+test('unlock never regresses and caps at the last level', () => { const storage = memory(); store.unlock('pastSimple', 'wordOrder', 6, storage); store.unlock('pastSimple', 'wordOrder', 1, storage); assert.strictEqual(store.load(storage).pastSimple.wordOrder, 6); });
 test('progress saved before the future was added is kept', () => {
   const old = { presentSimple: { storyOrder: 4, wordOrder: 2 }, pastSimple: { storyOrder: 3, wordOrder: 5 } };
   const storage = memory(JSON.stringify(old)); const now = store.unlock('futureSimple', 'storyOrder', 1, storage);

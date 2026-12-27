@@ -66,7 +66,7 @@
     var one = function (s) { return box.querySelector(s); };
     var all = function (s) { return Array.prototype.slice.call(box.querySelectorAll(s)); };
     var n = { hairBack: one('.r-hairback'), hips: one('.r-hips'), chest: all('.r-chest'), head: one('.r-head'), face: one('.r-face'), eyes: all('.r-eye'), whites: all('.r-eye > :first-child'), pupils: all('.r-pupil'), brows: all('.r-brow'), nose: one('.r-nose'), mouth: one('.r-mouth'), teeth: one('.r-teeth'), tongue: one('.r-tongue'), cheeks: all('.r-cheek'), fore: all('.r-fore'), shade: all('.r-shade'), hand: all('.r-hand'), upper: all('.r-upper'), shin: all('.r-shin'), thigh: all('.r-thigh'), boot: all('.r-boot') };
-    var hands = n.hand.map(function (g) { return { shown: '', all: Array.prototype.slice.call(g.children) }; });
+    var hands = n.hand.map(function (g) { return { shown: '', over: false, all: Array.prototype.slice.call(g.children) }; });
     var f = function (v) { return v.toFixed(2); };
     function put(node, x, y, angle, sx, sy) {
       node.setAttribute('transform', 'translate(' + f(x) + ' ' + f(y) + ') rotate(' + f(angle || 0) + ')' + (sx === undefined ? '' : ' scale(' + f(sx) + ' ' + f(sy) + ')'));
@@ -81,6 +81,9 @@
       put(n.upper[i], shoulderX, sy, angle(e.x - shoulderX, e.y - sy), i ? -1 : 1, Math.max(0.6, upper / 14));
       var aim = angle(hx - e.x, hy - e.y); var side = i ? -1 : 1; var long = Math.max(0.6, fore / 17);
       put(n.fore[i], e.x, e.y, aim, side, long); put(n.shade[i], e.x, e.y, aim, side, long);
+      // A raised forearm passes in front of the sleeve, or the hand would vanish.
+      var over = hy < e.y + (hands[i].over ? 4 : 2);
+      if (hands[i].over !== over) { hands[i].over = over; var arm = n.upper[i].parentNode; arm.insertBefore(n.upper[i], over ? arm.firstChild : null); }
       // The palm stays exactly on the spot; the hand turns around it.
       var bent = aim + wrist; var r = bent * Math.PI / 180;
       var wx = hx + Math.sin(r) * GRIP; var wy = hy - Math.cos(r) * GRIP;

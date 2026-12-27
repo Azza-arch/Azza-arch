@@ -79,7 +79,6 @@ html, body { background: #11303a; }
 /* Film shelf */
 .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 14px; }
 .film-box { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; grid-column: span 2; min-height: 0; padding: 0 0 12px; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 5px 0 #a9c4c9; text-align: left; transition: transform 0.12s, box-shadow 0.12s; }
-.film-box:nth-child(n + 4) { grid-column: span 3; }
 .film-box:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #a9c4c9; }
 .film-box:active { transform: translateY(4px); box-shadow: 0 1px 0 #a9c4c9; }
 .film-cover { position: relative; display: block; height: clamp(120px, 22vh, 190px); background: #1c4350; }
@@ -136,8 +135,7 @@ html, body { background: #11303a; }
   .choice-practice { grid-column: 1 / -1; }
   .choice-card strong { margin-top: 10px; font-size: clamp(20px, 5.400vw, 26px); }
   .choice-card small { margin: 0 10px; font-size: 15px; }
-  .film-box, .film-box:nth-child(n + 4) { grid-column: span 3; }
-  .film-box:first-child { grid-column: 1 / -1; }
+  .film-box { grid-column: span 3; }
   .level-grid { gap: 14px 10px; }
   .tense-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tense-compare > div { padding: 10px 12px; }

@@ -77,6 +77,19 @@
       { act: 'close', card: 'close the folder', ask: 'How did it end?',
         tooEarly: { open: 'The laptop is already open.', read: 'She has read the book already.' } },
     ],
+    'cooking-together': [
+      { act: 'wash', card: 'wash the vegetables', ask: 'What happened first?',
+        tooEarly: { cut: 'Look at the mud! The vegetables are not clean yet.', cook: 'The pot is empty.' } },
+      { act: 'cut', card: 'cut the vegetables', ask: 'What happened next?',
+        misspelt: 'cutted', misspeltHint: '“Cut” does not take -ed. It looks the same in the past.',
+        sameNowHint: 'One person does it every day, so “cut” needs an -s.',
+        tooEarly: { cook: 'The pot is still empty.', eat: 'There is nothing on the spoon yet.' } },
+      { act: 'cook', card: 'cook the soup', ask: 'What happened next?',
+        tooEarly: { eat: 'There is nothing on the spoon yet.', wash: 'The vegetables are clean and cut already.' } },
+      { act: 'eat', card: 'eat the soup', ask: 'How did it end?',
+        misspelt: 'eated', misspeltHint: '“Eat” does not take -ed. It becomes a new word.',
+        tooEarly: { cook: 'The soup is ready already.', wash: 'The vegetables are in the soup already.' } },
+    ],
   };
 
   function panelsOf(storyId) {
@@ -116,7 +129,7 @@
     } else {
       // "Read" and "put on" look the same in the past as with no ending at all.
       var same = verb.past === verb.base;
-      var ing = verb.base.replace(/^(\w*?)(e?)( .*)?$/, function (all, stem, e, rest) { return (stem === 'put' ? 'putt' : stem) + 'ing' + (rest || ''); });
+      var ing = verb.ing || verb.base + 'ing';
       wrong(verb.past, 'otherTime', same ? beat.sameNowHint : '“' + capital(verb.past) + '” already happened. The dial says every day.');
       if (many) wrong(verb.thirdPerson, 'wrongWho', 'There are two children, so the verb has no -s.');
       else if (same) wrong(ing, 'wrongWho', '“' + capital(ing) + '” cannot stand alone. It needs “is” in front of it.');

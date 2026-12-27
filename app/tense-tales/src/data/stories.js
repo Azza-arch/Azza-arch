@@ -33,6 +33,11 @@
     {id:'homework-01',order:1,actionLabel:'Opens the laptop',subjectId:'aina',verbId:'open',object:'the laptop',scene:scene('studyRoom',[actor('aina','characterKidFemale','interact',45,82,{z:3}),placed('laptop','objectLaptop',49,75,.22,{z:5})])},
     {id:'homework-02',order:2,actionLabel:'Reads the book',subjectId:'she',verbId:'read',object:'the book',scene:scene('studyRoom',[actor('aina','characterKidFemale','hold',45,82,{z:3}),placed('book','objectBookOpen',49,75,.20,{z:5})])},
     {id:'homework-03',order:3,actionLabel:'Writes with a pencil',subjectId:'she',verbId:'write',complement:'with a pencil',scene:scene('studyRoom',[actor('aina','characterKidFemale','interact',45,82,{z:3}),held('pencil','objectPencil','aina','rightHand',.07,{rotation:58,z:5,attach:{parent:'aina',anchor:'rightHand',offsetX:1,offsetY:6}})])},
-    {id:'homework-04',order:4,actionLabel:'Closes the folder',subjectId:'she',verbId:'close',object:'the folder',scene:scene('studyRoom',[actor('aina','characterKidFemale','hold',45,82,{z:3}),placed('folder','objectFolder',49,75,.20,{z:5})])}]}}
+    {id:'homework-04',order:4,actionLabel:'Closes the folder',subjectId:'she',verbId:'close',object:'the folder',scene:scene('studyRoom',[actor('aina','characterKidFemale','hold',45,82,{z:3}),placed('folder','objectFolder',49,75,.20,{z:5})])}]},
+  'cooking-together':{id:'cooking-together',level:6,title:'Cooking Together',difficulty:'year1_2',supportedTenses:['presentSimple','pastSimple','futureSimple'],wordChallenge:{panelId:'cooking-03',subjectId:'amir',verbId:'cook',object:'the soup'},hints:{secondAttempt:'Which picture shows the vegetables with mud on them?'},panels:[
+    {id:'cooking-01',order:1,actionLabel:'Washes the vegetables',subjectId:'aina',verbId:'wash',object:'the vegetables'},
+    {id:'cooking-02',order:2,actionLabel:'Cuts the vegetables',subjectId:'she',verbId:'cut',object:'the vegetables'},
+    {id:'cooking-03',order:3,actionLabel:'Cooks the soup',subjectId:'amir',verbId:'cook',object:'the soup'},
+    {id:'cooking-04',order:4,actionLabel:'Children eat the soup',subjectId:'theChildren',verbId:'eat',object:'the soup'}]}}
   ;if(typeof module!=='undefined'&&module.exports)module.exports=Stories;else window.TenseTales.data.stories=Stories;
 })();

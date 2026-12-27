@@ -1,8 +1,8 @@
 (function () {
-  const STORY_IDS = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework'];
+  const STORY_IDS = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework', 'cooking-together'];
   const state = { screen: 'home', tense: null, mode: null, level: 1, teacherSession: { active: false, saveProgress: false, assistance: null } };
   // The picture on each story's film box.
-  const COVERS = [1, 2, 3, 3, 2];
+  const COVERS = [1, 2, 3, 3, 2, 2];
   const tenseName = (tense) => window.TenseTales.data.times.of(tense).name;
   const titles = { storyOrder: 'Fix the Film', wordOrder: 'Build the Sentence' };
   const shells = ['home-shell', 'menu-shell', 'word-order-shell', 'practice-shell', 'ts-shell'];
@@ -129,7 +129,7 @@
   }
 
   function openNext() {
-    if (state.level < 5) openLevel(state.level + 1);
+    if (state.level < STORY_IDS.length) openLevel(state.level + 1);
     else showLevelMap();
   }
 

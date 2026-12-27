@@ -8,6 +8,7 @@
   let attempts = 0;
   let transitionInProgress = false;
   const els = {};
+  const last = () => window.TenseTales.gameplay.appFlow.STORY_IDS.length;
 
   function cache() {
     ['word-order-shell', 'wo-back', 'wo-level-label', 'wo-tense-chip', 'wo-context', 'wo-story-title', 'wo-picture', 'wo-complete-picture', 'wo-gameplay', 'wo-answer', 'wo-empty', 'wo-bank', 'wo-feedback', 'wo-feedback-title', 'wo-feedback-body', 'wo-check', 'wo-complete', 'wo-final-sentence', 'wo-tense-compare', 'wo-listen', 'wo-next', 'wo-replay', 'wo-levels'].forEach((id) => { els[id] = document.getElementById(id); });
@@ -93,7 +94,7 @@
     clearFeedback();
     els['wo-complete'].hidden = true;
     els['wo-gameplay'].hidden = false;
-    els['wo-next'].hidden = story.level === 5;
+    els['wo-next'].hidden = story.level === last();
     els['wo-next'].disabled = false;
     els['wo-final-sentence'].textContent = '';
     els['wo-tense-compare'].textContent = '';
@@ -101,7 +102,7 @@
   }
 
   function openNextLevel() {
-    if (transitionInProgress || story.level >= 5 || els['wo-complete'].hidden) return;
+    if (transitionInProgress || story.level >= last() || els['wo-complete'].hidden) return;
     transitionInProgress = true;
     els['wo-next'].disabled = true;
     window.TenseTales.utils.audioManager.stopNarration();
@@ -182,7 +183,7 @@
     }
     window.TenseTales.gameplay.appFlow.finishActivity(attempts);
     renderLearningSummary();
-    els['wo-next'].hidden = story.level === 5;
+    els['wo-next'].hidden = story.level === last();
     els['wo-gameplay'].hidden = true;
     els['wo-complete'].hidden = false;
     requestAnimationFrame(() => { const heading = els['wo-complete'].querySelector('h1'); heading.tabIndex = -1; heading.focus(); });
@@ -207,7 +208,7 @@
     els['wo-gameplay'].hidden = false;
     document.querySelectorAll('body > main').forEach((el) => { el.hidden = true; });
     els['word-order-shell'].hidden = false;
-    els['wo-level-label'].textContent = `Story ${story.level} of 5`;
+    els['wo-level-label'].textContent = `Story ${story.level} of ${last()}`;
     els['wo-tense-chip'].textContent = window.TenseTales.data.times.of(tense).short;
     window.TenseTales.gameplay.appFlow.placeSoundControls(els['word-order-shell']);
     els['wo-context'].textContent = window.TenseTales.data.times.of(tense).time;

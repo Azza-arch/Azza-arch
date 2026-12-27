@@ -19,7 +19,7 @@ const checks = {
     await page.click('#home-explore'); await fits(page, 'tense');
     await page.click('[data-tense=pastSimple]'); await fits(page, 'game');
     await page.click('[data-mode=storyOrder]');
-    await page.waitForFunction(() => document.querySelectorAll('.film-box .is-developed').length === 9, null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll('.film-box .is-developed').length === 10, null, { timeout: 20000 });
     assert.strictEqual(await page.locator('.film-box.is-mastered .film-strip .is-developed').count(), 4, 'a finished story shows its film');
     await fits(page, 'shelf'); await hands(page, 'shelf');
     await page.click('.film-box >> nth=4');
@@ -28,7 +28,7 @@ const checks = {
   async word(page, tense = 'presentSimple') {
     await page.click('#home-explore'); await page.click(`[data-tense=${tense}]`); await page.click('[data-mode=wordOrder]');
     await page.click('.level-button >> nth=0');
-    for (let level = 1; level <= 5; level += 1) {
+    for (let level = 1; level <= 6; level += 1) {
       await page.waitForSelector('#wo-picture .is-developed');
       await page.click('#wo-check');
       assert.match(await page.textContent('#wo-feedback-title'), /not complete/);
@@ -43,10 +43,10 @@ const checks = {
       await page.waitForSelector('#wo-complete-picture .ts-live .ts-actor', { state: 'attached' });
       await page.waitForTimeout(250);
       await fits(page, `word ${level} done`); await hands(page, `word ${level}`);
-      if (level < 5) await page.click('#wo-next');
+      if (level < 6) await page.click('#wo-next');
     }
     const saved = await page.evaluate((t) => window.TenseTales.gameplay.masteryStore.load()[t].wordOrder, tense);
-    assert.strictEqual(Object.values(saved).filter((s) => s && s.mastered).length, 5);
+    assert.strictEqual(Object.values(saved).filter((s) => s && s.mastered).length, 6);
     await page.click('#wo-levels');
     assert.ok(await page.isVisible('#level-screen'));
   },
