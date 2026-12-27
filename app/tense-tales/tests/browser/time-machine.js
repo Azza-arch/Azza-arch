@@ -119,8 +119,8 @@ async function leaving(open) {
 }
 
 const all = { leaving };
-[1, 2, 3, 4, 5].forEach((n) => {
-  all[`right-${n}`] = (o) => rightAnswers(o, ...[[360, 640], [390, 844], [1280, 800], [360, 640], [1280, 800]][n - 1], n);
+[1, 2, 3, 4, 5, 6].forEach((n) => {
+  all[`right-${n}`] = (o) => rightAnswers(o, ...[[360, 640], [390, 844], [1280, 800], [360, 640], [1280, 800], [390, 844]][n - 1], n);
   all[`mistakes-${n}`] = (o) => everyMistake(o, n);
   all[`hammering-${n}`] = (o) => hammering(o, n);
   all[`keyboard-${n}`] = (o) => keyboardAndReducedMotion(o, n);

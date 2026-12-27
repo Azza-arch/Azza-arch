@@ -42,6 +42,11 @@ test('read and put on: the past looks like the base form, so the third card is a
   assert.deepStrictEqual(words('getting-ready', 1, 'pastSimple'), ['puts on', 'putted on']);
   assert.deepStrictEqual(words('getting-ready', 1, 'presentSimple'), ['put on', 'putting on']);
 });
+test('the kitchen verbs: every spelling a child may meet', () => {
+  assert.deepStrictEqual(words('cooking-together', 0, 'presentSimple').concat(words('cooking-together', 2, 'presentSimple')).filter((w) => /sss|ing$/.test(w) && !/^(washing|cooking)$/.test(w)), []);
+  ['pastSimple', 'presentSimple'].forEach((tense) => assert.ok(!words('cooking-together', 1, tense).includes('cuting')));
+  assert.ok(words('cooking-together', 1, 'pastSimple').includes('cutted')); assert.ok(words('cooking-together', 3, 'pastSimple').includes('eated'));
+});
 test('the future: will and the base form, against will + s and another time', () => {
   assert.deepStrictEqual(words('climbing-the-tree', 0, 'futureSimple'), ['will carries', 'carried']);
   assert.deepStrictEqual(words('reading-under-the-tree', 2, 'futureSimple'), ['will reads', 'reads']);

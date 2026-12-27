@@ -22,7 +22,30 @@
   var ink = function (n) { return '<path d="' + LINES.slice(0, n).join('') + '" stroke="#3b5f8a" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="14 7"/>'; };
 
   // hang: where the prop's bottom sits compared with the wrist that grips it.
+  // The vegetables: a carrot, a cucumber and a tomato, 13 wide in every state.
+  var CARROT = '<path d="M4 46Q10 34 62 38q8 8 0 17Q14 60 4 46z" fill="#f08a34"/><path d="M22 42v8M38 41v7" stroke="#cf6d1d" stroke-width="2.500" stroke-linecap="round"/><path d="M62 46l14-12M63 47l17-2M62 48l14 8" stroke="#4fa53c" stroke-width="5" stroke-linecap="round"/>';
+  var CUCUMBER = '<rect x="30" y="16" width="70" height="20" rx="10" fill="#4fa53c"/><path d="M42 22h44" stroke="#8fd070" stroke-width="3" stroke-linecap="round"/>';
+  var TOMATO = '<circle cx="106" cy="42" r="18" fill="#e2503f"/><path d="M106 26l-9 5M106 26l9 5M106 26v-7" stroke="#3b8f35" stroke-width="4" stroke-linecap="round"/><circle cx="99" cy="38" r="3.500" fill="#f5a093"/>';
+  function mud(list) { return list.map(function (m) { return '<path transform="translate(' + m[0] + ' ' + m[1] + ') scale(' + m[2] + ')" d="M-10 0Q-12-8-3-7 2-13 8-6 15-3 9 3 6 10-2 6-9 9-10 0z" fill="#7a5233"/>'; }).join(''); }
+  function coins(list) { return list.map(function (c) { var inner = c[2] === 'o' ? ['#f08a34', '#f8b06a'] : c[2] === 'g' ? ['#4fa53c', '#cdeeb0'] : ['#e2503f', '#f79a8a']; return '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="10" ry="8" fill="' + inner[0] + '"/><ellipse cx="' + c[0] + '" cy="' + (c[1] - 1) + '" rx="6.500" ry="4.800" fill="' + inner[1] + '"/>'; }).join(''); }
+  var CUT = [[14, 51, 'o'], [32, 52, 'g'], [50, 51, 'o'], [68, 52, 'r'], [86, 51, 'g'], [104, 52, 'r'], [118, 51, 'o'], [40, 40, 'r'], [60, 39, 'g'], [78, 40, 'o'], [96, 40, 'g'], [68, 29, 'o']];
+  function pot(more) { return svg(22, 17, more + '<path d="M22 66H8q-7 0-7 9t7 9h14M198 66h14q7 0 7 9t-7 9h-14" fill="none" stroke="#2c4f5c" stroke-width="8"/><path d="M20 46h180v96q0 26-26 26H46q-26 0-26-26z" fill="#3f8f9f"/><path d="M20 46h26v122q-26 0-26-26z" fill="#62adbb"/><rect x="13" y="40" width="194" height="14" rx="7" fill="#2c6c7b"/>'); }
+  function bowl(more) { return svg(11, 7.5, more + '<path d="M2 28h106q-2 44-38 44H40Q4 72 2 28z" fill="#fffdf6"/><path d="M5 42h100l-3 9H8z" fill="#ef7f8d"/><rect y="23" width="110" height="8" rx="4" fill="#eadfce"/>'); }
+  function spoon(more) { return svg(3.4, 11, '<rect x="13.500" y="0" width="7" height="78" rx="3.500" fill="#aebac6"/><ellipse cx="17" cy="90" rx="14" ry="19" fill="#c6d0d9"/>' + more); }
+  function tap(more) { return svg(14, 21, more + '<path d="M104 208V52q0-32-34-32T36 52v14" fill="none" stroke="#aebac6" stroke-width="16"/><rect x="26" y="60" width="20" height="12" rx="4" fill="#7e8d9c"/><rect x="104" y="84" width="28" height="10" rx="5" fill="#d8503f"/>'); }
+
   var PROPS = {
+    board: { bare: true, hang: -1, views: { one: svg(19, 2.2, '<rect width="190" height="16" rx="6" fill="#e6b06e"/><rect y="11" width="190" height="11" rx="5" fill="#c1874a"/>') } },
+    veg: { bare: true, hang: -3, views: { muddy: svg(13, 6, CARROT + CUCUMBER + TOMATO + mud([[24, 44, 1.1], [60, 26, 1.2], [104, 46, 1.2], [84, 24, 0.8], [48, 50, 0.8]])), some: svg(13, 6, CARROT + CUCUMBER + TOMATO + mud([[60, 27, 0.7], [104, 46, 0.7]])), clean: svg(13, 6, CARROT + CUCUMBER + TOMATO), part: svg(13, 6, CARROT + coins(CUT.slice(3, 7).concat(CUT.slice(9, 11)))), cut: svg(13, 6, coins(CUT)) } },
+    // The handle is in the middle, because that is where the hand goes.
+    knife: { hang: -1.4, views: { one: svg(20, 2.8, '<path d="M8 6h84v16H34Q12 20 8 6z" fill="#c6d0d9"/><path d="M34 22Q12 20 8 6l84 11v5z" fill="#e8edf2"/><rect x="86" y="4" width="50" height="13" rx="6" fill="#a5653f"/>') } },
+    tap: { hang: 0, views: { off: tap(''), on: tap('<path d="M29 66h14l3 140H26z" fill="#8fd6f5"/><path d="M34 70l1 132" stroke="#fff" stroke-width="3" stroke-linecap="round"/>') } },
+    basin: { hang: 0, views: { one: svg(23, 8, '<path d="M6 6h218l-14 62q-3 12-16 12H36q-13 0-16-12z" fill="#b9c6d0"/><path d="M6 6h30l12 74H36q-13 0-16-12z" fill="#d5dee5"/><rect width="230" height="13" rx="6.500" fill="#93a3b0"/>') } },
+    pot: { hang: 0, views: { empty: pot(''), soup: pot('<path d="M24 46Q40 24 110 24t86 22z" fill="#f2a540"/><circle cx="66" cy="34" r="9" fill="#f08a34"/><circle cx="104" cy="28" r="9" fill="#4fa53c"/><circle cx="104" cy="28" r="5" fill="#cdeeb0"/><circle cx="146" cy="33" r="9" fill="#e2503f"/>') } },
+    ladle: { hang: -14, views: { one: svg(5, 22, '<rect x="21" width="8" height="190" rx="4" fill="#a5653f"/><path d="M3 184h44q0 34-22 34T3 184z" fill="#8a4f2e"/>') } },
+    bowl: { hang: 0, views: { empty: bowl(''), soup: bowl('<path d="M8 27Q14 10 55 10t47 17z" fill="#f2a540"/><circle cx="38" cy="17" r="6" fill="#4fa53c"/><circle cx="66" cy="15" r="6" fill="#e2503f"/>'), half: bowl('<path d="M12 27Q20 18 55 18t43 9z" fill="#f2a540"/>') } },
+    spoon: { hold: 'point', hang: -7.5, views: { empty: spoon(''), full: spoon('<ellipse cx="17" cy="88" rx="10.500" ry="14" fill="#f2a540"/><circle cx="17" cy="84" r="5" fill="#e2503f"/>') } },
+    steam: { drifts: true, hang: 0, views: { one: svg(14, 15, '<path d="M38 146q-26-24 0-48t0-50M72 146q-26-28 0-56t0-60M106 146q-26-24 0-48t0-50" fill="none" stroke="#fff" stroke-opacity="0.620" stroke-width="13" stroke-linecap="round"/>') } },
     bookRed: { views: { flat: flatBook('#d8503f', '#a93527') }, hang: -3.4 },
     bookYellow: { views: { flat: flatBook('#f2b632', '#c58a12') }, hang: -3.4 },
     bookBlue: { views: { flat: flatBook('#3f7fc4', '#2a5f9a') }, hang: -3.4 },
@@ -61,6 +84,7 @@
       shadow: el('ts-shadow ts-shadow-prop', layer), el: el('ts-prop', layer, names.map(function (n) { return '<i data-view="' + n + '" style="width:' + def.views[n].w + 'cqh">' + def.views[n].html + '</i>'; }).join('')),
     };
     var faces = {}; Array.prototype.slice.call(b.el.children).forEach(function (n) { faces[n.dataset.view] = n; });
+    var drift = 0;
     b.size = function () { return def.views[b.shownView]; };
     b.draw = function (dt, frozen, reduced) {
       if (b.view !== b.shownView || b.turn < 1) {
@@ -73,10 +97,11 @@
       names.forEach(function (n) { faces[n].style.display = n === b.shownView ? '' : 'none'; });
       b.el.style.opacity = b.hidden ? 0 : 1;
       b.el.style.zIndex = b.behind ? 0 : 3;
-      b.el.style.transform = 'translate(calc(-50% + ' + b.x.toFixed(2) + 'cqh), ' + (-b.y).toFixed(2) + 'cqh) rotate(' + b.rot.toFixed(1) + 'deg) scaleX(' + (b.flip * Math.max(0.06, Math.abs(b.turn))).toFixed(3) + ')';
+      b.el.style.transform = 'translate(calc(-50% + ' + b.x.toFixed(2) + 'cqh), ' + (-b.y).toFixed(2) + 'cqh) rotate(' + b.rot.toFixed(1) + 'deg)' + (def.drifts ? drifting(dt, frozen, reduced) : '') + ' scaleX(' + (b.flip * Math.max(0.06, Math.abs(b.turn))).toFixed(3) + ')';
       b.shadow.style.opacity = b.hidden || b.holder || b.worn || b.shelf ? 0 : 1;
       b.shadow.style.transform = 'translate(calc(-50% + ' + b.x.toFixed(2) + 'cqh), 50%) scale(' + (Math.max(0.3, 1 - b.y / 40) * Math.min(1, b.size().w / 17)).toFixed(2) + ')';
     };
+    function drifting(dt, frozen, reduced) { if (!frozen && !reduced) drift += dt; return ' skewX(' + (Math.sin(drift / 520) * 7).toFixed(1) + 'deg)'; }
     // A standing book is held by its two sides, not from below.
     b.bySides = function () { return Boolean(def.sides && def.sides[b.shownView]); };
     b.free = function () { b.holder = null; b.grip = null; b.worn = null; b.flying = false; b.lag = 0; return b; };

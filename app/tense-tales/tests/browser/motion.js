@@ -52,7 +52,7 @@ async function measure(open, id) {
     // Visitors leave the stage to the cast, and never two at a time.
     acts.setup(list[0]); stage.state.resting = true; let seen = 0;
     for (let i = 0; i < 1500; i += 1) { clock.tick(33); const on = [...stage.root.querySelectorAll('.ts-visitor')].filter((n) => Number(n.style.opacity) > 0).length; seen = Math.max(seen, on); }
-    if (story !== 'doing-homework' && seen !== 1) jumps.push(`${seen} visitors at once`);
+    if (!['doing-homework', 'cooking-together'].includes(story) && seen !== 1) jumps.push(`${seen} visitors at once`);
     stage.state.resting = false; for (let i = 0; i < 20; i += 1) clock.tick(33);
     if ([...stage.root.querySelectorAll('.ts-visitor')].some((n) => Number(n.style.opacity) > 0)) jumps.push('a visitor stays during the act');
     clock.reduced = true; const still = () => [...stage.root.querySelectorAll('.ts-tree, .ts-tuft, .ts-visitor')].map((n) => n.style.transform + n.style.opacity).join();
@@ -72,7 +72,7 @@ async function measure(open, id) {
   assert.deepStrictEqual(page.problems, []);
 }
 
-const STORIES = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework'];
+const STORIES = ['climbing-the-tree', 'reading-under-the-tree', 'the-new-phone', 'getting-ready', 'doing-homework', 'cooking-together'];
 withGame(async (open) => {
   const only = process.argv.slice(2);
   const results = await Promise.allSettled(STORIES.filter((id) => !only.length || only.includes(id)).map((id) => measure(open, id)));

@@ -1,6 +1,7 @@
 (function () {
   var KEY = 'tenseTales.mastery.v1';
   var times = (typeof module !== 'undefined' && module.exports) ? require('../data/times.js') : window.TenseTales.data.times;
+  var LAST = Object.keys((typeof module !== 'undefined' && module.exports) ? require('../data/stories.js') : window.TenseTales.data.stories).length; // the number of stories
   var TENSES = times.ORDER;
   var MODES = ['storyOrder', 'wordOrder'];
 
@@ -34,7 +35,7 @@
   function record(tense, mode, level, attempts, storage) {
     var target = storage || localStorage;
     var data = load(target);
-    if (TENSES.indexOf(tense) === -1 || MODES.indexOf(mode) === -1 || level < 1 || level > 5) return data;
+    if (TENSES.indexOf(tense) === -1 || MODES.indexOf(mode) === -1 || level < 1 || level > LAST) return data;
     var branch = data[tense][mode];
     var previous = branch[level];
     var cleanAttempts = Math.max(0, Math.floor(Number(attempts) || 0));

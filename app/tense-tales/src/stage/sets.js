@@ -168,6 +168,23 @@
         piece(front, 94, 20, 0, -5, '<path d="M14 0h912q14 0 14 14v18H0V14Q0 0 14 0z" fill="#d9a066"/><path d="M0 28h940v14H0z" fill="#b57b45"/><path d="M30 42h880v158H30z" fill="#c98d55"/><path d="M60 66h230v110H60zM650 66h230v110H650z" fill="#b57b45"/><circle cx="175" cy="120" r="11" fill="#ffd24a"/><circle cx="765" cy="120" r="11" fill="#ffd24a"/>', 'is-front');
       },
     },
+    kitchen: {
+      label: 'Aina and Amir in the kitchen',
+      build: function (add, front, life) {
+        // Tiles up to the shelf, and the same hole for the sky.
+        var tiles = ''; for (var y = 470; y < 800; y += 66) tiles += 'M0 ' + y + 'h3000'; for (var x = 20; x < 3000; x += 100) tiles += 'M' + x + ' 470v330';
+        piece(add, 300, 100, 0, 0, '<path fill-rule="evenodd" d="M0 0h3000v1000H0zM1610 90h330v330h-330z" fill="#ffe9c9"/><path d="M0 470h3000v330H0z" fill="#d5ecea"/><path d="' + tiles + '" stroke="#fff" stroke-width="7"/><path d="M0 800h3000v200H0z" fill="#b98457"/>'
+          + '<path d="M1610 90h330v330h-330z" fill="none" stroke="#fff6e2" stroke-width="22"/><path d="M1775 90v330M1610 255h330" stroke="#fff6e2" stroke-width="12"/><rect x="1585" y="425" width="380" height="26" rx="8" fill="#e9c58b"/>');
+        curtains(piece(add, 45, 40, 27.500, 54, '<path class="cloth" d="M25 10h85q-6 150-60 300H25z" fill="#7fbf9a"/><path class="cloth" d="M425 10h-85q6 150 60 300h25z" fill="#7fbf9a"/><rect width="450" height="16" rx="8" fill="#a5653f"/>'), life);
+        wallClock(piece(add, 13, 13, 2, 80, '<circle cx="65" cy="65" r="60" fill="#fffdf6" stroke="#d8503f" stroke-width="10"/><path d="M65 16v10M65 104v10M16 65h10M104 65h10" stroke="#22383f" stroke-width="5" stroke-linecap="round"/><path d="M65 65L44 46" stroke="#22383f" stroke-width="8" stroke-linecap="round"/><path d="M65 65V30" stroke="#22383f" stroke-width="6" stroke-linecap="round"/><path class="second" d="M65 74V26" stroke="#d8503f" stroke-width="3" stroke-linecap="round"/><circle cx="65" cy="65" r="6" fill="#d8503f"/>'), life);
+        // The recipe on the wall is the clue to the order.
+        piece(add, 21, 27, -46, 62, '<rect width="210" height="270" rx="14" fill="#3f8f86"/><rect x="13" y="13" width="184" height="244" rx="6" fill="#fffdf6"/>'
+          + ['<path d="M62 28q30-14 66-4l-4 12q-40 8-62-8z" fill="#f08a34"/><path d="M84 2v9M100-3v9M116 2v9" stroke="#6bbbe0" stroke-width="6" stroke-linecap="round"/>', '<path d="M58 12h54v14H78q-16-2-20-14z" fill="#aebac6"/><rect x="108" y="11" width="34" height="10" rx="5" fill="#a5653f"/>', '<path d="M68 8h64v20q0 12-12 12H80q-12 0-12-12z" fill="#3f8f9f"/><path d="M60 14h80" stroke="#2c6c7b" stroke-width="6" stroke-linecap="round"/>', '<path d="M64 14h72q-2 26-24 26H88q-22 0-24-26z" fill="#ef7f8d"/><path d="M70 13q30-14 60 0z" fill="#f2a540"/>'].map(function (picture, i) { return '<g transform="translate(24 ' + (26 + i * 56) + ')"><circle cx="16" cy="20" r="14" fill="#11303a"/><text x="16" y="27" font-size="20" font-weight="700" font-family="sans-serif" fill="#fff" text-anchor="middle">' + (i + 1) + '</text>' + picture + '</g>'; }).join(''));
+        piece(add, 40, 20, -94, 56, '<rect y="170" width="400" height="20" rx="6" fill="#a5653f"/><rect x="30" y="70" width="80" height="100" rx="14" fill="#ffd24a"/><rect x="30" y="58" width="80" height="22" rx="8" fill="#8f5c46"/><rect x="140" y="90" width="70" height="80" rx="14" fill="#ef9a7a"/><rect x="140" y="78" width="70" height="20" rx="8" fill="#8f5c46"/><path d="M260 170v-60h90v60z" fill="#3f7fc4"/><path d="M280 110q-20-60 20-70 0-30 20 0 40 10 10 70z" fill="#4fa53c"/>');
+        piece(add, 52, 70, 100, 14, '<rect width="520" height="700" rx="26" fill="#a9cfd6"/><path d="M0 250h520" stroke="#7fb0b9" stroke-width="12"/><rect x="40" y="120" width="18" height="90" rx="9" fill="#5d8f99"/><rect x="40" y="300" width="18" height="150" rx="9" fill="#5d8f99"/>');
+        piece(front, 300, 20, 0, -5, '<path d="M0 0h3000v30H0z" fill="#f3f0e6"/><path d="M0 28h3000v12H0z" fill="#cfc8b8"/><path d="M0 40h3000v160H0z" fill="#4c9a94"/><path d="' + [900, 1140, 1380, 1620, 1860].map(function (x) { return 'M' + (x + 14) + ' 58h212v112h-212z'; }).join('') + '" fill="#3f857f"/><path d="M1000 74h40M1240 74h40M1480 74h40M1720 74h40M1960 74h40" stroke="#ffd24a" stroke-width="9" stroke-linecap="round"/><rect x="1830" y="8" width="240" height="16" rx="8" fill="#2f3a42"/><path d="M1862 16h176" stroke="#ff8a4a" stroke-width="5" stroke-linecap="round"/>', 'is-front');
+      },
+    },
   };
   window.TenseTales.stage.sets = SETS;
 })();

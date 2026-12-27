@@ -1,10 +1,10 @@
 # Tense Tales
 
-An English grammar game for Present and Past Simple. Each of the five stories
+An English grammar game for Past, Present and Future Simple. Each of the six stories
 is a short film with its verbs missing: the player picks what happened, picks
 the verb that fits the dial, and Aina and Amir act it out. Wrong verbs jam the
-dial and rewind the scene. Turning the dial from Yesterday to Every day replays
-the story in the other tense. "Build the Sentence" and "Practice" use the same
+dial and rewind the scene. Turning the dial to Every day and then Tomorrow
+plays the story again in the other two times. "Build the Sentence" and "Practice" use the same
 stage for their pictures.
 
 ## Running locally
@@ -31,12 +31,14 @@ Then visit `http://localhost:8000`.
 | File | Job |
 |---|---|
 | `src/data/beats.js` | Choices, wrong answers and hints. Right answers come from the grammar engine |
+| `src/data/times.js` | The three times: labels, order, reasons |
+| `src/stage/life.js` | Living backgrounds: wind, birds, visitors |
 | `src/stage/timeline.js` | Clock and tweens |
 | `src/stage/poses.js`, `rig.js` | Poses, faces, walking and springs as numbers, and the character drawn from them |
 | `src/stage/props.js`, `sets.js` | Things to hold, and places, all drawn in code |
 | `src/stage/actor.js` | The stage: actors, props, light, rewind, film stills |
 | `src/stage/acting.js` | Acting every story shares: puzzled, running down, shrugging |
-| `src/stage/fallenBooks.js`, `readingTree.js`, `newPhone.js`, `gettingReady.js`, `homework.js` | Choreography, one file per story |
+| `src/stage/fallenBooks.js`, `readingTree.js`, `newPhone.js`, `gettingReady.js`, `homework.js`, `cooking.js` | Choreography, one file per story |
 | `src/stage/still.js` | Pictures for the other screens, taken from the stage |
 | `src/stage/timeDial.js`, `sfx.js` | The dial and the sounds |
 | `src/pages/storyPage.js` | The flow of a story |
@@ -61,7 +63,7 @@ cover some of it.
 
 ```
 for t in tests/*.test.js; do node $t; done
-node tests/browser/time-machine.js   # needs Playwright; add 1 to 5 for one story
+node tests/browser/time-machine.js   # needs Playwright; add 1 to 6 for one story
 node tests/browser/motion.js         # needs Playwright; add a story id for one story
 node tests/browser/screens.js        # needs Playwright
 ```

@@ -66,6 +66,7 @@ test('long frames stay stable', () => {
 });
 test('props never bring hands of their own', () => {
   const props = require('fs').readFileSync(require('path').join(__dirname, '../src/stage/props.js'), 'utf8');
-  assert.ok(!/#ffd7b1/i.test(props), 'skin colour in a prop draws a second pair of hands');
+  const drawn = props.split('\n').filter((line) => /#ffd7b1/i.test(line) && !line.trim().startsWith('photo:')); // the selfie has faces
+  assert.deepStrictEqual(drawn, [], 'skin colour in a prop draws a second pair of hands');
 });
 console.log(`${passed} passed`);

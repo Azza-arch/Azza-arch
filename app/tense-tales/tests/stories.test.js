@@ -26,9 +26,11 @@ function test(name, fn) {
 }
 
 const storyList = Object.values(Stories);
+// Authored scenes belong to the earlier Phaser version, which stopped at story 5.
+const sceneStories = storyList.filter((story) => story.level <= 5);
 
-test('There are exactly 5 playable stories', () => {
-  assert.strictEqual(storyList.length, 5);
+test('There are exactly 6 playable stories', () => {
+  assert.strictEqual(storyList.length, 6);
 });
 
 storyList.forEach((story) => {
@@ -64,7 +66,7 @@ storyList.forEach((story) => {
 });
 
 test('Every story visual references catalogued assets with files on disk', () => {
-  storyList.forEach((story) => story.panels.forEach((panel) => {
+  sceneStories.forEach((story) => story.panels.forEach((panel) => {
     assert.ok(panel.scene && panel.scene.layers.length, `${panel.id}: missing authored scene`);
     SceneComposition.resolve(panel.scene, AssetCatalog).forEach((layer) => {
       if (layer.path) assert.ok(fs.existsSync(path.join(__dirname, '..', layer.path)), `${panel.id}: missing file ${layer.path}`);
@@ -78,10 +80,16 @@ test('Every story visual references catalogued assets with files on disk', () =>
 
 test('Each level uses its own approved environment preset', () => {
   const expected = ['forest', 'park', 'neighborhood', 'homeExterior', 'studyRoom'];
-  storyList.forEach((story, index) => {
+  sceneStories.forEach((story, index) => {
     assert.deepStrictEqual([...new Set(story.panels.map((panel) => panel.scene.environment))], [expected[index]]);
     assert.ok(SceneComposition.environmentPresets[expected[index]], `${story.title}: missing environment preset`);
   });
+});
+
+test('Cooking Together reads naturally in the past', () => {
+  assert.deepStrictEqual(SentenceBuilder.buildStorySentences(Stories['cooking-together'], Tenses.PAST_SIMPLE).map((entry) => entry.sentence), [
+    'Aina washed the vegetables.', 'She cut the vegetables.', 'Amir cooked the soup.', 'The children ate the soup.',
+  ]);
 });
 
 test('The Fallen Books Past Simple recap matches the approved visual actions', () => {
@@ -101,12 +109,13 @@ test('Reading Under the Tree, panel 3, Present Simple -> "He reads the book."', 
   assert.strictEqual(sentences[2].sentence, 'He reads the book.');
 });
 
-test('The five standalone word challenges generate exact sentences in all three times', () => {
+test('The standalone word challenges generate exact sentences in all three times', () => {
   const expected = {
     'climbing-the-tree': ['Amir picks up the books.', 'Amir picked up the books.', 'Amir will pick up the books.'],
     'reading-under-the-tree': ['The boy reads the book.', 'The boy read the book.', 'The boy will read the book.'],
     'the-new-phone': ['The boy shows the phone to Aina.', 'The boy showed the phone to Aina.', 'The boy will show the phone to Aina.'],
     'getting-ready': ['The boy leaves the house.', 'The boy left the house.', 'The boy will leave the house.'],
+    'cooking-together': ['Amir cooks the soup.', 'Amir cooked the soup.', 'Amir will cook the soup.'],
     'doing-homework': ['Aina writes with a pencil.', 'Aina wrote with a pencil.', 'Aina will write with a pencil.'],
   };
   Object.keys(expected).forEach((id) => {

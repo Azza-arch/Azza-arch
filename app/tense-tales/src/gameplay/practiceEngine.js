@@ -25,7 +25,7 @@
     var answer = builder.resolvePanelSentence(panel, tense);
     var alternate = builder.resolvePanelSentence(panel, tense === 'pastSimple' ? 'presentSimple' : 'pastSimple');
     var verb = catalog[panel.verbId];
-    var options = unique([answer.verbForm, alternate.verbForm, verb.base, verb.thirdPerson, verb.past, verb.base + 'ing']).slice(0, 3);
+    var options = unique([answer.verbForm, alternate.verbForm, verb.base, verb.thirdPerson, verb.past, verb.ing || verb.base + 'ing']).slice(0, 3);
     if (tense === 'futureSimple') options = [answer.verbForm, 'will ' + verb.thirdPerson, alternate.verbForm === verb.base ? verb.thirdPerson : alternate.verbForm];
     if (options.length < 3) options.push('will ' + verb.base);
     return {
@@ -54,7 +54,7 @@
       var mastered = branch && branch.storyOrder && branch.wordOrder && branch.storyOrder[story.level] && branch.wordOrder[story.level]
         && branch.storyOrder[story.level].mastered && branch.wordOrder[story.level].mastered;
       var errorCount = errors && errors[tense] && errors[tense][id] ? errors[tense][id].total : 0;
-      return { story: story, weight: errorCount * 10 + (mastered ? 0 : 5) + (6 - story.level) / 10 };
+      return { story: story, weight: errorCount * 10 + (mastered ? 0 : 5) + (10 - story.level) / 20 };
     }).sort(function (a, b) { return b.weight - a.weight; }).map(function (item) { return item.story; });
   }
   var api = { tenseForRound: tenseForRound, verbQuestion: verbQuestion, timeQuestion: timeQuestion, queue: queue };
