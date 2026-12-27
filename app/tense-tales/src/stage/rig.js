@@ -33,20 +33,20 @@
   // Hands. The wrist is at 0,0, fingers point down and the thumb is on the right;
   // the middle of the palm (0, GRIP) is what holds things. Flat colours only: a
   // gradient defined inside a hidden screen paints nothing.
-  var GRIP = 5.4; var EDGE = '#cf9c76';
-  var LINE = ' stroke="' + EDGE + '" stroke-width="0.900" stroke-linecap="round" stroke-linejoin="round"';
-  function finger(d, width) { return '<path d="' + d + '" stroke="' + EDGE + '" stroke-width="' + (width + 1.5) + '" stroke-linecap="round" fill="none"/><path d="' + d + '" stroke="' + SKIN + '" stroke-width="' + width + '" stroke-linecap="round" fill="none"/>'; }
-  var FIST = '<path d="M-3.400-1.500H3.400Q6.800 0.500 6.500 5.500T2.600 11.200H-2.600Q-6.400 11-6.500 5.500-6.800 0.500-3.400-1.500z" fill="' + SKIN + '"' + LINE + '/>';
-  var KNUCKLES = '<path d="M-3.300 11v-3.600M-0.200 11.300v-3.900M2.900 11v-3.600" fill="none"' + LINE + '/>';
-  var WRIST = '<path d="M-3.300-3H3.300V1.200H-3.300z" fill="' + SKIN + '"/>';
+  // Simple mittens, like the art this started from: outlined fingers and
+  // knuckles read as claws at this size.
+  var GRIP = 5; var CREASE = '#eab98f';
+  function finger(d, width) { return '<path d="' + d + '" stroke="' + SKIN + '" stroke-width="' + width + '" stroke-linecap="round" fill="none"/>'; }
+  function crease(d) { return '<path d="' + d + '" stroke="' + CREASE + '" stroke-width="1" stroke-linecap="round" fill="none"/>'; }
+  var FIST = '<path d="M-3.500-3H3.500V0.300Q5.600 1.800 5.600 5 5.600 10 0 10T-5.600 5Q-5.600 1.800-3.500 0.300z" fill="' + SKIN + '"/>';
   var HANDS = {
-    rest: '<path d="M-3.400-1.500H3.400Q6 2.500 5.600 7.300 5 12 1.200 12.600H-1.800Q-5.600 12.300-5.800 7.300-6 2.500-3.400-1.500z" fill="' + SKIN + '"' + LINE + '/><path d="M-3 12v-3.900M-0.300 12.500v-4.300M2.500 12v-3.900" fill="none"' + LINE + '/><path d="M4.200 1.600Q8.300 3.200 7.700 7.400 7 10.200 5 9.200 4.600 6 3.200 4.200" fill="' + SKIN + '"' + LINE + '/>' + WRIST,
-    fist: FIST + KNUCKLES + finger('M4.600 2.800Q3.600 6 0 6', 3) + WRIST,
-    open: finger('M-2.600 4L-6.300 10.800', 3) + finger('M-1 5L-2.200 13.600', 3) + finger('M1.200 5L2 13.700', 3) + finger('M3 4L5.700 11.400', 3) + finger('M2.500 3L8.700 4.600', 3.200) + '<path d="M-3.400-1.500H3.400Q5.700 2 4.700 5.500 3 8.500 0 8.500T-4.700 5.500Q-5.700 2-3.400-1.500z" fill="' + SKIN + '"/>' + WRIST,
-    point: finger('M3.400 7L4.300 13.600', 3) + FIST + '<path d="M-3.300 11v-3.600M-0.200 11.300v-3.900" fill="none"' + LINE + '/>' + finger('M4.800 2.600L3 7.600', 2.900) + WRIST,
+    rest: finger('M3 2.600L4.900 6.200', 3) + '<path d="M-3.500-3H3.500Q4.900 2 4.600 6 4.200 11 0 11T-4.600 6Q-4.900 2-3.500-3z" fill="' + SKIN + '"/>' + crease('M3.300 4.200L3.700 7'),
+    fist: FIST + crease('M1.200 6.700Q3.200 6.500 4 4.700'),
+    open: finger('M2.500 3.500L7 4.800', 3.800) + '<path d="M-3.500-3H3.500V0.500Q5.200 2 5 6.500 4.700 12 0 12T-5 6.500Q-5.200 2-3.500 0.500z" fill="' + SKIN + '"/>',
+    point: finger('M2.600 6.500L3.300 11.800', 3.200) + FIST + crease('M-1.200 6.700Q1 6.700 2 5'),
   };
-  // The thumb again, on top of whatever the hand is holding.
-  var THUMB = finger('M5.200 2.400Q4 6 0.600 6', 3.100);
+  // The thumb, on top of whatever the hand is holding.
+  var THUMB = finger('M4 2.400Q3.600 5 1 5.400', 3.400);
   var NAMES = Object.keys(HANDS);
 
   function create(name) {

@@ -47,7 +47,7 @@
       cast.appendChild(rig.el); cast.appendChild(rig.front);
       actors[name] = {
         name: name, x: 0, y: 0, base: 0, hidden: false, flip: 1, facing: 1, pose: 'idle', mood: 'calm', cycle: null, step: 0, quick: 0, sx: 1, sy: 1, look: null, reach: null,
-        rig: rig, body: P.createBody(), shown: null, hands: null, shadow: shadow, el: rig.el, phase: i * 900, blink: 1500 + i * 700, whim: null, nextWhim: 0, lastX: 0,
+        rig: rig, body: P.createBody(), shown: null, hands: null, shadow: shadow, el: rig.el, phase: i * 900, blink: 1500 + i * 700, whim: null, sides: 0, half: 10, nextWhim: 0, lastX: 0,
       };
     });
     var props = things.map(function (t) { return window.TenseTales.stage.props.create(t[0], t[1], el, cast); });
@@ -124,8 +124,8 @@
       ['l', 'r'].forEach(function (side) { var r = a.reach && a.reach[side]; if (r && r.w > 0.25) out[side] = 'open'; });
       props.forEach(function (b) {
         if (b.hidden) return;
-        if (b.grip === a.name) { out[b.side] = b.hold; out[b.side + 'f'] = !b.behind && !b.hasFingers(); }
-        if (b.holder === a.name && b.slot === 0) ['l', 'r'].forEach(function (side) { if (out[side] === 'rest') { out[side] = 'fist'; out[side + 'f'] = !b.hasFingers(); } });
+        if (b.grip === a.name) { out[b.side] = b.hold; out[b.side + 'f'] = !b.behind && !b.bare && !b.bySides(); }
+        if (b.holder === a.name && b.slot === 0) ['l', 'r'].forEach(function (side) { if (out[side] === 'rest') { out[side] = 'fist'; out[side + 'f'] = true; } });
       });
       return out;
     }
@@ -144,6 +144,18 @@
           lids = posed || a.mood === 'asleep' ? 1 : eyelids(a);
           breath = clock.reduced ? 0 : Math.sin((clock.time + a.phase) / (a.mood === 'asleep' ? 700 : 430)) * 0.7;
           a.shown = Object.assign({}, a.body.value); a.hands = handsOf(a);
+          // Both hands slide to the sides of a book held upright.
+          var book = props.filter(function (b) { return b.holder === name && !b.hidden && b.bySides(); })[0];
+          var ease = dt === 0 || state.cold || clock.reduced ? 1 : Math.min(1, dt / 80);
+          a.sides += ((book ? 1 : 0) - a.sides) * ease;
+          if (book) a.half += (book.size().w / 2 - a.half) * ease;
+          if (a.sides > 0.01) {
+            var low = slotPosition(a, 0);
+            ['l', 'r'].forEach(function (side) {
+              var at = toDrawing(a, low.x + (side === 'l' ? -1 : 1) * a.facing * a.half, low.y + 5.5); var spot = P.toChest(a.shown, at.x, at.y);
+              a.shown['h' + side + 'x'] += (spot.x - a.shown['h' + side + 'x']) * a.sides; a.shown['h' + side + 'y'] += (spot.y - a.shown['h' + side + 'y']) * a.sides;
+            });
+          }
           // A hand goes where the story needs it, whatever the pose.
           ['l', 'r'].forEach(function (side) {
             var r = a.reach && a.reach[side]; if (!r) return;
