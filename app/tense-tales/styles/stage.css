@@ -58,16 +58,23 @@
 .ts-actor { left: 0; bottom: 0; width: 48cqh; height: 64cqh; transform-origin: 50% 100%; will-change: transform; }
 .ts-actor svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ts-shadow { left: 0; bottom: 0; width: 26cqh; height: 4cqh; border-radius: 50%; background: rgba(20, 60, 30, 0.26); }
-.ts-shadow-book { width: 18cqh; height: 2.500cqh; }
-.ts-book { left: 0; bottom: 0; width: 17.500cqh; z-index: 2; will-change: transform; }
-.ts-book svg { display: block; width: 100%; }
+.ts-shadow-prop { width: 18cqh; height: 2.500cqh; }
+.ts-actor { z-index: 1; }
+.ts-prop { left: 0; bottom: 0; will-change: transform; }
+.ts-prop i { display: block; }
+.ts-prop svg, .ts-piece svg { display: block; width: 100%; overflow: visible; }
+.ts-piece { left: 50%; }
+.ts-cast .ts-piece { left: 0; }
+.ts-piece.is-front { z-index: 2; }
+.ts-tree.ts-tree-big { margin-left: 16cqh; bottom: 15cqh; width: 44cqh; }
+.ts-flash { inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .ts-dust { position: absolute; left: 0; bottom: 0; width: 5cqh; height: 5cqh; border-radius: 50%; background: #f3ecd3; }
 .ts-tint { inset: 0; pointer-events: none; mix-blend-mode: multiply; background: #ffcf8f; }
 .ts-tint.is-night { background: #5a70b4; }
 
 .ts-stage.is-jammed .ts-world { animation: ts-shake 0.09s linear infinite; }
 .ts-stage.is-rewinding::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 7px, rgba(255, 255, 255, 0.2) 7px 9px); animation: ts-scan 0.2s linear infinite; }
-.ts-stage.is-dozing::after { content: "z z z"; position: absolute; left: calc(50% + 40cqh); bottom: 50%; color: #fff; font: 800 20px 'Baloo 2', sans-serif; animation: ts-doze 2.2s ease-in-out infinite; }
+.ts-stage.is-dozing::after { content: "z z z"; position: absolute; left: calc(50% + var(--nap, 0px)); bottom: 50%; color: #fff; font: 800 20px 'Baloo 2', sans-serif; animation: ts-doze 2.2s ease-in-out infinite; }
 @keyframes ts-shake { 0% { transform: translate(-3px, 1px); } 50% { transform: translate(3px, -1px); } 100% { transform: translate(-2px, 0); } }
 @keyframes ts-scan { to { background-position: 0 -36px; } }
 @keyframes ts-doze { 50% { transform: translate(6px, -12px); } }

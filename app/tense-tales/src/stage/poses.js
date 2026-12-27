@@ -12,6 +12,7 @@
   var HOLD = { lean: -4, hlx: 53, hly: 103, hrx: 75, hry: 103 };
   // px/py is where a pile of books rests, so the pile moves with the hands.
   // hl/hr hands, fl/fr feet (a = angle, t = which way the toe points), bl/br elbows.
+  var SEAT = { lift: -15, flx: 58, fly: 121, fla: -58, tl: 1, frx: 73, fry: 122, fra: -64 };
   var POSES = {
     idle: {},
     shift: { lift: -1, lean: 3, head: -5, hlx: 23, hrx: 74, frx: 58 },
@@ -34,6 +35,20 @@
     limp: { lift: -4, lean: 12, head: 20, hlx: 36, hly: 110, hrx: 72, hry: 104 },
     limpHold: Object.assign({}, HOLD, { lift: -4, lean: 6, head: 22, hly: 107, hry: 107, py: 109 }),
     pat: { lift: -8, lean: 26, head: -12, hlx: 36, hly: 106, hrx: 84, hry: 102, flx: 36, frx: 59 },
+    readHold: Object.assign({}, HOLD, { lean: 0, head: 5, hlx: 52, hly: 104, hrx: 84, hry: 104, px: 68, py: 111 }),
+    sitRead: Object.assign({}, SEAT, { lean: -6, head: 5, hlx: 49, hly: 101, hrx: 82, hry: 101, px: 66, py: 108 }),
+    sitNap: Object.assign({}, SEAT, { lean: 2, head: 22, hlx: 49, hly: 99, hrx: 82, hry: 99, px: 66, py: 105 }),
+    pocket: { lean: 3, head: 6, hrx: 71, hry: 106 },
+    phoneUp: { lean: -2, head: 3, hrx: 79, hry: 93 },
+    phoneLook: { lean: 2, head: 9, hrx: 73, hry: 95, hlx: 50, hly: 104 },
+    phoneShow: { lean: 6, head: 2, hrx: 93, hry: 88 },
+    wave: { lean: -3, head: -4, hrx: 88, hry: 58, br: -0.5 },
+    straps: { lean: -2, hlx: 37, hly: 95, hrx: 63, hry: 95 },
+    overShoulder: { lean: -8, head: -4, hrx: 30, hry: 72, br: -1 },
+    desk: { hlx: 19, hly: 95, hrx: 79, hry: 95 },
+    deskThink: { lean: -2, head: 8, hlx: 19, hly: 95, hrx: 63, hry: 85 },
+    deskWrite: { lean: 7, head: 9, hlx: 21, hly: 95, hrx: 84, hry: 92 },
+    deskNap: { lift: -5, lean: 8, head: 24, hlx: 26, hly: 92, hrx: 78, hry: 92 },
     startle: { lift: 1, lean: -9, head: 5, hlx: 12, hly: 82, hrx: 86, hry: 80, bl: 0.4, br: 0.4, flx: 36, frx: 61 },
     doze: { lift: -15, lean: -8, head: 17, hlx: 34, hly: 101, hrx: 66, hry: 100, flx: 56, fly: 122, fla: -58, tl: 1, frx: 72, fry: 122, fra: -64 },
   };
