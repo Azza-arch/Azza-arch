@@ -23,6 +23,14 @@ test('rosak: bad ids, events, answers and origins are refused', async () => {
   assert.equal((await numbers(s.env, s.now())).lawat, 0);
 });
 
+test('rosak: a site in COUNT_ORIGINS may send counts and reach nothing else', async () => {
+  const s = setup(), itch = 'https://html-classic.itch.zone', call = async (path, method, origin) => (await worker.fetch(new Request('https://api.test' + path, { method, headers: { origin }, ...(method === 'POST' ? { body: '{}' } : {}) }), s.env)).status;
+  assert.equal(await s.send({ d: dev(1), e: 'buka', dari: 'itch' }, itch), 403, 'not set: refused'); s.env.COUNT_ORIGINS = itch;
+  assert.equal(await s.send({ d: dev(1), e: 'buka', dari: 'itch' }, itch), 200);
+  for (const o of ['null', itch + '.evil.example', 'http://html-classic.itch.zone', '']) assert.equal(await s.send({ d: dev(1), e: 'buka' }, o), 403, o);
+  for (const [p, m] of [['/api/register', 'POST'], ['/api/restore', 'POST'], ['/api/pay/info', 'GET'], ['/api/pay/claim', 'POST'], ['/api/me', 'GET'], ['/api/save', 'GET'], ['/api/lb', 'GET'], ['/api/play', 'POST'], ['/api/rosak', 'OPTIONS']]) assert.equal(await call(p, m, itch), 403, p);
+});
+
 test('rosak: visitors, players, sources, rooms, next-day return and invited players', async () => {
   const s = setup(), ev = (i, e, o) => s.send({ d: dev(i), e, ...o });
   await ev(1, 'lihat', { dari: 'threads' }); await ev(1, 'buka', { dari: 'kawan' }); await ev(1, 'mula', { r: 1 }); await ev(1, 'menang', { r: 1 }); await ev(1, 'bilik'); await ev(1, 'bilik'); await ev(1, 'kawan'); await ev(1, 'kongsi');
@@ -65,7 +73,17 @@ test('rosak: counters are capped, day rows go after 60 days, the total stays', a
   assert.deepEqual([c('rosak_hari'), c('rosak_suara'), (await numbers(s.env, s.now())).semua], [0, 0, 1]);
 });
 
+test('rosak: a saved mine continued counts as playing, collapses keep their star, and tries are counted', async () => {
+  const s = setup(); await s.send({ d: dev(1), e: 'mula' }); s.tick(DAY); await s.send({ d: dev(1), e: 'buka' }); await s.send({ d: dev(1), e: 'sambung' }); await s.send({ d: dev(1), e: 'sambung' });
+  let n = await numbers(s.env, s.now()); assert.deepEqual([n.hariIni, n.semalam, n.main, n.mula], [1, 1, 1, 1]);
+  for (const b of [0, 0, 2, undefined]) assert.equal(await s.send({ d: dev(1), e: 'kalah', b }), 200); await s.send({ d: dev(1), e: 'cuba' });
+  for (const b of [5, -1, '1', null, 0.5]) assert.equal(await s.send({ d: dev(1), e: 'kalah', b }), 400, String(b));
+  n = await numbers(s.env, s.now()); assert.deepEqual([n.kalah, n.lain], [4, { cuba: 1, runtuh0: 2, runtuh2: 1, sambung: 2 }]);
+  assert.match(await s.bot('/rosak'), /Runtuh ketika: belum ada bintang 2, 2 bintang dah selamat 1\. Cuba lagi selepas runtuh: 33% \(1\/3\)/);
+  s.tick(61 * DAY); await report(s.env); assert.equal(s.env.DB._db.prepare('SELECT COUNT(*) AS n FROM rosak_lain').get().n, 0);
+});
+
 test('rosak: tables are made on first use when the migration was never run', async () => {
-  const s = setup(); for (const t of ['rosak_peranti', 'rosak_hari', 'rosak_suara', 'rosak_tahap']) s.env.DB._db.exec('DROP TABLE ' + t);
+  const s = setup(); for (const t of ['rosak_peranti', 'rosak_hari', 'rosak_suara', 'rosak_tahap', 'rosak_lain']) s.env.DB._db.exec('DROP TABLE ' + t);
   assert.equal(await s.send({ d: dev(1), e: 'mula' }), 200); assert.equal((await numbers(s.env, s.now())).semua, 1);
 });

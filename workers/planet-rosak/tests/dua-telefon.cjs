@@ -1,5 +1,5 @@
 // Ujian dua telefon dalam pelayar sebenar: seorang cipta bilik, seorang masuk, dan dunia mesti sama pada kedua-duanya.
-// Perlukan: `npx wrangler dev --local --port 8789 --var ALLOWED_ORIGINS:`, `node tests/lengah.cjs 8788 8789 20 15`, dan `python3 -m http.server 8090` dalam app/planet-rosak.
+// Perlukan: `npx wrangler dev --local --port 8789 --var IZIN_SEMUA:1`, `node tests/lengah.cjs 8788 8789 20 15`, dan `python3 -m http.server 8090` dalam app/planet-rosak.
 // Guna: node tests/dua-telefon.cjs 20 15 [folder tangkapan skrin]
 const { chromium, devices } = require('playwright'); const [ms, jit] = process.argv.slice(2).map(Number), dir = process.argv[4];
 let gagal = 0; const ok = (n, v, x = '') => { if (!v) gagal++; console.log((v ? 'ok    ' : 'GAGAL ') + n, x); }, T = (m) => new Promise((r) => setTimeout(r, m));

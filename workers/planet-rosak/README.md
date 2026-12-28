@@ -12,6 +12,12 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 2. Dalam `app/planet-rosak`: `python3 -m http.server 8090`.
 3. Buka `http://<IP komputer>:8090/ujian/index.html?ramai` pada dua telefon dalam Wi-Fi yang sama.
 
+## Siapa boleh menyambung
+
+- `ALLOWED_ORIGINS` ialah senarai alamat tepat. Senarai kosong menolak semua orang; hanya `npm run dev` membuka untuk semua (`IZIN_SEMUA`). Jangan tambah `null` atau corak umum.
+- Alamat bukan log masuk: `html-classic.itch.zone` dikongsi oleh semua game web di itch.io. Tambah hanya selepas pemilik setuju.
+- Pakej di laman lain tak berubah bila laman ini dikemas kini. Kalau bentuk mesej bilik berubah, naikkan `VERSI` di `src/worker.js` dan `ramai.js`, supaya salinan lama diberitahu.
+
 ## Ujian
 
 - `npm test`: bilik, kerusi, kod salah, penyamaran kerusi, had mesej.
@@ -25,6 +31,7 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 - `node tests/bantuan.cjs`: Balik ke khemah dalam menu, Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
 - `node tests/kira.cjs`: kiraan tanpa nama, Cabar kawan dan soalan selepas pusingan, dengan API DENAI sebenar (Node 22+). Jalankan `bina.mjs` dahulu: halaman depan diuji dari salinan terbitan.
 - `node tests/bahasa.cjs`: bilik campur bahasa, bahasa mula ikut kawasan, dan laman hadapan Inggeris. Jalankan `bina.mjs` dan `bina-en.mjs` dahulu.
+- `node tests/edaran.cjs`: pakej itch.io dalam bingkai laman lain, sambung semula, saiz bingkai dan senarai alamat. Arahan penuh di atas fail itu.
 
 ## Terbitkan
 
@@ -33,4 +40,4 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 
 ## Had sekarang
 
-Kerja membaiki planet dimatikan dalam main ramai. Kalau tuan bilik keluar, pusingan tamat. Tiada sambung semula automatik. Pusingan ramai tak disimpan.
+Kerja membaiki planet dimatikan dalam main ramai. Kalau tuan bilik keluar, pusingan tamat. Tetamu yang terputus disambung semula sendiri selama 30 saat. Pusingan ramai tak disimpan.

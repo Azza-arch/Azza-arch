@@ -31,6 +31,8 @@ function allowedOrigin(env, origin) {
   } catch (e) { /* bad origin */ }
   return null;
 }
+// Other sites that carry the game may send anonymous counts, and nothing else: accounts, saves, scores and payments stay with ALLOWED_ORIGINS.
+function countOrigin(env, origin) { return origin && String(env.COUNT_ORIGINS || '').split(',').map(s => s.trim()).includes(origin) ? origin : null; }
 const cors = o => (o ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } : {});
 const json = (o, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors(o) } });
 const fail = (o, status, error) => json(o, { error }, status);
@@ -290,7 +292,7 @@ export default {
     const url = new URL(req.url), path = url.pathname, method = req.method;
     if (path === '/api/tg/webhook' && method === 'POST') return webhook(env, req);   // from Telegram: no Origin, checked by secret
     if (path === '/api/os/totals' && method === 'GET') return osTotals(env, req);
-    const o = allowedOrigin(env, req.headers.get('origin'));
+    const from = req.headers.get('origin'), o = allowedOrigin(env, from) || (path === '/api/rosak' && method === 'POST' ? countOrigin(env, from) : null);
     if (path === '/api/tg/setup' && method === 'GET') return tgSetup(env, o, url);
     if (!path.startsWith('/api/')) return new Response('DENAI API', { status: 404 });
     if (method === 'OPTIONS') return new Response(null, { status: o ? 204 : 403, headers: cors(o) });

@@ -20,6 +20,8 @@ The API is deployed separately from the website, the same way as `workers/denai-
 | `scores` | Correct answers per account per week |
 | `rosak_peranti` | Planet Rosak: a random device id, first day, first link tag, first day played (kept) |
 | `rosak_hari` | Planet Rosak: counts per device per day (60 days) |
+| `rosak_tahap` | Planet Rosak: how far each device got per day (60 days) |
+| `rosak_lain` | Planet Rosak: saved mines continued, collapses by stars saved, tries after a collapse (60 days) |
 | `rosak_suara` | Planet Rosak: answers and comments, without a device id (60 days) |
 | `claims` | Purchase claims: item, amount, transfer reference, status |
 | `owned` | Approved items |

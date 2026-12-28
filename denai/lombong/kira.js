@@ -1,25 +1,32 @@
 // PLANET ROSAK · kiraan tanpa nama, Cabar kawan, dan satu soalan selepas pusingan.
 // Yang dihantar: nombor rawak peranti, nama kejadian, dan tanda pautan (?dari=threads). Tiada nama, akaun atau alamat. Lihat workers/denai-api/src/rosak.js.
-// Tiada yang dihantar kalau pelayar meminta tidak dijejak, kalau tiada simpanan, atau di luar haziqbuilds.com (ujian setempat: ?api=http://127.0.0.1:8787).
+// Tiada yang dihantar kalau pelayar meminta tidak dijejak, kalau tiada simpanan, atau di luar haziqbuilds.com dan pakej edaran (ujian setempat: ?api=http://127.0.0.1:8787).
 // Fail ini juga dipakai oleh halaman depan /denai/, yang hanya mengira lawatan.
 'use strict';
 (() => {
   const q = new URLSearchParams(location.search), T = window.PR_T || ((s) => s), PAUTAN = `https://haziqbuilds.com/denai/${T.kini === 'en' ? 'en/' : ''}?dari=kawan`, KUNCI = 'planet-rosak-kira', REHAT = 7 * 864e5;
   const setempat = ['localhost', '127.0.0.1'].includes(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q.get('api') || '') ? q.get('api') : '';
-  const server = location.hostname === 'haziqbuilds.com' ? 'https://denai-api.syhaziqdev.workers.dev' : setempat;
+  const TEMPAT = window.PR_TEMPAT;   // hanya dalam pakej untuk laman lain, lihat edaran/bina-edaran.mjs
+  const server = location.hostname === 'haziqbuilds.com' || TEMPAT ? 'https://denai-api.syhaziqdev.workers.dev' : setempat;
   const jangan = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || navigator.webdriver && !setempat;
 
   // Satu simpanan kecil dalam peranti: { id, dari, tanya }. Tanpa simpanan, setiap lawatan akan nampak seperti orang baru, jadi jangan kira.
   let d = null;
   if (server && !jangan) try {
     d = JSON.parse(localStorage.getItem(KUNCI)) || {};
-    if (!/^[a-f0-9]{32}$/.test(d.id)) d = { id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join(''), dari: ((q.get('dari') || '').toLowerCase().match(/^[a-z0-9-]{1,20}$/) || [q.has('bilik') ? 'bilik' : ''])[0], tanya: 0 };
+    if (!/^[a-f0-9]{32}$/.test(d.id)) d = { id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) => v.toString(16).padStart(2, '0')).join(''), dari: ((q.get('dari') || '').toLowerCase().match(/^[a-z0-9-]{1,20}$/) || [q.has('bilik') ? 'bilik' : TEMPAT ? TEMPAT.nama : ''])[0], tanya: 0 };
     localStorage.setItem(KUNCI, JSON.stringify(d));
   } catch (e) { d = null; }
   const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(d)); } catch (e) { /* tiada simpanan */ } };
   // text/plain: tiada permintaan tambahan sebelum setiap kiraan. Gagal bermaksud kiraan itu hilang; permainan tak pernah menunggu
   function hantar(o) { if (d) try { fetch(server + '/api/rosak', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ d: d.id, dari: d.dari, ...o }) }).catch(() => {}); } catch (e) { /* pelayar lama */ } }
-  const kira = (e, ramai) => hantar(ramai ? { e, r: 1 } : { e });
+  const kira = (e, ramai, b) => hantar({ e, ...(ramai ? { r: 1 } : {}), ...(b === undefined ? {} : { b }) });   // b: bintang yang dah selamat ketika runtuh
+
+  // Salin teks. Sesetengah laman menutup papan klip untuk game dalam bingkai, jadi cara lama dicuba selepas itu
+  async function salin(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* cuba cara lama */ }
+    const k = document.activeElement, i = document.createElement('textarea'); i.value = t; i.readOnly = true; i.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* tak disokong */ } i.remove(); if (k && k.focus) k.focus(); return ok;
+  }
 
   // Sejauh mana pemain pergi: 0 bintang pertama diangkat, 1 hingga 5 bintang keberapa yang selamat. Sekali sahaja setiap kali halaman dibuka
   const dah = new Set(), tahap = (n) => { if (dah.has(n)) return; dah.add(n); hantar({ e: 'tahap', n }); };
@@ -46,7 +53,7 @@
     try {
       const f = await gambar; if (navigator.share && document.body.classList.contains('touch')) { await navigator.share(f && navigator.canShare && navigator.canShare({ files: [f] }) ? { files: [f], text } : { text }); return dah(); }
     } catch (e) { if (e.name === 'AbortError') return; }   // pemain batalkan. Ralat lain: salin sahaja
-    try { await navigator.clipboard.writeText(text); dah('Dah disalin'); } catch (e) { b.textContent = T('Tak dapat disalin'); }
+    if (await salin(text)) dah('Dah disalin'); else b.textContent = T('Tak dapat disalin');
   }
 
   const el = (t, o = {}, ...anak) => { const e = Object.assign(document.createElement(t), o); e.append(...anak); return e; };
@@ -62,7 +69,7 @@
   }
 
   const K = window.PR_KIRA = {
-    kira, tahap, aset: null,
+    kira, tahap, salin, aset: null,
     // Baris selepas pusingan. h: { menang, bank, nc, t (saat), ramai }
     tamat(h) {
       const gambar = kad(h), baris = el('div', { className: 'btns tamat' }, butang('Cabar kawan', (b) => cabar(h, gambar, b), true));
