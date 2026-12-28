@@ -15,6 +15,13 @@
 - **Laman hadapan Inggeris** `/denai/en/` dibina daripada laman Melayu dengan `bina-en.mjs`. Jalankan setiap kali `denai/index.html` berubah.
 - Nama watak: Si Kuat Lifter, Pemanjat Climber, Penyelam Diver, Jurutera Engineer. "Teras" dan "bintang" kedua-duanya "star".
 
+## Pakej untuk laman lain (Disember 2026)
+
+- `node app/planet-rosak/edaran/bina-edaran.mjs itch` membuat ZIP daripada `denai/lombong/` (jalankan `bina.mjs` dahulu). Hanya `tempat.js`, fon dan kepala halaman berbeza.
+- Pakej bermula dengan bahasa Inggeris dan skrin pilihan: seorang (utama) atau berkawan. Pautan jemputan membuka haziqbuilds.com, dan kedua-duanya guna server bilik yang sama.
+- Belum hidup: server bilik dan kiraan hanya menerima haziqbuilds.com sehingga `ALLOWED_ORIGINS` (planet-rosak) dan `COUNT_ORIGINS` (denai-api) ditambah.
+- Kiraan baru: `sambung` (lombong yang disimpan diteruskan), `cuba` (terus selepas runtuh), dan bintang yang dah selamat ketika runtuh. "Bilik yang dimasuki kawan" kini dihantar oleh tuan bilik sahaja.
+
 ## Pusingan pertama yang pendek (Disember 2026)
 
 - **Pusingan pertama tiga bintang** (`S.nc = 3`, `PENDEK`): Lombong, Tasik dan Bilik Mesin, supaya setiap kebolehan ada kerja. Tiada bencana, Gua dan Sayap Timur tak perlu dimasuki, sembilan kunci. Bintang ketiga dikira selepas semua berkumpul di mulut lombong. Lava dan had tiga retak sama.

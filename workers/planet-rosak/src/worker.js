@@ -11,8 +11,9 @@ const LAJU = 40, LONJAK = 80;                          // mesej sesaat, dan lonj
 const BASI_MS = 15000;                                 // kerusi yang senyap selama ini boleh diambil semula
 
 const asal = (env) => (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
-const asalOk = (r, env) => { const l = asal(env); return !l.length || l.includes(r.headers.get('Origin') || ''); };
-const json = (o, status, r, env) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': asal(env).length ? r.headers.get('Origin') || '' : '*', vary: 'Origin' } });
+// Senarai kosong menolak semua orang. Hanya `npm run dev` menetapkan IZIN_SEMUA, untuk telefon lain dalam Wi-Fi yang sama
+const semua = (env) => env.IZIN_SEMUA === '1', asalOk = (r, env) => semua(env) || asal(env).includes(r.headers.get('Origin') || '');
+const json = (o, status, r, env) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': semua(env) ? '*' : r.headers.get('Origin') || '', vary: 'Origin' } });
 const terlebih = async (had, r) => !!had && !(await had.limit({ key: r.headers.get('CF-Connecting-IP') || 'x' })).success;
 
 export default {

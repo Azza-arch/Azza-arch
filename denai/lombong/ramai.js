@@ -5,11 +5,18 @@
 // Bila dunia mengubah watak tetamu (cedera, dibaling, hati), tuan bilik menghantar "paksa": medan yang berubah sahaja, dengan nombor siri.
 'use strict';
 (() => {
-  const q = new URLSearchParams(location.search); if (!q.has('ramai') && !q.has('bilik')) return;
+  const q = new URLSearchParams(location.search), TEMPAT = window.PR_TEMPAT;   // PR_TEMPAT: hanya dalam pakej untuk laman lain (edaran/)
+  if (!q.has('ramai') && !q.has('bilik')) { if (TEMPAT && !q.has('solo')) muka(); return; }
+  // Pakej tiada halaman depan, jadi pilihan seorang atau berkawan ada dalam game. lombong.js membukanya selepas gambar siap
+  function muka() {
+    const T = window.PR_T, b = (t, id, f) => { const e = document.createElement('button'); e.textContent = t; e.id = id; if (f) e.addEventListener('click', f); return e; }, s = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p'), r = document.createElement('div');
+    s.className = 'screen'; s.id = 's-mula'; s.hidden = true; h.textContent = 'Planet Rosak'; p.textContent = T('Game co-op DENAI untuk 1 hingga 4 orang. Bawa semua bintang naik sebelum lava sampai.'); r.className = 'btns';
+    r.append(b(T('Main seorang'), 'm-solo'), b(T('Main dengan kawan'), 'm-kawan', () => { location.search = '?ramai'; }), b(T.lain, 'm-bahasa', T.tukar)); r.firstChild.className = 'go'; r.lastChild.lang = T.kini === 'ms' ? 'en' : 'ms'; s.append(h, p, r); document.body.append(s);
+  }
   const VERSI = 1, KADAR = 1000 / 15, LEWAT = 90, KOD = /^[A-HJ-NP-Z2-9]{6}$/;
-  const RUMAH = ['haziqbuilds.com', 'www.haziqbuilds.com'].includes(location.hostname);
+  const RUMAH = !!TEMPAT || ['haziqbuilds.com', 'www.haziqbuilds.com'].includes(location.hostname);
   const SERVER = RUMAH ? 'https://planet-rosak.syhaziqdev.workers.dev' : `http://${location.hostname}:8788`;   // bukan dari alamat, supaya pautan orang lain tak boleh menukar server
-  const kira = (e) => PR_KIRA.kira(e, true), baris2 = (S, menang) => PR_KIRA.tamat({ menang, bank: S.bank, nc: S.nc, t: S.t, ramai: true });   // kira.js
+  const kira = (e, b) => PR_KIRA.kira(e, true, b), baris2 = (S, menang) => PR_KIRA.tamat({ menang, bank: S.bank, nc: S.nc, t: S.t, ramai: true });   // kira.js
   const jam = () => performance.now(), bulat = (v) => Math.round(v * 100) / 100, no = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a;
 
   const T = window.PR_T;   // bahasa.js: T('') di tempat paparan sahaja
@@ -33,10 +40,10 @@
   const RALAT = { VERSI: 'Versi permainan tak sama. Muat semula halaman ini.', KOD_DIGUNAKAN: 'Kod itu sedang digunakan. Cuba lagi.', TIADA_BILIK: 'Bilik itu tak ada. Semak kod, atau minta tuan bilik cipta semula.', PENUH: 'Bilik itu dah penuh.', SENYAP: 'Sambungan terputus terlalu lama.' };
 
   function lobi(pesan) {
-    N.main = false; info.hidden = true;
+    N.main = false; info.hidden = true; lagi = null; clearTimeout(ulangT);
     const i = el('input', { maxLength: 6, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: T('KOD'), ariaLabel: T('Kod bilik') }), masuk = () => { const k = i.value.trim().toUpperCase(); if (KOD.test(k)) sambung(k, false); else lobi('Kod ada enam huruf atau nombor.'); };
     i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') masuk(); });
-    papar('Main ramai', teks(pesan || 'Dua hingga empat orang, satu lombong. Seorang cipta bilik, yang lain masuk dengan kod.'), baris(butang('Cipta bilik', cipta, true), butang('Main seorang', () => { location.href = location.pathname; })), baris(i, butang('Masuk', masuk), bahasa()));
+    papar('Main ramai', teks(pesan || 'Dua hingga empat orang, satu lombong. Seorang cipta bilik, yang lain masuk dengan kod.'), baris(butang('Cipta bilik', cipta, true), butang('Main seorang', () => { location.href = location.pathname + (TEMPAT ? '?solo' : ''); })), baris(i, butang('Masuk', masuk), bahasa()));
   }
   async function cipta() {
     papar('Main ramai', teks('Mencipta bilik...'));
@@ -44,8 +51,11 @@
   }
   const runtuh = () => larian > 0 && K.S.over;   // pusingan yang runtuh masih boleh diteruskan
   function bilikTuan() {
-    const url = `${location.origin}${location.pathname}?bilik=${kod}`, ada = kawan.size > 0;
-    const salin = butang('Salin pautan', async () => { try { if (navigator.share && document.body.classList.contains('touch')) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); salin.textContent = T('Dah disalin'); } } catch (e) { /* pemain batalkan */ } });
+    const url = `${TEMPAT ? 'https://haziqbuilds.com/denai/lombong/' : location.origin + location.pathname}?bilik=${kod}`, ada = kawan.size > 0;
+    const salin = butang('Salin pautan', async () => {
+      if (navigator.share && document.body.classList.contains('touch')) try { return await navigator.share({ url }); } catch (e) { if (e.name === 'AbortError') return; }   // pemain batalkan. Ralat lain: salin sahaja
+      salin.textContent = T(await PR_KIRA.salin(url) ? 'Dah disalin' : 'Tak dapat disalin');
+    });
     const mula = runtuh() ? butang('Cuba lagi', teruskan, true) : butang('Mula', () => mulaTuan(), true), pendek = K && K.mahir() ? [butang('3 bintang sahaja', () => mulaTuan(3))] : []; for (const b of [mula, ...pendek]) { b.disabled = !ada; b.style.opacity = ada ? '' : '.45'; }
     papar('Bilik awak', el('div', { className: 'kod', textContent: kod }), teks(ada ? `${kawan.size + 1} orang dah ada. Boleh mula, atau tunggu lagi (paling ramai ${had}).` : 'Hantar kod atau pautan ini kepada kawan. Dua hingga empat orang boleh main.'), baris(mula, ...pendek, salin));
   }
@@ -53,19 +63,27 @@
   // ---------- Sambungan ----------
   let K = null, ws = null, kod = '', saya = 0, hb = 0, had = 4, berkawan = false;
   const kawan = new Map();   // kerusi -> { w: watak, buf, siri, terima, paksa, aksi, asal }
+  // Tetamu yang terputus disambung semula sendiri selama 30 saat, dan mendapat watak yang sama kalau masih kosong
+  let lagi = null, ulangT = 0, watakLama = -1, hitung = {};   // hitung: pusingan yang dah dikira, supaya sambung semula bukan pusingan baru
+  function cubaSemula(k) {
+    putus(); if (!lagi) { lagi = { had: jam() + 30000 }; watakLama = N.main ? K.S.cur : -1; } N.main = false; info.hidden = true;
+    if (jam() > lagi.had) return lobi('Sambungan terputus terlalu lama.');
+    papar('Sambungan terputus', teks('Menyambung semula...'), baris(butang('Keluar', () => lobi()))); clearTimeout(ulangT); ulangT = setTimeout(() => sambung(k, false), 1500);
+  }
   function sambung(k, baru) {
-    putus(); kod = k; papar('Main ramai', teks('Menyambung...'));
+    putus(); kod = k; if (!lagi) { watakLama = -1; papar('Main ramai', teks('Menyambung...')); } let dengar = jam(), semak = dengar;
     const s = ws = new WebSocket(`${SERVER.replace('http', 'ws')}/ws?kod=${k}&v=${VERSI}${baru ? '&cipta=1' : ''}`); let siap = false;
-    s.onmessage = (e) => { if (s !== ws || e.data === 'hb') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (!Array.isArray(m)) return; if (m[0] === 'SIAP') siap = true; terima(m, s); };
-    s.onclose = () => { if (s !== ws) return; putus(); lobi(siap ? saya ? 'Bilik ditutup, atau sambungan terputus.' : 'Sambungan terputus.' : 'Server tak dapat dihubungi. Cuba lagi.'); };
-    hb = setInterval(() => { if (s.readyState === 1) s.send('hb'); }, 5000);
+    s.onmessage = (e) => { if (s !== ws) return; dengar = jam(); if (e.data === 'hb') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (!Array.isArray(m)) return; if (m[0] === 'SIAP') siap = true; terima(m, s); };
+    s.onclose = () => { if (s !== ws) return; if (lagi || siap && saya) return cubaSemula(k); putus(); lobi(siap ? 'Sambungan terputus.' : 'Server tak dapat dihubungi. Cuba lagi.'); };
+    // Rangkaian boleh hilang tanpa menutup soket. Server menjawab setiap denyut, jadi 12 saat senyap bermaksud terputus (kecuali halaman ini sendiri yang baru bangun)
+    hb = setInterval(() => { const t = jam(), bangun = t - semak > 8000; semak = t; if (bangun) dengar = t; else if ((lagi || siap && saya) && t - dengar > 12000) return cubaSemula(k); if (s.readyState === 1) s.send('hb'); }, 5000);
   }
   function putus() { clearInterval(hb); const s = ws; ws = null; kawan.clear(); if (s) s.close(); }
   const hantar = (o) => { if (ws && ws.readyState === 1 && ws.bufferedAmount < 65536) { ws.send(JSON.stringify(o)); return true; } return false; };
   function terima([k, m], s) {
-    if (k === 'TOLAK') { putus(); return lobi(RALAT[m] || 'Tak dapat masuk.'); }
-    if (k === 'SIAP') { saya = m.k; had = m.had; N.tamu = saya > 0; larianTuan = 0; berkawan = false; if (!N.tamu) kira('bilik'); nota.textContent = T(`Permainan tetap berjalan untuk semua orang. Kod bilik: ${kod}`); if (N.tamu) papar('Dah masuk', teks('Menunggu tuan bilik mula.'), baris(bahasa())); else bilikTuan(); return; }
-    if (k === 'MASUK') { if (!berkawan) { berkawan = true; kira('kawan'); } kawan.set(m, { w: -1, buf: rakaman(), siri: 1, terima: jam(), paksa: null, aksi: [] }); if (N.main) { sambut(m); semula(); K.hud(); } else if (!larian || !runtuh() || kawan.size < 2) bilikTuan(); return; }
+    if (k === 'TOLAK') { if (lagi && m === 'PENUH') return cubaSemula(kod); const tadi = lagi && m === 'TIADA_BILIK'; putus(); return lobi(tadi ? 'Tuan bilik dah keluar, jadi pusingan tamat.' : RALAT[m] || 'Tak dapat masuk.'); }
+    if (k === 'SIAP') { lagi = null; saya = m.k; had = m.had; N.tamu = saya > 0; larianTuan = 0; berkawan = false; if (!N.tamu) kira('bilik'); nota.textContent = T(`Permainan tetap berjalan untuk semua orang. Kod bilik: ${kod}`); if (N.tamu) papar('Dah masuk', teks('Menunggu tuan bilik mula.'), baris(bahasa())); else bilikTuan(); return; }
+    if (k === 'MASUK') { if (!berkawan && !N.tamu) { berkawan = true; kira('kawan'); } kawan.set(m, { w: -1, buf: rakaman(), siri: 1, terima: jam(), paksa: null, aksi: [] }); if (N.main) { sambut(m); semula(); K.hud(); } else if (!larian || !runtuh() || kawan.size < 2) bilikTuan(); return; }
     if (k === 'KELUAR' && m === 0) { putus(); return lobi('Tuan bilik dah keluar, jadi pusingan tamat.'); }
     if (k === 'KELUAR') { const g = kawan.get(m); kawan.delete(m); if (N.tamu || !g) return; if (!N.main) { if (!larian || !kawan.size) bilikTuan(); } else { if (g.w >= 0) lepaskan(K.S.players[g.w]); K.hud(); } return; }
     if (typeof k !== 'number' || !m || typeof m !== 'object') return;
@@ -100,7 +118,7 @@
     for (const g of kawan.values()) g.w = -1; for (const k of [...kawan.keys()].sort()) sambut(k); K.hud(); if (kosong().length) pesan(TUKAR, 6);
   }
   function teruskan() {   // selepas runtuh: dunia, bintang dan watak masing-masing sama
-    if (!kawan.size) return; larian++; lanjut = true; K.cubaLagi(); skrin.hidden = true; N.main = true; info.hidden = false; gema = []; semula(); for (const g of kawan.values()) if (g.w >= 0) beri(g, g.w); for (const [k, g] of kawan) if (g.w < 0) sambut(k); K.hud();
+    if (!kawan.size) return; larian++; lanjut = true; kira('cuba'); K.cubaLagi(); skrin.hidden = true; N.main = true; info.hidden = false; gema = []; semula(); for (const g of kawan.values()) if (g.w >= 0) beri(g, g.w); for (const [k, g] of kawan) if (g.w < 0) sambut(k); K.hud();
   }
   const penuhkan = (p) => ({ x: p.x, y: p.y, vx: 0, vy: 0, hp: p.hp, hitT: 0, fly: 0, held: !!p.held, climb: !!p.climb, cling: false });
   function beri(g, i) { g.w = i; g.siri++; g.aksi = []; g.buf.l.length = 0; g.asal = null; g.paksa = penuhkan(K.S.players[i]); }
@@ -225,7 +243,7 @@
   function dariTuan(m) {
     if (m.g) { ping = ping ? ping * 0.7 + (jam() - m.g) * 0.3 : jam() - m.g; return; }
     if (!Number.isFinite(m.c) || !Array.isArray(m.p)) return; if (!N.main && !m.mula) return;   // tunggu dunia penuh
-    if (m.mula && !(N.main && larianTuan === m.r)) { if (!m.j || !larianTuan) kira('mula'); larianTuan = m.r; K.belajar(false); K.start({ kerja: false, nc: m.n === 3 ? 3 : 5 }); const S = K.S; siapkan(S); S.items = []; S.foes = []; jamTuan = selisih(); rak = new Map(); benda = new Map(); siri = 0; aksi = []; siapa = []; terakhir = ''; S.t = m.t; S.lava = m.v; N.main = true; info.hidden = false; if (Array.isArray(m.k) && [0, 1, 2, 3].some((i) => !m.k.includes(i))) pesan(TUKAR, 6); }
+    if (m.mula && !(N.main && larianTuan === m.r)) { { const sama = hitung.kod === kod; if (!sama || hitung.r !== m.r) kira(sama && m.j ? 'cuba' : 'mula'); hitung = { kod, r: m.r }; } larianTuan = m.r; K.belajar(false); K.start({ kerja: false, nc: m.n === 3 ? 3 : 5 }); const S = K.S; siapkan(S); S.items = []; S.foes = []; jamTuan = selisih(); rak = new Map(); benda = new Map(); siri = 0; aksi = []; siapa = []; terakhir = ''; S.t = m.t; S.lava = m.v; N.main = true; info.hidden = false; if (Array.isArray(m.k) && [0, 1, 2, 3].some((i) => !m.k.includes(i))) pesan(TUKAR, 6); if (watakLama >= 0 && Array.isArray(m.k) && !m.k.includes(watakLama)) hantar({ w: watakLama }); watakLama = -1; }
     const S = K.S; dapat = jam(); jamTuan.catat(m.c); tT = m.t; S.lavaTuju = m.v; let papan = !!m.d; if (Array.isArray(m.k) && m.k.join() !== siapa.join()) { const baru = m.k[saya]; if (siapa[saya] !== baru) { rak.delete('p' + S.cur); rak.delete('p' + baru); if (siapa.length) K.sfx('select', 0.3); else { const c = S.players[baru]; S.cam = { x: c.x, y: c.y - 2 }; } S.cur = baru; aksi = []; } siapa = m.k; papan = true; } if (m.d) dunia(S, m.d);
     m.p.forEach((v, i) => { if (v && i !== S.cur) rakam('p' + i).tolak(m.c, v); });
     for (const [n, ...v] of m.g_ || []) { const o = benda.get(n); if (!o) continue; rakam(n).tolak(m.c, v); if (o.x === undefined) { o.x = v[0]; o.y = v[1]; } }
@@ -233,7 +251,7 @@
     const x = m.x[saya]; if (x && x[0] !== siri) { siri = x[0]; terakhir = ''; if (x[1]) paksa(K.me(), x[1]); }
     for (const e of m.e || []) if (e[0] === 'b') K.bits(...e.slice(1)); else if (e[0] === 'p') { if (e[2] === S.cur && [0, 1, 2, 3].includes(e[1])) K.seru(e[1]); } else if (e[0] === 's') { if (K.dist(S.players[0].x, S.players[0].y, K.me().x, K.me().y) < 16) K.sfx(...e.slice(1)); } else K.amaran(e[1], e[2]);
     if (papan) K.hud();
-    if (m.d && (m.d.sk && m.d.sk.over || m.d.menang)) { N.main = false; const w = m.d.menang, n = S.nc === 3; if (w) K.bukaPenuh(); kira(w ? 'menang' : 'kalah'); papar(w ? n ? 'Hebat, semua selamat!' : 'Planet hidup semula' : 'Lombong runtuh', teks(rumusan(S)), ...(w && !n ? [] : [teks(w ? PENUHNYA : KEKAL)]), teks('Menunggu tuan bilik mula semula.'), baris2(S, !!w)); }
+    if (m.d && (m.d.sk && m.d.sk.over || m.d.menang)) { N.main = false; const w = m.d.menang, n = S.nc === 3; if (w) K.bukaPenuh(); w ? kira('menang') : kira('kalah', S.bank); papar(w ? n ? 'Hebat, semua selamat!' : 'Planet hidup semula' : 'Lombong runtuh', teks(rumusan(S)), ...(w && !n ? [] : [teks(w ? PENUHNYA : KEKAL)]), teks('Menunggu tuan bilik mula semula.'), baris2(S, !!w)); }
   }
   function paksa(p, d) {
     for (const k of MEDAN) if (k in d) p[k] = k === 'held' ? d.held ? K.S.players.find((o) => o.carry === p) || K.S.players[0] : null : d[k];

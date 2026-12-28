@@ -125,6 +125,9 @@
   .screen button { min-height: 52px; padding: 8px 28px; border-radius: 28px; font-weight: 600; font-size: 19px; background: rgba(255,255,255,.2); color: #fff; }
   .screen button.go { background: var(--biru); color: #fff; border: 3px solid #fff; }
   .screen .kad button.go { background: var(--gold); color: var(--ink); border: 0; }   /* permata biru tenggelam atas biru */
+  #s-mula { align-content: start; padding-top: calc(var(--vh) * 14); background: linear-gradient(90deg, rgba(38,18,18,.86) 0 38%, rgba(38,18,18,0) 62%); }
+  #s-mula button:not(.go) { background: rgba(66,42,42,.92); }
+  body:has(#s-mula:not([hidden])) .hud { display: none !important; }
   .screen.penuh { background: rgba(38,18,18,.93); justify-items: stretch; gap: 14px; }
   .atas { display: flex; align-items: center; gap: 12px; }
   .screen .atas h1 { font-size: clamp(28px, calc(var(--vh) * 9), 48px); margin-right: auto; }
@@ -174,6 +177,7 @@
   body.khemah #crew, body.khemah #loot > :not(#menu, #permata) { display: none !important; }
   #tajuk { position: absolute; left: 0; right: 0; top: 12px; display: grid; justify-items: center; gap: 4px; color: #fff; text-align: center; opacity: 0; pointer-events: none; transition: opacity .5s; }
   #tajuk.on { opacity: 1; pointer-events: auto; left: 25%; right: 25%; }
+  @media (max-width: 959px) { body:not(.touch):has(#tajuk.on) #tugas { top: calc(clamp(30px, calc(var(--vh) * 12), 64px) + 60px); } }   /* bingkai kecil: di bawah petunjuk kekunci, bukan di atasnya */
   #tajuk h1 { margin: 0; font-size: clamp(30px, calc(var(--vh) * 12), 64px); line-height: 1; font-weight: 700; text-shadow: 0 3px 0 rgba(43,29,26,.55); white-space: nowrap; }
   #tajuk p { margin: 0; display: flex; align-items: center; gap: 5px; }
   body.touch #tajuk p { display: none; }

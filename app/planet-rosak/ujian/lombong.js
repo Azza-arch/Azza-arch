@@ -13,7 +13,7 @@
   const $ = (id) => document.getElementById(id);
   const N = window.PR_RAMAI || null;   // main ramai (ramai.js). null dalam mod seorang, dan setiap cangkuk N di bawah tak berbuat apa-apa
 
-  const T = window.PR_T, KIRA = window.PR_KIRA, kira = (e) => KIRA.kira(e, !!N); KIRA.aset = () => [atlas, A];   // kira.js: kiraan tanpa nama, dan baris Cabar kawan
+  const T = window.PR_T, KIRA = window.PR_KIRA, kira = (e, b) => KIRA.kira(e, !!N, b); KIRA.aset = () => [atlas, A];   // kira.js: kiraan tanpa nama, dan baris Cabar kawan
 
   // ---------- Bunyi ----------
   // ---------- Simpanan: dalam peranti ini sahaja, tiada rangkaian ----------
@@ -41,7 +41,8 @@
     permata: ['gem_blue', 'Pemburu', '50 permata sepusingan'], berani: ['fireball', 'Berani', 'Menang walau planet retak dua kali'],
   };
   const SFX = {}; let muted = P.bisu;
-  for (const n of ['jump', 'coin', 'hurt', 'magic', 'select', 'throw', 'bump', 'gem', 'disappear']) { const a = new Audio(); a.preload = 'auto'; a.src = (ASSET.sfx && ASSET.sfx[n]) || `../assets/sfx_${n}.ogg`; SFX[n] = a; }
+  const BUNYI = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';   // iPhone lama tak memainkan OGG
+  for (const n of ['jump', 'coin', 'hurt', 'magic', 'select', 'throw', 'bump', 'gem', 'disappear']) { const a = new Audio(); a.preload = 'auto'; a.src = (ASSET.sfx && ASSET.sfx[n]) || `../assets/sfx_${n}.${BUNYI}`; SFX[n] = a; }
   function sfx(n, v = 0.5, rate = 1) { if (N) N.gema('sfx', [n, v, rate]); if (muted) return; try { const a = SFX[n].cloneNode(); a.volume = v; a.playbackRate = rate; a.play().catch(() => {}); } catch (e) { /* tiada audio */ } }
   const buzz = (ms) => { try { if (!muted && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* tak disokong */ } };
 
@@ -694,8 +695,9 @@
     unseal(); S.kumpulT = 0; S.esc = false; S.rocks = []; S.balls = [];
   }
   // Tiga retak: lombong runtuh dan semua orang balik ke khemah, tetapi bintang yang selamat, kunci dan jalan yang dibuka kekal
+  let bermula = false, runtuhTadi = false;   // untuk kiraan: dah dikira bermain sejak halaman dibuka, dan baru sahaja runtuh
   function fail() {
-    if (S.over) return; catatRekod(); S.hasil = hasil(0, lencana(false)); S.tamat = { menang: false, bank: S.bank, nc: S.nc, t: masa() }; kira('kalah'); if (!N) { segar(); potret(); } S.over = true; S.runtuh = 0;
+    if (S.over) return; catatRekod(); S.hasil = hasil(0, lencana(false)); S.tamat = { menang: false, bank: S.bank, nc: S.nc, t: masa() }; kira('kalah', S.bank); runtuhTadi = true; if (!N) { segar(); potret(); } S.over = true; S.runtuh = 0;
   }
   function segar() { S.jatuh++; S.crack = S.baiki = S.cari = 0; S.items = S.items.filter((i) => i.k !== 'ketul'); }
   function cubaLagi() {   // main ramai: dunia yang sama diteruskan dari khemah
@@ -736,7 +738,7 @@
     if (S.khemah === 'tamat') {   // pusingan baru bermula ketika masih jatuh: langit kembali senja perlahan-lahan di belakang gelap
       const { heal, cam, players: l } = S, { x, y, vx, vy, face } = me(), i = S.cur < 2 ? S.cur : 0, q = l[1 - i]; start(); S.cur = i; Object.assign(S.players[i], { x, y, vx, vy, face }); if (q.y < TOP + 0.3) S.players[1 - i].x = q.x; Object.assign(S, { heal, cam, tabir: 1, khemah: 'mula' });
     }
-    const k = S.khemah; S.khemah = ''; document.body.classList.remove('khemah'); tajuk(false); papar(''); hud(); if (k === 'mula') kira('mula'); if (k === 'mula') tunjukBintang(); else if (S.kerja.on) tunjukJalan(0.8);
+    const k = S.khemah; S.khemah = ''; document.body.classList.remove('khemah'); tajuk(false); papar(''); hud(); if (k === 'mula') kira('mula'); else { if (runtuhTadi) kira('cuba'); if (!bermula) kira('sambung'); } bermula = true; runtuhTadi = false; if (k === 'mula') tunjukBintang(); else if (S.kerja.on) tunjukJalan(0.8);
   }
   function penghuni() {   // penghuni lombong kembali, ditambah lebah jika itu bencananya
     S.foes = S.nest.filter(([, x, y]) => y < REST[S.bank] || inLake(x, y)).map((n) => mkFoe(...n));
@@ -803,8 +805,10 @@
   // Butang tindakan ikut barang yang dicari: bom diletak di tepi bata, lif bergerak ke arah sasaran. Kayu ria yang ditolak sentiasa menang.
   const tepiBata = (p) => !pinjam && p.carry && p.carry.k === 'bomb' && S.rc && S.rc.bata && Math.abs(S.rc.bata[0] - p.x) < 1.9 && Math.abs(S.rc.bata[1] - p.y) < 2.2, lifTurun = (p) => !pinjam && !!S.rc && !!S.rc.titik && S.rc.t[2] > p.y + 3;
   const aimBantu = (p) => { const [x, y] = aim(); return [x, y || (tepiBata(p) || p.lift && lifTurun(p) ? 1 : 0)]; };
+  const TATAL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
   addEventListener('keydown', (e) => {
-    if (layar()) { if (!(N && !N.main) && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP' && !$('s-pause').hidden || e.code === 'KeyE' && $('s-pause').hidden && S.khemah)) $('s-pause').hidden ? undur() : pause(false); return; }   // Tab dan Space milik butang
+    if (layar()) { if (TATAL.includes(e.code) && !e.target.closest('input') || e.code === 'Space' && !e.target.closest('input, button')) e.preventDefault();   // halaman luar tak ikut bergerak bila game berada dalam bingkai
+      if (!(N && !N.main) && !e.repeat && (e.code === 'Escape' || e.code === 'KeyP' && !$('s-pause').hidden || e.code === 'KeyE' && $('s-pause').hidden && S.khemah)) $('s-pause').hidden ? undur() : pause(false); return; }   // Tab dan Space milik butang
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && S && S.on) e.preventDefault();
     if (e.repeat) return; if (kadBuka()) { if (e.code === 'Escape') return tutupKad(); if (performance.now() - kadAda > 700) tutupKad(); } if (e.code === 'KeyM' || petaBuka() && e.code === 'Escape') return peta(!petaBuka()); if (e.code === 'Escape' || e.code === 'KeyP') return pause(true);
     keys.add(e.code); hit.add(e.code);
@@ -1743,7 +1747,7 @@
     $('l-g').innerHTML = Object.entries(LENCANA).map(([k, [ic, n, ket]]) => `<div class="kad${P.lencana[k] ? '' : ' no'}"><i class="ic" data-s="${ic}" data-z="38"></i><span><b>${T(n)}</b>${T(ket)}</span></div>`).join('');
     $('l-r').textContent = T(`Rekod: ${P.rekod.teras ? `${P.rekod.teras} teras${P.rekod.masa ? ` dalam ${jam(P.rekod.masa)}` : ''}` : 'belum ada'}.`) + (Object.keys(P.rahsia).length ? ' ' + T(`Rahsia: ${Object.keys(P.rahsia).length} daripada ${3 + ['kelapa', 'salam'].filter((k) => P.rahsia[k]).length}.`) : ''); buka('s-lencana', 'l-b');
   }
-  function undur() { lupa(); for (const s of LAYAR) s.hidden = true; keys.clear(); hit.clear(); hud(); } $('b-b').addEventListener('click', undur); $('l-b').addEventListener('click', undur);
+  function undur() { lupa(); for (const s of LAYAR) s.hidden = true; keys.clear(); hit.clear(); hud(); } for (const id of ['b-b', 'l-b', 'm-solo']) if ($(id)) $(id).addEventListener('click', undur);
   let penuhkan = true; addEventListener('pointerup', () => { if (penuhkan) { penuhkan = false; goLandscape(); } }, true); $('keluar').addEventListener('click', () => { if (!N) return rumah(); pause(false); N.khemah(); });   // skrin penuh pada sentuhan pertama
   duaKali('again', 'Buang pusingan lama?', () => { const h = hasil(bayar(S, S.bank), []); rumah(); papar(h); });
   duaKali('padam', 'Padam semua kemajuan?', () => { const b = P.bisu; P = kosong(); try { localStorage.removeItem(BUKA); } catch (e) { /* tiada simpanan */ } P.bisu = b; learned = false; tulis(); rumah(true); });
@@ -1758,7 +1762,7 @@
     const dt = clamp((now - last) / 1000, 0, 0.033);   // bingkai pertama boleh bertarikh sebelum halaman siap
     last = now;
     if (A && F && atlas.complete && far.complete && far.naturalWidth) {
-      if (!sheet) { sheets(); rumah(true); if (N) N.sedia(); }
+      if (!sheet) { sheets(); rumah(true); if (N) N.sedia(); else if ($('s-mula')) { S.tabir = 0; buka('s-mula', 'm-solo'); } }
       if (auto) { if (S.on && (N ? N.main : !layar() && !petaBuka() && !kadBuka())) update(dt); else hit.clear(); }   // main ramai tak berhenti bila menu dibuka
       draw(); if (S.on) hudTick();
     }

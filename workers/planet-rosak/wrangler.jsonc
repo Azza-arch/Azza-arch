@@ -8,9 +8,10 @@
   "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bilik"] }],
+  // Nombor had mesti tak sama dengan Worker lain dalam akaun ini (denai-coop 42xx, denai-api 43xx), kalau tidak kiraannya dikongsi
   "ratelimits": [
-    { "name": "HAD_BILIK", "namespace_id": "4301", "simple": { "limit": 20, "period": 60 } },
-    { "name": "HAD_SOKET", "namespace_id": "4302", "simple": { "limit": 120, "period": 60 } }
+    { "name": "HAD_BILIK", "namespace_id": "4401", "simple": { "limit": 20, "period": 60 } },
+    { "name": "HAD_SOKET", "namespace_id": "4402", "simple": { "limit": 120, "period": 60 } }
   ],
   "vars": {
     "ALLOWED_ORIGINS": "https://haziqbuilds.com",

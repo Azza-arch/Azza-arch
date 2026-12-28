@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const baca = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), EN = new Function('return {' + baca('bahasa.js').match(/const EN = \{([\s\S]*?)\n  \};/)[1] + '}')();
 const corak = Object.keys(EN).map((k) => new RegExp('^' + k.split('{}').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?') + '$')), ada = (s) => corak.some((r) => r.test(s)) || s.includes('X') && Object.keys(EN).some((k) => new RegExp('^' + s.split('X').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(k));
 // Kekunci, kod dunia, dan dua sebab dalam caught() yang tak pernah dipaparkan
-const BUKAN = /^(Arrow\w+|Digit\d|[A-Z]{2,}|Xpx|AbortError|Planet Rosak|Si Kuat tumbang|Lava lebih laju|Escape|Space|Tab|Enter|Digit|Key[A-Z]|Chijau|Mhijau|Mmerah|Fredoka|SIAP|MASUK|KELUAR|TOLAK|Panggil|Khemah|English|Bahasa Melayu)$|cubic-bezier|px |^\s*[a-z_0-9#.:-]+( [a-z_#.:-]+)*\s*$|^[#.]|=|\$\{r\.|rgba|application|Tak jumpa/;
+const BUKAN = /^(Arrow\w+|Digit\d|[A-Z]{2,}|Xpx|AbortError|Planet Rosak|Si Kuat tumbang|Lava lebih laju|Escape|Space|PageUp|PageDown|Home|End|TIADA_BILIK|Tab|Enter|Digit|Key[A-Z]|Chijau|Mhijau|Mmerah|Fredoka|SIAP|MASUK|KELUAR|TOLAK|Panggil|Khemah|English|Bahasa Melayu)$|cubic-bezier|px |^\s*[a-z_0-9#.:-]+( [a-z_#.:-]+)*\s*$|^[#.]|=|\$\{r\.|rgba|application|Tak jumpa/;
 const kurang = [];
 for (const f of ['lombong.js', 'ramai.js', 'kira.js']) baca(f).split('\n').forEach((b, i) => {
   for (const [, a, c] of b.replace(/(^|\s)\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|`((?:[^`\\$]|\\.|\$\{[^{}`]*\})*)`/g)) {
