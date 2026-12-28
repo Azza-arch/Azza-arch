@@ -1,6 +1,7 @@
 // Planet Rosak (/denai/lombong/): anonymous counts, one-question feedback, and the owner's /rosak and /suara reports.
 //   POST /api/rosak  { d: device, e: event, dari?: link tag, r?: 1 when playing with friends, j?: answer, t?: comment }
-// Counts per device per day, never per person: a device is a random id made by the game. See migrations/0004_rosak.sql.
+//   POST /api/rosak  { d: device, e: 'tahap', n: 0..5 }   how far a round got: 0 = first star lifted, 1 to 5 = that many stars saved
+// Counts per device per day, never per person: a device is a random id made by the game. See migrations/0004_rosak.sql and 0005_rosak_tahap.sql.
 import { dayStart, fmtDate, esc } from './util.js';
 
 const DAY = 864e5, CAP = 200, KEEP = 60 * DAY, GOAL = 10000;
@@ -14,6 +15,7 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS rosak_hari (device TEXT NOT NULL, day INTEGER NOT NULL, ${['lihat', 'buka', 'mula', 'ramai', 'menang', 'kalah', 'bilik', 'kawan', 'kongsi', 'suara'].map(c => c + ' INTEGER NOT NULL DEFAULT 0').join(', ')}, PRIMARY KEY (device, day))`,
   'CREATE INDEX IF NOT EXISTS rosak_hari_day ON rosak_hari (day)',
   "CREATE TABLE IF NOT EXISTS rosak_suara (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, jawab TEXT NOT NULL DEFAULT '', teks TEXT NOT NULL DEFAULT '')",
+  'CREATE TABLE IF NOT EXISTS rosak_tahap (device TEXT NOT NULL, day INTEGER NOT NULL, tahap INTEGER NOT NULL, PRIMARY KEY (device, day, tahap))',
 ];
 let ready = null;
 async function tables(env) { if (ready === env.DB) return; for (const s of TABLES) await env.DB.prepare(s).run(); ready = env.DB; }
@@ -26,6 +28,10 @@ export function cleanComment(s) {
 /** Records one event. Returns null when it is accepted, or the name of the bad field. */
 export async function record(env, b, t) {
   if (!b || typeof b.d !== 'string' || !/^[a-f0-9]{32}$/.test(b.d)) return 'd';
+  if (b.e === 'tahap') {
+    if (!Number.isInteger(b.n) || b.n < 0 || b.n > 5) return 'n';
+    await tables(env); await env.DB.prepare('INSERT OR IGNORE INTO rosak_tahap (device, day, tahap) VALUES (?, ?, ?)').bind(b.d, dayStart(t), b.n).run(); return null;
+  }
   const voice = b.e === 'suara', dari = typeof b.dari === 'string' && /^[a-z0-9-]{1,20}$/.test(b.dari) ? b.dari : '';
   if (!voice && !EVENTS.includes(b.e)) return 'e';
   const jawab = voice && Object.hasOwn(ANSWERS, b.j) ? b.j : '', teks = voice ? cleanComment(b.t) : '';
@@ -43,6 +49,7 @@ export async function record(env, b, t) {
 export async function clean(env, t) {
   await tables(env); const old = dayStart(t) - KEEP;
   await env.DB.prepare('DELETE FROM rosak_hari WHERE day < ?').bind(old).run(); await env.DB.prepare('DELETE FROM rosak_suara WHERE at < ?').bind(old).run();
+  await env.DB.prepare('DELETE FROM rosak_tahap WHERE day < ?').bind(old).run();
 }
 
 const share = (a, b) => (b ? `${Math.round(100 * a / b)}% (${a}/${b})` : 'belum ada data');
@@ -59,9 +66,22 @@ export async function numbers(env, t) {
   const back = await one('SELECT COUNT(*) AS n, COALESCE(SUM(EXISTS (SELECT 1 FROM rosak_hari h WHERE h.device = p.device AND h.day = p.main + ? AND h.buka + h.mula > 0)), 0) AS esok FROM rosak_peranti p WHERE p.main BETWEEN ? AND ?', DAY, d0 - 8 * DAY, d0 - 2 * DAY);
   const baru = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(dari IN ${FRIEND}), 0) AS kawan FROM rosak_peranti WHERE main >= ?`, w0);
   const jawab = Object.fromEntries((await env.DB.prepare("SELECT jawab, COUNT(*) AS n FROM rosak_suara WHERE at >= ? AND jawab <> '' GROUP BY jawab").bind(w0).all()).results.map(r => [r.jawab, r.n]));
-  return { semua: all.n, hariIni: today.n, semalam: yday.n, ...w, asas: back.n, esok: back.esok, baru: baru.n, dibawa: baru.kawan, jawab,
+  // How far devices got. Only days since this count began, or earlier players would look as if they had all stopped at the start.
+  const sejak = Math.max(w0, (await one('SELECT MIN(day) AS d FROM rosak_tahap')).d ?? d0), had = [];
+  had.push((await one('SELECT COUNT(*) AS n FROM (SELECT device FROM rosak_hari WHERE day >= ? AND mula > 0 UNION SELECT device FROM rosak_tahap WHERE day >= ?)', sejak, sejak)).n);
+  for (let i = 0; i <= 5; i++) had.push((await one('SELECT COUNT(DISTINCT device) AS n FROM rosak_tahap WHERE day >= ? AND tahap >= ?', sejak, i)).n);
+  return { had, semua: all.n, hariIni: today.n, semalam: yday.n, ...w, asas: back.n, esok: back.esok, baru: baru.n, dibawa: baru.kawan, jawab,
     dariSemalam: await from('SELECT p.dari, COUNT(*) AS n FROM rosak_hari h JOIN rosak_peranti p ON p.device = h.device WHERE h.day = ? AND h.mula > 0 GROUP BY p.dari ORDER BY n DESC LIMIT 6', d0 - DAY),
     dariBaru: await from('SELECT dari, COUNT(*) AS n FROM rosak_peranti WHERE main >= ? GROUP BY dari ORDER BY n DESC LIMIT 8', w0) };
+}
+
+// had: [started, lifted a star, saved 1, 2, 3, 4, 5]. The biggest loss between two neighbours is where most people stop.
+const STOP = ['sebelum angkat bintang pertama', 'semasa lari dengan bintang pertama', 'antara bintang 1 dan 2', 'antara bintang 2 dan 3'];
+function progress(had) {
+  if (!had[1]) return ['Sampai mana pemain pergi: belum ada data'];
+  const loss = STOP.map((_, i) => had[i] - had[i + 1]), worst = Math.max(...loss);
+  return [`Sampai mana pemain pergi: mula ${had[0]}, angkat bintang ${share(had[1], had[0])}, selamat 1 bintang ${share(had[2], had[0])}, 2 bintang ${share(had[3], had[0])}, 3 bintang ${share(had[4], had[0])}`,
+    ...(worst ? [`Paling ramai berhenti: <b>${STOP[loss.indexOf(worst)]}</b> (${worst} peranti)`] : []), ...(had[5] ? [`Pusingan penuh: bintang 4 ${had[5]} peranti, bintang 5 ${had[6]}`] : [])];
 }
 
 export async function rosakReport(env, t) {
@@ -75,6 +95,7 @@ export async function rosakReport(env, t) {
     '<b>7 hari terakhir</b>',
     `Pelawat yang mula main: ${share(n.main, n.lawat)}`,
     `Pusingan yang menang: ${share(n.menang, n.mula)}, runtuh ${n.kalah} kali`,
+    ...progress(n.had),
     `Main dengan kawan: ${share(n.ramai, n.main)}`,
     `Bilik yang dimasuki kawan: ${share(n.kawan, n.bilik)}`,
     `Kembali esoknya: ${share(n.esok, n.asas)}`,

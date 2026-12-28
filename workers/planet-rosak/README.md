@@ -24,6 +24,7 @@ Untuk main ramai Lombong Lama (`app/planet-rosak/ujian/`). Hidup di `planet-rosa
 - `node tests/pendek.cjs`: pusingan pertama tiga bintang, berkumpul di atas, dan bintang yang kekal selepas lombong runtuh (solo dan dua orang). Ujian lain membuka pusingan penuh dahulu.
 - `node tests/bantuan.cjs`: Balik ke khemah dalam menu, Panggil, tangga yang masih dipakai kawan, dan laluan yang terbuka dari mula.
 - `node tests/kira.cjs`: kiraan tanpa nama, Cabar kawan dan soalan selepas pusingan, dengan API DENAI sebenar (Node 22+). Jalankan `bina.mjs` dahulu: halaman depan diuji dari salinan terbitan.
+- `node tests/bahasa.cjs`: bilik campur bahasa, bahasa mula ikut kawasan, dan laman hadapan Inggeris. Jalankan `bina.mjs` dan `bina-en.mjs` dahulu.
 
 ## Terbitkan
 

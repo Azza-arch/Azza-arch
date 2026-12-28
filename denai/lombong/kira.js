@@ -4,7 +4,7 @@
 // Fail ini juga dipakai oleh halaman depan /denai/, yang hanya mengira lawatan.
 'use strict';
 (() => {
-  const q = new URLSearchParams(location.search), PAUTAN = 'https://haziqbuilds.com/denai/?dari=kawan', KUNCI = 'planet-rosak-kira', REHAT = 7 * 864e5;
+  const q = new URLSearchParams(location.search), T = window.PR_T || ((s) => s), PAUTAN = `https://haziqbuilds.com/denai/${T.kini === 'en' ? 'en/' : ''}?dari=kawan`, KUNCI = 'planet-rosak-kira', REHAT = 7 * 864e5;
   const setempat = ['localhost', '127.0.0.1'].includes(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q.get('api') || '') ? q.get('api') : '';
   const server = location.hostname === 'haziqbuilds.com' ? 'https://denai-api.syhaziqdev.workers.dev' : setempat;
   const jangan = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || navigator.webdriver && !setempat;
@@ -21,8 +21,11 @@
   function hantar(o) { if (d) try { fetch(server + '/api/rosak', { method: 'POST', keepalive: true, headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ d: d.id, dari: d.dari, ...o }) }).catch(() => {}); } catch (e) { /* pelayar lama */ } }
   const kira = (e, ramai) => hantar(ramai ? { e, r: 1 } : { e });
 
+  // Sejauh mana pemain pergi: 0 bintang pertama diangkat, 1 hingga 5 bintang keberapa yang selamat. Sekali sahaja setiap kali halaman dibuka
+  const dah = new Set(), tahap = (n) => { if (dah.has(n)) return; dah.add(n); hantar({ e: 'tahap', n }); };
+
   const jam = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const ayat = (h) => h.menang ? `${h.ramai ? 'Kami' : 'Aku'} selamatkan ${h.bank} bintang dalam ${jam(h.t)} di Planet Rosak. Boleh lagi laju?` : `Lombong runtuh! ${h.ramai ? 'Kami' : 'Aku'} dapat ${h.bank} daripada ${h.nc} bintang di Planet Rosak. Boleh buat lagi baik?`;
+  const ayat = (h) => T(h.menang ? `${h.ramai ? 'Kami' : 'Aku'} selamatkan ${h.bank} bintang dalam ${jam(h.t)} di Planet Rosak. Boleh lagi laju?` : `Lombong runtuh! ${h.ramai ? 'Kami' : 'Aku'} dapat ${h.bank} daripada ${h.nc} bintang di Planet Rosak. Boleh buat lagi baik?`);
 
   // Keputusan sebagai gambar segi empat sama, dilukis dengan gambar permainan sendiri
   function kad(h) {
@@ -34,38 +37,38 @@
       ['pink', 'yellow', 'purple', 'green'].forEach((w, i) => s(`character_${w}_${h.menang ? 'jump' : 'front'}`, 70 + i * 240, h.menang ? 545 - (i % 2) * 40 : 582, 220));
       const b = h.nc === 5 ? 150 : 190; for (let i = 0; i < h.nc; i++) { g.globalAlpha = i < h.bank ? 1 : 0.28; s('star', Z / 2 + (i - h.nc / 2) * b, 250, b); } g.globalAlpha = 1;
       g.textAlign = 'center'; g.lineJoin = 'round'; g.fillStyle = '#fff'; g.strokeStyle = '#2b1d1a'; const tulis = (t, y, z, w = 12) => { g.font = `700 ${z}px Fredoka, sans-serif`; g.lineWidth = w; g.strokeText(t, Z / 2, y); g.fillText(t, Z / 2, y); };
-      tulis('Planet Rosak', 150, 116, 18); tulis(h.menang ? `Selamat dalam ${jam(h.t)}` : 'Lombong runtuh', 515, 68); tulis('haziqbuilds.com/denai', 985, 60);
+      tulis('Planet Rosak', 150, 116, 18); tulis(T(h.menang ? `Selamat dalam ${jam(h.t)}` : 'Lombong runtuh'), 515, 68); tulis('haziqbuilds.com/denai', 985, 60);
       c.toBlob((f) => siap(f && new File([f], 'planet-rosak.png', { type: 'image/png' })), 'image/png');
     }).catch(() => null);
   }
   async function cabar(h, gambar, b) {
-    const text = `${ayat(h)} ${PAUTAN}`, dah = (t) => { kira('kongsi', h.ramai); if (t) b.textContent = t; };
+    const text = `${ayat(h)} ${PAUTAN}`, dah = (t) => { kira('kongsi', h.ramai); if (t) b.textContent = T(t); };
     try {
       const f = await gambar; if (navigator.share && document.body.classList.contains('touch')) { await navigator.share(f && navigator.canShare && navigator.canShare({ files: [f] }) ? { files: [f], text } : { text }); return dah(); }
     } catch (e) { if (e.name === 'AbortError') return; }   // pemain batalkan. Ralat lain: salin sahaja
-    try { await navigator.clipboard.writeText(text); dah('Dah disalin'); } catch (e) { b.textContent = 'Tak dapat disalin'; }
+    try { await navigator.clipboard.writeText(text); dah('Dah disalin'); } catch (e) { b.textContent = T('Tak dapat disalin'); }
   }
 
   const el = (t, o = {}, ...anak) => { const e = Object.assign(document.createElement(t), o); e.append(...anak); return e; };
-  const butang = (t, f, go) => { const b = el('button', { type: 'button', textContent: t, className: go ? 'go' : '' }); b.addEventListener('click', () => { f(b); if (b.isConnected) b.blur(); }); return b; };   // blur: Space milik lompatan
+  const butang = (t, f, go) => { const b = el('button', { type: 'button', textContent: T(t), className: go ? 'go' : '' }); b.addEventListener('click', () => { f(b); if (b.isConnected) b.blur(); }); return b; };   // blur: Space milik lompatan
   // Skrin menulis cadangan. Dibina di sini supaya wujud sebelum lombong.js mengumpul semua skrin
   let skrin = null, isi = null;
   if (document.getElementById('game')) {
-    isi = el('input', { id: 'suara', type: 'text', maxLength: 200, autocomplete: 'off', placeholder: 'Contoh: lava laju sangat' }); isi.setAttribute('aria-labelledby', 'suara-t');
-    const tutup = () => { isi.blur(); skrin.hidden = true; }, beri = () => { const t = isi.value.trim(); if (!t) return isi.focus(); hantar({ e: 'suara', t }); isi.value = ''; for (const s of document.querySelectorAll('.tamat .soal')) s.replaceChildren('Terima kasih, dah dihantar.'); tutup(); };
+    isi = el('input', { id: 'suara', type: 'text', maxLength: 200, autocomplete: 'off', placeholder: T('Contoh: lava laju sangat') }); isi.setAttribute('aria-labelledby', 'suara-t');
+    const tutup = () => { isi.blur(); skrin.hidden = true; }, beri = () => { const t = isi.value.trim(); if (!t) return isi.focus(); hantar({ e: 'suara', t }); isi.value = ''; for (const s of document.querySelectorAll('.tamat .soal')) s.replaceChildren(T('Terima kasih, dah dihantar.')); tutup(); };
     for (const n of ['keydown', 'keyup']) isi.addEventListener(n, (e) => { e.stopPropagation(); if (n === 'keydown' && e.key === 'Enter') beri(); if (n === 'keydown' && e.key === 'Escape') tutup(); });
-    skrin = el('div', { className: 'screen penuh', id: 's-suara', hidden: true }, el('h1', { id: 'suara-t', textContent: 'Apa yang paling menyusahkan?' }), isi, el('p', { textContent: 'Jangan tulis nama, sekolah atau nombor telefon.' }), el('div', { className: 'btns' }, butang('Hantar', beri, true), butang('Tutup', tutup)));
+    skrin = el('div', { className: 'screen penuh', id: 's-suara', hidden: true }, el('h1', { id: 'suara-t', textContent: T('Apa yang paling menyusahkan?') }), isi, el('p', { textContent: T('Jangan tulis nama, sekolah atau nombor telefon.') }), el('div', { className: 'btns' }, butang('Hantar', beri, true), butang('Tutup', tutup)));
     document.body.append(skrin);
   }
 
   const K = window.PR_KIRA = {
-    kira, aset: null,
+    kira, tahap, aset: null,
     // Baris selepas pusingan. h: { menang, bank, nc, t (saat), ramai }
     tamat(h) {
       const gambar = kad(h), baris = el('div', { className: 'btns tamat' }, butang('Cabar kawan', (b) => cabar(h, gambar, b), true));
       if (d && Date.now() - (d.tanya || 0) > REHAT) {
-        const soal = el('div', { className: 'soal' }, 'Nak main lagi dengan kawan?'); soal.setAttribute('role', 'group'); soal.setAttribute('aria-label', 'Nak main lagi dengan kawan?');
-        for (const [j, t] of [['nak', 'Nak'], ['mungkin', 'Mungkin'], ['tak', 'Tak']]) soal.append(butang(t, () => { hantar({ e: 'suara', j }); d.tanya = Date.now(); simpan(); soal.replaceChildren('Terima kasih!', butang('Tulis cadangan', () => { skrin.hidden = false; isi.focus(); })); }));
+        const soal = el('div', { className: 'soal' }, T('Nak main lagi dengan kawan?')); soal.setAttribute('role', 'group'); soal.setAttribute('aria-label', T('Nak main lagi dengan kawan?'));
+        for (const [j, t] of [['nak', 'Nak'], ['mungkin', 'Mungkin'], ['tak', 'Tak']]) soal.append(butang(t, () => { hantar({ e: 'suara', j }); d.tanya = Date.now(); simpan(); soal.replaceChildren(T('Terima kasih!'), butang('Tulis cadangan', () => { skrin.hidden = false; isi.focus(); })); }));
         baris.append(soal);
       }
       return baris;
