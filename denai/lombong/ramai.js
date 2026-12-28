@@ -12,6 +12,8 @@
   const kira = (e) => PR_KIRA.kira(e, true), baris2 = (S, menang) => PR_KIRA.tamat({ menang, bank: S.bank, nc: S.nc, t: S.t, ramai: true });   // kira.js
   const jam = () => performance.now(), bulat = (v) => Math.round(v * 100) / 100, no = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a;
 
+  const T = window.PR_T;   // bahasa.js: T('') di tempat paparan sahaja
+
   // ---------- Skrin bilik ----------
   document.body.classList.add('ramai');
   const gaya = document.createElement('style'); gaya.textContent = `
@@ -23,17 +25,18 @@
   document.head.append(gaya);
   const skrin = document.createElement('div'); skrin.className = 'screen'; skrin.id = 's-bilik'; skrin.hidden = true; document.body.append(skrin);
   const info = document.getElementById('r-info');
-  const nota = document.createElement('p'); { const p = nota; const h = document.querySelector('#s-pause h1'); h.textContent = 'Menu'; h.after(p); }
+  const nota = document.createElement('p'); { const p = nota; const h = document.querySelector('#s-pause h1'); h.textContent = T('Menu'); h.after(p); }
   const el = (t, o = {}, ...anak) => { const e = Object.assign(document.createElement(t), o); e.append(...anak); return e; };
-  function papar(tajuk, ...isi) { skrin.replaceChildren(el('h1', { textContent: tajuk }), ...isi); skrin.hidden = false; }
-  const teks = (t) => el('p', { textContent: t }), butang = (t, f, go) => { const b = el('button', { textContent: t, className: go ? 'go' : '' }); b.addEventListener('click', f); return b; }, baris = (...b) => el('div', { className: 'btns' }, ...b);
+  function papar(tajuk, ...isi) { skrin.replaceChildren(el('h1', { textContent: T(tajuk) }), ...isi); skrin.hidden = false; }
+  const teks = (t) => el('p', { textContent: T(t) }), butang = (t, f, go) => { const b = el('button', { textContent: T(t), className: go ? 'go' : '' }); b.addEventListener('click', f); return b; }, baris = (...b) => el('div', { className: 'btns' }, ...b);
+  const bahasa = () => { const b = el('button', { textContent: T.lain, lang: T.kini === 'ms' ? 'en' : 'ms' }); b.addEventListener('click', T.tukar); return b; };
   const RALAT = { VERSI: 'Versi permainan tak sama. Muat semula halaman ini.', KOD_DIGUNAKAN: 'Kod itu sedang digunakan. Cuba lagi.', TIADA_BILIK: 'Bilik itu tak ada. Semak kod, atau minta tuan bilik cipta semula.', PENUH: 'Bilik itu dah penuh.', SENYAP: 'Sambungan terputus terlalu lama.' };
 
   function lobi(pesan) {
     N.main = false; info.hidden = true;
-    const i = el('input', { maxLength: 6, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: 'KOD', ariaLabel: 'Kod bilik' }), masuk = () => { const k = i.value.trim().toUpperCase(); if (KOD.test(k)) sambung(k, false); else lobi('Kod ada enam huruf atau nombor.'); };
+    const i = el('input', { maxLength: 6, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: T('KOD'), ariaLabel: T('Kod bilik') }), masuk = () => { const k = i.value.trim().toUpperCase(); if (KOD.test(k)) sambung(k, false); else lobi('Kod ada enam huruf atau nombor.'); };
     i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') masuk(); });
-    papar('Main ramai', teks(pesan || 'Dua hingga empat orang, satu lombong. Seorang cipta bilik, yang lain masuk dengan kod.'), baris(butang('Cipta bilik', cipta, true), butang('Main seorang', () => { location.href = location.pathname; })), baris(i, butang('Masuk', masuk)));
+    papar('Main ramai', teks(pesan || 'Dua hingga empat orang, satu lombong. Seorang cipta bilik, yang lain masuk dengan kod.'), baris(butang('Cipta bilik', cipta, true), butang('Main seorang', () => { location.href = location.pathname; })), baris(i, butang('Masuk', masuk), bahasa()));
   }
   async function cipta() {
     papar('Main ramai', teks('Mencipta bilik...'));
@@ -42,7 +45,7 @@
   const runtuh = () => larian > 0 && K.S.over;   // pusingan yang runtuh masih boleh diteruskan
   function bilikTuan() {
     const url = `${location.origin}${location.pathname}?bilik=${kod}`, ada = kawan.size > 0;
-    const salin = butang('Salin pautan', async () => { try { if (navigator.share && document.body.classList.contains('touch')) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); salin.textContent = 'Dah disalin'; } } catch (e) { /* pemain batalkan */ } });
+    const salin = butang('Salin pautan', async () => { try { if (navigator.share && document.body.classList.contains('touch')) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); salin.textContent = T('Dah disalin'); } } catch (e) { /* pemain batalkan */ } });
     const mula = runtuh() ? butang('Cuba lagi', teruskan, true) : butang('Mula', () => mulaTuan(), true), pendek = K && K.mahir() ? [butang('3 bintang sahaja', () => mulaTuan(3))] : []; for (const b of [mula, ...pendek]) { b.disabled = !ada; b.style.opacity = ada ? '' : '.45'; }
     papar('Bilik awak', el('div', { className: 'kod', textContent: kod }), teks(ada ? `${kawan.size + 1} orang dah ada. Boleh mula, atau tunggu lagi (paling ramai ${had}).` : 'Hantar kod atau pautan ini kepada kawan. Dua hingga empat orang boleh main.'), baris(mula, ...pendek, salin));
   }
@@ -61,7 +64,7 @@
   const hantar = (o) => { if (ws && ws.readyState === 1 && ws.bufferedAmount < 65536) { ws.send(JSON.stringify(o)); return true; } return false; };
   function terima([k, m], s) {
     if (k === 'TOLAK') { putus(); return lobi(RALAT[m] || 'Tak dapat masuk.'); }
-    if (k === 'SIAP') { saya = m.k; had = m.had; N.tamu = saya > 0; larianTuan = 0; berkawan = false; if (!N.tamu) kira('bilik'); nota.textContent = `Permainan tetap berjalan untuk semua orang. Kod bilik: ${kod}`; if (N.tamu) papar('Dah masuk', teks('Menunggu tuan bilik mula.')); else bilikTuan(); return; }
+    if (k === 'SIAP') { saya = m.k; had = m.had; N.tamu = saya > 0; larianTuan = 0; berkawan = false; if (!N.tamu) kira('bilik'); nota.textContent = T(`Permainan tetap berjalan untuk semua orang. Kod bilik: ${kod}`); if (N.tamu) papar('Dah masuk', teks('Menunggu tuan bilik mula.'), baris(bahasa())); else bilikTuan(); return; }
     if (k === 'MASUK') { if (!berkawan) { berkawan = true; kira('kawan'); } kawan.set(m, { w: -1, buf: rakaman(), siri: 1, terima: jam(), paksa: null, aksi: [] }); if (N.main) { sambut(m); semula(); K.hud(); } else if (!larian || !runtuh() || kawan.size < 2) bilikTuan(); return; }
     if (k === 'KELUAR' && m === 0) { putus(); return lobi('Tuan bilik dah keluar, jadi pusingan tamat.'); }
     if (k === 'KELUAR') { const g = kawan.get(m); kawan.delete(m); if (N.tamu || !g) return; if (!N.main) { if (!larian || !kawan.size) bilikTuan(); } else { if (g.w >= 0) lepaskan(K.S.players[g.w]); K.hud(); } return; }
@@ -269,7 +272,7 @@
   function status() {
     const kini = jam(), senyap = N.tamu ? kini - dapat > 2000 : [...kawan.values()].some((g) => kini - g.terima > 3000);
     const s = N.tamu ? senyap ? 'Menunggu tuan bilik...' : ping > 350 ? PERLAHAN : '' : !kawan.size ? `Semua kawan dah keluar. Kod bilik: ${kod}` : senyap ? 'Menunggu kawan...' : '', tulis = s && s !== PERLAHAN ? s : K.pesanKini() || s;
-    if (tulis !== statusLama) { statusLama = tulis; info.textContent = tulis; } info.hidden = !tulis;
+    if (tulis !== statusLama) { statusLama = tulis; info.textContent = T(tulis); } info.hidden = !tulis;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { statusLama = ''; } });
 })();

@@ -4,8 +4,16 @@
 
 - **`kira.js`** menghantar kiraan tanpa nama ke `denai-api` (`/api/rosak`): lawatan, pusingan mula (solo atau ramai), menang, runtuh, bilik dicipta, kawan masuk, kongsi. "Cuba lagi" selepas runtuh bukan pusingan baru. Hanya di haziqbuilds.com; pratonton dan ujian tak dikira.
 - **Tanda pautan**: `https://haziqbuilds.com/denai/?dari=threads` (huruf kecil, nombor dan sempang, 20 aksara). Tanda pertama kekal pada peranti itu. Pautan bilik ditanda `bilik`, pautan Cabar kawan ditanda `kawan`.
+- **Sampai mana pemain pergi** (`tahap`): 0 bila bintang pertama diangkat, 1 hingga 5 bila bintang keberapa selamat. Sekali setiap kali halaman dibuka, untuk solo, tuan bilik dan tetamu. `/rosak` menunjukkan di mana paling ramai berhenti.
 - **Selepas pusingan**: "Cabar kawan" (gambar keputusan dan pautan) dan satu soalan, paling kerap sekali dalam tujuh hari. Solo: 20 saat di khemah atau sehingga terjun.
 - **Baca keputusan** dalam Telegram: `/rosak` dan `/suara`. Notis privasi di `/denai/terma/`.
+
+## Bahasa Inggeris (Disember 2026)
+
+- **`bahasa.js`**: kod dan rangkaian kekal guna ayat Melayu; `T()` menterjemah di tempat paparan sahaja, jadi satu bilik boleh campur bahasa. Ayat baru mesti masuk kamus: `node ujian/semak-bahasa.mjs` menyenaraikan yang tertinggal.
+- **Bahasa mula**: `?lang=en` atau `?lang=ms` (diingati), kemudian pilihan lama, kemudian zon masa. Malaysia, Singapura, Brunei dan Indonesia bermula dengan Melayu walaupun telefonnya Inggeris. Butang tukar bahasa ada dalam menu (solo) dan skrin bilik.
+- **Laman hadapan Inggeris** `/denai/en/` dibina daripada laman Melayu dengan `bina-en.mjs`. Jalankan setiap kali `denai/index.html` berubah.
+- Nama watak: Si Kuat Lifter, Pemanjat Climber, Penyelam Diver, Jurutera Engineer. "Teras" dan "bintang" kedua-duanya "star".
 
 ## Pusingan pertama yang pendek (Disember 2026)
 

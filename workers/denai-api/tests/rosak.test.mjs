@@ -37,6 +37,18 @@ test('rosak: visitors, players, sources, rooms, next-day return and invited play
   assert.equal(await s.bot('/rosak', 7), null, 'only the owner');
 });
 
+test('rosak: how far players get, and where most of them stop', async () => {
+  const s = setup(), t = (i, n) => s.send({ d: dev(i), e: 'tahap', n });
+  for (const n of [-1, 6, 1.5, '1', null, undefined]) assert.equal(await t(1, n), 400, String(n));
+  await s.send({ d: dev(9), e: 'mula' }); assert.match(await s.bot('/rosak'), /Sampai mana pemain pergi: belum ada data/);
+  s.tick(DAY); for (const i of [1, 2, 3, 4, 5]) await s.send({ d: dev(i), e: 'mula' });
+  for (const [i, n] of [[1, 0], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [3, 0], [4, 0]]) assert.equal(await t(i, n), 200);
+  assert.deepEqual((await numbers(s.env, s.now())).had, [5, 4, 2, 1, 1, 0, 0], 'a day before this count began is left out');
+  await t(7, 2); assert.deepEqual((await numbers(s.env, s.now())).had, [6, 5, 3, 2, 1, 0, 0], 'a saved round continued without a new start still counts once');
+  const r = await s.bot('/rosak'); assert.match(r, /mula 6, angkat bintang 83% \(5\/6\), selamat 1 bintang 50% \(3\/6\)/); assert.match(r, /Paling ramai berhenti: <b>semasa lari dengan bintang pertama<\/b> \(2 peranti\)/); assert.doesNotMatch(r, /Pusingan penuh/);
+  s.tick(61 * DAY); await report(s.env); assert.equal(s.env.DB._db.prepare('SELECT COUNT(*) AS n FROM rosak_tahap').get().n, 0);
+});
+
 test('rosak: comments lose contacts, are escaped, limited per day and carry no device', async () => {
   assert.equal(cleanComment('call 012-345 6789 atau a.b@c.my ya\nok'), 'call [dibuang] atau [dibuang] ya ok'); assert.equal(cleanComment('level 3, 5 bintang'), 'level 3, 5 bintang'); assert.equal(cleanComment('x'.repeat(500)).length, 200);
   const s = setup(); await s.send({ d: dev(1), e: 'suara', j: 'nak' }); await s.send({ d: dev(1), e: 'suara', t: 'Lava <b>laju</b> sangat' });
@@ -54,6 +66,6 @@ test('rosak: counters are capped, day rows go after 60 days, the total stays', a
 });
 
 test('rosak: tables are made on first use when the migration was never run', async () => {
-  const s = setup(); for (const t of ['rosak_peranti', 'rosak_hari', 'rosak_suara']) s.env.DB._db.exec('DROP TABLE ' + t);
+  const s = setup(); for (const t of ['rosak_peranti', 'rosak_hari', 'rosak_suara', 'rosak_tahap']) s.env.DB._db.exec('DROP TABLE ' + t);
   assert.equal(await s.send({ d: dev(1), e: 'mula' }), 200); assert.equal((await numbers(s.env, s.now())).semua, 1);
 });
