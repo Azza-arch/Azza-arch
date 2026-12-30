@@ -50,19 +50,21 @@ Rujukan demo sendiri (`demos/anjung-nyiur`, `demos/sora-brew`), dan apa yang dia
 ## 3. Reka bentuk baharu
 
 ### Latar
-**Latar gambar asal (`mw-bg.jpg`) kekal di seluruh halaman.** Teks tidak lagi diletak terus atas gambar. Kandungan duduk atas **helaian kertas rata** (tanpa bayang, garis atas emas/hijau/kesumba ikut koleksi), seperti dokumen arkib di atas meja. Hero dan bar atas guna tabir kertas lutsinar, jadi gambar masih kelihatan. Kaki halaman guna warna bar coklat asal `#55320f`. Bar tab bawah telefon kekal asal.
+**Latar gambar asal (`mw-bg.jpg`) kekal di seluruh halaman.** Teks tidak lagi diletak terus atas gambar. Kandungan duduk atas **helaian kertas rata** (tanpa bayang, garis atas emas/perang/tembaga ikut koleksi), seperti dokumen arkib di atas meja. Hero dan bar atas guna tabir kertas lutsinar, jadi gambar masih kelihatan. Kaki halaman guna perang logo `#442212`. Bar tab bawah telefon kekal asal.
 
-### Palet "Dakwat & Kertas"
-| Token | Hex | Guna | Kontras |
-|---|---|---|---|
-| Kertas | `#F5EFE2` | helaian kandungan | — |
-| Dakwat | `#1F1A14` | tajuk & teks | 16 : 1 |
-| Dakwat-2 | `#463C30` | teks sekunder | 9.6 : 1 |
-| Hijau mihrab | `#0E4A3A` | butang, pautan, Koleksi Ulama | 9.6 : 1 (putih atas hijau 10 : 1) |
-| Kesumba diraja | `#8A1E1B` | Kesultanan, nombor katalog, aksen tajuk | 8.0 : 1 |
-| Emas | `#B5832A` | garis & bingkai sahaja (bukan teks kecil) | — |
-| Emas terang | `#E8C56B` | teks atas coklat (kaki) | 7.9 : 1 |
-| Coklat asal | `#55320F` | kaki halaman | — |
+### Palet ikut warna logo (tiada merah, tiada hijau)
+Warna diambil terus dari `images/logo.png` (kuantisasi piksel): perang gelap `#442212`, coklat `#673922`, tembaga `#AF763B`, emas `#D3AA57`, krim `#ECDDBB`. Untuk teks, ton digelapkan sedikit supaya lulus kontras.
+
+| Token | Hex | Asal logo | Guna | Kontras atas kertas |
+|---|---|---|---|---|
+| Kertas | `#F4EAD3` | krim `#ECDDBB` | helaian kandungan | — |
+| Dakwat | `#2A170C` | perang `#3B1C10` | tajuk & teks | 15 : 1 |
+| Dakwat-2 | `#5A3A22` | coklat `#673922` | teks sekunder | 8.6 : 1 |
+| Perang | `#6B3D1C` | coklat `#673922` | butang, pautan | 8.7 : 1 (krim atas perang 10 : 1) |
+| Tembaga | `#7A4A1E` | tembaga `#AF763B` | nombor katalog, label koleksi, aksen *dan* | 6 : 1 |
+| Emas | `#C0954A` | emas `#D3AA57` | garis & bingkai sahaja | — |
+| Emas terang | `#D3AA57` | emas `#D3AA57` | teks di kaki halaman | 6.1 : 1 atas `#442212` |
+| Coklat kaki | `#442212` | perang `#442212` | kaki halaman | — |
 
 ### Font (tiada Inter / Playfair / Poppins)
 - **Alegreya** (tajuk). Direka untuk teks sastera dan berakar kaligrafi, jadi sesuai untuk manuskrip.
@@ -79,7 +81,7 @@ Rujukan demo sendiri (`demos/anjung-nyiur`, `demos/sora-brew`), dan apa yang dia
 7. Tentang projek: UniSZA, dan alamat dipindah ke kaki halaman.
 
 ## 4. Pengesahan
-- Kontras diukur pada **piksel sebenar** (teks disorok, latar disampel, termasuk bahagian atas gambar latar) pada 1440px dan 390px. **Semua teks lulus WCAG AA.** Paling rendah ialah 6.1 : 1 (sebelum ini 1.04 : 1).
+- Kontras diukur pada **piksel sebenar** (teks disorok, latar disampel, termasuk bahagian atas gambar latar) pada 1440px dan 390px. **Semua teks lulus WCAG AA.** Paling rendah ialah 4.7 : 1 (jenama, 25px), teks badan 5.3 : 1 ke atas (sebelum ini serendah 1.04 : 1).
 - Satu `<h1>`. Semua gambar kandungan ada `alt` (nama tokoh).
 - Tiada skrol mendatar pada 1440 / 768 / 390px.
 - Blade dikompil dan dijalankan dengan data live (renderer pratonton). Pemboleh ubah komponen tidak berubah.

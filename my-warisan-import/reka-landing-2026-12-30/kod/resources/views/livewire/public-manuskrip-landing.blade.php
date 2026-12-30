@@ -106,8 +106,8 @@
         </div>
     </section>
 
-    {{-- ULAMA PILIHAN: blok hijau --}}
-    <section class="ml-block ml-block--hijau">
+    {{-- ULAMA PILIHAN --}}
+    <section class="ml-block ml-block--perang">
         <div class="ml-wrap ml-split">
             <div class="ml-split-head">
                 <p class="ml-kicker">Koleksi Ulama</p>
@@ -131,11 +131,11 @@
     </section>
 
     {{-- KESULTANAN PILIHAN: blok kertas --}}
-    <section class="ml-block ml-block--kesumba">
+    <section class="ml-block ml-block--tembaga">
         <div class="ml-wrap">
             <div class="ml-row-head">
                 <div>
-                    <p class="ml-kicker ml-kicker--kesumba">Koleksi Kesultanan</p>
+                    <p class="ml-kicker ml-kicker--tembaga">Koleksi Kesultanan</p>
                     <h2>Kesultanan pilihan</h2>
                 </div>
                 <a class="ml-text-link" href="{{ route('sultan_dashboard') }}">Lihat semua {{ number_format($jumSultan) }} kesultanan <span aria-hidden="true">&rarr;</span></a>
@@ -162,7 +162,7 @@
     <section class="ml-block">
         <div class="ml-wrap ml-split">
             <div class="ml-split-head">
-                <p class="ml-kicker ml-kicker--kesumba">Koleksi Manuskrip</p>
+                <p class="ml-kicker ml-kicker--tembaga">Koleksi Manuskrip</p>
                 <h2>Baru masuk arkib</h2>
                 <p>Manuskrip yang terakhir didaftarkan, dengan pengarang dan negeri asal.</p>
                 <a class="ml-text-link" href="{{ route('manuskrip_dashboard') }}">Lihat semua {{ number_format($totalManuskrip) }} manuskrip <span aria-hidden="true">&rarr;</span></a>
