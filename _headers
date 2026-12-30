@@ -5,13 +5,19 @@
 # tags in the HTML can be removed.
 
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://img.youtube.com https://i.ytimg.com; connect-src 'self' https://denai-api.syhaziqdev.workers.dev https://1fd1d5.playfabapi.com https://planet-rosak.syhaziqdev.workers.dev wss://planet-rosak.syhaziqdev.workers.dev https://abacus.jasoncameron.dev https://denai-coop.syhaziqdev.workers.dev wss://denai-coop.syhaziqdev.workers.dev; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://img.youtube.com https://i.ytimg.com; connect-src 'self' https://denai-api.syhaziqdev.workers.dev https://1fd1d5.playfabapi.com https://planet-rosak.syhaziqdev.workers.dev wss://planet-rosak.syhaziqdev.workers.dev https://abacus.jasoncameron.dev https://denai-coop.syhaziqdev.workers.dev wss://denai-coop.syhaziqdev.workers.dev; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
+
+# Cloudflare Web Analytics may count visits on the portfolio and demos only. DENAI promises parents
+# no analytics (denai/tentang), so the learning pages get a second policy without its script:
+# a browser must satisfy both policies (the /denai/* rule is further down).
+/app/*
+  Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net
 
 /assets/images/*
   Cache-Control: public, max-age=31536000, immutable
@@ -32,6 +38,7 @@
 
 /denai/*
   Cache-Control: no-cache
+  Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net
 
 /denai/game/src/*
   Cache-Control: no-cache
