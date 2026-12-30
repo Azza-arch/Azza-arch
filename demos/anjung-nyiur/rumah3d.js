@@ -114,6 +114,32 @@ async function bina() {
     return mat;
   })();
 
+  // ---- trees that step aside: one standing between the camera and the house dissolves until the view is clear.
+  // Middle of each tree in model/build.py: x, y, reach of the leaves, height.
+  const POKOK = [[-9.5, 16.5, 4.9, 11.5], [-10.5, 5, 3.7, 8], [17.8, 14.5, 4.2, 9.5], [-4.9, 1.2, 3.6, 7.4], [-6.7, -4.1, 3.6, 8.6], [13, 19.5, 3.6, 9.2], [-5.1, 21.9, 3.6, 8.2]];
+  const pudar = { value: new Float32Array(POKOK.flatMap(([x, y, r]) => [x, -y, r, 0])) };
+  const ketepi = sh => {
+    sh.uniforms.pudar = pudar;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 pudar[${POKOK.length}];\nvarying float vPudar;`).replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 letak = vec4( transformed, 1. );
+      #ifdef USE_INSTANCING
+        letak = instanceMatrix * letak;
+      #endif
+      letak = modelMatrix * letak; vPudar = 0.;
+      for ( int i = 0; i < ${POKOK.length}; i ++ ) if ( distance( letak.xz, pudar[i].xy ) < pudar[i].z + .6 ) vPudar = max( vPudar, pudar[i].w );`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPudar;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) < vPudar ) discard;`);
+  };
+  const lembut = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const lega = (c, t) => {                 // how far each tree stands from the line of sight, seen from above
+    const dx = t.x - c.x, dz = t.z - c.z, l = dx * dx + dz * dz || 1;
+    POKOK.forEach(([x, y, r, tinggi], i) => {
+      const s = Math.min(1, Math.max(0, ((x - c.x) * dx + (-y - c.z) * dz) / l)), d = Math.hypot(c.x + dx * s - x, c.z + dz * s + y);
+      const atas = c.y + (t.y - c.y) * s - tinggi;        // looking over the crown needs no help
+      pudar.value[i * 4 + 3] = (1 - lembut(d, r, r + 2.4)) * (1 - lembut(atas, 1, 3));
+    });
+  };
+
   // ---- the model
   const atap = new T.Group(); scene.add(atap);
   const model = gltf.scene, tumbuhan = [];
@@ -125,6 +151,9 @@ async function bina() {
     const [g, m] = o.name.split('-'), top = o.userData.top || 1;
     mesh.material = dapat(g, m);
     if (top !== 1) { mesh.material = mesh.material.clone(); mesh.material.onBeforeCompile = bake; mesh.material.customProgramCacheKey = () => 'bake'; mesh.material.color.setScalar(top); (g === 'dalam' ? dalamM : g === 'atap' ? atapM : []).push(mesh.material); }
+    if (g === 'luar' && (m === 'simen' || m === 'licin')) {   // trunks, branches and coconuts
+      mesh.material = mesh.material.clone(); mesh.material.onBeforeCompile = sh => { bake(sh); ketepi(sh); }; mesh.material.customProgramCacheKey = () => 'bake-ketepi';
+    }
     mesh.castShadow = g !== 'kaca' && g !== 'tanah'; mesh.receiveShadow = true;
     if (g === 'tanah') {                   // fade the yard into the painted distance
       mesh.material.transparent = true; mesh.renderOrder = -1;
@@ -150,11 +179,13 @@ async function bina() {
     if (nama === 'larik') mat.color.setRGB(.13, .06, .04);
     if (daun) mat.color.setScalar(nama === 'rumput' ? .8 : .6);
     if (daun) mat.onBeforeCompile = sh => {  // light coming through the leaf
+      if (nama === 'daun' || nama === 'pelepah') ketepi(sh);
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( mix( normal, normalize( vNormal ), .6 ) );')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += diffuseColor.rgb * vec3( .15, .16, .06 ) * float( NUM_DIR_LIGHTS );');
     };
     const im = new T.InstancedMesh(geo, mat, mesh.count);
     im.instanceMatrix = mesh.instanceMatrix; im.instanceColor = mesh.instanceColor;
+    if (nama === 'daun' || nama === 'pelepah') mat.customProgramCacheKey = () => 'daun-ketepi';
     im.castShadow = nama !== 'rumput'; im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   }
 
@@ -254,6 +285,7 @@ async function bina() {
       lukis();
     } else kawal.update();
     if (!label.hidden) susun();
+    lega(kamera.position, kawal.target);
     renderer.render(scene, kamera);
   }
   kawal.addEventListener('change', lukis);
@@ -279,7 +311,7 @@ async function bina() {
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); gagal('context lost'); });
 
   await renderer.compileAsync?.(scene, kamera);
-  renderer.shadowMap.needsUpdate = true; renderer.render(scene, kamera);
+  lega(kamera.position, kawal.target); renderer.shadowMap.needsUpdate = true; renderer.render(scene, kamera);
   kotak.classList.add('hidup'); status.textContent = '';
   kotak.dataset.sedia = '1'; kotak.dataset.segitiga = renderer.info.render.triangles;
   if (location.hash === '#uji3d') window.__uji = { T, kamera, kawal, lukis, pergi, scene, renderer, P, sun, bahan };
